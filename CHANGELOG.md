@@ -1,3 +1,22 @@
+# [4.0.0](https://github.com/soli92/solids/compare/v3.4.0...v4.0.0) (2026-12-02)
+
+
+* feat(ui)!: Material 3 Expressive sul modello shadcn (EP-007) ([2dbf4b7](https://github.com/soli92/solids/commit/2dbf4b72d39e03957354214f6eff70e6cd342724))
+
+
+### BREAKING CHANGES
+
+* cambiano altezze e default dei componenti.
+- Input, Textarea e SelectTrigger sono alti 56 di default (size="sm" = 40); la prop `size`
+  ora e' la variante, non l'attributo HTML numerico.
+- Button: xs/sm 32, default 40, lg 56 (prima 40), nuove xl 96 e 2xl 136, prop shape round|square.
+- Header di Dialog e Sheet allineati a sinistra; AlertDialogCancel e' un text button.
+- Sidebar compressa a icone: 5rem (prima 3rem).
+- Spinner ridisegnato (arco M3); Drawer sposta il focus nel contenuto all'apertura.
+- src/components/ui e' ora un fork di shadcn: `npx shadcn add` sovrascrive le modifiche.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
 # [3.4.0](https://github.com/soli92/solids/compare/v3.3.0...v3.4.0) (2026-11-27)
 
 
