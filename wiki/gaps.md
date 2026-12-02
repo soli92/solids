@@ -323,8 +323,8 @@ Il livello token era allineato a M3 (F-15), i componenti no: anello di focus agg
 2. **OQ-3 / N-06**: policy di densita' desktop (-2 su `(hover:hover) and (pointer:fine)`): finche' non decisa, `Input` `size="sm"` (40) e input-group `sm` restano densi, sotto 48dp senza estensione dell'area di tocco.
 3. **OQ-4 / N-12**: i temi nominati ridefiniscono la shape scale `--sd-corner-*` (es. dialog cyberpunk 11px invece di 28); decisione aperta se sia ammesso. La story riporta solo il testo corretto.
 4. **OQ-5**: validazione low-vision dello stato evidenziato (state layer 8% + ring) rispetto al selezionato (container) nei menu.
-5. **F-12 residuo**: palette OKLCH approssimate, non HCT; nessun dynamic color da seed (fuori scope; valutare `material-color-utilities`).
-6. **F-13 residuo**: `--radius-*` resta per compatibilita' shadcn accanto a `--sd-corner-*`.
+5. **F-12 residuo** (F-12 parziale): le palette tonali dei ruoli M3 sono approssimate in OKLCH (`scripts/m3-roles.mjs`), non calcolate con l'algoritmo HCT di Material; nessun dynamic color da seed e nessun contrast level (fuori scope; valutare `material-color-utilities`). Decisione del 2026-12-02: tracciato qui.[^src: code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md §F-12]
+6. **F-13 residuo** (F-13 parziale): la scala `--sd-corner-*` (`rounded-corner-*`) convive con `--radius-*` / `rounded-sm|md|lg`, derivati da `--radius` in `src/css/tailwind.css` e tenuti per compatibilita' shadcn. Decisione del 2026-12-02: tracciato qui.[^src: code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md §F-13]
 7. **N-10**: i loader (loading indicator, progress indeterminato) continuano a girare, piu' lenti, con `prefers-reduced-motion: reduce`; policy gia' documentata in `base.css`, non corretto per scelta.
 8. Redazione della guida di migrazione 3.x → 4.0 (vedi [[da-006-rilascio-4-0-0-cambi-di-default]]).
 

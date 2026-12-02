@@ -165,3 +165,11 @@ updated: 2026-07-17
 - **pagine wiki**: create `concepts/m3-expressive-shadcn.md`, `decisions/da-005-m3-expressive-sul-modello-shadcn.md`, `da-006-rilascio-4-0-0-cambi-di-default.md`, `da-007-aa-su-12-temi.md`; aggiornate `index.md`, `gaps.md`, `concepts/material-3-expressive-2026.md`, `concepts/component-inventory.md`
 - **gap**: GAP-016 registrato chiuso (F-01..F-15, N-01..N-13 corretti), GAP-017 aperto (OQ-2..OQ-5, N-06, N-10, N-12, F-12/F-13 residui)
 - **note**: rilascio 4.0.0 in attesa del maintainer; guida di migrazione 3.x → 4.0 da scrivere
+
+## [2026-12-02] ingest | GAP-017: F-12 e F-13 residui resi voci esplicite
+
+- **entry_type**: ingest
+- **trigger**: decisione dell'utente (2026-12-02) di tracciare i residui F-12/F-13 della review iter 2 in GAP-017
+- **sources**: `code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md` (F-12 parziale, F-13 parziale)
+- **pagine wiki**: aggiornata `gaps.md` (GAP-017 voci 5 e 6 esplicitate, nessun duplicato)
+- **gap**: GAP-017 resta APERTO
