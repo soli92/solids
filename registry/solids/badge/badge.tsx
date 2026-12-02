@@ -3,18 +3,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Varianti shadcn rese come label compatta M3. Aggiunte:
+ * - `dot`: badge M3 piccolo (6px), senza contenuto.
+ * - `count`: badge M3 grande (16px, pill) per contatori di notifiche.
+ */
 const badgeVariants = cva(
-  "inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "motion-m3 inline-flex shrink-0 items-center whitespace-nowrap border focus-ring",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+          "sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-primary-container px-2 text-primary-container-foreground",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-secondary px-2 text-secondary-foreground",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground",
+          "sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-destructive-container px-2 text-destructive-container-foreground",
+        outline:
+          "sd-type-label-medium h-6 rounded-corner-sm border-outline-variant bg-transparent px-2 text-on-surface-variant",
+        dot: "size-1.5 rounded-corner-full border-transparent bg-destructive p-0",
+        count:
+          "sd-type-label-small h-4 min-w-4 justify-center rounded-corner-full border-transparent bg-destructive px-1 text-destructive-foreground",
       },
     },
     defaultVariants: {

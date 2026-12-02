@@ -5,6 +5,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkRoles } from "./m3-roles.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
@@ -452,5 +453,35 @@ ok("border-width 0/1/2/3px e focus-indicator M3 3px/2px usati dal CSS; nessuno s
 const license = readFileSync(join(root, "LICENSE"), "utf8");
 if (!license.startsWith("MIT License") || !/Copyright \(c\) \d{4} \S+/.test(license)) fail("LICENSE: testo MIT con anno e titolare mancante");
 ok("LICENSE: testo MIT con anno e titolare");
+
+// EP-007: ruoli colore M3 in ogni tema, contrasti AA (testo 4.5:1, outline e primary/error 3:1)
+{
+  const roleErrors = [
+    ...checkRoles("semantic", semantic.color?.role),
+    ...Object.entries(themes).flatMap(([name, t]) => checkRoles(`themes.${name}`, t.color?.role)),
+  ];
+  if (roleErrors.length) fail(`ruoli M3:\n  ${roleErrors.join("\n  ")}`);
+  ok(`color.role M3 completo e AA in semantic + ${Object.keys(themes).length} temi`);
+
+  const shadcnCss = readFileSync(join(root, "dist", "css", "shadcn.css"), "utf8");
+  for (const [v, role] of [
+    ["--input", "outline"], ["--border", "outline-variant"], ["--muted-foreground", "on-surface-variant"],
+    ["--background", "surface"], ["--ring", "primary"], ["--muted", "surface-container-highest"],
+  ]) {
+    if (!new RegExp(`${v}:\\s+var\\(--sd-color-role-${role}\\);`).test(shadcnCss)) fail(`shadcn.css: ${v} deve puntare a --sd-color-role-${role}`);
+  }
+  ok("shadcn.css: --input=outline, --border=outline-variant, --muted-foreground=on-surface-variant");
+
+  const st = base.state ?? {};
+  const want = { hover: "0.08", focus: "0.1", pressed: "0.1", dragged: "0.16", "disabled-content": "0.38", "disabled-container": "0.12" };
+  for (const [k, v] of Object.entries(want)) if (st[k] !== v) fail(`base.state.${k} atteso ${v} (M3 md.sys.state)`);
+  ok("base.state: state layer 8/10/10/16, disabled 38/12");
+
+  const tw = readFileSync(join(root, "dist", "css", "tailwind.css"), "utf8");
+  for (const u of ["state-layer", "focus-ring", "state-disabled", "touch-target", "motion-m3"]) {
+    if (!tw.includes(`@utility ${u} {`)) fail(`tailwind.css: manca @utility ${u}`);
+  }
+  ok("tailwind.css: utility state-layer, focus-ring, state-disabled, touch-target, motion-m3");
+}
 
 console.log("tokens-sanity: tutte le verifiche passate.");

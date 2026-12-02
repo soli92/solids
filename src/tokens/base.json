@@ -199,6 +199,16 @@
     "outer-offset": "2px"
   },
 
+  "state": {
+    "_comment": "State layer M3 (md.sys.state.*): opacità dell'overlay nel colore del contenuto. Disabled: contenuto on-surface 38%, contenitore on-surface 12% (EP-007).",
+    "hover":              "0.08",
+    "focus":              "0.1",
+    "pressed":            "0.1",
+    "dragged":            "0.16",
+    "disabled-content":   "0.38",
+    "disabled-container": "0.12"
+  },
+
   "typescale": {
     "_comment": "Scala tipografica M3 (15 baseline + 15 emphasized) da TypeScaleTokens.kt di Compose Material 3. rem = sp/16; tracking in rem. Font brand = --sd-font-heading, plain = --sd-font-body.",
     "display-large": {

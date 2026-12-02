@@ -6,7 +6,7 @@ const meta = {
   title: "SoliDS/UI/Switch",
   component: Switch,
   parameters: { layout: "centered" },
-  argTypes: { disabled: { control: "boolean" } },
+  argTypes: { disabled: { control: "boolean" }, icons: { control: "boolean" } },
 } satisfies Meta<typeof Switch>;
 
 export default meta;
@@ -14,7 +14,7 @@ export default meta;
 type Story = StoryObj<typeof Switch>;
 
 export const Playground: Story = {
-  args: { disabled: false },
+  args: { disabled: false, icons: false },
   render: function R(args: Record<string, unknown>) {
     const [on, setOn] = React.useState(false);
     return (

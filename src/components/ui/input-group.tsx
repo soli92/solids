@@ -6,36 +6,76 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
+// Group states follow the control inside: has-[…:focus-visible], has-[…[aria-invalid=true]],
+// has-[…:disabled]. Classes stay literal: Tailwind only generates what it reads in the source.
+
+/**
+ * Same field as Input: `variant` (outlined | filled) and `size`
+ * (default 56 | sm 40). The border follows the inner control: hover, focus
+ * (2px primary + focus ring) and error (aria-invalid on any slotted control).
+ */
+const inputGroupVariants = cva(
+  [
+    "group/input-group relative flex w-full items-center text-on-surface motion-m3",
+    "has-[>textarea]:h-auto",
+
+    // Variants based on alignment.
+    "has-[>[data-align=inline-start]]:[&>input]:pl-2",
+    "has-[>[data-align=inline-end]]:[&>input]:pr-2",
+    "has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:[&>input]:pb-3",
+    "has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3",
+
+    // Focus ring drawn on the group when the control inside has keyboard focus.
+    "has-[[data-slot=input-group-control]:focus-visible]:outline-solid has-[[data-slot=input-group-control]:focus-visible]:outline-ring has-[[data-slot=input-group-control]:focus-visible]:outline-(length:--sd-focus-indicator-thickness) has-[[data-slot=input-group-control]:focus-visible]:outline-offset-(--sd-focus-indicator-outer-offset)",
+  ],
+  {
+    variants: {
+      variant: {
+        outlined: [
+          "rounded-corner-xs border border-outline bg-transparent hover:border-on-surface",
+          "has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:shadow-[inset_0_0_0_1px_var(--primary)]",
+          "has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:shadow-[inset_0_0_0_1px_var(--destructive)] has-[[data-slot][aria-invalid=true]]:hover:border-destructive",
+          "has-[[data-slot=input-group-control]:disabled]:border-on-surface/12 has-[[data-slot=input-group-control]:disabled]:shadow-none",
+        ],
+        filled: [
+          "rounded-t-corner-xs rounded-b-none border-0 border-b border-outline bg-surface-container-highest hover:border-on-surface",
+          "has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:shadow-[0_1px_0_0_var(--primary)]",
+          "has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:shadow-[0_1px_0_0_var(--destructive)] has-[[data-slot][aria-invalid=true]]:hover:border-destructive",
+          "has-[[data-slot=input-group-control]:disabled]:border-on-surface/12 has-[[data-slot=input-group-control]:disabled]:bg-on-surface/4 has-[[data-slot=input-group-control]:disabled]:shadow-none",
+        ],
+      },
+      size: {
+        default: "h-14",
+        sm: "h-10",
+      },
+    },
+    defaultVariants: {
+      variant: "outlined",
+      size: "default",
+    },
+  }
+)
+
+function InputGroup({
+  className,
+  variant,
+  size,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof inputGroupVariants>) {
   return (
     <div
       data-slot="input-group"
+      data-variant={variant ?? "outlined"}
+      data-size={size ?? "default"}
       role="group"
-      className={cn(
-        "group/input-group border-input dark:bg-input/30 shadow-xs relative flex w-full items-center rounded-md border outline-hidden transition-[color,box-shadow]",
-        "h-9 has-[>textarea]:h-auto",
-
-        // Variants based on alignment.
-        "has-[>[data-align=inline-start]]:[&>input]:pl-2",
-        "has-[>[data-align=inline-end]]:[&>input]:pr-2",
-        "has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:[&>input]:pb-3",
-        "has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3",
-
-        // Focus state.
-        "has-[[data-slot=input-group-control]:focus-visible]:ring-ring has-[[data-slot=input-group-control]:focus-visible]:ring-1",
-
-        // Error state.
-        "has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[[data-slot][aria-invalid=true]]:border-destructive dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40",
-
-        className
-      )}
+      className={cn(inputGroupVariants({ variant, size }), className)}
       {...props}
     />
   )
 }
 
 const inputGroupAddonVariants = cva(
-  "text-muted-foreground flex h-auto cursor-text select-none items-center justify-center gap-2 py-1.5 text-sm font-medium group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-4",
+  "text-on-surface-variant flex h-auto cursor-text select-none items-center justify-center gap-2 py-1.5 sd-type-body-large group-data-[disabled=true]/input-group:text-on-surface/38 group-has-[[data-slot=input-group-control]:disabled]/input-group:text-on-surface/38 [&>kbd]:rounded-corner-xs [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
@@ -78,14 +118,14 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  "flex items-center gap-2 text-sm shadow-none",
+  "flex items-center gap-2 sd-type-label-large shadow-none",
   {
     variants: {
       size: {
-        xs: "h-6 gap-1 rounded-[calc(var(--radius)-5px)] px-2 has-[>svg]:px-2 [&>svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8 gap-1.5 rounded-md px-2.5 has-[>svg]:px-2.5",
+        xs: "h-6 gap-1 rounded-corner-xs px-2 has-[>svg]:px-2 [&>svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 gap-1.5 rounded-corner-sm px-2.5 has-[>svg]:px-2.5",
         "icon-xs":
-          "size-6 rounded-[calc(var(--radius)-5px)] p-0 has-[>svg]:p-0",
+          "size-6 rounded-corner-xs p-0 has-[>svg]:p-0",
         "icon-sm": "size-8 p-0 has-[>svg]:p-0",
       },
     },
@@ -118,7 +158,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "text-muted-foreground flex items-center gap-2 text-sm [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none",
+        "text-on-surface-variant flex items-center gap-2 sd-type-body-large [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none",
         className
       )}
       {...props}
@@ -129,12 +169,12 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
 function InputGroupInput({
   className,
   ...props
-}: React.ComponentProps<"input">) {
+}: Omit<React.ComponentProps<typeof Input>, "variant" | "size">) {
   return (
     <Input
       data-slot="input-group-control"
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent",
+        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none hover:shadow-none focus-visible:shadow-none focus-visible:outline-none! aria-invalid:shadow-none aria-invalid:focus-visible:shadow-none",
         className
       )}
       {...props}
@@ -150,7 +190,7 @@ function InputGroupTextarea({
     <Textarea
       data-slot="input-group-control"
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:ring-0 dark:bg-transparent",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:shadow-none focus-visible:outline-none! aria-invalid:shadow-none aria-invalid:focus-visible:shadow-none",
         className
       )}
       {...props}
@@ -160,6 +200,7 @@ function InputGroupTextarea({
 
 export {
   InputGroup,
+  inputGroupVariants,
   InputGroupAddon,
   InputGroupButton,
   InputGroupText,

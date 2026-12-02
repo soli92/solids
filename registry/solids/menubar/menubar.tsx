@@ -41,7 +41,7 @@ const Menubar = React.forwardRef<
   <MenubarPrimitive.Root
     ref={ref}
     className={cn(
-      "flex h-9 items-center space-x-1 rounded-md border bg-background p-1 shadow-sm",
+      "flex h-12 items-center gap-1 rounded-corner-md bg-surface-container p-1 text-on-surface",
       className
     )}
     {...props}
@@ -56,7 +56,7 @@ const MenubarTrigger = React.forwardRef<
   <MenubarPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-3 py-1 text-sm font-medium outline-hidden focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
+      "state-layer touch-target motion-m3 flex h-10 cursor-default select-none items-center rounded-corner-full px-3 sd-type-label-large text-primary focus-ring data-[state=open]:state-layer-hover data-[state=open]:bg-secondary data-[state=open]:text-secondary-foreground",
       className
     )}
     {...props}
@@ -73,14 +73,14 @@ const MenubarSubTrigger = React.forwardRef<
   <MenubarPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-      inset && "pl-8",
+      "state-layer data-[highlighted]:state-layer-hover relative flex min-h-12 cursor-default select-none items-center gap-3 px-3 sd-type-label-large text-on-surface focus-ring-inset data-[disabled]:pointer-events-none state-disabled-content [&_svg]:size-6 [&_svg]:shrink-0 [&_svg]:text-on-surface-variant data-[state=open]:state-layer-hover data-[state=open]:bg-secondary data-[state=open]:text-secondary-foreground",
+      inset && "pl-12",
       className
     )}
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto h-4 w-4" />
+    <ChevronRight className="ml-auto" />
   </MenubarPrimitive.SubTrigger>
 ))
 MenubarSubTrigger.displayName = MenubarPrimitive.SubTrigger.displayName
@@ -92,7 +92,7 @@ const MenubarSubContent = React.forwardRef<
   <MenubarPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-menubar-content-transform-origin)",
+      "min-w-48 z-50 max-w-70 overflow-hidden rounded-corner-xs bg-surface-container py-2 text-on-surface shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-menubar-content-transform-origin)",
       className
     )}
     {...props}
@@ -115,7 +115,7 @@ const MenubarContent = React.forwardRef<
         alignOffset={alignOffset}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-menubar-content-transform-origin)",
+          "min-w-48 z-50 max-w-70 overflow-hidden rounded-corner-xs bg-surface-container py-2 text-on-surface shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-menubar-content-transform-origin)",
           className
         )}
         {...props}
@@ -129,15 +129,17 @@ const MenubarItem = React.forwardRef<
   React.ElementRef<typeof MenubarPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Item> & {
     inset?: boolean
+    variant?: "default" | "destructive"
   }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, variant = "default", ...props }, ref) => (
   <MenubarPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-      inset && "pl-8",
+      "state-layer data-[highlighted]:state-layer-hover relative flex min-h-12 cursor-default select-none items-center gap-3 px-3 sd-type-label-large text-on-surface focus-ring-inset data-[disabled]:pointer-events-none state-disabled-content [&_svg]:size-6 [&_svg]:shrink-0 [&_svg]:text-on-surface-variant data-[variant=destructive]:text-destructive data-[variant=destructive]:[&_svg]:text-destructive",
+      inset && "pl-12",
       className
     )}
+    data-variant={variant}
     {...props}
   />
 ))
@@ -150,15 +152,15 @@ const MenubarCheckboxItem = React.forwardRef<
   <MenubarPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+      "state-layer data-[highlighted]:state-layer-hover relative flex min-h-12 cursor-default select-none items-center gap-3 px-3 sd-type-label-large text-on-surface focus-ring-inset data-[disabled]:pointer-events-none state-disabled-content [&_svg]:size-6 [&_svg]:shrink-0 data-[state=checked]:bg-secondary data-[state=checked]:text-secondary-foreground pl-12",
       className
     )}
     checked={checked}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    <span className="absolute left-3 flex size-6 items-center justify-center">
       <MenubarPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
+        <Check />
       </MenubarPrimitive.ItemIndicator>
     </span>
     {children}
@@ -173,14 +175,14 @@ const MenubarRadioItem = React.forwardRef<
   <MenubarPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+      "state-layer data-[highlighted]:state-layer-hover relative flex min-h-12 cursor-default select-none items-center gap-3 px-3 sd-type-label-large text-on-surface focus-ring-inset data-[disabled]:pointer-events-none state-disabled-content [&_svg]:size-6 [&_svg]:shrink-0 data-[state=checked]:bg-secondary data-[state=checked]:text-secondary-foreground pl-12",
       className
     )}
     {...props}
   >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+    <span className="absolute left-3 flex size-6 items-center justify-center">
       <MenubarPrimitive.ItemIndicator>
-        <Circle className="h-4 w-4 fill-current" />
+        <Circle className="size-2! fill-current" />
       </MenubarPrimitive.ItemIndicator>
     </span>
     {children}
@@ -197,8 +199,8 @@ const MenubarLabel = React.forwardRef<
   <MenubarPrimitive.Label
     ref={ref}
     className={cn(
-      "px-2 py-1.5 text-sm font-semibold",
-      inset && "pl-8",
+      "px-3 py-2 sd-type-label-medium text-on-surface-variant",
+      inset && "pl-12",
       className
     )}
     {...props}
@@ -212,7 +214,7 @@ const MenubarSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <MenubarPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-muted", className)}
+    className={cn("my-2 h-px bg-outline-variant", className)}
     {...props}
   />
 ))
@@ -225,7 +227,7 @@ const MenubarShortcut = ({
   return (
     <span
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
+        "ml-auto pl-3 sd-type-label-large text-on-surface-variant",
         className
       )}
       {...props}

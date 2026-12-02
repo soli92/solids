@@ -8,7 +8,7 @@ const meta = {
   parameters: { layout: "centered" },
   argTypes: {
     children: { control: "text" },
-    variant: { control: "select", options: ["default", "secondary", "destructive", "outline"] },
+    variant: { control: "select", options: ["default", "secondary", "destructive", "outline", "dot", "count"] },
   },
 } satisfies Meta<typeof Badge>;
 

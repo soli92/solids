@@ -7,8 +7,9 @@ const meta = {
   component: Toggle,
   parameters: { layout: "centered" },
   argTypes: {
-    variant: { control: "select", options: ["default", "outline"] },
-    size: { control: "select", options: ["default", "sm", "lg"] },
+    variant: { control: "select", options: ["default", "tonal", "outline"] },
+    size: { control: "select", options: ["xs", "sm", "default", "lg", "xl"] },
+    shape: { control: "inline-radio", options: ["round", "square"] },
     disabled: { control: "boolean" },
   },
 } satisfies Meta<typeof Toggle>;

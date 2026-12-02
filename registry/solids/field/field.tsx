@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { CircleAlert } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
@@ -31,9 +32,9 @@ function FieldLegend({
       data-slot="field-legend"
       data-variant={variant}
       className={cn(
-        "mb-3 font-medium",
-        "data-[variant=legend]:text-base",
-        "data-[variant=label]:text-sm",
+        "mb-3 text-on-surface",
+        "data-[variant=legend]:sd-type-title-medium",
+        "data-[variant=label]:sd-type-label-large data-[variant=label]:text-on-surface-variant",
         className
       )}
       {...props}
@@ -99,7 +100,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-content"
       className={cn(
-        "group/field-content flex flex-1 flex-col gap-1.5 leading-snug",
+        "group/field-content flex flex-1 flex-col gap-1",
         className
       )}
       {...props}
@@ -115,9 +116,9 @@ function FieldLabel({
     <Label
       data-slot="field-label"
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50",
-        "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border [&>[data-slot=field]]:p-4",
-        "has-data-[state=checked]:bg-primary/5 has-data-[state=checked]:border-primary dark:has-data-[state=checked]:bg-primary/10",
+        "group/field-label peer/field-label flex w-fit gap-2 group-data-[disabled=true]/field:text-on-surface/38",
+        "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-corner-md has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-outline-variant [&>[data-slot=field]]:p-4",
+        "has-data-[state=checked]:border-primary has-data-[state=checked]:bg-secondary has-data-[state=checked]:text-secondary-foreground",
         className
       )}
       {...props}
@@ -130,7 +131,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm font-medium leading-snug group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit items-center gap-2 sd-type-label-large text-on-surface-variant group-data-[disabled=true]/field:text-on-surface/38",
         className
       )}
       {...props}
@@ -143,9 +144,9 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-muted-foreground text-sm font-normal leading-normal group-has-data-[orientation=horizontal]/field:text-balance",
+        "text-on-surface-variant sd-type-body-small group-has-data-[orientation=horizontal]/field:text-balance",
         "nth-last-2:-mt-1 last:mt-0 [[data-variant=legend]+&]:-mt-1.5",
-        "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
+        "[&>a:hover]:text-primary [&>a]:text-primary [&>a]:underline [&>a]:underline-offset-4",
         className
       )}
       {...props}
@@ -165,7 +166,7 @@ function FieldSeparator({
       data-slot="field-separator"
       data-content={!!children}
       className={cn(
-        "relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2",
+        "relative -my-2 h-5 sd-type-body-small group-data-[variant=outline]/field-group:-mb-2",
         className
       )}
       {...props}
@@ -173,7 +174,7 @@ function FieldSeparator({
       <Separator className="absolute inset-0 top-1/2" />
       {children && (
         <span
-          className="bg-background text-muted-foreground relative mx-auto block w-fit px-2"
+          className="bg-background text-on-surface-variant relative mx-auto block w-fit px-2"
           data-slot="field-separator-content"
         >
           {children}
@@ -222,10 +223,14 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn(
+        "flex items-start gap-1.5 text-destructive sd-type-body-small",
+        className
+      )}
       {...props}
     >
-      {content}
+      <CircleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
+      <div className="min-w-0">{content}</div>
     </div>
   )
 }

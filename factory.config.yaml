@@ -255,16 +255,16 @@ a11y:
   fallback_non_web: snippet-inline  # ADR-015
 
 ux_ui:
-  enabled: false
+  enabled: true
   max_iterations: 3
   rubric_strict: true
-  design_system_path: ""
+  design_system_path: "src/tokens"
   default_viewports:
     - { name: mobile,  width: 375  }
     - { name: desktop, width: 1280 }
   agents:
-    reviewer: false
-    designer: false
+    reviewer: true
+    designer: true
   required_on_fe_done: false        # → Lint Check 4p WARNING-only (ADR-020 §G)
   lint_check_4q: false              # Check 4ac no-auto-eval: WARNING if same agent authored design and review on same TSK (ADR-020 §H)
   parallel_during_conditional: false  # if true, ux-ui-review starts in parallel during visual oracle conditional loop (ADR-019 §Rationale 7)

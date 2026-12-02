@@ -1,4 +1,5 @@
 import * as React from "react"
+import { CircleAlert } from "lucide-react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
 import {
@@ -78,7 +79,7 @@ const FormItem = React.forwardRef<
 
   return (
     <FormItemContext.Provider value={{ id }}>
-      <div ref={ref} className={cn("[&>:not([hidden])~:not([hidden])]:mt-2", className)} {...props} />
+      <div ref={ref} className={cn("[&>:not([hidden])~:not([hidden])]:mt-1.5", className)} {...props} />
     </FormItemContext.Provider>
   )
 })
@@ -133,7 +134,7 @@ const FormDescription = React.forwardRef<
     <p
       ref={ref}
       id={formDescriptionId}
-      className={cn("text-[0.8rem] text-muted-foreground", className)}
+      className={cn("sd-type-body-small text-on-surface-variant", className)}
       {...props}
     />
   )
@@ -155,10 +156,16 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
-      className={cn("text-[0.8rem] font-medium text-destructive", className)}
+      className={cn(
+        "flex items-start gap-1.5 sd-type-body-small text-destructive",
+        className
+      )}
       {...props}
     >
-      {body}
+      {error ? (
+        <CircleAlert aria-hidden="true" className="mt-px size-4 shrink-0" />
+      ) : null}
+      <span>{body}</span>
     </p>
   )
 })

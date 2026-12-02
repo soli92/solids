@@ -31,13 +31,13 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item [a]:hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-ring/50 [a]:transition-colors flex flex-wrap items-center rounded-md border border-transparent text-sm outline-hidden transition-colors duration-100 focus-visible:ring-[3px]",
+  "group/item motion-m3 sd-type-body-medium flex min-h-14 flex-wrap items-center rounded-corner-md border border-transparent focus-ring-inset [a]:state-layer [a]:cursor-pointer [button]:state-layer",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border-border",
-        muted: "bg-muted/50",
+        outline: "border-outline-variant",
+        muted: "bg-surface-container-highest",
       },
       size: {
         default: "gap-4 p-4 ",
@@ -77,9 +77,9 @@ const itemMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "bg-muted size-8 rounded-sm border [&_svg:not([class*='size-'])]:size-4",
+        icon: "bg-surface-container-highest text-on-surface-variant size-10 rounded-full border-0 [&_svg:not([class*='size-'])]:size-4",
         image:
-          "size-10 overflow-hidden rounded-sm [&_img]:size-full [&_img]:object-cover",
+          "size-10 overflow-hidden rounded-corner-sm [&_img]:size-full [&_img]:object-cover",
       },
     },
     defaultVariants: {
@@ -122,7 +122,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="item-title"
       dir="auto"
       className={cn(
-        "flex w-fit max-w-full items-center gap-2 text-sm font-medium leading-snug [overflow-wrap:anywhere]",
+        "sd-type-body-large text-on-surface flex w-fit max-w-full items-center gap-2 [overflow-wrap:anywhere]",
         className
       )}
       {...props}
@@ -136,8 +136,8 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
       data-slot="item-description"
       dir="auto"
       className={cn(
-        "text-muted-foreground line-clamp-2 text-balance text-sm font-normal leading-normal [overflow-wrap:anywhere]",
-        "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
+        "text-on-surface-variant sd-type-body-medium line-clamp-2 text-balance [overflow-wrap:anywhere]",
+        "[&>a:hover]:text-primary [&>a]:focus-ring [&>a]:underline [&>a]:underline-offset-4",
         className
       )}
       {...props}

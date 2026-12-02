@@ -688,16 +688,19 @@ export const ConFallback: StoryObj = {
 
   toast: `import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Toast, ToastAction, ToastDescription, ToastTitle } from "@/components/ui/toast";
+import { Toast, ToastAction, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 import type { Meta, StoryObj } from "@storybook/react";
 
 const meta = { title: "SoliDS/UI/Toast", parameters: { layout: "centered" } } satisfies Meta;
 export default meta;
 
+/* Radix Toast needs a Provider and a Viewport (it portals into it), even for a static toast:
+   the viewport is made static here so the toast sits in the page. */
 export const Statico: StoryObj = {
   render: () => (
+    <ToastProvider>
     <div className="w-[380px] space-y-4">
-      <Toast>
+      <Toast open duration={Infinity}>
         <div className="grid gap-1">
           <ToastTitle>Notifica</ToastTitle>
           <ToastDescription>Messaggio di esempio (il Toaster gestisce lo stack in app).</ToastDescription>
@@ -706,6 +709,8 @@ export const Statico: StoryObj = {
       </Toast>
       <p className="text-xs text-muted-foreground">Vedi anche la story Toaster per il flusso con hook.</p>
     </div>
+    <ToastViewport className="static max-w-[380px] p-0" />
+    </ToastProvider>
   ),
 };
 `,
@@ -1165,20 +1170,24 @@ export const ReactHookForm: StoryObj = {
 export const playgroundPresets = {
   button: {
     component: "Button",
-    args: `{ children: "Pulsante", variant: "default", size: "default", disabled: false }`,
+    args: `{ children: "Pulsante", variant: "default", size: "default", shape: "round", disabled: false }`,
     argTypes: `{
     children: { control: "text" },
-    variant: { control: "select", options: ["default", "destructive", "outline", "secondary", "ghost", "link"] },
-    size: { control: "select", options: ["default", "sm", "lg", "icon"] },
+    variant: { control: "select", options: ["default", "secondary", "tonal", "elevated", "outline", "ghost", "link", "destructive"] },
+    size: { control: "select", options: ["xs", "sm", "default", "lg", "xl", "2xl", "icon-xs", "icon-sm", "icon", "icon-lg"] },
+    shape: { control: "inline-radio", options: ["round", "square"] },
     disabled: { control: "boolean" },
   }`,
     render: `(args: { children?: React.ReactNode } & Record<string, unknown>) => <Button {...args}>{args.children}</Button>`,
   },
   input: {
     component: "Input",
-    args: `{ type: "text", placeholder: "Scrivi qui…", disabled: false }`,
+    args: `{ type: "text", placeholder: "Scrivi qui…", variant: "outlined", size: "default", disabled: false }`,
     argTypes: `{
     type: { control: "select", options: ["text", "email", "password", "search", "url"] },
+    variant: { control: "inline-radio", options: ["outlined", "filled"] },
+    size: { control: "inline-radio", options: ["default", "sm"] },
+    "aria-invalid": { control: "boolean" },
     placeholder: { control: "text" },
     disabled: { control: "boolean" },
   }`,
@@ -1212,8 +1221,8 @@ export const playgroundPresets = {
   },
   switch: {
     component: "Switch",
-    args: `{ disabled: false }`,
-    argTypes: `{ disabled: { control: "boolean" } }`,
+    args: `{ disabled: false, icons: false }`,
+    argTypes: `{ disabled: { control: "boolean" }, icons: { control: "boolean" } }`,
     render: `function R(args: Record<string, unknown>) {
     const [on, setOn] = React.useState(false);
     return (
@@ -1226,14 +1235,18 @@ export const playgroundPresets = {
   },
   slider: {
     component: "Slider",
-    args: `{ defaultValue: [50], max: 100, step: 1, disabled: false }`,
-    argTypes: `{ disabled: { control: "boolean" } }`,
+    args: `{ defaultValue: [50], max: 100, step: 1, disabled: false, showValue: true }`,
+    argTypes: `{ disabled: { control: "boolean" }, showValue: { control: "boolean" } }`,
     render: `(args) => <Slider className="w-[220px]" {...args} />`,
   },
   progress: {
     component: "Progress",
-    args: `{ value: 60 }`,
-    argTypes: `{ value: { control: { type: "range", min: 0, max: 100 } } }`,
+    args: `{ value: 60, variant: "flat" as const, thickness: 4 as const }`,
+    argTypes: `{
+    value: { control: { type: "range", min: 0, max: 100 } },
+    variant: { control: "inline-radio", options: ["flat", "wavy"] },
+    thickness: { control: "inline-radio", options: [4, 8] },
+  }`,
     render: `(args) => <Progress className="w-[240px]" {...args} />`,
   },
   skeleton: {
@@ -1317,7 +1330,7 @@ import symbolSvg from "../../../docs/brand-assets/soli-category-icons/soli-icon-
     args: `{ children: "Badge", variant: "default" }`,
     argTypes: `{
     children: { control: "text" },
-    variant: { control: "select", options: ["default", "secondary", "destructive", "outline"] },
+    variant: { control: "select", options: ["default", "secondary", "destructive", "outline", "dot", "count"] },
   }`,
     render: `(args: { children?: React.ReactNode } & Record<string, unknown>) => <Badge {...args}>{args.children}</Badge>`,
   },
@@ -1337,8 +1350,9 @@ import symbolSvg from "../../../docs/brand-assets/soli-category-icons/soli-icon-
     component: "Toggle",
     args: `{ defaultPressed: false, variant: "default", size: "default", disabled: false }`,
     argTypes: `{
-    variant: { control: "select", options: ["default", "outline"] },
-    size: { control: "select", options: ["default", "sm", "lg"] },
+    variant: { control: "select", options: ["default", "tonal", "outline"] },
+    size: { control: "select", options: ["xs", "sm", "default", "lg", "xl"] },
+    shape: { control: "inline-radio", options: ["round", "square"] },
     disabled: { control: "boolean" },
   }`,
     render: `(args) => <Toggle {...args}>Grassetto</Toggle>`,

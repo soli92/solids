@@ -8,6 +8,9 @@ const meta = {
   parameters: { layout: "centered" },
   argTypes: {
     type: { control: "select", options: ["text", "email", "password", "search", "url"] },
+    variant: { control: "inline-radio", options: ["outlined", "filled"] },
+    size: { control: "inline-radio", options: ["default", "sm"] },
+    "aria-invalid": { control: "boolean" },
     placeholder: { control: "text" },
     disabled: { control: "boolean" },
   },
@@ -18,6 +21,6 @@ export default meta;
 type Story = StoryObj<typeof Input>;
 
 export const Playground: Story = {
-  args: { type: "text", placeholder: "Scrivi qui…", disabled: false },
+  args: { type: "text", placeholder: "Scrivi qui…", variant: "outlined", size: "default", disabled: false },
   render: (args) => <Input {...args} />,
 };

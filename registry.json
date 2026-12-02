@@ -142,6 +142,10 @@
           "type": "registry:hook"
         },
         {
+          "path": "registry/solids/hooks/use-web-animation.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "registry/solids/accordion/accordion.tsx",
           "type": "registry:ui"
         },
@@ -226,6 +230,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/fab/fab.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/field/field.tsx",
           "type": "registry:ui"
         },
@@ -262,6 +270,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/loading-indicator/loading-indicator.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/logo-loader/logo-loader.tsx",
           "type": "registry:ui"
         },
@@ -270,7 +282,15 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/navigation-bar/navigation-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/navigation-menu/navigation-menu.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/navigation-rail/navigation-rail.tsx",
           "type": "registry:ui"
         },
         {
@@ -334,6 +354,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/split-button/split-button.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/switch/switch.tsx",
           "type": "registry:ui"
         },
@@ -363,6 +387,10 @@
         },
         {
           "path": "registry/solids/toggle/toggle.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/toolbar/toolbar.tsx",
           "type": "registry:ui"
         },
         {

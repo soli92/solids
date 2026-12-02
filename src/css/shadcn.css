@@ -1,169 +1,118 @@
 /*
- * SoliDS — shadcn/ui Compatibility Layer
- * ----------------------------------------
- * Maps shadcn/ui CSS variables (--background, --primary, --radius, …) to SoliDS tokens.
+ * SoliDS — shadcn/ui Compatibility Layer (Material 3 Expressive, EP-007)
+ * ----------------------------------------------------------------------
+ * shadcn/ui variable names (--background, --primary, --radius, …) filled with
+ * the Material 3 color roles (--sd-color-role-*, generated for every theme by
+ * scripts/m3-roles.mjs). Same names and API as shadcn: components and apps
+ * written against shadcn keep working, they just get M3 values.
+ *
+ *   shadcn                 M3 role
+ *   --background           surface
+ *   --card                 surface-container-low
+ *   --popover              surface-container
+ *   --secondary / --accent secondary-container  (tonal)
+ *   --muted                surface-container-highest
+ *   --muted-foreground     on-surface-variant   (>= 4.5:1 on every container)
+ *   --border               outline-variant      (decorative: dividers, cards)
+ *   --input                outline              (controls: >= 3:1, WCAG 1.4.11)
+ *   --ring                 primary              (focus indicator)
+ *
+ * Roles shadcn has no name for are added with the same convention
+ * (`--x` + `--x-foreground`): --tertiary, --*-container, --surface-container-*,
+ * --outline, --inverse, --scrim. Tailwind utilities for all of them come from
+ * tailwind.css (`bg-surface-container-high`, `text-on-surface-variant`, …).
+ *
+ * One block for :root and every [data-theme]: the role variables are resolved
+ * where the theme is set, so nested themes (a [data-theme] subtree) work too.
  * Import AFTER variables.css and themes.css.
  *
- * Default light/dark tokens are tuned toward Material Design 3 (tonal surfaces,
- * layered elevation, larger component radii) while keeping the classic blue primary
- * expected by most shadcn examples. Named themes (fantasy, cyberpunk, 90s-party,
- * steampunk) override the same --sd-* pipeline.
- *
- * See: https://ui.shadcn.com/docs/theming
+ * See: https://ui.shadcn.com/docs/theming · https://m3.material.io/styles/color/roles
  */
 
-/* ─── Light (default) ─────────────────────────────────────── */
-:root {
+:root,
+[data-theme] {
   /* ── Layout ──────────────────────────────────────────────── */
-  --background:           var(--sd-color-bg-canvas);
-  --foreground:           var(--sd-color-text-primary);
+  --background:           var(--sd-color-role-surface);
+  --foreground:           var(--sd-color-role-on-surface);
 
-  /* ── Card ────────────────────────────────────────────────── */
-  --card:                 var(--sd-color-bg-elevated);
-  --card-foreground:      var(--sd-color-text-primary);
-
-  /* ── Popover ─────────────────────────────────────────────── */
-  --popover:              var(--sd-color-bg-elevated);
-  --popover-foreground:   var(--sd-color-text-primary);
+  /* ── Card / Popover (tonal elevation) ────────────────────── */
+  --card:                 var(--sd-color-role-surface-container-low);
+  --card-foreground:      var(--sd-color-role-on-surface);
+  --popover:              var(--sd-color-role-surface-container);
+  --popover-foreground:   var(--sd-color-role-on-surface);
 
   /* ── Primary ─────────────────────────────────────────────── */
-  --primary:              var(--sd-color-primary-default);
-  --primary-foreground:   var(--sd-color-primary-foreground);
+  --primary:              var(--sd-color-role-primary);
+  --primary-foreground:   var(--sd-color-role-on-primary);
+  --primary-container:    var(--sd-color-role-primary-container);
+  --primary-container-foreground: var(--sd-color-role-on-primary-container);
 
-  /* ── Secondary ───────────────────────────────────────────── */
-  --secondary:            var(--sd-color-secondary-default);
-  --secondary-foreground: var(--sd-color-secondary-foreground);
+  /* ── Secondary (shadcn secondary = M3 tonal) ─────────────── */
+  --secondary:            var(--sd-color-role-secondary-container);
+  --secondary-foreground: var(--sd-color-role-on-secondary-container);
+  --secondary-solid:      var(--sd-color-role-secondary);
+  --secondary-solid-foreground: var(--sd-color-role-on-secondary);
 
-  /* ── Muted ───────────────────────────────────────────────── */
-  --muted:                var(--sd-color-muted-default);
-  --muted-foreground:     var(--sd-color-muted-foreground);
+  /* ── Tertiary (M3) ───────────────────────────────────────── */
+  --tertiary:             var(--sd-color-role-tertiary);
+  --tertiary-foreground:  var(--sd-color-role-on-tertiary);
+  --tertiary-container:   var(--sd-color-role-tertiary-container);
+  --tertiary-container-foreground: var(--sd-color-role-on-tertiary-container);
 
-  /* ── Accent ──────────────────────────────────────────────── */
-  --accent:               var(--sd-color-accent-default);
-  --accent-foreground:    var(--sd-color-accent-foreground);
+  /* ── Muted / Accent ──────────────────────────────────────── */
+  --muted:                var(--sd-color-role-surface-container-highest);
+  --muted-foreground:     var(--sd-color-role-on-surface-variant);
+  --accent:               var(--sd-color-role-secondary-container);
+  --accent-foreground:    var(--sd-color-role-on-secondary-container);
 
-  /* ── Destructive ─────────────────────────────────────────── */
-  --destructive:          var(--sd-color-destructive-default);
-  --destructive-foreground: var(--sd-color-destructive-foreground);
+  /* ── Destructive (M3 error) ──────────────────────────────── */
+  --destructive:          var(--sd-color-role-error);
+  --destructive-foreground: var(--sd-color-role-on-error);
+  --destructive-container: var(--sd-color-role-error-container);
+  --destructive-container-foreground: var(--sd-color-role-on-error-container);
+
+  /* ── Surfaces (M3 tonal containers) ──────────────────────── */
+  --surface:                   var(--sd-color-role-surface);
+  --surface-dim:               var(--sd-color-role-surface-dim);
+  --surface-bright:            var(--sd-color-role-surface-bright);
+  --surface-container-lowest:  var(--sd-color-role-surface-container-lowest);
+  --surface-container-low:     var(--sd-color-role-surface-container-low);
+  --surface-container:         var(--sd-color-role-surface-container);
+  --surface-container-high:    var(--sd-color-role-surface-container-high);
+  --surface-container-highest: var(--sd-color-role-surface-container-highest);
+  --on-surface:                var(--sd-color-role-on-surface);
+  --on-surface-variant:        var(--sd-color-role-on-surface-variant);
+
+  /* ── Inverse / Scrim ─────────────────────────────────────── */
+  --inverse:              var(--sd-color-role-inverse-surface);
+  --inverse-foreground:   var(--sd-color-role-inverse-on-surface);
+  --inverse-primary:      var(--sd-color-role-inverse-primary);
+  --scrim:                var(--sd-color-role-scrim);
 
   /* ── Border / Input / Ring ───────────────────────────────── */
-  --border:               var(--sd-color-border-default);
-  --input:                var(--sd-color-border-default);
-  --ring:                 var(--sd-color-border-focus);
+  --border:               var(--sd-color-role-outline-variant);
+  --outline:              var(--sd-color-role-outline);
+  --outline-variant:      var(--sd-color-role-outline-variant);
+  --input:                var(--sd-color-role-outline);
+  --ring:                 var(--sd-color-role-primary);
 
-  /* ── Radius (maps to shadcn --radius convention) ─────────── */
-  --radius:               var(--sd-radius-md);
+  /* ── Radius (shadcn --radius = M3 corner medium, 12px) ───── */
+  --radius:               var(--sd-corner-medium);
 
   /* ── Chart colors (optional — used by shadcn charts) ─────── */
-  --chart-1:              var(--sd-color-primary-default);
+  --chart-1:              var(--sd-color-role-primary);
   --chart-2:              var(--sd-color-intent-success);
   --chart-3:              var(--sd-color-intent-warning);
-  --chart-4:              var(--sd-color-intent-danger);
-  --chart-5:              var(--sd-color-intent-info);
+  --chart-4:              var(--sd-color-role-error);
+  --chart-5:              var(--sd-color-role-tertiary);
 
-  /* ── Sidebar (shadcn sidebar component) ─────────────────── */
-  --sidebar:              var(--sd-color-bg-surface);
-  --sidebar-foreground:   var(--sd-color-text-primary);
-  --sidebar-primary:      var(--sd-color-primary-default);
-  --sidebar-primary-foreground: var(--sd-color-primary-foreground);
-  --sidebar-accent:       var(--sd-color-bg-hover);
-  --sidebar-accent-foreground: var(--sd-color-text-primary);
-  --sidebar-border:       var(--sd-color-border-default);
-  --sidebar-ring:         var(--sd-color-border-focus);
-}
-
-/* ─── Dark ────────────────────────────────────────────────── */
-[data-theme="dark"] {
-  --background:           var(--sd-color-bg-canvas);
-  --foreground:           var(--sd-color-text-primary);
-
-  --card:                 var(--sd-color-bg-elevated);
-  --card-foreground:      var(--sd-color-text-primary);
-
-  --popover:              var(--sd-color-bg-elevated);
-  --popover-foreground:   var(--sd-color-text-primary);
-
-  --primary:              var(--sd-color-primary-default);
-  --primary-foreground:   var(--sd-color-primary-foreground);
-
-  --secondary:            var(--sd-color-secondary-default);
-  --secondary-foreground: var(--sd-color-secondary-foreground);
-
-  --muted:                var(--sd-color-muted-default);
-  --muted-foreground:     var(--sd-color-muted-foreground);
-
-  --accent:               var(--sd-color-accent-default);
-  --accent-foreground:    var(--sd-color-accent-foreground);
-
-  --destructive:          var(--sd-color-destructive-default);
-  --destructive-foreground: var(--sd-color-destructive-foreground);
-
-  --border:               var(--sd-color-border-default);
-  --input:                var(--sd-color-border-default);
-  --ring:                 var(--sd-color-border-focus);
-
-  --radius:               var(--sd-radius-md);
-
-  --chart-1:              var(--sd-color-primary-default);
-  --chart-2:              var(--sd-color-intent-success);
-  --chart-3:              var(--sd-color-intent-warning);
-  --chart-4:              var(--sd-color-intent-danger);
-  --chart-5:              var(--sd-color-intent-info);
-
-  --sidebar:              var(--sd-color-bg-surface);
-  --sidebar-foreground:   var(--sd-color-text-primary);
-  --sidebar-primary:      var(--sd-color-primary-default);
-  --sidebar-primary-foreground: var(--sd-color-primary-foreground);
-  --sidebar-accent:       var(--sd-color-bg-hover);
-  --sidebar-accent-foreground: var(--sd-color-text-primary);
-  --sidebar-border:       var(--sd-color-border-default);
-  --sidebar-ring:         var(--sd-color-border-focus);
-}
-
-/* ─── System dark (mirrors data-theme="dark") ─────────────── */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --background:           var(--sd-color-bg-canvas);
-    --foreground:           var(--sd-color-text-primary);
-
-    --card:                 var(--sd-color-bg-elevated);
-    --card-foreground:      var(--sd-color-text-primary);
-
-    --popover:              var(--sd-color-bg-elevated);
-    --popover-foreground:   var(--sd-color-text-primary);
-
-    --primary:              var(--sd-color-primary-default);
-    --primary-foreground:   var(--sd-color-primary-foreground);
-
-    --secondary:            var(--sd-color-secondary-default);
-    --secondary-foreground: var(--sd-color-secondary-foreground);
-
-    --muted:                var(--sd-color-muted-default);
-    --muted-foreground:     var(--sd-color-muted-foreground);
-
-    --accent:               var(--sd-color-accent-default);
-    --accent-foreground:    var(--sd-color-accent-foreground);
-
-    --destructive:          var(--sd-color-destructive-default);
-    --destructive-foreground: var(--sd-color-destructive-foreground);
-
-    --border:               var(--sd-color-border-default);
-    --input:                var(--sd-color-border-default);
-    --ring:                 var(--sd-color-border-focus);
-
-    --chart-1:              var(--sd-color-primary-default);
-    --chart-2:              var(--sd-color-intent-success);
-    --chart-3:              var(--sd-color-intent-warning);
-    --chart-4:              var(--sd-color-intent-danger);
-    --chart-5:              var(--sd-color-intent-info);
-
-    --sidebar:              var(--sd-color-bg-surface);
-    --sidebar-foreground:   var(--sd-color-text-primary);
-    --sidebar-primary:      var(--sd-color-primary-default);
-    --sidebar-primary-foreground: var(--sd-color-primary-foreground);
-    --sidebar-accent:       var(--sd-color-bg-hover);
-    --sidebar-accent-foreground: var(--sd-color-text-primary);
-    --sidebar-border:       var(--sd-color-border-default);
-    --sidebar-ring:         var(--sd-color-border-focus);
-  }
+  /* ── Sidebar (M3 navigation drawer) ──────────────────────── */
+  --sidebar:              var(--sd-color-role-surface-container-low);
+  --sidebar-foreground:   var(--sd-color-role-on-surface-variant);
+  --sidebar-primary:      var(--sd-color-role-primary);
+  --sidebar-primary-foreground: var(--sd-color-role-on-primary);
+  --sidebar-accent:       var(--sd-color-role-secondary-container);
+  --sidebar-accent-foreground: var(--sd-color-role-on-secondary-container);
+  --sidebar-border:       var(--sd-color-role-outline-variant);
+  --sidebar-ring:         var(--sd-color-role-primary);
 }

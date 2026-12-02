@@ -4,7 +4,8 @@ import { themes } from "@storybook/theming";
 
 import { Toaster } from "../src/components/ui/toaster";
 import { TooltipProvider } from "../src/components/ui/tooltip";
-import { Toaster as SonnerToaster } from "sonner";
+// DS Sonner wrapper (M3 snackbar classes), not the raw library Toaster.
+import { Toaster as SonnerToaster } from "../src/components/ui/sonner";
 
 import "./preview.css";
 
@@ -136,7 +137,7 @@ const preview: Preview = {
       return (
         <TooltipProvider delayDuration={200}>
           <Toaster />
-          <SonnerToaster theme={sonnerTheme} className="toaster group" />
+          <SonnerToaster theme={sonnerTheme} />
           <Story />
         </TooltipProvider>
       );

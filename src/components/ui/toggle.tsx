@@ -6,24 +6,43 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/*
+ * M3 toggle button. Off: surface-container (outline for `outline`). On:
+ * primary (`default`), secondary-container (`tonal`) or inverse (`outline`),
+ * and the shape turns from round to square. Same size scale as Button.
+ */
 const toggleVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--btn-r) state-layer focus-ring motion-m3 select-none disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-transparent",
+        default:
+          "bg-surface-container text-on-surface-variant data-[state=on]:bg-primary data-[state=on]:text-primary-foreground state-disabled",
+        tonal:
+          "bg-surface-container text-on-surface-variant data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground state-disabled",
         outline:
-          "border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground",
+          "border border-outline bg-transparent text-on-surface-variant data-[state=on]:border-transparent data-[state=on]:bg-inverse data-[state=on]:text-inverse-foreground state-disabled-content",
       },
       size: {
-        default: "h-9 px-2 min-w-9",
-        sm: "h-8 px-1.5 min-w-8",
-        lg: "h-10 px-2.5 min-w-10",
+        xs: "touch-target h-8 min-w-8 gap-2 px-3 sd-type-label-large [--btn-sq:var(--sd-corner-medium)] [--btn-sqp:var(--sd-corner-small)] [&_svg]:size-[18px]",
+        sm: "touch-target h-8 min-w-8 gap-2 px-3 sd-type-label-large [--btn-sq:var(--sd-corner-medium)] [--btn-sqp:var(--sd-corner-small)] [&_svg]:size-[18px]",
+        default:
+          "touch-target h-10 min-w-10 gap-2 px-4 sd-type-label-large [--btn-sq:var(--sd-corner-medium)] [--btn-sqp:var(--sd-corner-small)] [&_svg]:size-5",
+        lg: "h-14 min-w-14 gap-2 px-6 sd-type-title-medium [--btn-sq:var(--sd-corner-large)] [--btn-sqp:var(--sd-corner-medium)] [&_svg]:size-6",
+        xl: "h-24 min-w-24 gap-3 px-12 sd-type-headline-small [--btn-sq:var(--sd-corner-extra-large)] [--btn-sqp:var(--sd-corner-large)] [&_svg]:size-8",
+        icon: "touch-target size-10 p-0 sd-type-label-large [--btn-sq:var(--sd-corner-medium)] [--btn-sqp:var(--sd-corner-small)] [&_svg]:size-5",
+      },
+      shape: {
+        round:
+          "[--btn-r:var(--sd-corner-full)] active:[--btn-r:var(--btn-sqp)] data-[state=on]:[--btn-r:var(--btn-sq)] data-[state=on]:active:[--btn-r:var(--btn-sqp)]",
+        square:
+          "[--btn-r:var(--btn-sq)] active:[--btn-r:var(--btn-sqp)]",
       },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      shape: "round",
     },
   }
 )
@@ -32,10 +51,11 @@ const Toggle = React.forwardRef<
   React.ElementRef<typeof TogglePrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof TogglePrimitive.Root> &
     VariantProps<typeof toggleVariants>
->(({ className, variant, size, ...props }, ref) => (
+>(({ className, variant, size, shape, ...props }, ref) => (
   <TogglePrimitive.Root
     ref={ref}
-    className={cn(toggleVariants({ variant, size, className }))}
+    data-slot="toggle"
+    className={cn(toggleVariants({ variant, size, shape, className }))}
     {...props}
   />
 ))

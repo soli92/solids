@@ -66,3 +66,18 @@ Rilasci: 2.1.0 (US-002, additivo) e 3.0.0 (US-003, default M3, breaking) il 2026
 | TSK | Titolo | layer | status |
 |-----|--------|-------|--------|
 | TSK-024 | Token --sd-border-width-* e --sd-focus-indicator-*, usati dal CSS esistente | fe | done |
+
+---
+
+# Sprint 7 — EP-007 Material 3 Expressive sul modello shadcn
+
+TSK da creare dal TPM (single-writer); per ora il tracciamento e' a livello di storia.
+
+| US | Titolo | layer | status |
+|----|--------|-------|--------|
+| US-011 | Fondamenta: ruoli colore, rimappatura shadcn, bridge Tailwind, state layer | fe | in_progress |
+| US-012 | Pulsanti e azioni (button, button-group, toggle, FAB, split-button, toolbar) | fe | in_progress |
+| US-013 | Controlli form | fe | in_progress |
+| US-014 | Overlay | fe | in_progress |
+| US-015 | Navigazione e superfici (navigation-bar, navigation-rail) | fe | in_progress |
+| US-016 | Progress wavy e loading indicator | fe | in_progress |

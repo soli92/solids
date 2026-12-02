@@ -58,7 +58,7 @@ body {
 
 /* ─── Focus (2px ring + offset, aligned with Material / WCAG focus visibility) ─ */
 :focus-visible {
-  outline: var(--sd-focus-indicator-thickness) solid var(--sd-color-border-focus);
+  outline: var(--sd-focus-indicator-thickness) solid var(--ring, var(--sd-color-border-focus));
   outline-offset: var(--sd-focus-indicator-outer-offset);
   /* No transition: focus comes from the keyboard, so it must show at once. */
 }

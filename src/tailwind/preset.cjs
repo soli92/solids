@@ -43,10 +43,14 @@ module.exports = {
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--primary-foreground)",
+          container: "var(--primary-container)",
+          "container-foreground": "var(--primary-container-foreground)",
         },
         secondary: {
           DEFAULT: "var(--secondary)",
           foreground: "var(--secondary-foreground)",
+          solid: "var(--secondary-solid)",
+          "solid-foreground": "var(--secondary-solid-foreground)",
         },
         muted: {
           DEFAULT: "var(--muted)",
@@ -59,6 +63,39 @@ module.exports = {
         destructive: {
           DEFAULT: "var(--destructive)",
           foreground: "var(--destructive-foreground)",
+          container: "var(--destructive-container)",
+          "container-foreground": "var(--destructive-container-foreground)",
+        },
+        /* M3 color roles not named by shadcn (EP-007), same as tailwind.css. */
+        tertiary: {
+          DEFAULT: "var(--tertiary)",
+          foreground: "var(--tertiary-foreground)",
+          container: "var(--tertiary-container)",
+          "container-foreground": "var(--tertiary-container-foreground)",
+        },
+        surface: {
+          DEFAULT: "var(--surface)",
+          dim: "var(--surface-dim)",
+          bright: "var(--surface-bright)",
+          "container-lowest": "var(--surface-container-lowest)",
+          "container-low": "var(--surface-container-low)",
+          container: "var(--surface-container)",
+          "container-high": "var(--surface-container-high)",
+          "container-highest": "var(--surface-container-highest)",
+        },
+        "on-surface": {
+          DEFAULT: "var(--on-surface)",
+          variant: "var(--on-surface-variant)",
+        },
+        inverse: {
+          DEFAULT: "var(--inverse)",
+          foreground: "var(--inverse-foreground)",
+          primary: "var(--inverse-primary)",
+        },
+        scrim: "var(--scrim)",
+        outline: {
+          DEFAULT: "var(--outline)",
+          variant: "var(--outline-variant)",
         },
         border: "var(--border)",
         input: "var(--input)",
@@ -90,6 +127,16 @@ module.exports = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        "corner-none": "var(--sd-corner-none)",
+        "corner-xs": "var(--sd-corner-extra-small)",
+        "corner-sm": "var(--sd-corner-small)",
+        "corner-md": "var(--sd-corner-medium)",
+        "corner-lg": "var(--sd-corner-large)",
+        "corner-lg-inc": "var(--sd-corner-large-increased)",
+        "corner-xl": "var(--sd-corner-extra-large)",
+        "corner-xl-inc": "var(--sd-corner-extra-large-increased)",
+        "corner-2xl": "var(--sd-corner-extra-extra-large)",
+        "corner-full": "var(--sd-corner-full)",
       },
       fontFamily: {
         sans: ["var(--sd-font-body)", ...fontFamily.sans],

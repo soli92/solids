@@ -84,6 +84,35 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* M3 color roles not named by shadcn (EP-007): `bg-surface-container-high`,
+   * `text-on-surface-variant`, `bg-tertiary-container`, `border-outline`, … */
+  --color-primary-container: var(--primary-container);
+  --color-primary-container-foreground: var(--primary-container-foreground);
+  --color-secondary-solid: var(--secondary-solid);
+  --color-secondary-solid-foreground: var(--secondary-solid-foreground);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-tertiary-container-foreground: var(--tertiary-container-foreground);
+  --color-destructive-container: var(--destructive-container);
+  --color-destructive-container-foreground: var(--destructive-container-foreground);
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-inverse-primary: var(--inverse-primary);
+  --color-scrim: var(--scrim);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+
   --color-sd-primary: var(--sd-color-primary-default);
   --color-sd-success: var(--sd-color-intent-success);
   --color-sd-warning: var(--sd-color-intent-warning);
@@ -97,6 +126,18 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+
+  /* M3 shape scale (one scale, --sd-corner-*): `rounded-corner-xs` … `rounded-corner-full`. */
+  --radius-corner-none: var(--sd-corner-none);
+  --radius-corner-xs: var(--sd-corner-extra-small);
+  --radius-corner-sm: var(--sd-corner-small);
+  --radius-corner-md: var(--sd-corner-medium);
+  --radius-corner-lg: var(--sd-corner-large);
+  --radius-corner-lg-inc: var(--sd-corner-large-increased);
+  --radius-corner-xl: var(--sd-corner-extra-large);
+  --radius-corner-xl-inc: var(--sd-corner-extra-large-increased);
+  --radius-corner-2xl: var(--sd-corner-extra-extra-large);
+  --radius-corner-full: var(--sd-corner-full);
 
   --shadow-xs: var(--sd-shadow-xs);
   --shadow-sm: var(--sd-shadow-sm);
@@ -223,4 +264,127 @@
     --tw-ease: var(--sd-motion-standard-fast-spatial-easing);
     --tw-animation-duration: var(--tw-duration, var(--sd-motion-standard-fast-spatial-duration));
   }
+}
+
+/* ─── M3 interaction utilities (EP-007) ────────────────────
+ * The building blocks every component uses instead of shadcn's
+ * `hover:bg-primary/90`, `focus-visible:ring-1`, `disabled:opacity-50`.
+ *
+ * state-layer   overlay in the content color (currentColor): hover 8%,
+ *               focus 10%, pressed 10%, dragged 16% (md.sys.state.*). Uses
+ *               ::before; the element becomes position: relative. Selected /
+ *               open states can pin it with `data-[state=open]:state-layer-hover`.
+ * focus-ring    3px outline + 2px offset in --ring (md.sys.state.focus-indicator).
+ * focus-ring-inset  same ring drawn inside (fields, items inside lists).
+ * state-disabled            content on-surface 38%, container on-surface 12%.
+ * state-disabled-content    only the content (text/outlined/ghost controls).
+ * touch-target  invisible 48x48 hit area around a smaller control (::after).
+ * motion-m3     color/opacity on the effects spring, shape/size/position on
+ *               the spatial spring (fast), so border-radius morphs overshoot.
+ */
+@utility state-layer {
+  isolation: isolate;
+  /* Containing block for ::before, without overriding `absolute` / `fixed` /
+     `sticky` set on the same element (those already are containing blocks). */
+  &:not(.absolute, .fixed, .sticky) { position: relative; }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: var(--sd-state-layer-opacity, 0);
+    pointer-events: none;
+    transition: opacity var(--sd-motion-spring-fast-effects-duration)
+      var(--sd-motion-spring-fast-effects-easing);
+  }
+  &:hover::before { --sd-state-layer-opacity: var(--sd-state-hover); }
+  &:focus-visible::before { --sd-state-layer-opacity: var(--sd-state-focus); }
+  &:active::before { --sd-state-layer-opacity: var(--sd-state-pressed); }
+  &[data-dragging]::before,
+  &[data-dragging="true"]::before { --sd-state-layer-opacity: var(--sd-state-dragged); }
+  &:disabled::before,
+  &[aria-disabled="true"]::before,
+  &[data-disabled]::before { --sd-state-layer-opacity: 0; }
+}
+
+@utility state-layer-hover {
+  &::before { --sd-state-layer-opacity: var(--sd-state-hover); }
+}
+
+@utility state-layer-pressed {
+  &::before { --sd-state-layer-opacity: var(--sd-state-pressed); }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: var(--sd-focus-indicator-thickness) solid var(--ring);
+    outline-offset: var(--sd-focus-indicator-outer-offset);
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: var(--sd-focus-indicator-thickness) solid var(--ring);
+    outline-offset: calc(var(--sd-focus-indicator-thickness) * -1);
+  }
+}
+
+@utility state-disabled {
+  &:disabled,
+  &[aria-disabled="true"],
+  &[data-disabled] {
+    color: color-mix(in srgb, var(--on-surface) calc(var(--sd-state-disabled-content) * 100%), transparent);
+    background-color: color-mix(in srgb, var(--on-surface) calc(var(--sd-state-disabled-container) * 100%), transparent);
+    border-color: transparent;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+@utility state-disabled-content {
+  &:disabled,
+  &[aria-disabled="true"],
+  &[data-disabled] {
+    color: color-mix(in srgb, var(--on-surface) calc(var(--sd-state-disabled-content) * 100%), transparent);
+    border-color: color-mix(in srgb, var(--on-surface) calc(var(--sd-state-disabled-container) * 100%), transparent);
+    background-color: transparent;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+@utility touch-target {
+  &:not(.absolute, .fixed, .sticky) { position: relative; }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--sd-layout-touch-target-min));
+    height: max(100%, var(--sd-layout-touch-target-min));
+    transform: translate(-50%, -50%);
+  }
+}
+
+@utility motion-m3 {
+  transition-property: color, background-color, border-color, outline-color,
+    text-decoration-color, fill, stroke, opacity, box-shadow, border-radius,
+    width, height, transform, translate, scale;
+  transition-duration: var(--sd-motion-spring-fast-effects-duration),
+    var(--sd-motion-spring-fast-effects-duration), var(--sd-motion-spring-fast-effects-duration),
+    var(--sd-motion-spring-fast-effects-duration), var(--sd-motion-spring-fast-effects-duration),
+    var(--sd-motion-spring-fast-effects-duration), var(--sd-motion-spring-fast-effects-duration),
+    var(--sd-motion-spring-fast-effects-duration), var(--sd-motion-spring-fast-effects-duration),
+    var(--sd-motion-spring-fast-spatial-duration), var(--sd-motion-spring-fast-spatial-duration),
+    var(--sd-motion-spring-fast-spatial-duration), var(--sd-motion-spring-fast-spatial-duration),
+    var(--sd-motion-spring-fast-spatial-duration), var(--sd-motion-spring-fast-spatial-duration);
+  transition-timing-function: var(--sd-motion-spring-fast-effects-easing),
+    var(--sd-motion-spring-fast-effects-easing), var(--sd-motion-spring-fast-effects-easing),
+    var(--sd-motion-spring-fast-effects-easing), var(--sd-motion-spring-fast-effects-easing),
+    var(--sd-motion-spring-fast-effects-easing), var(--sd-motion-spring-fast-effects-easing),
+    var(--sd-motion-spring-fast-effects-easing), var(--sd-motion-spring-fast-effects-easing),
+    var(--sd-motion-spring-fast-spatial-easing), var(--sd-motion-spring-fast-spatial-easing),
+    var(--sd-motion-spring-fast-spatial-easing), var(--sd-motion-spring-fast-spatial-easing),
+    var(--sd-motion-spring-fast-spatial-easing), var(--sd-motion-spring-fast-spatial-easing);
 }
