@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mergeConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
+import remarkGfm from "remark-gfm";
 
 const storybookDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +27,14 @@ const config: StorybookConfig = {
     },
   ],
 
-  addons: ["@storybook/addon-docs", "@storybook/addon-essentials"],
+  addons: [
+    {
+      name: "@storybook/addon-docs",
+      // GFM: tables, task lists and strikethrough in docs/**/*.mdx.
+      options: { mdxPluginOptions: { mdxCompileOptions: { remarkPlugins: [remarkGfm] } } },
+    },
+    "@storybook/addon-essentials",
+  ],
 
   typescript: {
     reactDocgen: false,

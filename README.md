@@ -195,6 +195,25 @@ import { LogoLoader, LogoLoaderOverlay } from "@/components/ui/logo-loader";
 - `@soli92/solids/scaffold` — `attachPaneResize()` per il drag handle dei pannelli; `.sd-pane-floating` / `-docked` / `-adaptive`, `.sd-panes-reflow-*`, language height via `lang` (3.2.0)
 - `--sd-border-width-{none,thin,medium,thick}` (0/1/2/3px) e `--sd-focus-indicator-{thickness,outer-offset}` (3px/2px, M3): spessori di bordo e anello di focus (3.4.0; l'anello passa da 2 a 3px)
 
+### Migrazione 3.x → 4.0
+
+La 4.0.0 applica Material 3 Expressive ai componenti, mantenendo il modello shadcn. Nomi di variabili, varianti e props restano invariati e nessuna variante viene rimossa. Cambiano i default visivi. Guida completa: [`docs/migration-4.0.mdx`](./docs/migration-4.0.mdx) (in Storybook: **Migrazione 3.x → 4.0**).
+
+| Cambia | Prima (3.x) | Dalla 4.0.0 | Per tornare al comportamento di prima |
+|---|---|---|---|
+| `Button` taglie e forma | `default` 36px, `lg` 40px, `rounded-md` | `default` 40px, `lg` 56px, a pillola (`shape="round"`), area di tocco 48px | `className="h-9 px-4 rounded-md"`, o le taglie in `buttonVariants` del tuo `button.tsx` |
+| `Input` / `SelectTrigger` / `InputGroup` | 36px | 56px (`size="sm"`: 40px), varianti `outlined` / `filled` | `size="sm"` (o `className="h-9"`); l'attributo HTML `size` non è più una prop |
+| `Tabs` default | contenitore a pillola | tab bar M3 (`variant="primary"`) | `<TabsList variant="segmented">` |
+| `Card` | bordo + `bg-card` + ombra | `variant="outlined"`, senza ombra | `variant="elevated"` |
+| `Badge` `default` | primary pieno | primary container | `className="bg-primary text-primary-foreground"` |
+| `AlertDialogCancel` | `outline` | text button (`ghost`) | `className={buttonVariants({ variant: "outline" })}` |
+| Sidebar compressa | 3rem | 5rem (navigation rail) | `--sidebar-width-icon: 3rem` su `SidebarProvider` |
+| `Drawer` | focus non spostato | `autoFocus` a `true` | `autoFocus={false}` |
+| `--secondary` | secondary pieno | secondary container (tonale); il pieno è `--secondary-solid` | `:root, [data-theme] { --secondary: var(--sd-color-secondary-default); --secondary-foreground: var(--sd-color-secondary-foreground); }` |
+| `--input` / `--border` / `--ring` | `border-default` / `border-default` / `border-focus` | `outline` / `outline-variant` / `primary` del tema | override in `:root, [data-theme]` dopo il CSS di SoliDS (abbassare `--input` può far scendere il bordo dei campi sotto 3:1) |
+
+I componenti del registry sono un fork di shadcn: `npx shadcn@latest add @solids/solids-<componente>` sovrascrive il file locale con la versione 4.0. Gli hook sono ora file a parte, in `@/hooks/...`. Componenti nuovi: `fab`, `split-button`, `toolbar`, `navigation-bar`, `navigation-rail`, `loading-indicator`. Token nuovi: `color.role.*` (`--sd-color-role-*`) e `base.state.*` (`--sd-state-*`). Nessun token della 3.x è stato rinominato o rimosso.
+
 ### Migrazione 2.x → 3.0
 
 La 3.0.0 porta tre default a Material 3 Expressive. Nessun token cambia nome.

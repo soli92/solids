@@ -1,0 +1,282 @@
+import { Meta } from "@storybook/blocks";
+
+<Meta title="Migrazione 3.x → 4.0" />
+
+# Migrazione 3.x → 4.0
+
+La 4.0.0 applica Material 3 Expressive ai componenti, e non più solo ai token. Il modello resta quello di shadcn/ui:
+
+- le variabili (`--primary`, `--card`, `--ring`…) hanno lo stesso nome;
+- le varianti `cva` (`variant`, `size`) hanno lo stesso nome;
+- le props hanno lo stesso nome.
+
+Cambiano i valori: colori, altezze, forme, stati e movimento.
+
+**Il codice compila senza modifiche.** Nessuna variante o prop della 3.x è stata rimossa. La versione è major perché cambiano molti default visivi: dopo l'aggiornamento le schermate hanno un aspetto diverso.
+
+Riferimenti:
+
+- decisioni: DA-005 (M3 sul modello shadcn), DA-006 (cambi di default della 4.0.0), DA-007 (AA su 12 temi);
+- residui aperti: GAP-017 nella wiki;
+- resa dei componenti: le storie **M3 Expressive** in Storybook.
+
+---
+
+## Ordine consigliato
+
+1. Aggiorna il pacchetto: `npm i @soli92/solids@^4`.
+2. **Se usi i componenti del registry**, riscaricali (vedi [Componenti dal registry](#componenti-dal-registry)). I componenti 3.x che hai già in `components/ui/` continuano a funzionare con i nuovi CSS, ma ricevono soltanto i nuovi colori, non le nuove forme e i nuovi stati.
+3. Controlla gli override CSS che hai sulle variabili shadcn (vedi [Variabili shadcn](#variabili-shadcn-shadcncss)).
+4. Controlla le schermate con layout fissi: altezze di button e campi, larghezza della sidebar compressa, tabs.
+5. Dove serve il comportamento della 3.x, applica le ricette di questa pagina.
+
+---
+
+## Componenti dal registry
+
+I componenti di `@solids/*` sono ora un **fork** di shadcn/ui: hanno la stessa API e una resa M3. Ne derivano due conseguenze:
+
+- `npx shadcn@latest add @solids/solids-<componente>` sovrascrive il file locale con la versione 4.0. Prima salva le tue modifiche locali.
+- `npx shadcn@latest add @shadcn/<componente>` riporta la versione stock di shadcn, **senza** la resa M3. Usalo solo per i componenti che SoliDS non ha.
+
+Gli hook sono ora file di registry separati. Gli import diventano `@/hooks/...`: per esempio, `use-web-animation` è in `@/hooks/use-web-animation`. Scaricando i componenti che lo usano (progress, loading-indicator), il registry porta anche l'hook.
+
+### Componenti nuovi
+
+| Componente | Cosa è |
+|---|---|
+| `fab` | Floating action button M3: prop `color` (`primary-container` default, `secondary-container`, `tertiary-container`, `primary`, `secondary`, `tertiary`), `size` `sm`/`default`/`lg` (40/56/96px), `extended` con etichetta |
+| `split-button` | Azione principale + menu in un solo gruppo |
+| `toolbar` | Toolbar M3: `variant` `standard`/`vibrant`, `floating` (default `true`) o docked con `floating={false}`, `orientation` orizzontale/verticale |
+| `navigation-bar` | Barra di navigazione inferiore (mobile) |
+| `navigation-rail` | Rail di navigazione laterale (tablet/desktop) |
+| `loading-indicator` | Indicatore di attesa M3 con forme che si trasformano |
+
+---
+
+## Componenti: cosa cambia
+
+### Button
+
+L'API resta la stessa. Sono state aggiunte delle varianti e cambiano altezze e forma.
+
+| Taglia | 3.x | 4.0 |
+|---|---|---|
+| `sm` | 32px, `text-xs`, `rounded-md` | 32px, label large (area di tocco 48px) |
+| `default` | 36px (`h-9`), `rounded-md` | **40px** (`h-10`), area di tocco 48px |
+| `lg` | 40px (`h-10`) | **56px** (`h-14`) |
+| `icon` | 36×36 | **40×40**, area di tocco 48px |
+| nuove | — | `xs`, `xl` (96px), `2xl` (136px), `icon-xs`, `icon-sm`, `icon-lg` |
+
+- **Forma**: di default i bottoni sono a pillola (`shape="round"`). `shape="square"` usa l'angolo M3 della taglia. Alla pressione l'angolo scende di un gradino. Con `aria-pressed` o `data-state="on"` un bottone round diventa square.
+- **Varianti**: `default` = filled. `outline` = outlined (bordo `outline`, testo primary). `ghost` = text button (testo primary, prima era foreground). `secondary` e la nuova `tonal` sono equivalenti (secondary container). La nuova `elevated` è una superficie con ombra.
+- **Stati**: hover, focus e pressed usano gli state layer M3 (8/10/10% del colore del contenuto), non più `hover:bg-*/90`. Il disabled è M3: contenuto al 38%, contenitore al 12%.
+
+Per riavere le misure della 3.x su un singolo bottone:
+
+```tsx
+<Button className="h-9 px-4 rounded-md">Salva</Button>
+```
+
+Per riaverle ovunque, modifica le taglie in `buttonVariants` nel tuo `components/ui/button.tsx` (è il tuo file locale).
+
+### Toggle e ToggleGroup
+
+Le taglie seguono quelle di Button: `sm` 32, `default` 40, `lg` 56, nuove `xs`, `xl` e `icon`. È stata aggiunta la variante `tonal`, ed è disponibile `shape` come su Button. Il toggle attivo usa i colori del container (non più `bg-accent`) e diventa square.
+
+### Input, Textarea, SelectTrigger, InputGroup
+
+| | 3.x | 4.0 |
+|---|---|---|
+| Altezza default | 36px (`h-9`) | **56px** (`h-14`), testo body large. Textarea: altezza minima 80px |
+| Taglia compatta | — | `size="sm"`: 40px (Input, SelectTrigger, InputGroup; non Textarea) |
+| Varianti | — | `variant="outlined"` (default) e `"filled"` (M3 filled text field) |
+| Focus | ring 1px | bordo 2px primary + focus ring 3px |
+| Errore | — | `aria-invalid` colora bordo e testo con `destructive` |
+
+`size` su `Input` è ora una variante (`default` | `sm`). Il vecchio attributo HTML `size`, cioè la larghezza in caratteri, non è più disponibile come prop. Se lo usavi, imposta la larghezza con `className` (per esempio `w-[20ch]`).
+
+Per riavere l'altezza della 3.x in un form denso usa `size="sm"`. È la soluzione consigliata: 40px è comunque più vicino alla 3.x di 56px. Se ti servono esattamente i 36px, usa `className="h-9"`.
+
+### Tabs
+
+Il **default cambia**: `variant="primary"` è la tab bar M3, con indicatore 3px sotto il testo, a tutta larghezza.
+
+- `variant="secondary"`: indicatore 2px a tutta larghezza.
+- `variant="segmented"`: la resa shadcn della 3.x, con il contenitore a pillola.
+
+Per riavere l'aspetto della 3.x:
+
+```tsx
+<Tabs defaultValue="a">
+  <TabsList variant="segmented">…</TabsList>
+</Tabs>
+```
+
+La variante si imposta su `TabsList` e i `TabsTrigger` la ereditano.
+
+### Card
+
+Nuova prop `variant`: `outlined` (default), `elevated` o `filled`. In 3.x la card aveva bordo, `bg-card` e ombra. La 4.0 di default è **outlined, senza ombra**, sullo sfondo della pagina. Il raggio è il corner M3 medium.
+
+Per l'aspetto più vicino alla 3.x usa `variant="elevated"`.
+
+### Badge
+
+`default` usa ora **primary container**, non più primary pieno. `destructive` usa error container. `outline` usa `outline-variant`.
+
+Nuove varianti:
+
+- `dot`: punto 6px, senza testo;
+- `count`: contatore 16px.
+
+Per riavere un badge pieno:
+
+```tsx
+<Badge className="bg-primary text-primary-foreground">Nuovo</Badge>
+```
+
+### Alert
+
+Lo sfondo è tonale (`surface-container-high`), non più trasparente con bordo. `destructive` usa error container al posto del bordo rosso su sfondo trasparente.
+
+### Dialog, AlertDialog, Sheet, Drawer
+
+- Header e footer sono **allineati a sinistra** anche su mobile. Il titolo usa headline small. Il raggio è extra-large (28px su light/dark).
+- `AlertDialogCancel` è ora un **text button** (`ghost`), non più `outline`. Per tornare indietro usa `<AlertDialogCancel className={buttonVariants({ variant: "outline" })}>`.
+- Il bottone di chiusura di Dialog e Sheet è un icon button rotondo di 48px con state layer.
+- `Drawer` ha `autoFocus` a `true` di default: all'apertura il focus entra nel drawer. Per il comportamento della 3.x passa `autoFocus={false}`.
+
+### Tooltip, Toast, Sonner
+
+- **Tooltip**: superficie **inversa** (`--inverse`), angolo extra-small, testo body small.
+- **Toast** (Radix): superficie inversa. Il bottone di chiusura (48px) è **sempre visibile**: in 3.x compariva solo all'hover. L'azione usa il colore `inverse-primary`.
+- **Sonner**: il wrapper `components/ui/sonner` definisce le variabili di Sonner (`--normal-bg: var(--inverse)` ecc.). Se nella tua app monti il `Toaster` direttamente da `sonner`, passa al wrapper per avere la resa M3.
+
+### Sidebar
+
+`SIDEBAR_WIDTH_ICON` passa da **3rem a 5rem**: la sidebar compressa ha la larghezza di una navigation rail M3. Gli elementi attivi usano l'indicatore a pillola secondary container.
+
+Per riavere la larghezza della 3.x, imposta `const SIDEBAR_WIDTH_ICON = "3rem"` nel tuo `components/ui/sidebar.tsx`, oppure sul provider:
+
+```tsx
+<SidebarProvider style={{ "--sidebar-width-icon": "3rem" } as React.CSSProperties}>
+```
+
+### Progress, Spinner, Slider, Switch, Checkbox, Radio
+
+- **Progress**: `variant="flat"` (default) o `"wavy"`. Nuova prop `thickness`. Il track è separato dall'indicatore da uno spazio, e il valore indeterminato è animato.
+- **Spinner**: ridisegnato come indicatore circolare M3 (`variant="circular"`, default). `variant="expressive"` usa le forme che si trasformano di `loading-indicator`.
+- **Slider**: track 16px e handle verticale 4×44. `showValue` mostra il valore sopra l'handle. L'`aria-label` passato al root finisce sul thumb, che è l'elemento focusabile.
+
+  Se lo slider è su una superficie diversa dallo sfondo della pagina, imposta `[--slider-gap:var(--card)]` (o la variabile della superficie).
+- **Switch**: track 52×32 M3. La nuova prop `icons` mostra una spunta nell'handle quando lo switch è attivo.
+- **Checkbox e Radio**: area di tocco 48px. Con `aria-invalid` usano il colore error, anche da selezionati.
+
+Con `prefers-reduced-motion: reduce` le animazioni di attesa (progress indeterminato, loading-indicator, spinner) non si fermano, perché comunicano lo stato: diventano molto più lente e lineari, e il loading-indicator non ruota. Le transizioni `motion-m3` perdono l'overshoot delle molle.
+
+### Altri componenti
+
+Accordion, Avatar, Breadcrumb, Calendar, Command, ContextMenu, DropdownMenu, HoverCard, Menubar, NavigationMenu, Pagination, Popover, Select, Table e gli altri hanno solo cambi di resa. Usano superfici tonali al posto di bordi e ombre, i corner M3, gli state layer e il focus ring 3px. Le API non cambiano.
+
+`CommandInput` riceve un `aria-label`: se non lo passi, usa il placeholder.
+
+---
+
+## Variabili shadcn (`shadcn.css`)
+
+I nomi sono gli stessi. Ora le variabili puntano ai ruoli colore M3 (`--sd-color-role-*`), non più ai token semantici della 3.x.
+
+| Variabile | 3.x | 4.0 | Effetto visibile |
+|---|---|---|---|
+| `--background` | `bg-canvas` | `role-surface` | quasi uguale |
+| `--card` | `bg-elevated` | `role-surface-container-low` | card leggermente tonali |
+| `--popover` | `bg-elevated` | `role-surface-container` | menu e popover tonali |
+| `--secondary` | `secondary-default` | `role-secondary-container` | **`secondary` diventa tonale** |
+| `--muted` | `muted-default` | `role-surface-container-highest` | |
+| `--muted-foreground` | `muted-foreground` | `role-on-surface-variant` | testo secondario più scuro (AA) |
+| `--accent` | `accent-default` | `role-secondary-container` | hover di menu e liste più tonali |
+| `--destructive` | `intent-danger` | `role-error` | |
+| `--border` | `border-default` | `role-outline-variant` | bordi decorativi |
+| `--input` | `border-default` | `role-outline` | **bordi dei campi più scuri** (contrasto 3:1) |
+| `--ring` | `border-focus` | `role-primary` | il focus ring segue il primary del tema |
+| `--radius` | `--sd-radius-md` | `--sd-corner-medium` | 12px su light/dark |
+| `--chart-4` / `--chart-5` | danger / info | error / tertiary | colori dei grafici 4 e 5 |
+
+Le variabili sono ora definite in un solo blocco `:root, [data-theme]`. Per tornare a un valore della 3.x, sovrascrivilo dopo il CSS di SoliDS:
+
+```css
+/* dopo @import "@soli92/solids/css/shadcn.css" */
+:root, [data-theme] {
+  --secondary: var(--sd-color-secondary-default);
+  --secondary-foreground: var(--sd-color-secondary-foreground);
+  --input: var(--sd-color-border-default);
+  --radius: var(--sd-radius-md);
+}
+```
+
+Riportare `--input` al valore 3.x abbassa il contrasto dei bordi dei campi sotto 3:1 in alcuni temi (WCAG 1.4.11). Fallo solo se hai altri indicatori del campo.
+
+### Variabili nuove
+
+Sono tutte esposte anche come colori Tailwind (`bg-surface-container`, `text-on-surface-variant`, `border-outline` …).
+
+- **Primary**: `--primary-container` + `-foreground`.
+- **Secondary**: `--secondary-solid` + `-foreground`. È il secondary pieno, cioè quello che era `--secondary` in 3.x.
+- **Tertiary**: `--tertiary`, `--tertiary-container` + `-foreground`.
+- **Error**: `--destructive-container` + `-foreground`.
+- **Superfici**: `--surface`, `--surface-dim`, `--surface-bright`, `--surface-container-lowest`/`-low`/(base)/`-high`/`-highest`.
+- **Contenuto**: `--on-surface`, `--on-surface-variant`.
+- **Inverse**: `--inverse`, `--inverse-foreground`, `--inverse-primary`.
+- **Outline e scrim**: `--outline`, `--outline-variant`, `--scrim`.
+
+---
+
+## Tailwind
+
+### v4 (`tailwind.css`)
+
+Nuovi colori per i ruoli sopra e la scala dei raggi M3: `rounded-corner-none`, `-xs`, `-sm`, `-md`, `-lg`, `-lg-inc`, `-xl`, `-xl-inc`, `-2xl`, `-full`.
+
+Nuove utility:
+
+| Utility | Cosa fa |
+|---|---|
+| `state-layer` | strato `::before` per hover/focus/pressed (8/10/10% di `currentColor`) |
+| `state-layer-hover`, `state-layer-pressed` | forzano lo stato (per demo o stati controllati) |
+| `focus-ring`, `focus-ring-inset` | focus indicator M3: 3px, offset 2px (o interno) |
+| `state-disabled`, `state-disabled-content` | disabled M3 per componenti con contenitore o solo testo |
+| `touch-target` | area di tocco minima 48px tramite `::after`, senza cambiare la misura visibile |
+| `motion-m3` | transizioni con le molle M3 (spatial ed effects) |
+
+`state-layer` e `touch-target` impostano `position: relative`, salvo che l'elemento sia già `absolute`, `fixed` o `sticky`.
+
+### v3 (preset `@soli92/solids/tailwind-preset`)
+
+Il preset aggiunge gli stessi colori di ruolo e i raggi `corner-*`. Le utility della tabella sopra esistono solo nella build v4. Con v3 usa le classi `.sd-*` di `utilities.css` (focus, touch target, transizioni).
+
+Il preset richiede `tailwindcss-animate` come in 3.x.
+
+---
+
+## Token
+
+- **Nuovo**: `color.role.*`, 33 ruoli colore M3 in `semantic.json` e in tutti i 12 temi, esposti come `--sd-color-role-*`.
+- **Nuovo**: `base.state.*`, le opacità degli stati M3 (hover 0.08, focus 0.1, pressed 0.1, dragged 0.16, disabled content 0.38, disabled container 0.12), esposte come `--sd-state-*`.
+- **Cambiato**: `text.tertiary` e `muted.foreground` su light passano da `#6B7280` a `#5F6672`, per arrivare a 4.5:1 sulle superfici tonali.
+- **Temi con nome**: i ruoli sono ricavati dai colori della 3.x. In inuyasha, captain-america, vegeta e fantasy il primary di ruolo è stato scurito o schiarito quanto basta per AA. I vecchi token `--sd-color-primary-*` **non cambiano**: cambia solo quello che usano i componenti attraverso `--primary`.
+
+Nessun token della 3.x è stato rinominato o rimosso.
+
+---
+
+## Checklist
+
+- [ ] `@soli92/solids` alla 4.x, componenti del registry riscaricati (dopo aver salvato le modifiche locali)
+- [ ] Import degli hook in `@/hooks/...`
+- [ ] Layout fissi controllati: button 40/56px, campi 56px, sidebar compressa 5rem
+- [ ] `Tabs`: `variant="segmented"` dove serve la resa della 3.x
+- [ ] `Input` con l'attributo HTML `size` sostituito da una larghezza in `className`
+- [ ] Override di `--secondary`, `--input`, `--card`, `--ring` rivisti
+- [ ] `Toaster` di Sonner montato dal wrapper `components/ui/sonner`
+- [ ] Slider su superfici non di pagina con `--slider-gap` impostato
