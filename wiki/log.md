@@ -173,3 +173,11 @@ updated: 2026-07-17
 - **sources**: `code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md` (F-12 parziale, F-13 parziale)
 - **pagine wiki**: aggiornata `gaps.md` (GAP-017 voci 5 e 6 esplicitate, nessun duplicato)
 - **gap**: GAP-017 resta APERTO
+
+## [2026-12-02] ingest | Guida di migrazione 3.x → 4.0 redatta
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer (2026-12-02): registrare che la guida di migrazione 3.x → 4.0 e' stata scritta
+- **sources**: `docs/migration-4.0.mdx`, `README.md` (sezione «Migrazione 3.x → 4.0»), `.storybook/main.ts` (`remark-gfm` 4.0.1 nell'addon docs; prima le tabelle Markdown di `docs/**/*.mdx` erano mostrate come testo grezzo)
+- **pagine wiki**: aggiornate `gaps.md` (GAP-017 voce 8 risolta, le altre invariate) e `decisions/da-006-rilascio-4-0-0-cambi-di-default.md` (riga «Conseguenze» sulla guida, ora con rimando)
+- **gap**: GAP-017 resta APERTO (voci 1-7 ancora aperte)

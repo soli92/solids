@@ -34,6 +34,6 @@ Decisione del maintainer (2026-12-02): rilascio **major, 4.0.0**. Cambi di defau
 ## Conseguenze
 
 - Chi passava `size` HTML a Input/Textarea/Select deve migrare (il nome ora seleziona la variante di altezza).
-- Serve una sezione di migrazione 3.x → 4.0 (README, come per 2.x → 3.0); non ancora redatta in questa wiki.
+- La migrazione 3.x → 4.0 e' documentata nella pagina Storybook `docs/migration-4.0.mdx` e nella sezione «Migrazione 3.x → 4.0» del `README.md` (come per 2.x → 3.0); redatta il 2026-12-02 (GAP-017, voce 8).[^src: docs/migration-4.0.mdx]
 - Il rilascio npm resta in attesa del maintainer, come per 3.1.0..3.4.0 (vedi [[material-3-expressive-2026]]).
 - Stato: [[m3-expressive-shadcn]].
