@@ -153,3 +153,15 @@ updated: 2026-07-17
 - **files touched (dichiarati)**: commit 8ef7cfe (base.json border-width e focus-indicator, utilities.css, base.css, tokens-sanity, docs tokens e accessibility-and-motion, README); kanban EP-006 (US-010, TSK-024), sprint.md
 - **verifica**: `tokens-sanity` (valori e nessuno spessore scritto a mano); `npm test` exit 0; Chromium contro il pacchetto 3.3.0 scaricato da npm: bordi identici, cambiano solo l'anello di focus (2 → 3px) e l'anello interno della maniglia dello scaffold (2 → 3px)
 - **note**: sospeso il 26/11 sera su branch locale, ripreso e chiuso il 27/11; il commit wip e' stato sostituito da 8ef7cfe. Rilascio 3.4.0 in attesa dell'ok al push
+[2026-12-02 12:24] ux-ui-review src/ → conditional
+[2026-12-02 12:40] ux-ui-design solids-m3-expressive (brief: review 12-24) → wireframe
+[2026-12-02 14:32] ux-ui-review http://localhost:6107 (storybook solids-m3 iter2) → conditional
+
+## [2026-12-02] develop | EP-007: Material 3 Expressive sul modello shadcn (US-011..US-016)
+
+- **entry_type**: develop
+- **trigger**: review UX/UI 2026-12-02 (F-01..F-15, iter 2 N-01..N-13, entrambe conditional); decisioni del maintainer: M3 Expressive sul modello shadcn, rilascio 4.0.0, AA su 12 temi
+- **sources**: `code_quality/reports/_adhoc/uxui-review-2026-12-02-12-24-solids-m3-expressive.md`, `.../uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md`, `design/m3-expressive/{spec,implementation-brief}.md`
+- **pagine wiki**: create `concepts/m3-expressive-shadcn.md`, `decisions/da-005-m3-expressive-sul-modello-shadcn.md`, `da-006-rilascio-4-0-0-cambi-di-default.md`, `da-007-aa-su-12-temi.md`; aggiornate `index.md`, `gaps.md`, `concepts/material-3-expressive-2026.md`, `concepts/component-inventory.md`
+- **gap**: GAP-016 registrato chiuso (F-01..F-15, N-01..N-13 corretti), GAP-017 aperto (OQ-2..OQ-5, N-06, N-10, N-12, F-12/F-13 residui)
+- **note**: rilascio 4.0.0 in attesa del maintainer; guida di migrazione 3.x → 4.0 da scrivere

@@ -204,9 +204,14 @@ Nessun residuo M3 noto in questo perimetro (GAP-006..015 chiusi). Correzione: in
 
 I default delle pagine foundations sono allineati a **M3 Expressive dalla 3.0.0** per motion, raggi 2xl/3xl e target; restano riferiti a M3 pre-Expressive solo i token `--sd-easing-*` / `--sd-duration-*` (fallback) e i raggi sm..xl.
 
+## Aggiornamenti (v2026-12-02)
+
+**EP-007 (4.0.0, in attesa del maintainer)**: i componenti React adottano M3 Expressive mantenendo nomi e API shadcn: ruoli colore `--sd-color-role-*` in tutti i 12 temi, state layer 8/10/10/16%, anello di focus 3px/offset 2px, disabled 38%/12%, area di tocco 48dp, molle sugli overlay, nuovi `Fab`, `SplitButton`, `Toolbar`, `NavigationBar`, `NavigationRail`, `LoadingIndicator`. Dettagli in [[m3-expressive-shadcn]]; decisioni [[da-005-m3-expressive-sul-modello-shadcn]], [[da-006-rilascio-4-0-0-cambi-di-default]], [[da-007-aa-su-12-temi]]; gap GAP-016 (chiuso) e GAP-017 (residui aperti).
+
 ## Pagine correlate
 
 - [[material-design-novita-2026-11-26]] — pagina sorgente
+- [[m3-expressive-shadcn]] — implementazione sui componenti (EP-007)
 - [[foundations/spacing]] · [[foundations/radius]] · [[foundations/typography]] · [[foundations/tokens]] · [[foundations/accessibility-and-motion]]
 - [[design-principles]] — Principio 6 (motion allineato a MD3) e SSOT
 - [[token-architecture]]

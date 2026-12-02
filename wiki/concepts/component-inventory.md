@@ -13,6 +13,8 @@ updated: 2026-06-15
 
 ## Componenti disponibili
 
+> Aggiornamento 2026-12-02 (EP-007): i componenti seguono M3 Expressive con API shadcn invariate; nuovi `Fab`, `SplitButton`, `Toolbar`, `NavigationBar`, `NavigationRail`, `LoadingIndicator`; `Button` con size xs..2xl e prop `shape`. Vedi [[m3-expressive-shadcn]] e [[da-006-rilascio-4-0-0-cambi-di-default]]. Il conteggio e le righe sotto sono pre-EP-007.
+
 ### Layout & Contenitori
 
 | Componente | File | Note |

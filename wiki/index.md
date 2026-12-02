@@ -4,7 +4,7 @@ type: index
 title: SoliDS — Design System Wiki
 status: approved
 created: 2026-06-15
-updated: 2026-11-26
+updated: 2026-12-02
 sources: [raw/2026-11-26-material-design-novita-2026.md, README.md, AGENTS.md, src/tokens/, AI_LOG.md, docs/foundations/, docs/principles.mdx, docs/roadmap.mdx, docs/registry-model-1.md, docs/shadcn-integration.md]
 ---
 
@@ -27,6 +27,7 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [Registry Model 1](concepts/registry-model-1.md) | draft | Flusso consumer, namespace @solids, blocchi shadcn, workflow manutentori |
 | [Shadcn Integration](concepts/shadcn-integration.md) | draft | Setup rapido, temi, token CSS, mapping shadcn vars |
 | [Roadmap](concepts/roadmap.md) | draft | Stato attuale completato, prossimi step, visione |
+| [Material 3 Expressive sul modello shadcn (EP-007)](concepts/m3-expressive-shadcn.md) | draft | Componenti M3 Expressive con API shadcn invariate: ruoli colore `--sd-color-role-*` su 12 temi, state layer, focus 3px, nuovi Fab/SplitButton/Toolbar/NavigationBar/NavigationRail/LoadingIndicator; rilascio 4.0.0 in attesa; GAP-016 chiuso, GAP-017 aperto |
 | [Material 3 Expressive (2026)](concepts/material-3-expressive-2026.md) | draft | Riferimento esterno: breakpoint, spaziatura 8dp, densita', motion a molle, shape, typography; stato in soli-ds: 2.1.0 additivo + 3.0.0 default M3 (EP-002) + 3.1.0 typescale/scaffold/overlay (EP-003) + 3.2.0 language height/scaffold completo (EP-004) + 3.3.0 interlinee ufficiali, scaffold React, difetti plancia (EP-005) + 3.4.0 spessori bordo e focus 3px (EP-006); GAP-006..015 chiusi |
 
 ### Sources
@@ -68,6 +69,9 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [DA-002 — Icons bridge pattern](decisions/da-002-icons-bridge-pattern.md) | accepted | Bridge `src/lib/icons/index.ts` per compatibilita' registry shadcn |
 | [DA-003 — .gitignore root-anchored](decisions/da-003-gitignore-root-anchored.md) | accepted | Pattern `/solids/` con slash iniziale per non ignorare `registry/solids/` |
 | [DA-004 — .claude/worktrees/ gitignored](decisions/da-004-claude-worktrees-gitignored.md) | accepted | Checkout isolati Claude Code esclusi dal tracking git |
+| [DA-005 — M3 Expressive sul modello shadcn](decisions/da-005-m3-expressive-sul-modello-shadcn.md) | accepted | Nomi/API shadcn invariati, valori M3; `src/components/ui` e' un fork di shadcn (EP-007) |
+| [DA-006 — Rilascio 4.0.0](decisions/da-006-rilascio-4-0-0-cambi-di-default.md) | accepted | Major per i cambi di default (Input 56, Button, header dialog, sidebar, Spinner, Drawer) |
+| [DA-007 — AA su 12 temi](decisions/da-007-aa-su-12-temi.md) | accepted | primary/error >= 4.5:1 su ogni surface-container in tutti i temi (N-01) |
 
 ## Incidents
 

@@ -299,6 +299,41 @@ Mancava un token per lo spessore del bordo: la plancia usava `--sd-measurement-s
 
 ---
 
+## GAP-016 — Componenti non allineati ai ruoli, stati e forme M3 Expressive (finding F-01..F-15, N-01..N-13)
+
+**Data**: 2026-12-02
+**Fonte**: review UX/UI statica del 2026-12-02 12:24 (F-01..F-15, conditional) e review iter 2 su Storybook del 14:32 (N-01..N-13, conditional); EP-007 / US-011..US-016
+**Priorita'**: P1 (Critico: 9 major tra F e N-01)
+
+Il livello token era allineato a M3 (F-15), i componenti no: anello di focus aggirato (F-01), target < 48dp (F-02), ruoli colore assenti (F-03), nessuno state layer (F-04), bordi dei controlli 1.22:1 / 1.57:1 (F-05), contrasto di muted-foreground (F-06), forme dei pulsanti (F-07), componenti Expressive mancanti (F-08), molle non consumate (F-09), typescale non usata (F-10), scrim/elevazione/tooltip (F-11), palette e dynamic color (F-12), scale duplicate (F-13), disabled uniforme (F-14). L'iter 2 ha aggiunto N-01 (major: primary sotto AA in 4 temi) e 12 finding minori/info. Registrato gia' chiuso per la parte corretta, come GAP-014/015; i residui sono in GAP-017.
+
+**Stato**: CHIUSO
+
+**Risolto:** 2026-12-02 — EP-007, rilascio **4.0.0** (in attesa del maintainer). Dopo l'iter 2: F-01, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10, F-14 risolti; F-11 chiuso con la correzione di N-03 (snackbar DS); F-02 resta parziale (vedi N-06 sotto e GAP-017). Corretti N-01 (primary/error >= 4.5:1 su ogni surface-container nei 12 temi, coppie in `TEXT_PAIRS`; [[da-007-aa-su-12-temi]]), N-02, N-03, N-04, N-05, N-07, N-08, N-09, N-11, N-13; N-06 parziale (`touch-target` su tab segmented, trigger menubar, azioni snackbar; input `sm` 40 resta denso); N-12 solo come testo della story. Decisioni: [[da-005-m3-expressive-sul-modello-shadcn]] (F-03 e F-12 sono difetti, non scelte), [[da-006-rilascio-4-0-0-cambi-di-default]]. Implementazione: [[m3-expressive-shadcn]].[^src: code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2.md §Stato dei finding iter 1][^src: management/kanban/EP-007-m3-expressive-shadcn/EP-007.md §Storie]
+
+---
+
+## GAP-017 — Residui EP-007: densita' desktop, scope Expressive, shape scale dei temi, low-vision, palette HCT, reduced motion
+
+**Data**: 2026-12-02
+**Fonte**: review iter 2 (OQ-2..OQ-5, N-06, N-10, N-12, F-12, F-13); EP-007
+**Priorita'**: P3 (Mantenibilita')
+
+1. **OQ-2**: app bar, FAB menu, carousel fuori scope (la proposta del designer li esclude; F-08 e' risolto solo rispetto allo scope proposto).
+2. **OQ-3 / N-06**: policy di densita' desktop (-2 su `(hover:hover) and (pointer:fine)`): finche' non decisa, `Input` `size="sm"` (40) e input-group `sm` restano densi, sotto 48dp senza estensione dell'area di tocco.
+3. **OQ-4 / N-12**: i temi nominati ridefiniscono la shape scale `--sd-corner-*` (es. dialog cyberpunk 11px invece di 28); decisione aperta se sia ammesso. La story riporta solo il testo corretto.
+4. **OQ-5**: validazione low-vision dello stato evidenziato (state layer 8% + ring) rispetto al selezionato (container) nei menu.
+5. **F-12 residuo**: palette OKLCH approssimate, non HCT; nessun dynamic color da seed (fuori scope; valutare `material-color-utilities`).
+6. **F-13 residuo**: `--radius-*` resta per compatibilita' shadcn accanto a `--sd-corner-*`.
+7. **N-10**: i loader (loading indicator, progress indeterminato) continuano a girare, piu' lenti, con `prefers-reduced-motion: reduce`; policy gia' documentata in `base.css`, non corretto per scelta.
+8. Redazione della guida di migrazione 3.x → 4.0 (vedi [[da-006-rilascio-4-0-0-cambi-di-default]]).
+
+**Azione raccomandata**: decisioni del maintainer su 2-4; verifica con utenti per 4.
+
+**Stato**: APERTO
+
+---
+
 ## Findings gia' risolti (per riferimento storico)
 
 ### FINDING #1 — docs/wiki/ ghost schema con alwaysApply:true [RISOLTO]
