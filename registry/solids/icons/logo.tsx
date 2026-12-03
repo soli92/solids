@@ -68,6 +68,11 @@ type GraphicProps = SvgBaseProps & {
   height: number;
   label?: string;
   decorative?: boolean;
+  /**
+   * @internal Small sulla griglia dei pixel: la forma resta alla sua taglia nativa (1 unità = 1 px)
+   * e il riquadro `width × height` le aggiunge margine su pixel interi, invece di scalarla.
+   */
+  native?: boolean;
 };
 
 /**
@@ -75,19 +80,23 @@ type GraphicProps = SvgBaseProps & {
  * ha proporzioni diverse dalla forma (serve ai componenti deprecati `IconSoli*`).
  */
 export const SoliLogoGraphic = React.forwardRef<SVGSVGElement, GraphicProps>(function SoliLogoGraphic(
-  { shape, palette, width, height, label = "Soli", decorative = false, style, ...props },
+  { shape, palette, width, height, label = "Soli", decorative = false, native = false, style, ...props },
   ref
 ) {
   const box = width / height;
   let vbW = shape.width;
   let vbH = shape.height;
-  if (Math.abs(box - vbW / vbH) > 0.001) {
+  if (native) {
+    vbW = Math.max(width, shape.width);
+    vbH = Math.max(height, shape.height);
+  } else if (Math.abs(box - vbW / vbH) > 0.001) {
     if (vbW / vbH > box) vbH = vbW / box;
     else vbW = vbH * box;
   }
   const r = (n: number) => Math.round(n * 100) / 100;
-  const x = r(-(vbW - shape.width) / 2);
-  const y = r(-(vbH - shape.height) / 2);
+  // In modalità native il margine è arrotondato al pixel intero per non sfocare la small.
+  const x = native ? -Math.floor((vbW - shape.width) / 2) : r(-(vbW - shape.width) / 2);
+  const y = native ? -Math.floor((vbH - shape.height) / 2) : r(-(vbH - shape.height) / 2);
   const ariaHidden = props["aria-hidden"];
   const hidden = decorative || label === "" || ariaHidden === true || ariaHidden === "true";
   const a11y = hidden
@@ -147,19 +156,25 @@ export const Logo = React.forwardRef<SVGSVGElement, LogoProps>(function Logo(
   );
 });
 
-/** Monogramma Ṡ (quadrato). Sotto 40 px passa da solo alle small 16/24/32. */
+/**
+ * Monogramma Ṡ (quadrato). Sotto 40 px passa da solo alle small 16/24/32, disegnate alla loro taglia
+ * nativa e centrate nel riquadro (es. a 20 px: small 16 con 2 px di margine), mai scalate di un fattore non intero.
+ */
 export const LogoMark = React.forwardRef<SVGSVGElement, LogoMarkProps>(function LogoMark(
   { size = "xl", appearance = "brand", ...props },
   ref
 ) {
   const px = toPx(size);
+  const small = px < LOGO_MARK_SMALL_BELOW;
+  const side = small ? Math.round(px) : px;
   return (
     <SoliLogoGraphic
       ref={ref}
-      shape={soliMarkShapeFor(px)}
+      shape={soliMarkShapeFor(side)}
       palette={LOGO_APPEARANCES[appearance]}
-      width={px}
-      height={px}
+      width={side}
+      height={side}
+      native={small}
       {...props}
     />
   );

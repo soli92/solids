@@ -42,7 +42,8 @@ function LogoLoader({
   ...props
 }: LogoLoaderProps) {
   const animationClassName =
-    animation === "spin" ? "animate-spin" : animation === "pulse" ? "animate-pulse" : "";
+    // motion-safe: con prefers-reduced-motion: reduce il monogramma resta fermo (role="status" resta annunciato).
+    animation === "spin" ? "motion-safe:animate-spin" : animation === "pulse" ? "motion-safe:animate-pulse" : "";
 
   const animationStyle: React.CSSProperties =
     animation === "spin" ? { animationDuration: `${durationMs}ms` } : {};

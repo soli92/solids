@@ -19,6 +19,14 @@ La regola interna è ≥ 3:1 per ogni elemento (WCAG esenta i loghi: è una rego
 | `#F6F9FF` surface M3 light | **4.26** (corpo 18.22 / punto 4.26) | **18.22** | ~~1.05~~ NO (corpo 1.05 / punto 3.27) | ~~1.05~~ NO |
 | `#F0F2F5` bg.surface light | **4.01** (corpo 17.14 / punto 4.01) | **17.14** | ~~1.12~~ NO (corpo 1.12 / punto 3.08) | ~~1.12~~ NO |
 
+## Sfondi ammessi — temi chiari colorati del DS (brand e mono positivo)
+
+| sfondo | brand (corpo neutro + punto Verderame) | mono positivo (currentColor = neutro) | inverse (bianco + punto on-dark) | mono negativo (currentColor = bianco) |
+|---|---|---|---|---|
+| `#F0E6D2` Fantasy bg.canvas | **3.63** (corpo 15.52 / punto 3.63) | **15.52** | ~~1.24~~ NO (corpo 1.24 / punto 2.79) | ~~1.24~~ NO |
+| `#E4D5BC` Fantasy bg.surface | **3.11** (corpo 13.31 / punto 3.11) | **13.31** | ~~1.44~~ NO (corpo 1.44 / punto 2.39) | ~~1.44~~ NO |
+| `#FAF6EE` Fantasy bg.elevated | **4.17** (corpo 17.83 / punto 4.17) | **17.83** | ~~1.08~~ NO (corpo 1.08 / punto 3.20) | ~~1.08~~ NO |
+
 ## Sfondi ammessi — scuri
 
 | sfondo | brand (corpo neutro + punto Verderame) | mono positivo (currentColor = neutro) | inverse (bianco + punto on-dark) | mono negativo (currentColor = bianco) |
@@ -71,7 +79,7 @@ La regola interna è ≥ 3:1 per ogni elemento (WCAG esenta i loghi: è una rego
 
 ## Regole che ne seguono
 
-- **brand** e **mono positivo** solo sui 4 sfondi chiari ammessi; **inverse** e **mono negativo** solo sui 6 scuri ammessi.
+- **brand** e **mono positivo** solo sui 4 sfondi chiari ammessi e sui 3 del tema Fantasy (minimo 3,11 sulla surface `#E4D5BC`: ammesso, ma con poco margine); **inverse** e **mono negativo** solo sui 6 scuri ammessi.
 - Il punto on-dark `#2E9A86` sui chiari supera 3:1 (3,08-3,45) ma non è una variante: sul chiaro si usa sempre `#0B8673`.
 - **Vietato**: brand sullo scuro (il corpo neutro sparisce), inverse sul chiaro, qualunque variante a colori su `#0B8673`/`#2E9A86` (il punto sparisce: 1,00-1,3), sui colori semantici del DS (primary, danger, success, warning) e sui grigi medi. Su uno sfondo colorato non in tabella si usa il **mono** che supera 3:1 (bianco o neutro), dopo averlo misurato.
 - Foto e sfondi non uniformi: non misurabili con un solo valore. Solo dentro un riquadro pieno ammesso, con l'area di rispetto (misure.md).

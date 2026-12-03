@@ -24,6 +24,14 @@ export const Grid = ({ children }) => (
   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, margin: "16px 0" }}>{children}</div>
 );
 
+<style>{`
+  @media (max-width: 640px) {
+    .sbdocs-content table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .sbdocs-content table td, .sbdocs-content table th { white-space: nowrap; }
+    .sbdocs-content p code, .sbdocs-content li code { white-space: normal; overflow-wrap: anywhere; }
+  }
+`}</style>
+
 # Linee guida logo
 
 Il marchio **«Soli»** v1 (2026-12-03): il segno **Ṡ** «Spina» (la S maiuscola del wordmark con il punto della «i»
@@ -107,7 +115,9 @@ Altezza in px CSS (DPR 1). Costanti nel codice: `LOGO_MIN_SIZE`.
 | lockup di prodotto | **50 px** | 110 px |
 
 Sotto il minimo del lockup si usa il monogramma; sotto 40 px il componente passa da solo alle small 16/24/32,
-disegnate sulla griglia dei pixel. Stampa (non testata): lockup 13,2 mm, wordmark 5,3 mm, monogramma 10,6 mm d'altezza.
+disegnate sulla griglia dei pixel. Le small non vengono mai scalate di un fattore non intero: a una taglia intermedia
+(es. 20 px) il componente disegna la small più grande che ci sta (16) alla sua taglia nativa, centrata con margine su
+pixel interi. Stampa (non testata): lockup 13,2 mm, wordmark 5,3 mm, monogramma 10,6 mm d'altezza.
 
 ## 5. Colori e varianti
 
@@ -132,6 +142,7 @@ Regola interna: ogni elemento del segno ≥ **3:1** sullo sfondo (WCAG esenta i 
 | Versione | Sfondi | Contrasto minimo |
 |---|---|---|
 | brand | chiari: `#FFFFFF`, `#FAFBFC`, `#F6F9FF`, `#F0F2F5` | 4,01:1 (punto su `#F0F2F5`) |
+| brand | tema Fantasy: `#F0E6D2`, `#E4D5BC`, `#FAF6EE` | 3,11:1 (punto su `#E4D5BC`, poco margine) |
 | inverse | scuri: `#111317`, `#0C0E12`, `#161922`, `#1E2430`, `#0B0F14`, `#000000` | 4,50:1 (punto su `#1E2430`) |
 | mono | colorati, solo dove supera 3:1 dopo averlo misurato | vedi `design/logo/consegna/contrasti.md` |
 

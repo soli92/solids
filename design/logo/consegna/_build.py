@@ -55,6 +55,9 @@ FILL_ON_DARK = f"var(--soli-brand-on-dark, {BRAND_ON_DARK})"
 
 BG_LIGHT = [("#FFFFFF", "bianco / bg.elevated light"), ("#FAFBFC", "bg.canvas light"),
             ("#F6F9FF", "surface M3 light"), ("#F0F2F5", "bg.surface light")]
+# Sfondi chiari dei temi del DS con fondo colorato (G6, visual oracle): ammessi solo se ogni elemento >= 3:1.
+BG_THEME_LIGHT = [("#F0E6D2", "Fantasy bg.canvas"), ("#E4D5BC", "Fantasy bg.surface"),
+                  ("#FAF6EE", "Fantasy bg.elevated")]
 BG_DARK = [("#111317", "surface M3 dark"), ("#0C0E12", "bg.canvas dark"), ("#161922", "bg.surface dark"),
            ("#1E2430", "bg.elevated dark"), ("#0B0F14", "neutral #0B0F14"), ("#000000", "nero")]
 # sfondi vietati, misurati (non esaustivo: ogni sfondo non elencato fra gli ammessi va misurato prima)
@@ -430,7 +433,7 @@ VARIANT_COLORS = {   # elementi colorati di ogni variante (T9: ognuno >= 3:1 sul
 def t9_rows():
     rows = []
     for vn, cols in VARIANT_COLORS.items():
-        for hexbg, name in BG_LIGHT + BG_DARK + BG_FORBIDDEN:
+        for hexbg, name in BG_LIGHT + BG_THEME_LIGHT + BG_DARK + BG_FORBIDDEN:
             vals = [(lbl, contrast(c, hexbg)) for lbl, c in cols]
             rows.append((vn, hexbg, name, vals, min(v for _, v in vals)))
     return rows
@@ -447,7 +450,9 @@ def write_contrasts():
          "e i 9 sfondi già misurati; qui si aggiungono `bg.canvas light` `#FAFBFC`, le varianti mono e inverse e gli "
          "sfondi vietati.", ""]
     rows = t9_rows()
-    for title, bgs in (("Sfondi ammessi — chiari", BG_LIGHT), ("Sfondi ammessi — scuri", BG_DARK),
+    for title, bgs in (("Sfondi ammessi — chiari", BG_LIGHT),
+                       ("Sfondi ammessi — temi chiari colorati del DS (brand e mono positivo)", BG_THEME_LIGHT),
+                       ("Sfondi ammessi — scuri", BG_DARK),
                        ("Sfondi colorati e grigi medi (misurati): vietati per brand e inverse, mono solo dove supera 3:1", BG_FORBIDDEN)):
         L += [f"## {title}", "", "| sfondo | " + " | ".join(VARIANT_COLORS) + " |",
               "|---|" + "---|" * len(VARIANT_COLORS)]
@@ -482,8 +487,8 @@ def write_contrasts():
         c = contrast(a, b)
         L.append(f"| {lbl} | {c:.2f} | {'OK' if c >= 3 else 'NO'} |")
     L += ["", "## Regole che ne seguono", "",
-          "- **brand** e **mono positivo** solo sui 4 sfondi chiari ammessi; **inverse** e **mono negativo** solo sui 6 "
-          "scuri ammessi.",
+          "- **brand** e **mono positivo** solo sui 4 sfondi chiari ammessi e sui 3 del tema Fantasy (minimo 3,11 sulla "
+          "surface `#E4D5BC`: ammesso, ma con poco margine); **inverse** e **mono negativo** solo sui 6 scuri ammessi.",
           "- Il punto on-dark `#2E9A86` sui chiari supera 3:1 (3,08-3,45) ma non è una variante: sul chiaro si usa "
           "sempre `#0B8673`.",
           "- **Vietato**: brand sullo scuro (il corpo neutro sparisce), inverse sul chiaro, qualunque variante a colori "
