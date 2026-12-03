@@ -261,3 +261,13 @@ updated: 2026-07-17
 - **pagine wiki aggiornate**: `concepts/logo-linee-guida-soli-v1.md` (sezione Aggiornamenti: small alla taglia nativa, sfondi Fantasy 3,63 / 3,11 / 4,17, LogoLoader con reduced motion, tabelle a 375 px), `gaps.md` (nota in GAP-019), `sources/logo-linee-guida-integrazione.md`
 - **gap**: nessuna variazione di stato (GAP-019 gia' CHIUSO); restano i controlli manuali dell'autore
 - **note**: esiti dichiarati dalla fonte, non rieseguiti. Nessuna modifica fuori da `wiki/`. Se attivo `wiki_search`, reindex consigliato.
+
+---
+date: 2026-12-03
+type: session-close
+session_label: session-2026-12-03-18-2d7c587f
+operator: soli92
+outcome: completed
+artifact: raw/sessions/session-2026-12-03-18-2d7c587f.md
+context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, release 4.1.0
+---
