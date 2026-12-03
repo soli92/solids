@@ -126,3 +126,9 @@ Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/log
 | [A11y Token Audit](design/a11y-token-audit.md) | stable | WCAG AA coppie colore |
 | [EP-019 Critic Report](design/ep019-critic-report-solids.md) | done | Critic run C v2.21.0 |
 | [Theme Spec: Brutalist](design/theme-spec-brutalist.md) | draft | Spec tema brutalist |
+
+## Sessioni
+
+| Pagina | Stato | Descrizione |
+|--------|-------|-------------|
+| [Indice sessioni](sessions/index.md) | draft | Session-close: 2026-12-03 marchio «Soli» v1 (F0-G6, integrazione DS, release 4.1.0)[^src: raw/sessions/session-2026-12-03-18-2d7c587f.md §Sommario] |

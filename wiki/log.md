@@ -271,3 +271,13 @@ outcome: completed
 artifact: raw/sessions/session-2026-12-03-18-2d7c587f.md
 context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, release 4.1.0
 ---
+
+## [2026-12-03 19:00] ingest | raw/sessions/session-2026-12-03-18-2d7c587f.md (session-close, marchio «Soli» v1)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest del documento di fine sessione del 2026-12-03
+- **sources**: `raw/sessions/session-2026-12-03-18-2d7c587f.md`
+- **pagine wiki create**: `sessions/index.md` (indice sessioni con una voce per sessione e insight operativi)
+- **pagine wiki aggiornate**: `index.md` (nuova sezione Sessioni)
+- **gap**: nessuna variazione (GAP-019 chiuso e GAP-023 risolto gia' registrati in `gaps.md`; non riscritti)
+- **note**: decisioni e gap non duplicati, solo rimandi a DA-008, DA-009, `concepts/logo-linee-guida-soli-v1.md`, `syntheses/logo-indice.md`, `gaps.md`. Gli insight (storie generate da `scripts/ui-story-data.mjs`, Release che pubblica Storybook) non hanno una pagina adatta in wiki: annotati solo in `sessions/index.md`. Contenuti dichiarati dalla fonte, non verificati. Nessuna modifica fuori da `wiki/`.
