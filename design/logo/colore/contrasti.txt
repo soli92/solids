@@ -1,0 +1,42 @@
+T9 — contrasto WCAG 2.x (luminanza relativa sRGB), regola interna >= 3:1 su ogni sfondo ammesso.
+Calcolato da _build.py, non a memoria.
+
+colore                    hex      L_rel          bianco surface (M3 li bg.surface lig surface (M3 da bg.canvas dark bg.surface dar bg.elevated da        #0b0f14           nero    min  esito
+Verderame                 #0B8673  0.184            4.50           4.26           4.01           4.14           4.30           3.91           3.46           4.28           4.67   3.46  OK
+Cocciniglia               #CA3C8C  0.177            4.63           4.39           4.13           4.02           4.17           3.79           3.36           4.15           4.54   3.36  OK
+Vermiglio                 #D8432A  0.188            4.42           4.19           3.94           4.21           4.37           3.98           3.52           4.35           4.76   3.52  OK
+Oro attuale (confronto)   #A77B00  0.224            3.83           3.64           3.42           4.85           5.04           4.58           4.06           5.01           5.48   3.42  OK
+verderame on-dark         #2E9A86  0.254            3.45           3.27           3.08           5.39           5.59           5.08           4.50           5.57           6.08   4.50  OK (min sui soli scuri)
+cocciniglia on-dark       #E455A2  0.256            3.43           3.25           3.06           5.42           5.63           5.12           4.53           5.60           6.12   4.53  OK (min sui soli scuri)
+vermiglio on-dark         #EE583E  0.255            3.44           3.26           3.07           5.40           5.61           5.10           4.52           5.58           6.10   4.52  OK (min sui soli scuri)
+
+Segno neutro (modo b) e contenitori:
+  nero #0B0F14 su bianco                   19.22
+  nero #0B0F14 su bg.surface light         17.14
+  bianco su bg.surface dark                17.55
+  bianco su bg.elevated dark               15.55
+  bianco su #0B8673 (app icon/avatar a)    4.50
+  #0B8673 su #0B0F14 (punto, app icon b)   4.28
+  bianco su #CA3C8C (app icon/avatar a)    4.63
+  #CA3C8C su #0B0F14 (punto, app icon b)   4.15
+  bianco su #D8432A (app icon/avatar a)    4.42
+  #D8432A su #0B0F14 (punto, app icon b)   4.35
+  bianco su #A77B00 (app icon/avatar a)    3.83
+  #A77B00 su #0B0F14 (punto, app icon b)   5.01
+
+OKLCh e distanza OKLab (deltaE_ok) dai colori del DS. < 0.10 = stessa famiglia percepita.
+colore                    OKLCh             primary M3 light    primary light     primary dark      tertiary M3           danger         error M3          success          warning
+Verderame                 0.556 0.100 178°             0.223            0.230            0.221            0.205            0.307            0.295            0.119            0.250
+Cocciniglia               0.587 0.193 350°             0.287            0.285            0.282            0.188            0.132            0.149            0.360            0.214
+Vermiglio                 0.594 0.190  32°             0.366            0.369            0.333            0.266            0.035            0.089            0.309            0.111
+Oro attuale (confronto)   0.610 0.125  83°             0.345            0.347            0.287            0.273            0.182            0.196            0.166            0.089
+
+Riferimento: colori DS
+  primary M3 light   #1C55D0  OKLCh 0.494 0.199 263°
+  primary light      #2563EB  OKLCh 0.546 0.215 263°
+  primary dark       #60A5FA  OKLCh 0.714 0.143 255°
+  tertiary M3        #6650A4  OKLCh 0.495 0.130 293°
+  danger             #DC2626  OKLCh 0.577 0.215  27°
+  error M3           #BD1017  OKLCh 0.507 0.200  27°
+  success            #16A34A  OKLCh 0.627 0.170 149°
+  warning            #D97706  OKLCh 0.666 0.157  58°
