@@ -46,6 +46,12 @@ context: rifacimento del logo, fasi F0-F5 chiuse
 - GAP-019 si chiude a G6, dopo la verifica nei touchpoint; GAP-018 resta aperto con il rischio accettato.
 - GAP-026: dimensione minima, overshoot e zona sicura hanno ora valori (`misure.md`, `master/B-d1-04/rifinito/note.md`); restano aperti il modello di licenza del marchio e la variante per tema.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
 
+## Aggiornamenti (v2026-12-03)
+
+- **GAP-019 CHIUSO** a G6 (2026-12-03): asset sostituiti nel pacchetto, in Storybook e nei componenti (commit a82ac96); il punto «GAP-019 si chiude a G6» in §Conseguenze e' ora attuato. Controlli manuali residui: favicon in browser reale, README dopo il merge, avatar GitHub e npm, conferma della licenza.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Verifiche G6 (2026-12-03)]
+- La pagina «Linee guida logo» prevista in §Conseguenze esiste: [[logo-linee-guida-soli-v1]] (licenza ancora proposta, GAP-026 aperto); fonte [[sources/logo-linee-guida-integrazione]].
+- Le deprecazioni sono attuate: `IconSoli*` e `soli-icon-*` con il disegno nuovo, rimozione in una futura major.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Integrazione nel pacchetto (F6, commit a82ac96)]
+
 ## Collegamenti
 
 [[da-008-marchio-personale-soli-tre-forme]], [[sources/logo-adozione-marchio-v1]], [[brand-assets]], [[logo-indice]], GAP-018, GAP-019, GAP-026 in `wiki/gaps.md`.

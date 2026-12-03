@@ -358,7 +358,11 @@ Gli SVG sono ricalchi da bitmap, i `viewBox` non sono quadrati, il colore è cab
 
 **Azione raccomandata**: definire il protocollo (conoscenza di riferimento in [[logo-indice]]) e rifare il master vettoriale e il set di varianti.
 
-**Stato**: APERTO
+**Risolto: 2026-12-03** — gli asset sono sostituiti nel pacchetto, in Storybook e nei componenti (marchio «Soli» v1, commit a82ac96), con verifiche automatiche passate (`build`, `test:tokens`, `test:scaffold`, `registry:build`, `build-storybook`; axe 0 violazioni sulle storie del marchio; visual oracle conditional con i due major corretti). Decisione: [[da-009-adozione-marchio-soli-v1]]; regole e integrazione: [[logo-linee-guida-soli-v1]].[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Verifiche G6 (2026-12-03)]
+
+**Controlli manuali residui** (a carico dell'autore, non bloccano la chiusura): favicon in un browser reale (tab chiara e scura, 1× e 2×, Safari e Firefox); README su GitHub e npm dopo il merge; avatar GitHub e npm; conferma della nota di licenza del marchio (GAP-026). Minor aperti: `LogoMark` a 20 px e 33-39 px con resa sfocata; tabelle della pagina docs a 375 px; sfondo Fantasy `#F0E6D2` da aggiungere agli sfondi ammessi.
+
+**Stato**: CHIUSO (2026-12-03)
 
 ---
 
@@ -470,7 +474,9 @@ Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; 
 
 **Nota GAP-018 (2026-12-03)**: resta APERTO; l'autore ha accettato il rischio di anteriorita' non verificata su nome e segno (da fare prima di registrare o usare commercialmente). Omonimo noto: Google Project Soli.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
 
-**Nota GAP-019 (2026-12-03)**: resta APERTO fino a G6, dopo la verifica nei touchpoint.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
+**Nota GAP-019 (2026-12-03)**: resta APERTO fino a G6, dopo la verifica nei touchpoint.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze] *Superata: GAP-019 e' CHIUSO il 2026-12-03 (G6), vedi sopra.*
+
+**Aggiornamento (2026-12-03, linee guida e integrazione F6)**: [[logo-linee-guida-soli-v1]] documenta la **variante per tema** come regola applicata: brand (corpo `#0B0F14`, punto `#0B8673`) sui chiari, inverse (corpo `#FFFFFF`, punto `#2E9A86`) sugli scuri, mono bianco su Zoro; `scripts/tokens-sanity.mjs` verifica il contrasto ≥ 3:1 in tutti i temi. Quella voce puo' considerarsi decisa in pratica (conferma formale del maintainer da registrare). Resta **APERTO il modello di licenza del marchio**: il raw propone marchio riservato dell'autore, uso senza modifiche per riferirsi ai progetti Soli, fuori dalla MIT, e chiede conferma. Restano aperte anche le voci astratto/figurativo, C1 e numero di proposte.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Marchio e licenza (proposta, da confermare)]
 
 ---
 

@@ -136,4 +136,13 @@ Adottato il marchio «Soli» v1.0.0: [[da-009-adozione-marchio-soli-v1]], [[sour
 - **Misure**: u = 1/24 del monogramma; rispetto 10/7/4 u (scelte, non misurate); altezze minime 50 px (lockup orizz.), 65 px (vert.), 20 px (wordmark), 40 px (monogramma), 16 px (small).[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
 - **File**: master in `design/logo/master/B-d1-04/rifinito/`, sistema in `design/logo/consegna/` (`misure.md`, `contrasti.md`). Nel pacchetto: nomi `logo*.svg` e `<Logo>`, `<LogoMark>`, `<LogoWordmark>`; `soli-icon-*` e `IconSoli*` restano con il disegno nuovo, deprecati.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
 - **Rischio noto**: `favicon.ico` su tab scura 1,24:1.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
-- GAP-019 resta aperto fino a G6.
+- GAP-019 resta aperto fino a G6. *Superato: vedi la sezione successiva.*
+
+## Aggiornamenti (v2026-12-03, integrazione F6 e chiusura GAP-019)
+
+GAP-019 e' **CHIUSO** (2026-12-03): il rifacimento e' integrato nel pacchetto (commit a82ac96). Le sezioni precedenti sugli asset oro/potrace descrivono lo stato storico. Regole d'uso: [[logo-linee-guida-soli-v1]]; fonte: [[sources/logo-linee-guida-integrazione]].
+
+- Asset canonici in `docs/brand-assets/soli-logo/` (25 SVG, PNG, favicon set), copiati in `dist/brand-assets/soli-logo/`; token `--sd-color-soli-brand`, `--sd-color-soli-brand-on-dark`, `--sd-color-soli-ink`.
+- I 12 `IconSoli*` e i file `soli-icon-*` restano con il disegno nuovo, deprecati; i `IconSoli*Gold` seguono il tema.
+- Storybook: favicon, manifest e `brandImage` nuovi (corretto il bug di `brandImage` fuori da `create()`); `LogoLoader` usa `<LogoMark>`.
+- Controlli manuali residui: favicon in browser reale, README dopo il merge, avatar GitHub e npm, conferma della licenza del marchio.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Integrazione nel pacchetto (F6, commit a82ac96)]

@@ -31,6 +31,10 @@ Tutto. Decisione in [[da-009-adozione-marchio-soli-v1]]; aggiornamenti in [[bran
 - I rapporti di contrasto e le misure sono dichiarati dalla fonte, non ricalcolati dal keeper.
 - I file in `design/logo/` non sono stati letti in questo ingest (fuori scope).
 
+## Aggiornamenti (v2026-12-03)
+
+Il seguito (integrazione F6, verifiche G6, GAP-019 chiuso) e' in [[sources/logo-linee-guida-integrazione]] e [[logo-linee-guida-soli-v1]]; la conseguenza «GAP-019 chiuso a G6» e' attuata.
+
 ## Pagine correlate
 
 [[da-009-adozione-marchio-soli-v1]], [[sources/logo-decisioni-brand]], [[da-008-marchio-personale-soli-tre-forme]], [[logo-indice]].

@@ -133,3 +133,10 @@ Registro di decisione [[sources/logo-decisioni-brand]] e [[da-008-marchio-person
 - **F5 chiusa, F6 in corso.** Marchio «Soli» v1.0.0 adottato (segno Ṡ «Spina», colore Verderame): [[da-009-adozione-marchio-soli-v1]], [[sources/logo-adozione-marchio-v1]]. F4 e' stata saltata con rischio accettato.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
 - Correzione di §7: ora esistono un marchio e un sistema di asset in `design/logo/consegna/` (non ancora integrati nel pacchetto). Resta vero che la ricerca di anteriorita' non e' stata eseguita (GAP-018).
 - GAP-019 si chiude a G6; GAP-026 ha ora valori per dimensione minima, overshoot, zona sicura, restano licenza e variante per tema.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
+
+## Aggiornamenti (v2026-12-03, F6 e G6)
+
+- **F6 integrata, GAP-019 CHIUSO** (2026-12-03). Il marchio e' nel pacchetto, in Storybook e nei componenti (commit a82ac96): correzione di §6 (GAP-019 non e' piu' aperto) e di §7 e dell'aggiornamento precedente («non ancora integrati nel pacchetto»). Resta vero che la ricerca di anteriorita' non e' stata eseguita (GAP-018).[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Verifiche G6 (2026-12-03)]
+- **Pagina operativa**: [[logo-linee-guida-soli-v1]] (versioni, costruzione, area di rispetto, minimi, colori, usi scorretti, accessibilita', codice, licenza); fonte [[sources/logo-linee-guida-integrazione]]; decisione [[da-009-adozione-marchio-soli-v1]].
+- **GAP-026**: la variante per tema e' una regola applicata (brand / inverse / mono su Zoro); resta aperto il modello di licenza del marchio (proposta da confermare).[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Marchio e licenza (proposta, da confermare)]
+- Controlli manuali residui: favicon in browser reale, README dopo il merge, avatar, conferma della licenza.
