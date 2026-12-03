@@ -3,7 +3,7 @@ title: Brief — marchio personale «soli»
 fase: F0
 protocollo: .claude/skills/logo-creation-protocol.md
 decisioni: wiki/decisions/da-008-marchio-personale-soli-tre-forme.md
-stato: approvato (G1, 2026-12-03) · v1.2 (grafia «Soli», 2026-12-03)
+stato: approvato (G1, 2026-12-03) · v1.2 (grafia «Soli») · v1.3 (rifinitura delegata), 2026-12-03
 created: 2026-12-03
 ---
 
@@ -135,6 +135,11 @@ Condizioni:
 
 1. **Il master di F3 si costruisce e si rivede a mano**, nodo per nodo. Un output IA non diventa mai il master
    così com'è.
+   **v1.3 (2026-12-03, decisione dell'autore):** la rifinitura dei master A2-piega e B V3 è delegata ad agenti,
+   su istruzioni scritte (`master/RIFINITURA.md`). Il contributo umano resta nelle scelte ai gate, nelle
+   istruzioni e nell'approvazione finale (G4), ma non c'è un passaggio a mano nodo per nodo. **Rischio
+   accettato dall'autore:** prova più debole del contributo umano ai fini della tutela
+   (`wiki/concepts/logo-tutela-marchio-licenze.md` §6). Si può recuperare con una revisione a mano dopo G4.
 2. Prompt, output e modifiche umane si conservano in git (`design/logo/exploration/`), per documentare il
    contributo umano (`wiki/concepts/logo-tutela-marchio-licenze.md` §6).
 3. Gli output IA passano la stessa verifica di somiglianza con marchi esistenti di ogni altra direzione.
