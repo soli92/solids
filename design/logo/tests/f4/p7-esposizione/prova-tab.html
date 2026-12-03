@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soli · prova tab</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root { --bg: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --line: #d6d6d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171a; --ink: #ececec; --muted: #a4a4a4; --line: #3a3d42; } }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 22px; } code { font-size: 14px; }
+  .tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+  .tile { border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: flex; gap: 14px; align-items: center; }
+  .tile.l { background: #fff; } .tile.d { background: #202124; }
+  .tile img { display: block; image-rendering: auto; }
+  .tile.t { background: #fff; }
+  @media (prefers-color-scheme: dark) { .tile.t { background: #202124; } }
+  .hint { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prova della favicon in una tab vera</h1>
+  <p>Guarda la <b>tab</b> di questa pagina, non il contenuto. Apri questa pagina in 3-4 tab accanto ad altri siti
+  che usi (posta, GitHub, documentazione) e lasciala aperta durante la giornata.</p>
+  <ol>
+    <li>Da un terminale, nella cartella <code>design/logo/tests/f4/p7-esposizione/</code>:
+      <code>python3 -m http.server 8765</code></li>
+    <li>Apri <code>http://localhost:8765/prova-tab.html</code> (alcuni browser non mostrano la favicon per i file
+      aperti con <code>file://</code>).</li>
+    <li>Guarda la tab con il tema chiaro e con quello scuro del sistema, su uno schermo 1× se ne hai uno.</li>
+    <li>Per cambiare il titolo della tab (e vederla accanto ad altre): aggiungi <code>?t=Posta</code> all'indirizzo.</li>
+  </ol>
+  <p class="hint">Se la favicon non cambia dopo una modifica, il browser la tiene in cache: apri in una finestra
+  privata o cambia porta.</p>
+
+  <h2>Riferimento (stesse immagini della tab)</h2>
+  <div class="tiles">
+    <div class="tile t"><img src="favicon.svg" width="16" height="16" alt="favicon SVG 16"><img src="favicon.svg" width="32" height="32" alt="favicon SVG 32"><span class="hint">SVG: segue il tema del sistema (nero su chiaro, bianco su scuro)</span></div>
+    <div class="tile l"><img src="favicon.ico" width="16" height="16" alt="ICO 16 su chiaro"><span class="hint" style="color:#5c5c5c">ICO su chiaro</span></div>
+    <div class="tile d"><img src="favicon.ico" width="16" height="16" alt="ICO 16 su scuro"><span class="hint" style="color:#aaa">ICO su scuro: resta nero (da annotare)</span></div>
+  </div>
+  <p class="hint">Il browser sceglie da solo fra ICO e SVG: di solito Chrome, Edge e Firefox usano l'SVG, che
+  diventa bianco con il tema scuro; altri browser (Safari, a seconda della versione) possono usare l'ICO, che resta
+  nero. Non è verificato qui: annota nel diario che cosa vedi in ogni browser.</p>
+</main>
+<script>
+  try { const t = new URLSearchParams(location.search).get("t"); if (t) document.title = t + " · Soli"; } catch (e) {}
+</script>
+</body>
+</html>

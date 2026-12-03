@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F4 · richiamo P2</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #5c5c5c; --line: #d6d6d6; --soft: #f3f3f1; --accent: #1f4fbf; --warn: #9a3b00; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fafaf8; color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 18px 16px 80px; }
+  h1 { font-size: 22px; margin: 6px 0; }
+  h2 { font-size: 17px; margin: 26px 0 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .cond { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--muted); padding: 10px 14px; margin: 10px 0; border-radius: 4px; }
+  .say { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 10px 14px; margin: 10px 0; border-radius: 4px; font-size: 17px; }
+  .cond b.t, .say b.t { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .say b.t { color: var(--accent); }
+  label { display: block; margin: 8px 0 4px; font-weight: 600; font-size: 15px; }
+  input[type=text], input[type=datetime-local], select, textarea { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid #b9b9b9; border-radius: 4px; background: #fff; color: var(--ink); }
+  textarea { min-height: 70px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; } .row > div { flex: 1 1 200px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 4px; border: 1px solid #9a9a9a; background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .scale { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
+  .scale button { min-width: 44px; padding: 8px 10px; } .scale small { color: var(--muted); }
+  .check label { font-weight: 400; display: flex; gap: 8px; margin: 4px 0; }
+  .hidden { display: none; }
+  .hint { color: var(--muted); font-size: 14px; }
+  .warn { color: var(--warn); }
+  pre.md { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); padding: 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>F4 · P2 — richiamo a memoria (24 ore e 7 giorni)</h1>
+  <div class="cond"><b class="t">Per chi conduce</b>
+    <p>Una pagina per ogni richiamo: stessa persona, due volte (24 h ± 2 h e 7 giorni ± 1 giorno dalla sessione).
+    Va bene di persona, al telefono o in videochiamata. <b>Non mostrare nessun logo</b> e non tenere questa pagina
+    visibile alla persona: le caratteristiche da punteggiare (sezione 3) suggerirebbero la risposta.</p>
+    <p>Ordine obbligatorio: prima il disegno, poi la confidenza, poi (senza la persona) il punteggio.
+    La confidenza si chiede <b>dopo</b> il disegno: chiesta prima, la gente sovrastima.</p>
+  </div>
+
+  <div class="row">
+    <div><label for="sigla">Sigla della persona (la stessa della sessione)</label><input type="text" id="sigla" placeholder="es. P01"></div>
+    <div><label for="onda">Richiamo</label><select id="onda"><option value=""></option><option>24 h</option><option>7 giorni</option></select></div>
+    <div><label for="quando">Data e ora del richiamo</label><input type="datetime-local" id="quando"></div>
+  </div>
+  <div class="row">
+    <div><label for="sess">Data e ora della sessione (per l'intervallo)</label><input type="datetime-local" id="sess"></div>
+    <div><label for="modo">Modalità</label><input type="text" id="modo" placeholder="di persona, telefono, videochiamata"></div>
+  </div>
+  <label for="rivisto">Dalla sessione hai rivisto il segno da qualche parte? (avatar, chat, siti, schermi)</label>
+  <select id="rivisto"><option value=""></option><option>no</option><option>sì</option><option>non so</option></select>
+  <p class="hint">Se «sì»: annota dove nelle note. Il richiamo si fa lo stesso, ma il dato è marcato come contaminato.</p>
+
+  <h2>1. Disegno</h2>
+  <div class="say"><b class="t">Leggi alla persona</b>
+    <p>«Ti ricordi il segno che ti ho mostrato [ieri / la settimana scorsa]? Prendi un foglio e una penna e disegnalo
+    come te lo ricordi, anche se non sei sicuro. Non importa se è approssimativo. Se c'era una scritta, scrivila
+    com'era. Dimmi quando hai finito.»</p></div>
+  <div class="cond"><b class="t">Per chi conduce</b>
+    <p>Non dare indizi, nemmeno «c'era una lettera». Se la persona dice «non mi ricordo niente», chiedi «prova lo stesso,
+    anche solo un'impressione». Foto del disegno: <code>design/logo/tests/f4/disegni/&lt;SIGLA&gt;-p2-24h.jpg</code>
+    oppure <code>…-p2-7g.jpg</code>.</p></div>
+  <label for="parole">Che cosa dice mentre disegna, o la descrizione a parole</label><textarea id="parole"></textarea>
+  <div class="check"><label><input type="checkbox" id="disegno"> Ha disegnato (foto salvata)</label>
+    <label><input type="checkbox" id="vuoto"> Non ricorda nulla (nessun disegno)</label></div>
+  <p><button id="finito" class="primary">Disegno finito → chiedi la confidenza</button></p>
+
+  <div id="sez2" class="hidden">
+    <h2>2. Confidenza (solo dopo il disegno)</h2>
+    <div class="say"><b class="t">Leggi alla persona</b>
+      <p>«Da 1 a 5, quanto sei sicuro che il tuo disegno sia fedele al segno originale? 1 = per niente, 5 = del tutto.»</p></div>
+    <div class="scale" id="conf"><small>per niente</small><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><small>del tutto</small></div>
+    <p class="hint">Ora puoi salutare la persona. Al 7° giorno ricordale che è l'ultimo richiamo e che, se vuole, le spieghi il progetto.</p>
+    <p><button id="vai3">Persona congedata → punteggio</button></p>
+  </div>
+
+  <div id="sez3" class="hidden">
+    <h2>3. Punteggio delle caratteristiche (senza la persona)</h2>
+    <div class="cond"><b class="t">Per chi conduce</b>
+      <p>Guarda il disegno e spunta solo ciò che c'è davvero. In dubbio, non spuntare. Le prime tre insieme sono
+      l'<b>idea centrale</b> («una S con un punto sopra»). Stesse caratteristiche di P1, per confrontare i punteggi.</p></div>
+    <div class="check" id="car"></div>
+    <p id="sum" class="hint"></p>
+    <label for="note">Note (elementi inventati, letture strane: «5», «$», sole, figura…)</label><textarea id="note"></textarea>
+    <p><button id="copia" class="primary">Copia risultati (Markdown)</button> <button id="nuovo">Nuovo richiamo (azzera)</button> <span id="esito" class="hint"></span></p>
+    <pre class="md" id="md"></pre>
+  </div>
+</main>
+<script>
+"use strict";
+const KEY = "soli-f4-richiamo-v1";
+const CAR = [
+  ["f1", "Forma a S (lettera S riconoscibile)", 1], ["f2", "Un punto separato, staccato dalla S", 1], ["f3", "Il punto è SOPRA la S", 1],
+  ["f4", "Il punto è centrato sull'asse della S"], ["f5", "Punto pieno e tondo (non anello, non quadrato)"],
+  ["f6", "Punto grande: circa quanto lo spessore del tratto centrale"], ["f7", "Tratto centrale (spina) più spesso delle curve"],
+  ["f8", "Estremità tagliate dritte in verticale"], ["f9", "Bocche aperte: le estremità non si richiudono"],
+  ["f10", "Nessuna cornice, cerchio, scudo o sfondo"], ["f11", "Pieno nero, non a contorno"],
+  ["f12", "C'è una scritta accanto al segno"], ["f13", "La scritta dice «Soli»"], ["f14", "Grafia: S maiuscola + «oli» minuscolo"],
+  ["f15", "Segno a sinistra della scritta e più grande"]
+];
+const $ = s => document.querySelector(s);
+let R = {};
+function nuovo() { return { sigla: "", onda: "", quando: "", sess: "", modo: "", rivisto: "", parole: "", disegno: false, vuoto: false, fase: 1, conf: "", car: {}, note: "" }; }
+try { R = JSON.parse(localStorage.getItem(KEY) || "null") || nuovo(); } catch (e) { R = nuovo(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) {} }
+function cell(s) { return String(s == null || s === "" ? "—" : s).replace(/\|/g, "\\|").replace(/\s*\n+\s*/g, " / "); }
+function md() {
+  const n = CAR.filter(c => R.car[c[0]]).length, core = ["f1", "f2", "f3"].every(k => R.car[k]);
+  let ore = "";
+  if (R.quando && R.sess) ore = ((new Date(R.quando) - new Date(R.sess)) / 3600000).toFixed(1) + " h";
+  const foto = R.disegno ? "disegni/" + R.sigla + "-p2-" + (R.onda === "24 h" ? "24h" : "7g") + ".jpg" : (R.vuoto ? "nessun disegno" : "no");
+  return "Riga per **§P2**:\n\n| " + [R.sigla, R.onda, ore, R.rivisto, foto, core ? "sì" : "no", n + "/15",
+    CAR.filter(c => R.car[c[0]]).map(c => c[0]).join(" "), R.conf, R.parole, R.note].map(cell).join(" | ") + " |";
+}
+function sync() {
+  ["sigla", "onda", "quando", "sess", "modo", "rivisto", "parole", "note"].forEach(k => { $("#" + k).value = R[k] || ""; });
+  $("#disegno").checked = !!R.disegno; $("#vuoto").checked = !!R.vuoto;
+  $("#sez2").classList.toggle("hidden", R.fase < 2); $("#sez3").classList.toggle("hidden", R.fase < 3);
+  document.querySelectorAll("#conf button").forEach(b => b.classList.toggle("sel", b.dataset.v === String(R.conf)));
+  $("#car").innerHTML = CAR.map(([k, l, c]) => '<label><input type="checkbox" data-k="' + k + '"' + (R.car[k] ? " checked" : "") + '> ' + (c ? "<b>" + l + "</b>" : l) + '</label>').join("");
+  document.querySelectorAll("#car input").forEach(i => i.addEventListener("change", () => { R.car[i.dataset.k] = i.checked; save(); upd(); }));
+  upd();
+}
+function upd() {
+  const n = CAR.filter(c => R.car[c[0]]).length, core = ["f1", "f2", "f3"].every(k => R.car[k]);
+  $("#sum").textContent = "Punteggio " + n + "/15 · idea centrale: " + (core ? "sì" : "no");
+  $("#md").textContent = md();
+}
+["sigla", "onda", "quando", "sess", "modo", "rivisto", "parole", "note"].forEach(k => {
+  const el = $("#" + k); const ev = el.tagName === "SELECT" ? "change" : "input";
+  el.addEventListener(ev, () => { R[k] = el.value; save(); upd(); });
+});
+$("#disegno").addEventListener("change", e => { R.disegno = e.target.checked; save(); upd(); });
+$("#vuoto").addEventListener("change", e => { R.vuoto = e.target.checked; save(); upd(); });
+$("#finito").addEventListener("click", () => { R.fase = Math.max(R.fase, 2); save(); sync(); $("#sez2").scrollIntoView(); });
+document.querySelectorAll("#conf button").forEach(b => b.addEventListener("click", () => { R.conf = Number(b.dataset.v); save(); sync(); }));
+$("#vai3").addEventListener("click", () => { R.fase = 3; save(); sync(); $("#sez3").scrollIntoView(); });
+$("#copia").addEventListener("click", async () => {
+  const t = md(); let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    try { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e2) {}
+  }
+  $("#esito").textContent = ok ? "Copiato: incolla la riga nella tabella §P2 di risultati.md." : "Copia non riuscita: seleziona il testo qui sotto.";
+});
+let armed = false;
+$("#nuovo").addEventListener("click", e => { if (!armed) { armed = true; e.target.textContent = "Clicca di nuovo per azzerare"; return; } R = nuovo(); save(); armed = false; e.target.textContent = "Nuovo richiamo (azzera)"; sync(); window.scrollTo(0, 0); });
+if (location.hash === "#vista") { R = nuovo(); R.sigla = "DEMO"; R.onda = "24 h"; R.fase = 3; R.conf = 3; R.car = { f1: true, f2: true, f3: true, f7: true }; save = function () {}; }
+sync();
+</script>
+</body>
+</html>
