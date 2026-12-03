@@ -49,3 +49,24 @@ Persone nuove (non P1), ordine mescolato, almeno una non tecnica. Letture da cer
 
 | Persona | Ordine | Concetto | Tipo | px | Risposta |
 |---|---|---|---|---|---|
+| P1, tecnico | 1 | A2-giunto | wordmark | 20 | Soli |
+| P1, tecnico | 2 | A2-giunto | wordmark | 48 | Soli |
+| P1, tecnico | 3 | A2-piega | wordmark | 20 | Soli |
+| P1, tecnico | 4 | A2-piega | wordmark | 48 | Soli |
+| P1, tecnico | 5 | B2-V3-SOLI | wordmark | 20 | Soli |
+| P1, tecnico | 6 | B1 | mark | 16 | s |
+| P1, tecnico | 7 | B1 | mark | 32 | s |
+| P1, tecnico | 8 | B2-V3 | wordmark | 20 | Soli |
+| P1, tecnico | 9 | B2-V3 | wordmark | 48 | Soli |
+| P1, tecnico | 10 | A2-piega | mark | 16 | s |
+| P1, tecnico | 11 | A2-piega | mark | 32 | s |
+| P1, tecnico | 12 | B1 | wordmark | 20 | soli |
+| P1, tecnico | 13 | B1 | wordmark | 48 | soli |
+| P1, tecnico | 14 | B2-V3 | mark | 16 | s |
+| P1, tecnico | 15 | B2-V3 | mark | 32 | s |
+| P1, tecnico | 16 | A2-giunto | mark | 32 | s |
+
+**Lettura (set G3, P1):** nessuna lettura M1-M9: niente «$», niente «S-oli», niente «SOLi» (le maiuscole
+nelle risposte non sono affidabili: la persona scrive a mano). **Limite forte:** P1 è la stessa persona del set G2
+e conosce già il nome, quindi nessuna lettura è «a freddo». Il test con persone nuove non è stato fatto: si
+recupera in F4 (P1/P3 con ≥ 5 persone nuove, che includono la domanda «cosa c'è scritto»).
