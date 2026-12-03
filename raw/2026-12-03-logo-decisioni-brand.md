@@ -60,3 +60,17 @@ Dato misurato il 2026-12-03 e citato dal protocollo: l'oro attuale `#a77b00` ha 
 | `#ffffff` | 3,83:1 |
 | `#0b0f14` | 5,01:1 |
 | `#000000` | 5,48:1 |
+
+## Aggiornamenti (v2026-12-03)
+
+**Grafia del marchio: «Soli».** Decisa dall'autore il 2026-12-03, a valle di F3 del protocollo.
+- Si scrive «Soli» (maiuscola iniziale e minuscole) in wordmark, lockup e testi di brand. Il monogramma è la «S».
+- Motivo: i due candidati rimasti (A2-piega, B V3 «Spina») costruiscono il monogramma sulla S maiuscola; la prova
+  in maiuscolo «SOLİ» si leggeva «SOLi» fino a 16 px (`design/logo/master/B-d1-04/giro2/costruzione.md` §3).
+- Rischio accettato: Google Project Soli usa la stessa grafia (cliché C13); si verifica in F4.
+- Il nome tecnico del pacchetto (`@soli92/solids`) resta in minuscolo.
+- Carattere di partenza: nei master le lettere sono ridisegnate su un'unità propria (u = 1/24 del monogramma);
+  DM Sans (A) e Archivo (B), entrambi OFL, sono serviti come riferimento di proporzione
+  (`design/logo/master/*/giro2/costruzione.md`). La conferma che nessun tracciato di font resti nei master si fa
+  al G3 formale.
+- Chiude GAP-023 (grafia e carattere di partenza). Registro dei gate: `design/logo/decisions.md`.

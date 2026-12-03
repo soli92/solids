@@ -3,7 +3,7 @@ title: Brief — marchio personale «soli»
 fase: F0
 protocollo: .claude/skills/logo-creation-protocol.md
 decisioni: wiki/decisions/da-008-marchio-personale-soli-tre-forme.md
-stato: approvato (G1, 2026-12-03)
+stato: approvato (G1, 2026-12-03) · v1.2 (grafia «Soli», 2026-12-03)
 created: 2026-12-03
 ---
 
@@ -76,8 +76,10 @@ progetto.
 
 ### Grafia
 
-**Aperta (GAP-023).** Le direzioni F2 confrontano «soli», «Soli» e «SOLI». La scelta si fa a G2, verificando
-in ogni caso la distinzione fra l, i e 1.
+**«Soli»** (v1.2, decisa dall'autore il 2026-12-03; chiude GAP-023). Maiuscola iniziale e minuscole, in tutte
+e tre le forme. La «S» maiuscola porta il monogramma di entrambi i candidati F3; «SOLİ» in maiuscolo si leggeva
+«SOLi» fino a 16 px. Rischio accettato e da verificare in F4: Google Project Soli usa la stessa grafia (C13).
+Il nome del pacchetto npm `@soli92/solids` resta in minuscolo: è un identificatore tecnico, non il marchio.
 
 ### Origine del nome
 
