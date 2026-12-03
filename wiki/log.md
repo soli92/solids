@@ -196,3 +196,10 @@ updated: 2026-07-17
 - **trigger**: richiesta del maintainer dopo l'upgrade a 2.50 (4 ERROR preesistenti di `check-kanban-integrity.py --strict`)
 - **files touched**: TSK-013 e TSK-017 `layer: qa` → `fe` (come gli altri TSK di test, TSK-018 e TSK-021; `routing:` dichiara solo docs e fe); EP-001 `priority: P1`, `confidence: medium`; US-001 `role`, `priority: P1`, `wiki_page: wiki/design/ep019-critic-report-solids.md`
 - **note**: lint `--strict` 0 ERROR, 0 WARNING (restano 5 INFO sui chiusi senza campi). Stato di EP-001/US-001 (`in-progress`) non toccato.
+
+## [2026-12-03] promote | EP-001 e US-001 chiuse
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-03)
+- **files touched**: `EP-001.md`, `US-001.md`: `status: in-progress` → `done`, `started_at`/`closed_at: 2026-06-15`
+- **note**: stato derivato dai TSK: TSK-001..TSK-007 tutti `done`, US-001 senza tabella AC. Date di lavoro dalle righe del 2026-06-15 di questo log, non dalla data di registrazione. Lint `--strict` 0 ERROR, Check 4be OK.
