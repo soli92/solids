@@ -126,3 +126,14 @@ Conoscenza di riferimento per il rifacimento: [[logo-indice]]. Lacuna aperta: GA
 ### Grafia del marchio (2026-12-03, successivo)
 
 Il marchio si scrive «Soli» (monogramma «S»); il nome tecnico del pacchetto `@soli92/solids` resta minuscolo. Dove sopra compare «soli» come nome del marchio, vale la grafia «Soli». Gli asset attuali non sono stati rifatti (GAP-019).[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
+
+## Aggiornamenti (v2026-12-03, marchio v1.0.0)
+
+Adottato il marchio «Soli» v1.0.0: [[da-009-adozione-marchio-soli-v1]], [[sources/logo-adozione-marchio-v1]]. Le sezioni sopra descrivono gli asset attuali (oro, potrace), che vengono sostituiti in F6.
+
+- **Marchio**: segno Ṡ «Spina» (S con punto della «i» sopra), forme: lockup orizzontale e verticale, wordmark, monogramma, small 16/24/32, monocromo, maskable, lockup di prodotto.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
+- **Token colore**: `--soli-brand: #0B8673` (sfondi chiari), `--soli-brand-on-dark: #2E9A86` (sfondi scuri), neutral `#0B0F14`, inverse `#FFFFFF`; sostituiscono l'oro `#a77b00`. Contrasti: brand ≥ 4,01:1 su 4 sfondi chiari, inverse ≥ 4,50:1 su 6 scuri.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
+- **Misure**: u = 1/24 del monogramma; rispetto 10/7/4 u (scelte, non misurate); altezze minime 50 px (lockup orizz.), 65 px (vert.), 20 px (wordmark), 40 px (monogramma), 16 px (small).[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
+- **File**: master in `design/logo/master/B-d1-04/rifinito/`, sistema in `design/logo/consegna/` (`misure.md`, `contrasti.md`). Nel pacchetto: nomi `logo*.svg` e `<Logo>`, `<LogoMark>`, `<LogoWordmark>`; `soli-icon-*` e `IconSoli*` restano con il disegno nuovo, deprecati.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Decisione]
+- **Rischio noto**: `favicon.ico` su tab scura 1,24:1.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
+- GAP-019 resta aperto fino a G6.

@@ -232,3 +232,13 @@ updated: 2026-07-17
 - **pagine wiki aggiornate**: `gaps.md` (GAP-023 RISOLTO; nota in GAP-026), `decisions/da-008-marchio-personale-soli-tre-forme.md`, `concepts/logo-logotipo-tipografia.md`, `concepts/brand-assets.md` (sezioni Aggiornamenti, non distruttive)
 - **gap**: GAP-023 RISOLTO (grafia «Soli»; carattere: lettere ridisegnate, DM Sans/Archivo OFL solo riferimento, conferma al G3 formale); rischio omonimia Google Project Soli (C13) da verificare in F4
 - **note**: allineate anche `sources/logo-decisioni-brand.md`, `sources/logo-logotipo-tipografia.md` e `syntheses/logo-indice.md` (sezioni Aggiornamenti). Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`.
+
+## [2026-12-03 17:30] ingest | raw/2026-12-03-logo-adozione-marchio-v1.md (DA-009)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest del registro di adozione del marchio «Soli» v1.0.0 (F0-F5 chiuse)
+- **sources**: `raw/2026-12-03-logo-adozione-marchio-v1.md`
+- **pagine wiki create**: `decisions/da-009-adozione-marchio-soli-v1.md` (accepted), `sources/logo-adozione-marchio-v1.md` (draft)
+- **pagine wiki aggiornate**: `concepts/brand-assets.md`, `decisions/da-008-marchio-personale-soli-tre-forme.md`, `syntheses/logo-indice.md`, `gaps.md` (note in GAP-026, GAP-018, GAP-019), `index.md` (sezioni Aggiornamenti, non distruttive)
+- **gap**: GAP-026 ancora PARZIALMENTE RISOLTO (valori per dimensione minima, overshoot, zona sicura; aperti licenza del marchio e variante per tema); GAP-018 APERTO (rischio accettato); GAP-019 APERTO fino a G6
+- **note**: contrasti e misure dichiarati dalla fonte, non ricalcolati. Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`. Se attivo `wiki_search`, reindex consigliato.

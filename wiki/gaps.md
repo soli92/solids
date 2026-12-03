@@ -466,6 +466,12 @@ Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; 
 
 **Stato**: PARZIALMENTE RISOLTO (APERTO per le voci elencate sopra)
 
+**Aggiornamento (2026-12-03, adozione marchio v1.0.0)**: [[da-009-adozione-marchio-soli-v1]] fornisce i valori per **dimensione minima** (50/65/20/40/16 px), **overshoot** e **zona sicura** (area di rispetto 10/7/4 u; aree scelte, non misurate), da `design/logo/consegna/misure.md` e `master/B-d1-04/rifinito/note.md`; la regola di contrasto interna ≥ 3:1 e' applicata. Restano aperti: **modello di licenza del marchio** (il logo non ricade nella MIT) e **variante per tema**, piu' le voci astratto/figurativo, C1 e numero di proposte non toccate dalla fonte.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
+
+**Nota GAP-018 (2026-12-03)**: resta APERTO; l'autore ha accettato il rischio di anteriorita' non verificata su nome e segno (da fare prima di registrare o usare commercialmente). Omonimo noto: Google Project Soli.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
+
+**Nota GAP-019 (2026-12-03)**: resta APERTO fino a G6, dopo la verifica nei touchpoint.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
+
 ---
 
 ## Findings gia' risolti (per riferimento storico)
