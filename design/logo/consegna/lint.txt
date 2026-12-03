@@ -1,0 +1,42 @@
+Ottimizzazione: SVGO 4.1.0 preset-default. Controlli: S1 viewBox senza width/height, S2 monogramma quadrato, S4 mono = 1 path currentColor, S8 niente <text>, niente stroke/mask/clipPath/transform/g.
+logo-inverse.svg                     986 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-16-inverse.svg             258 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-16-mono.svg                211 B  path 1  fill currentColor  OK
+logo-mark-16.svg                     258 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-mark-24-inverse.svg             271 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-24-mono.svg                225 B  path 1  fill currentColor  OK
+logo-mark-24.svg                     271 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-mark-32-inverse.svg             268 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-32-mono.svg                222 B  path 1  fill currentColor  OK
+logo-mark-32.svg                     268 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-mark-inverse.svg                455 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-maskable.svg               742 B  path 3  fill #0b0f14,#fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-mark-mono.svg                   409 B  path 1  fill currentColor  OK
+logo-mark.svg                        455 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-mono.svg                        940 B  path 1  fill currentColor  OK
+logo-product-ds-inverse.svg         2025 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-product-ds-mono.svg            1979 B  path 1  fill currentColor  OK
+logo-product-ds.svg                 2025 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-vertical-inverse.svg            998 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-vertical-mono.svg               952 B  path 1  fill currentColor  OK
+logo-vertical.svg                    998 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo-wordmark-inverse.svg            642 B  path 2  fill #fff,var(--soli-brand-on-dark, #2E9A86)  OK
+logo-wordmark-mono.svg               596 B  path 1  fill currentColor  OK
+logo-wordmark.svg                    642 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+logo.svg                             986 B  path 2  fill currentColor,var(--soli-brand, #0B8673)  OK
+
+Raster e favicon:
+png/logo-mark.png                  1024x1024  colori pieni piu' frequenti ['#0B0F14', '#0B8673']  OK
+png/logo-mark-inverse.png          1024x1024  colori pieni piu' frequenti ['#FFFFFF', '#2E9A86']  OK
+png/logo.png                       2048x1275  colori pieni piu' frequenti ['#0B0F14', '#0B8673']  OK
+favicon/icon-maskable-512.png      512x512  colori pieni piu' frequenti ['#0B0F14', '#FFFFFF', '#2E9A86']  OK
+favicon/apple-touch-icon.png       180x180  colori pieni piu' frequenti ['#0B0F14', '#FFFFFF', '#2E9A86']  OK
+favicon.ico livello 16             16x16  ['#0B0F14', '#0B8673']
+favicon.ico livello 32             32x32  ['#0B0F14', '#0B8673']
+icon.svg tema chiaro (render <img>): OK
+icon.svg tema scuro (blink preferredColorScheme=0): OK
+maskable: distanza max dal centro 378.9 / 1024 = 37.0% (limite 40%)
+apple-touch: segno 85.9 x 140.0 px in 180, bbox (47.1, 15.3, 132.9, 155.3)
+V8: Inter Version 4.001;git-66647c0bb, cap 1490 unita' font, scala 0.2819, viewBox [0, 0, 3368, 1526.0]
+monogramma: viewBox 0 0 763 763 (traslazione (98, 73.0) dal master 960), inchiostro (148.0, 0.0, 616.0, 763.0)
+T9 sugli sfondi d'uso: OK, nessuna coppia < 3:1
