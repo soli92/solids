@@ -72,8 +72,15 @@ Annota la risposta alla lettera, anche se è «non so».</p>
 <div id=out></div>
 </main>
 <script>
-const ITEMS = __ITEMS__;
-let i = 0, rows = [];
+const ALL = __ITEMS__;
+// ordine dei concetti mescolato per ogni persona: dopo il primo wordmark la persona conosce il nome,
+// quindi le letture successive sono condizionate. Mescolando, ogni concetto ha la stessa probabilità di essere visto «a freddo».
+function order(){
+  const ids = [...new Set(ALL.map(x => x.id + x.kind))];
+  for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
+  return ids.flatMap(g => ALL.filter(x => x.id + x.kind === g));
+}
+let ITEMS = order(), i = 0, rows = [];
 try { rows = JSON.parse(localStorage.getItem('soli-misreading') || '[]'); } catch (e) {}
 const $ = id => document.getElementById(id);
 function prog(){ $('prog').textContent = `${Math.min(i+1, ITEMS.length)} / ${ITEMS.length}`; }
@@ -89,7 +96,7 @@ function show(){
 }
 function save(){
   const it = ITEMS[i];
-  rows.push({who: $('who').value, id: it.id, kind: it.kind, size: it.size, ans: $('ans').value});
+  rows.push({who: $('who').value, n: i + 1, id: it.id, kind: it.kind, size: it.size, ans: $('ans').value});
   try { localStorage.setItem('soli-misreading', JSON.stringify(rows)); } catch (e) {}
   i++; $('ans').value=''; $('ans').disabled = true; $('next').disabled = true; $('q').textContent='';
   if (i >= ITEMS.length) { $('stage').innerHTML = '<span class=muted>Finito per questa persona.</span>'; render(); }
@@ -97,8 +104,8 @@ function save(){
   prog();
 }
 function md(){
-  return '| Persona | Concetto | Tipo | px | Risposta |\\n|---|---|---|---|---|\\n' +
-    rows.map(r => `| ${r.who} | ${r.id} | ${r.kind} | ${r.size} | ${r.ans} |`).join('\\n');
+  return '| Persona | Ordine | Concetto | Tipo | px | Risposta |\\n|---|---|---|---|---|---|\\n' +
+    rows.map(r => `| ${r.who} | ${r.n ?? ''} | ${r.id} | ${r.kind} | ${r.size} | ${r.ans} |`).join('\\n');
 }
 function render(){
   $('out').innerHTML = '<table><tr><th>Persona</th><th>Concetto</th><th>Tipo</th><th>px</th><th>Risposta</th></tr>' +
@@ -107,7 +114,7 @@ function render(){
 $('show').onclick = show; $('next').onclick = save;
 $('ans').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('next').disabled) save(); });
 $('copy').onclick = () => { navigator.clipboard.writeText(md()).then(() => alert('Copiato')); };
-$('reset').onclick = () => { i = 0; $('who').value=''; $('show').disabled=false; prog(); $('stage').innerHTML='<span class=muted>Premi «Mostra»</span>'; };
+$('reset').onclick = () => { ITEMS = order(); i = 0; $('who').value=''; $('show').disabled=false; prog(); $('stage').innerHTML='<span class=muted>Premi «Mostra»</span>'; };
 prog(); render();
 </script></html>"""
     open(out, "w").write(page.replace("__ITEMS__", json.dumps(items)))
