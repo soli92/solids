@@ -1,0 +1,12 @@
+mark.svg: path=1 contorni=1 nodi=20 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+wordmark.svg: path=1 contorni=6 nodi=51 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+wordmark-variante-oli.svg: path=1 contorni=8 nodi=59 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+mark-small-16.svg: path=1 contorni=1 nodi=19 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+mark-small-24.svg: path=1 contorni=1 nodi=19 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+mark-small-32.svg: path=1 contorni=1 nodi=19 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+appicon-1024.svg: path=1 contorni=2 nodi=25 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+appicon: S = 420 × 558 px (x 302-722, y 233-791); quadrato sicuro 61 % = 625 px (bordo a 200 px): margini S 302/302/233/233 px; punto più lontano dal centro = 281 px ≤ cerchio 40 % = 410 px: sì
+lockup.svg: path=1 contorni=7 nodi=71 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+lockup-verticale.svg: path=1 contorni=7 nodi=71 chiusi=sì direzioni=ok coordinate non intere=0 stroke/mask/clipPath=no
+nodi S master (y-su, u×10): N1=(2,60), N2=(70,-3), N3=(140,52), N4=(85,110), N5=(40,140), N6=(70,149), N7=(96,130), N8=(138,130), N9=(70,183), N10=(0,131), N11=(55,70), N12=(100,40), N13=(70,31), N14=(44,60)
+linea mediana del taglio master: (34.0,117.0) (122.0,51.0)
