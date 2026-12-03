@@ -1,0 +1,30 @@
+wordmark.svg: contorni 6, nodi 34, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 63.4° -> OK
+    wordmark.svg: struttura OK
+mark.svg: contorni 2, nodi 18, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 63.4° -> OK
+    mark.svg: struttura OK
+mark-small-16.svg: contorni 2, nodi 12, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 90.0° -> OK
+    mark-small-16.svg: struttura OK
+mark-small-24.svg: contorni 2, nodi 12, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 90.0° -> OK
+    mark-small-24.svg: struttura OK
+mark-small-32.svg: contorni 2, nodi 12, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 90.0° -> OK
+    mark-small-32.svg: struttura OK
+appicon-1024.svg: contorni 3, nodi 22, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 63.4° -> OK
+    appicon-1024.svg: struttura OK
+lockup.svg: contorni 8, nodi 52, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 63.4° -> OK
+    lockup.svg: struttura OK
+lockup-verticale.svg: contorni 8, nodi 52, aperti 0, versi incoerenti 0, coordinate non intere 0, estremi senza nodo 0, flessi dentro una cubica 0, maniglie nulle 0, angolo minimo agli spigoli 63.4° -> OK
+    lockup-verticale.svg: struttura OK
+
+punto: 3.25 u (disegnato 136 unità = 3.40 u); spina 135.5 unità (3.39 u)
+spessore sulla normale, dalla sommità al centro della spina (dalla sommità per il fianco sinistro al flesso, poi a R): [109, 110, 106, 102, 121, 189, 182, 142, 140, 138, 137, 136, 135, 136, 136, 137, 139, 139]
+  prova punto 3.25 u: disegnato 136, spina 135.5
+  prova punto 3.5 u: disegnato 146, spina 146.1
+  prova punto 3.75 u: disegnato 156, spina 156.4
+colore (spessore medio 2A/P, unità): S 107.5, o 104.5, l 93.2
+luci ottiche (bianco medio nella fascia x, profondità 3 u): {'So': 141, 'ol': 99, 'li': 80}  luci di scatola {'So': 44, 'ol': 62, 'li': 80}
+small 16: spina 2.82 px, punto 4 px, scatola x 3-13, y (dal basso) 0-15
+small 24: spina 4.01 px, punto 4 px, scatola x 5-19, y (dal basso) 2-23
+small 32: spina 4.74 px, punto 4 px, scatola x 7-25, y (dal basso) 3-29
+monogramma traslato di (246, 134)
+tracciati di font: _build.py non apre file di font (nessun riferimento); elementi di testo/font negli SVG: nessuno. Archivo è stato solo un riferimento visivo.
+app icon: {'svg_box': (358, 257, 667, 761), 'safe': (199.7, 824.3), 'margini_zona_sicura': {'sx': 158, 'alto': 57, 'dx': 157, 'basso': 63}, 'centro_box_svg_y': 509.0, 'rmax': 255.0, 'rlim': 409.6, 'in_circle': True}
