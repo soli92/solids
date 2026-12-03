@@ -41,3 +41,11 @@ Dalla persona 2 in poi il kit mescola l'ordine dei concetti e registra la posizi
 
 | Persona | Ordine | Concetto | Tipo | px | Risposta |
 |---|---|---|---|---|---|
+
+## Set G3 (giro 2 delle basi F3) — kit `tests/misreading-kit-g3.html`
+
+Persone nuove (non P1), ordine mescolato, almeno una non tecnica. Letture da cercare in più: M8 «$», M9 «S-oli»,
+«SOLi» per B, e se il mark di B si distingue da «una S con un punto» qualsiasi.
+
+| Persona | Ordine | Concetto | Tipo | px | Risposta |
+|---|---|---|---|---|---|

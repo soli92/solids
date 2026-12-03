@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Genera il kit del test di misreading (G2) come pagina HTML autonoma.
 
-Uso: python kit_misreading.py DIREZIONI_DIR OUT.html
+Uso: python kit_misreading.py DIREZIONI_DIR OUT.html          (set G2, bozze F2)
+     python kit_misreading.py MASTER_DIR OUT.html --set g3  (set G3, giro 2 delle basi F3)
 
 La pagina mostra ogni stimolo per 2 secondi su fondo bianco, poi lo nasconde e chiede la risposta.
 Ordine: per ogni concetto, dalla taglia più piccola alla più grande (research/misreading.md §3).
@@ -29,6 +30,22 @@ STIMOLI = [
     ("D4-04", "D4-modulo/d4-04-mark.svg", "mark", [16], "Che lettera o cifra è?"),
 ]
 
+# Set G3: giro 2 delle basi F3 (root = design/logo/master). I mark-small-16 di A2 sono identici: uno solo.
+STIMOLI_G3 = [
+    ("A2-piega", "A-d5-05/giro2/A2-piega/mark-small-16.svg", "mark", [16], "Che cosa vedi? Che lettera è?"),
+    ("A2-piega", "A-d5-05/giro2/A2-piega/mark-small-32.svg", "mark", [32], "Che cosa vedi? Che lettera è?"),
+    ("A2-piega", "A-d5-05/giro2/A2-piega/wordmark.svg", "wordmark", [20, 48], "Cosa c'è scritto?"),
+    ("A2-giunto", "A-d5-05/giro2/A2-giunto/mark-small-32.svg", "mark", [32], "Che cosa vedi? Che lettera è?"),
+    ("A2-giunto", "A-d5-05/giro2/A2-giunto/wordmark.svg", "wordmark", [20, 48], "Cosa c'è scritto?"),
+    ("B1", "B-d1-04/mark-small-16.svg", "mark", [16], "Che cosa vedi? Che lettera è?"),
+    ("B1", "B-d1-04/mark-small-32.svg", "mark", [32], "Che cosa vedi? Che lettera è?"),
+    ("B1", "B-d1-04/wordmark.svg", "wordmark", [20, 48], "Cosa c'è scritto?"),
+    ("B2-V3", "B-d1-04/giro2/v3-spina-mark-small-16.svg", "mark", [16], "Che cosa vedi? Che lettera è?"),
+    ("B2-V3", "B-d1-04/giro2/v3-spina-mark-small-32.svg", "mark", [32], "Che cosa vedi? Che lettera è?"),
+    ("B2-V3", "B-d1-04/giro2/v3-spina-wordmark.svg", "wordmark", [20, 48], "Cosa c'è scritto?"),
+    ("B2-V3-SOLI", "B-d1-04/giro2/v3-spina-wordmark-SOLI.svg", "wordmark", [20], "Cosa c'è scritto?"),
+]
+
 
 def load(root, rel):
     svg = open(os.path.join(root, rel)).read()
@@ -40,8 +57,9 @@ def load(root, rel):
 
 def main():
     root, out = sys.argv[1], sys.argv[2]
+    g3 = "--set" in sys.argv and sys.argv[sys.argv.index("--set") + 1] == "g3"
     items = []
-    for cid, rel, kind, sizes, q in STIMOLI:
+    for cid, rel, kind, sizes, q in (STIMOLI_G3 if g3 else STIMOLI):
         svg, ratio = load(root, rel)
         for s in sizes:
             items.append({"id": cid, "kind": kind, "size": s, "ratio": ratio, "svg": svg, "q": q})
@@ -73,6 +91,7 @@ Annota la risposta alla lettera, anche se è «non so».</p>
 </main>
 <script>
 const ALL = __ITEMS__;
+const KEY = '__KEY__';
 // ordine dei concetti mescolato per ogni persona: dopo il primo wordmark la persona conosce il nome,
 // quindi le letture successive sono condizionate. Mescolando, ogni concetto ha la stessa probabilità di essere visto «a freddo».
 function order(){
@@ -81,7 +100,7 @@ function order(){
   return ids.flatMap(g => ALL.filter(x => x.id + x.kind === g));
 }
 let ITEMS = order(), i = 0, rows = [];
-try { rows = JSON.parse(localStorage.getItem('soli-misreading') || '[]'); } catch (e) {}
+try { rows = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
 const $ = id => document.getElementById(id);
 function prog(){ $('prog').textContent = `${Math.min(i+1, ITEMS.length)} / ${ITEMS.length}`; }
 function show(){
@@ -97,7 +116,7 @@ function show(){
 function save(){
   const it = ITEMS[i];
   rows.push({who: $('who').value, n: i + 1, id: it.id, kind: it.kind, size: it.size, ans: $('ans').value});
-  try { localStorage.setItem('soli-misreading', JSON.stringify(rows)); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) {}
   i++; $('ans').value=''; $('ans').disabled = true; $('next').disabled = true; $('q').textContent='';
   if (i >= ITEMS.length) { $('stage').innerHTML = '<span class=muted>Finito per questa persona.</span>'; render(); }
   else { $('show').disabled = false; $('stage').innerHTML = '<span class=muted>Premi «Mostra»</span>'; }
@@ -117,7 +136,7 @@ $('copy').onclick = () => { navigator.clipboard.writeText(md()).then(() => alert
 $('reset').onclick = () => { ITEMS = order(); i = 0; $('who').value=''; $('show').disabled=false; prog(); $('stage').innerHTML='<span class=muted>Premi «Mostra»</span>'; };
 prog(); render();
 </script></html>"""
-    open(out, "w").write(page.replace("__ITEMS__", json.dumps(items)))
+    open(out, "w").write(page.replace("__ITEMS__", json.dumps(items)).replace("__KEY__", "soli-misreading-g3" if g3 else "soli-misreading"))
     print(len(items), "stimoli")
 
 
