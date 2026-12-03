@@ -21,7 +21,7 @@ OGGI = '2026-10-06'
 
 def esegui(script, root, *argomenti):
     r = subprocess.run([sys.executable, str(LINT / script), '--root', str(root), *argomenti],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.returncode, r.stdout
 
 
@@ -49,8 +49,8 @@ class Factory:
         self.root, self.forma = root, forma
         self.p = 'XX-' if forma == 'A' else ''
         (root / 'wiki' / 'concepts').mkdir(parents=True)
-        (root / 'wiki' / 'concepts' / 'pagina.md').write_text(_fm({'updated': OGGI}) + '# Pagina\n')
-        (root / 'wiki' / 'index.md').write_text('# Indice\n\n- [[pagina]]\n')
+        (root / 'wiki' / 'concepts' / 'pagina.md').write_text(_fm({'updated': OGGI}) + '# Pagina\n', encoding="utf-8")
+        (root / 'wiki' / 'index.md').write_text('# Indice\n\n- [[pagina]]\n', encoding="utf-8")
         (root / 'management' / 'kanban').mkdir(parents=True)
 
     def id(self, tipo, n):
@@ -68,7 +68,7 @@ class Factory:
         if corpo is None:
             corpo = '| US | Titolo |\n|---|---|\n' + ''.join(
                 '| [%s](x/%s.md) | t |\n' % (u, u) for u in getattr(self, '_us_di_%d' % n, []))
-        (d / (self.id('EP', n) + '.md')).write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n' + corpo)
+        (d / (self.id('EP', n) + '.md')).write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n' + corpo, encoding="utf-8")
         return d
 
     def us(self, ep_n, n, status='todo', **extra):
@@ -77,7 +77,7 @@ class Factory:
         campi = dict(id=self.id('US', n), epic=self.id('EP', ep_n), title='"Storia"', role='dev', priority='P2',
                      status=status, wiki_page='wiki/concepts/pagina.md')
         campi.update(extra)
-        (d / (self.id('US', n) + '.md')).write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n# US\n')
+        (d / (self.id('US', n) + '.md')).write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n# US\n', encoding="utf-8")
         setattr(self, '_us_di_%d' % ep_n, getattr(self, '_us_di_%d' % ep_n, []) + [self.id('US', n)])
         return d
 
@@ -88,12 +88,12 @@ class Factory:
                      layer='be', consumer='agent', priority='P2', estimate='S', status=status)
         campi.update(extra)
         f = d / (self.id('TSK', n) + '.md')
-        f.write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n# TSK\n' + corpo)
+        f.write_text(_fm({k: v for k, v in campi.items() if v is not None}) + '\n# TSK\n' + corpo, encoding="utf-8")
         return f
 
     def sprint(self, righe):
         corpo = '| ID | Titolo | Status |\n|---|---|---|\n' + ''.join('| %s | t | %s |\n' % r for r in righe)
-        (self.root / 'management' / 'kanban' / 'sprint.md').write_text('# Sprint\n\n' + corpo)
+        (self.root / 'management' / 'kanban' / 'sprint.md').write_text('# Sprint\n\n' + corpo, encoding="utf-8")
 
 
 @pytest.fixture(params=['A', 'B'])
@@ -271,7 +271,7 @@ def test_check_3_layer_da_routing(tmp_path):
     """Layer validi letti da factory.config.yaml routing:; fallback se assente."""
     # Factory con routing: solo {be, fe}
     f = Factory(tmp_path / 'fR', 'B')
-    (tmp_path / 'fR' / 'factory.config.yaml').write_text('routing:\n  be: agent\n  fe: agent\n')
+    (tmp_path / 'fR' / 'factory.config.yaml').write_text('routing:\n  be: agent\n  fe: agent\n', encoding="utf-8")
     f.tsk(1, 1, 1, layer='be')   # valido
     f.tsk(1, 1, 2, layer='docs') # docs NON in routing -> invalid-layer
     f.us(1, 1)
@@ -362,7 +362,7 @@ def test_check_3_ep_us_e_duplicati(fx):
     fx.tsk(1, 1, 2, id=fx.id('TSK', 1))
     fx.us(1, 1, wiki_page='wiki/concepts/inesistente.md', role=None)
     fx.ep(1, id=fx.id('EP', 2), confidence=None)
-    (fx.root / 'management' / 'kanban' / fx.cartella('EP', 1) / (fx.id('US', 5) + '.md')).write_text('# senza\n')
+    (fx.root / 'management' / 'kanban' / fx.cartella('EP', 1) / (fx.id('US', 5) + '.md')).write_text('# senza\n', encoding="utf-8")
     assert chiavi(findings('check-kanban-integrity.py', fx.root)) == [
         '3/broken-wiki-page', '3/id-duplicate', '3/id-mismatch', '3/missing-field', '3/missing-field',
         '3/missing-frontmatter']
@@ -383,14 +383,14 @@ def test_4b(fx):
     fx.ep(1)
     (fx.root / 'management' / 'questions.md').write_text(
         '# Q\n\n## [APERTE]\n\n### Q-001 — senza livello\n\ntesto\n\n'
-        '### Q-003 — con livello\n\n**Bloccante:** soft\n\n## [RISOLTE]\n\n### Q-002 — chiusa\n\nfatto\n')
+        '### Q-003 — con livello\n\n**Bloccante:** soft\n\n## [RISOLTE]\n\n### Q-002 — chiusa\n\nfatto\n', encoding="utf-8")
     fs = findings('check-kanban-integrity.py', fx.root)
     msg = sorted(f['messaggio'].split(' — ')[0] for f in fs)
     assert msg == ['Q-001: missing-blocking-level', '%s: orphan-pending-clarification' % fx.id('US', 1),
                    '%s: stale-blocked-by' % fx.id('US', 1)]
     adr = fx.root / 'design_&_architecture' / 'decisions'
     adr.mkdir(parents=True)
-    (adr / 'ADR-001.md').write_text(_fm({'pending_clarification': '[Q-003]'}) + '# ADR\n')
+    (adr / 'ADR-001.md').write_text(_fm({'pending_clarification': '[Q-003]'}) + '# ADR\n', encoding="utf-8")
     assert len(findings('check-kanban-integrity.py', fx.root)) == 2
 
 
@@ -399,7 +399,7 @@ def test_4b(fx):
 def test_check_1_orphan_e_broken_link(fx):
     pulita(fx)
     w = fx.root / 'wiki' / 'concepts'
-    (w / 'orfana.md').write_text(_fm({'updated': OGGI}) + 'vedi [[pagina]] e [[paginaa]] e [[nulla-del-genere]]\n')
+    (w / 'orfana.md').write_text(_fm({'updated': OGGI}) + 'vedi [[pagina]] e [[paginaa]] e [[nulla-del-genere]]\n', encoding="utf-8")
     fs = findings('check-wiki-structure.py', fx.root, '--oggi', OGGI)
     assert chiavi(fs) == ['1/broken-link', '1/broken-link', '1/orphan']
     heal = {f['messaggio'].split('[[')[1].split(']]')[0]: f['heal_eligible'] for f in fs if f['codice'] == 'broken-link'}
@@ -410,7 +410,7 @@ def test_check_4_storie_collegate(fx):
     pulita(fx)
     (fx.root / 'wiki' / 'concepts' / 'pagina.md').write_text(
         _fm({'updated': OGGI}) + '# P\n\n## Storie collegate\n\n- [%s](x.md)\n- %s\n\n## Altro\n\n%s\n'
-        % (fx.id('US', 1), fx.id('US', 8), fx.id('US', 9)))
+        % (fx.id('US', 1), fx.id('US', 8), fx.id('US', 9)), encoding="utf-8")
     fs = findings('check-wiki-structure.py', fx.root, '--oggi', OGGI)
     assert chiavi(fs) == ['4/story-missing']
     assert fx.id('US', 8) in fs[0]['messaggio']
@@ -419,10 +419,10 @@ def test_check_4_storie_collegate(fx):
 def test_check_4ag(fx):
     pulita(fx)
     w = fx.root / 'wiki' / 'concepts'
-    (w / 'vecchia.md').write_text(_fm({'updated': '2025-01-01'}) + 'x\n')
-    (w / 'media.md').write_text(_fm({'created': '2026-03-01'}) + 'x\n')
-    (w / 'senza.md').write_text('# nessun frontmatter\n')
-    (fx.root / 'wiki' / 'index.md').write_text('[[pagina]] [[vecchia]] [[media]] [[senza]]\n')
+    (w / 'vecchia.md').write_text(_fm({'updated': '2025-01-01'}) + 'x\n', encoding="utf-8")
+    (w / 'media.md').write_text(_fm({'created': '2026-03-01'}) + 'x\n', encoding="utf-8")
+    (w / 'senza.md').write_text('# nessun frontmatter\n', encoding="utf-8")
+    (fx.root / 'wiki' / 'index.md').write_text('[[pagina]] [[vecchia]] [[media]] [[senza]]\n', encoding="utf-8")
     fs = findings('check-wiki-structure.py', fx.root, '--oggi', OGGI)
     assert sorted((f['sev'], f['messaggio'].split(':')[0]) for f in fs) == [
         ('INFO', 'INFO'), ('WARNING', 'MISSING-DATE'), ('WARNING', 'STALE')]
@@ -442,7 +442,7 @@ def test_runner_exit_strict_out_json(fx):
     code, out = esegui('run-deterministic.py', fx.root, '--solo', '3', '--json', '--out', 'wiki/lint/r.json')
     dati = json.loads(out)
     assert code == 0 and dati['totale']['ERROR'] == 1
-    assert json.loads((fx.root / 'wiki' / 'lint' / 'r.json').read_text()) == dati
+    assert json.loads((fx.root / 'wiki' / 'lint' / 'r.json').read_text(encoding="utf-8")) == dati
 
 
 def test_idempotenza(fx):
@@ -458,5 +458,5 @@ def test_idempotenza(fx):
 def test_nessuna_regex_di_id_propria():
     # una sola fonte per la forma degli ID: tools/coordinamento/kanban_ids.py
     for f in ('lint_comune.py', 'check-status-rollup.py', 'check-kanban-integrity.py', 'check-wiki-structure.py'):
-        testo = (LINT / f).read_text()
+        testo = (LINT / f).read_text(encoding="utf-8")
         assert 'EP-\\d' not in testo and 'US-\\d' not in testo and 'TSK-\\d' not in testo, f

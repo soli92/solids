@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Azioni disponibili in una pagina",
+  "type": "object",
+  "required": ["compartimento", "vista", "azioni"],
+  "additionalProperties": false,
+  "properties": {
+    "compartimento": { "type": ["string", "null"], "description": "Compartimento mostrato ora" },
+    "vista": {
+      "type": "object",
+      "required": ["larghezza", "altezza"],
+      "additionalProperties": false,
+      "properties": {
+        "larghezza": { "type": "integer", "minimum": 1 },
+        "altezza": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "azioni": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "ruolo", "nome"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^az-[0-9]+$", "description": "Stabile per la sessione; mai derivato dal testo" },
+          "ruolo": { "type": "string" },
+          "nome": { "type": "string", "description": "Nome accessibile, puo' portare dati vivi" },
+          "dove": { "type": "string", "enum": ["nel menu Settori"], "description": "Voce del menu dei settori chiuso: l'esecutore apre il menu prima di cliccarla (TSK-1271)" }
+        }
+      }
+    }
+  }
+}

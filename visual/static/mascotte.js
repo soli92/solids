@@ -35,12 +35,12 @@ export const STATI = {
   'inattivo':        { cella: 6, nome: 'sleepy',    testo: 'Nessun lavoro in corso.' },
   'in-lavorazione':  { cella: 0, nome: 'blink',     testo: 'La factory sta lavorando.' },
   'attesa-risposta': { cella: 3, nome: 'surprised', testo: 'La factory attende una tua risposta.' },
-  'concluso':        { cella: 8, nome: 'delighted', testo: 'Il lavoro si e\' concluso.' },
-  'errore':          { cella: 7, nome: 'dizzy',     testo: 'Il turno si e\' chiuso con un errore.' },
-  'non-osservabile': { cella: 5, nome: 'bashful',   testo: 'Una fonte non e\' osservabile.' },
-  'stantio':         { cella: 4, nome: 'wink',      testo: 'Alcuni dati non sono freschi.' },
-  'scrittura-off':   { cella: 2, nome: 'sparkle',   testo: 'Sola lettura: il runtime non risponde.' },
-  'concorrenza':     { cella: 1, nome: 'heart',     testo: 'Un\'altra sessione e\' attiva sul repo.' },
+  'concluso':        { cella: 8, nome: 'delighted', testo: 'Il lavoro si è concluso.' },
+  'errore':          { cella: 7, nome: 'dizzy',     testo: 'Il lavoro si è chiuso con un errore.' },
+  'non-osservabile': { cella: 5, nome: 'bashful',   testo: 'Alcune fonti di dati non sono osservabili.' },
+  'stantio':         { cella: 4, nome: 'wink',      testo: 'Alcuni dati non sono aggiornati.' },
+  'scrittura-off':   { cella: 2, nome: 'sparkle',   testo: 'Sola lettura: il servizio che esegue i comandi non risponde.' },
+  'concorrenza':     { cella: 1, nome: 'heart',     testo: 'Un\'altra sessione è attiva sul repo.' },
 };
 
 const VOLTI = {
@@ -150,6 +150,20 @@ export function statoDa(payload) {
   if ((payload.panels || []).some((p) => !p.observable)) return 'non-osservabile';
   if ((payload.panels || []).some((p) => p.readings.some((r) => r.stale))) return 'stantio';
   if (payload.scrittura && !payload.scrittura.scrittura_disponibile) return 'scrittura-off';
+  if (turno.phase === 'concluso') return 'concluso';
+  return 'inattivo';
+}
+
+/** Lo stato della FACTORY, senza le fonti: e' cio' che la frase di testata dice. Lo stato
+ *  delle fonti ha una riga propria (`#stato-fonti`), contata come la regione `status`.
+ *  Per questo la frase non cambia quando una fonte e' lenta: chi chiede «cosa fa la
+ *  factory?» riceve la risposta, non un dato sul sistema di lettura. */
+export function statoFactory(payload) {
+  const turno = payload.turn || {};
+  if (turno.phase === 'errore') return 'errore';
+  if (turno.phase === 'attesa-risposta') return 'attesa-risposta';
+  if (turno.phase === 'in-lavorazione') return 'in-lavorazione';
+  if (payload.concorrenza && payload.concorrenza.altre_sessioni > 0) return 'concorrenza';
   if (turno.phase === 'concluso') return 'concluso';
   return 'inattivo';
 }

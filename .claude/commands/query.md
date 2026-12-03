@@ -1,5 +1,6 @@
 ---
 description: Risponde a una domanda NL leggendo solo wiki/. Flag --ephemeral per non salvare.
+argument-hint: "<domanda> [--ephemeral]"
 ---
 
 Se `wiki_search.enabled: true` in `factory.config.yaml`, prima di invocare l'agente cerca le pagine

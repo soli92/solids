@@ -452,7 +452,7 @@ def calcola(entita, cfg, oggi, velocity=None):
 
     # Classifica
     classifica = []
-    for t in sorted(tsk.values(), key=lambda x: x['id']):
+    for t in sorted(tsk.values(), key=lambda x: (re.sub(r'\d+$', '', x['id']), int((re.search(r'\d+$', x['id']) or [0])[0]))):
         # con selettore.us in classifica solo i TSK delle US elencate; il carico resta su tutto il lavoro della persona
         if t['epic'] not in epiche or t['stato_norm'] not in ('da_fare', 'bloccato') \
                 or not any(nel_perimetro(t['epic'], t.get('us'), o) for o in cfg.get('obiettivi', [])):

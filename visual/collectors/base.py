@@ -11,10 +11,68 @@ puo' allora venire solo da una misura che vale davvero zero.
 """
 from __future__ import annotations
 
+import logging
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+
+log = logging.getLogger("visual.collectors")
+
+
+class GuastoDiLettura(Exception):
+    """Un guasto gia' spiegato a parole: il suo testo e' la ragione che va in pagina."""
+
+
+class FonteAssente(GuastoDiLettura, FileNotFoundError):
+    """Il file della fonte manca: la frase nomina un percorso RELATIVO alla radice."""
+
+
+def ragione_del_guasto(problema: BaseException, nome: str) -> str:
+    """La ragione in pagina per un'eccezione inattesa.
+
+    Un guasto spiegato (`GuastoDiLettura`) porta la propria frase. Per ogni altro il testo
+    grezzo di Python (nome del tipo, percorsi della macchina) resta nel log del server:
+    in pagina va una frase senza gergo.
+    """
+    if isinstance(problema, GuastoDiLettura):
+        return str(problema)
+    log.warning("lettura di %s non riuscita: %s: %s", nome, type(problema).__name__, problema)
+    return f"{nome}: lettura non riuscita (dettaglio nel log del server)"
+
+
+def spenta_in_config(root: Path, sezione: str, blocco: str) -> bool:
+    """True solo se `<sezione>.<blocco>.enabled: false` e' scritto esplicitamente in
+    factory.config.yaml. Si legge PRIMA di qualsiasi lavoro della fonte: una capability spenta
+    e' «spenta», non un guasto, anche quando il suo strumento sarebbe lento (spento non e'
+    guasto). Senza dipendenze: stessa lettura per righe di `flussi_sessioni._hook_spento`."""
+    try:
+        testo = (Path(root) / "factory.config.yaml").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    in_sezione = in_blocco = False
+    for riga in testo.splitlines():
+        if not riga.strip() or riga.lstrip().startswith("#"):
+            continue
+        if re.match(r"^[A-Za-z_]", riga):
+            in_sezione = bool(re.match(rf"^{sezione}:\s*(#.*)?$", riga))
+            in_blocco = False
+            continue
+        if not in_sezione:
+            continue
+        if re.match(rf"^  {blocco}:\s*(#.*)?$", riga):
+            in_blocco = True
+            continue
+        if re.match(r"^  [A-Za-z_]", riga):
+            in_blocco = False
+            continue
+        if in_blocco:
+            m = re.match(r"^\s+enabled:\s*[\"']?(\w+)", riga)
+            if m:
+                return m.group(1).lower() == "false"
+    return False
 
 
 @dataclass(frozen=True)
@@ -126,7 +184,7 @@ class Collector:
         try:
             return self.collect()
         except Exception as problem:  # noqa: BLE001 — un guasto e' un dato, non un crash
-            return [Reading.unavailable(self.key, self.source, f"{type(problem).__name__}: {problem}")]
+            return [Reading.unavailable(self.key, self.source, ragione_del_guasto(problem, self.key))]
 
     def collect(self) -> list[Reading]:
         raise NotImplementedError
@@ -135,5 +193,5 @@ class Collector:
     def _require(self, relative: str) -> Path:
         path = self.root / relative
         if not path.exists():
-            raise FileNotFoundError(f"{relative} non esiste sotto la radice della factory")
+            raise FonteAssente(f"{relative} non esiste sotto la radice della factory")
         return path

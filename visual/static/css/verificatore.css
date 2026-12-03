@@ -1,0 +1,11 @@
+/* Nota «Verifica del confine»: sta in coda al Resoconto. Larghezza massima in caratteri, cosi'
+   una riga resta leggibile a qualunque viewport; l'esito si legge in parole, non nel colore. */
+
+#verifica-confine { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--bordo); min-width: 0; }
+#verifica-confine h3 { margin: 0 0 .4rem; font-size: 1rem; }
+#verifica-confine .nota { margin: .3rem 0; max-width: 52ch; font-size: .85rem; color: var(--tenue); }
+#verifica-confine .ver-lista { margin: .3rem 0; padding-inline-start: 1.1rem; font-size: .85rem; }
+#verifica-confine .ver-lista li { max-width: 52ch; margin: .15rem 0; overflow-wrap: anywhere; }
+#verifica-confine [data-esito="fail"] strong { color: var(--assente); text-decoration: underline; }
+#verifica-confine [data-esito="fail"]::marker { content: "\25A0\00a0"; }
+#verifica-confine [data-esito="ok"]::marker { content: "\2713\00a0"; }

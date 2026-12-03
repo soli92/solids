@@ -9,6 +9,11 @@ Aggregator), §19.4 (Feedback Router), §19.6 (invarianti R.Q1-R.Q7), §7 r.16 (
 umano `reject`). Sub-skill: [`stack-detector`](./stack-detector.md),
 [`feedback-router`](./feedback-router.md).
 
+**Quando non basta.** Questa review giudica il codice di un TSK. Se il TSK attua un pacchetto
+revisionato con un committente, le decisioni e i rilievi stanno nel verbale di revisione
+(`wiki/guides/protocollo-analisi-funzionale.md` §8): un finding che contraddice una decisione
+del committente si segnala come tale, non si risolve qui.
+
 ## Prerequisiti
 
 - `factory.config.yaml.code_quality.enabled: true` (R.Q5 — STOP altrimenti).
@@ -68,7 +73,10 @@ Touchpoint #3: se `verdict == conditional` e TSK tagged `tiger-*` → suggerisci
 **Pre-condizione**: `factory.config.yaml.ponytail.passes.yagni_ladder: true`.
 A flag spento (default): **SKIP** — comportamento identico a v2.38.
 7 livelli Decision Ladder valutati per file modificato. **Non cambia il verdict.**
-Invariante R.PY1: non può mascherare findings security/a11y/trust-boundary (Passate 1-3).
+Invariante R.PY1: non può mascherare findings security/a11y/trust-boundary, da qualunque fonte arrivino.
+Le Passate 1-3 non producono finding di sicurezza: la sicurezza non è perimetro CQRL (R.Q7,
+PATTERN-runtime §19); un secret in chiaro nel diff va in `wiki/incidents/` con `reject`; per CVE e altri
+problemi di sicurezza il digest rimanda al report di `/security-scan` (campo `security_scan`, Fase 4).
 Output: `### Pass 4 — YAGNI Ladder (advisory)` nel report.
 
 > **[TRIGGER VINCOLANTE]** Il dettaglio completo (pre-condizione, tabella 7 livelli verbatim,
@@ -137,10 +145,24 @@ Regole di verdict:
      "verdict_rationale": "...", "summary": "...",
      "markers": {"no_progress": false, "regression": false, "loop_exhausted": false, "degraded": false},
      "files_modified_by_fix": [...],
+     "security_scan": "assente | security/reports/<nome>-<AAAAMMGG>-<HHMMSS>.json",
      "generated_at": "<ISO-8601>", "reviewer_version": "code-reviewer@2.12.0"
    }
    ```
-2. **Write** `code_quality/reports/<TSK-id>-iter-<N>.md` (digest umano).
+   `security_scan` (EP-109 US-430): il report piu' recente di `/security-scan` sul code_path del TSK, se esiste,
+   altrimenti la stringa `assente`. CQRL lo **legge**, non lo produce: il verdict resta `pass | conditional |
+   reject` e non dipende dall'esito di sicurezza. `assente` non e' un'attestazione che l'oracolo sia stato
+   eseguito, ne' il contrario.
+2. **Write** `code_quality/reports/<TSK-id>-iter-<N>.md` (digest umano). Il digest porta sempre, in testa,
+   la riga fissa:
+
+   > pass non attesta la sicurezza: CQRL non esegue oracoli di sicurezza (R.Q7). security_scan: <assente | path>
+
+   **Caso documentato (US-430 AC2)**: il diff aggiorna `requirements.txt` e una dipendenza ha un CVE gia'
+   accettato nel baseline SCA (`security/sca-baseline.json`, record valido). CQRL non apre finding ne'
+   `reject`: nel digest c'e' solo la riga fissa con il path del report di `/security-scan` (dove la voce e'
+   `accettato`). Se il CVE non e' nel baseline il comportamento e' lo stesso: e' `/security-scan` a dare FAIL,
+   non CQRL. Solo un **secret in chiaro nel diff** resta `reject` con incidente in `wiki/incidents/`.
 3. **Rotation**: se `code_quality.reports.retain_iterations: 5` e ci sono > 5 file per
    `<TSK-id>-iter-*`, elimina i più vecchi.
 
@@ -151,7 +173,12 @@ Regole di verdict:
 Output del router per verdict:
 - **`pass`** → aggiorna frontmatter TSK (`review_status: passed`, `review_iter: <N>`,
   `review_report: ...`, `updated: <ISO>`). Append `wiki/log.md`. Suggerisci `/promote`.
-- **`conditional`** → produci `task_package` JSON, mostra in chat con conferma `y/N`.
+- **`conditional`** → produci `task_package` JSON, **validalo prima del re-Develop** con
+  `python3 tools/contratti/validate-contratto.py task_package <file.json>` (lo schema è derivato da
+  `feedback-router.md`, che produce il pacchetto). Exit != 0 → un solo retry di produzione del
+  pacchetto; al secondo exit != 0 **gate umano**, nessun dispatch. Il passo è **comportamentale**
+  (l'LLM può saltarlo; nessun gate lo impone) e uno schema valido non prova che le `actions`
+  descrivano finding reali. Poi mostra in chat con conferma `y/N`.
   Se `y`: dispatch dev-agent corrispondente. Aggiorna frontmatter.
 - **`reject`** → aggiorna frontmatter (`review_status: rejected`). **STOP** + escalation
   umana con digest + markers.

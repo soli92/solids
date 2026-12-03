@@ -367,7 +367,7 @@ class TestExitCode:
             e.update(env)
         return subprocess.run(
             [sys.executable, self._SCRIPT, *args],
-            capture_output=True, text=True, env=e,
+            capture_output=True, text=True, env=e, encoding="utf-8", errors="replace"
         )
 
     def test_provider_none_exit_0(self):

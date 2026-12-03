@@ -95,8 +95,9 @@ modulo). Tre casi della factory target, nessuno dei quali e' un CONFLICT:
 | gia' splittato con uno split **proprio** (altri nomi, sezioni in piu') | REPLACE dei file del master; ogni sezione top-level `## §N` **assente nel master** e' **locale**: si riappende in coda al modulo omonimo (o all'ultimo modulo) con il marcatore `<!-- sezione locale della factory, preservata da factory-upgrade (assente nel master) -->`. I file modulo che il master non elenca restano su disco (mai cancellati) e sono riportati come orfani |
 
 Il piano li elenca come riga dedicata: `[PATTERN] <modo> · replace <file> · locali <§N (file)> · orfani <file>`.
-Implementazione deterministica: `python3 tools/factory-upgrade-apply.py <factory> --dry-run`
-(riga `PATTERN [...]`). Una sezione locale che collide per numero con una sezione del
+Implementazione deterministica: `python3 tools/factory-upgrade-apply.py <factory>` (dry-run di
+default: piano + STOP; `--dry-run` accettato, senza effetto; scrive solo con `--apply`, che il
+dry-run stampa in coda come comando pronto) (riga `PATTERN [...]`). Una sezione locale che collide per numero con una sezione del
 master **non** e' locale: vince il master (verbatim), e il piano la mostra fra i REPLACE.
 Le **note della factory** dentro un file del PATTERN (righe proprie in sezioni comuni) vanno in una
 sezione `## Locale — <titolo>`: e' conservata nel suo file come una §N assente nel master. Righe
@@ -110,6 +111,20 @@ suoi test). Le portava l'installer fino a v2.46.1, e l'upgrade e' add-only: non 
 piano le riporta sempre, divise in identiche al master e modificate nella factory. Con
 `--prune-meta-only` (opt-in, solo con `--apply`) si rimuovono le **identiche**, con copia nel backup
 (`meta-only/<path>`); le **modificate restano**: sono della factory e si decidono a mano.
+
+**`.gitignore` e indice** (issue #283). Riga `[GITIGNORE]`: le voci del `.gitignore` del master assenti nella
+derivata, escluse quelle del solo master (`build_gitignore` e `GITIGNORE_META_ONLY` dell'installer, una sola
+fonte); con `--apply` si aggiungono in coda (copia nel backup). Se fra queste c'e' `security/reports/` il piano
+da' un **WARNING di sicurezza**: `/security-scan` vi scrive path e finding del codice del cliente. Riga
+`[INDICE]`: i file che la derivata traccia e il `.gitignore` del master ignora (es. `memory/active-sessions.yaml`,
+seed v2-48 §0.2), con il comando esatto `git -C <factory> rm --cached -- <path>`: **passo manuale**, lo strumento
+non lo esegue mai, nemmeno con `--apply` (R.14).
+
+**Dev-agent e routing** (TSK-1156). Un `.claude/agents/<layer>-dev.md` (be, fe, db, qa, docs), con le sue
+references, **assente** nella derivata non si aggiunge se `routing.<layer>` della derivata non e' `agent`: il
+Check 4c darebbe ERROR `orphan-dev-agent`. Il piano lo dice con una riga `SKIP <layer>-dev` motivata; per
+aggiungerlo dopo: `routing.<layer>: agent` e si rilancia l'upgrade. Un dev-agent gia' presente si confronta
+come ogni altro file.
 
 > La catena è la stessa documentata nel seed consolidato
 > `meta-prompts/v2-18/factory-bootstrap-full.md` (utile come riferimento unico del «cosa
@@ -186,6 +201,19 @@ assegna un'**azione**, confrontando con il template canonico della versione che 
 | MODIFY file | assente la sezione + file **diverge** (personalizzato) | **CONFLICT** → suggerisci patch, gate manuale, non auto-merge |
 | PATTERN.md + moduli §Moduli | qualsiasi | **REPLACE** verbatim con `v_to`; sezioni locali preservate, orfani mai cancellati (vedi sopra) |
 
+**File presente e diverso dal master** (issue #281). Il «canonico-precedente» lo ricava lo strumento dalla
+storia git, senza leggere il seed: blob della derivata con fine riga normalizzata.
+
+| Classe | Condizione | Azione |
+|---|---|---|
+| **STALE** | il blob compare nella storia del master per lo stesso path (`git log --all --raw`): la derivata non l'ha toccato | sovrascritto con `--apply`, copia in `stale/` del backup |
+| **SOLO_LOCALE** | base (blob del primo commit della derivata che contiene il file) == master di oggi | **SKIP**: e' della derivata |
+| **ENTRAMBI** | base diversa dal master di oggi | proposta `git merge-file` con quella base (il piano dice se si fonde senza conflitti); con `--apply` proposta e base in `merge-proposte/` del backup. **Mai applicata**: gate umano |
+| **CONFLICT** | residuo: derivata o master senza git, file mai committato nella derivata | a mano, con il motivo |
+
+STALE dipende solo dalla storia del master: vale anche per una derivata senza git, dove il resto degrada a
+CONFLICT dichiarato. CONFLICT non e' lavoro da fare: e' una decisione da prendere.
+
 Produci il **piano** in chat e **STOP** (R.6 report preliminare prima di scritture batch):
 
 ```
@@ -201,7 +229,10 @@ Catena delta: <v_from> → [<ver1>, <ver2>, ...] → <v_to>
 [REPLACE]   PATTERN.md + moduli → <v_to> verbatim
 [PATTERN]   <monolitico->split|split->split> · locali <§N (file)|-> · orfani <file|->
 [SKIP]      <S> già presenti (idempotenza)
-[CONFLICT]  <C> file personalizzati toccati dai delta → REVIEW MANUALE (vedi sotto)
+[STALE]     <T> file mai toccati dalla factory → aggiornati con --apply (backup)
+[SOLO_LOCALE] <L> cambiati solo dalla factory → SKIP
+[ENTRAMBI]  <E> cambiati da entrambi → proposta git merge-file, gate umano
+[CONFLICT]  <C> residui (motivo) → REVIEW MANUALE (vedi sotto)
 
 [DETTAGLIO CONFLICT]   (richiedono la tua decisione)
 - <path>: la factory ha personalizzato questo file; il delta <ver> vorrebbe <cosa>.
@@ -227,7 +258,23 @@ Se `mode == dry-run` → **termina qui** con `status: planned`.
    - I **CONFLICT** NON vengono applicati: restano elencati nel report finale per intervento
      manuale (R.7 update non distruttivo su contenuto personalizzato).
    - **MERGE config**: inserisci i blocchi nuovi con tutti i flag al default `false`. Mai
-     toccare valori esistenti. Mantieni commenti/ordine il più possibile.
+     toccare valori esistenti. Mantieni commenti/ordine il più possibile. Le date
+     `required_from` del master non si propagano: nei blocchi aggiunti prendono il valore
+     «spento» che lo schema ammette (`null` se il tipo lo include, altrimenti `""`), cosi' il
+     check non e' bloccante finche' la derivata non la fissa; le date gia' passate presenti
+     nella derivata sono segnalate nel piano, mai modificate. Nello strumento (issue #282):
+     ogni booleano `true` dei blocchi aggiunti diventa `false`, salvo l'elenco `BOOL_ECCEZIONI`
+     (protezioni come `session_analysis.schema_version_guard` o `documentation.redaction.enabled`);
+     i valori propri del master (`VALORI_DEL_MASTER`, es. `visual_channel.titolo`) tornano al
+     default dello schema o si omettono; le chiavi annidate **nuove nel delta** (assenti nel
+     master al tag `v<from>.0`, come il seed §1) si aggiungono in coda ai blocchi che la derivata
+     ha, verificando che nessun suo valore cambi (altrimenti «a mano»); i commenti indentati in
+     coda ai blocchi restano. A fine fusione la config si valida contro
+     `schemas/factory.config.schema.json` (jsonschema se c'e', altrimenti la validazione minima
+     di `tools/lib/schema_min.py`, che il piano dichiara): un errore **introdotto dalla fusione**
+     e' ERROR nel piano e con `--apply` **nessun file** si scrive (fusione e validazione si
+     calcolano prima di ogni copia; piano completo, exit 1); gli errori gia'
+     presenti nella derivata si elencano e non bloccano.
    - **PATCH**: inserisci la sezione delta nel punto documentato dal delta seed (es.
      «Fase 4-bis» in `dev-protocol`), solo se il file è ancora == canonico-precedente.
 3. **Bump** `factory.config.yaml.pattern_version` → `<v_to numerico>` (es. `"2.18"`).
@@ -292,6 +339,23 @@ backup_path: <path | null>
 - **PATTERN.md è il contratto**: indice e moduli sostituiti verbatim, mai patchati; le sole
   sezioni top-level assenti nel master sono preservate (non sono contratto del master).
 - **Agent-agnostic**: il piano cita PATTERN.md e i delta seed, non costrutti runtime-specifici.
+
+## Nota di migrazione 2.48 — lettori diretti del registro delle sessioni
+
+Da 2.48 il registro delle sessioni sta sulla git common dir (`.git/active-sessions.yaml`, condiviso
+tra i worktree); l'unico modo giusto di trovarlo è `registry_path()` in `tools/session/active_sessions.py`.
+Il codice **proprio della derivata** che apre `memory/active-sessions.yaml` direttamente (di solito dopo
+un controllo di esistenza del file) conta zero sessioni **senza errore**.
+
+Nel piano, per ogni upgrade verso 2.48 o oltre, esegui sulla derivata (dopo il COPY dello script) e riporta
+i file trovati fra le note di migrazione (azione: sostituire il path con `registry_path()`, mai automatica):
+
+```bash
+python3 tools/lint/check_lettori_registro_sessioni.py --root .
+```
+
+È il Check 4bo (WARNING). Non vede un path costruito a pezzi: nel dubbio cerca anche `active-sessions`
+con `grep` negli strumenti propri.
 
 ## Appendice A — Known Local-Diff Files
 

@@ -238,11 +238,12 @@ async def main(
                 keyword=config.wake_word.keyword,
                 sensitivity=config.wake_word.sensitivity,
                 min_detections=config.wake_word.min_detections,
+                soglia_dtw=config.wake_word.soglia_dtw,
             )
             try:
                 wake_word_detector.load()
                 print(f"[WAKE WORD] Keyword '{config.wake_word.keyword}' caricata — dì la parola per iniziare.")
-            except (ImportError, FileNotFoundError) as exc:
+            except (ImportError, FileNotFoundError, ValueError) as exc:
                 print(f"[WAKE WORD] WARN: {exc}")
                 print("[WAKE WORD] Fallback a push-to-talk (INVIO).")
                 wake_word_detector = None
@@ -335,4 +336,10 @@ def cli() -> None:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8 (emoji di state_machine)
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     cli()

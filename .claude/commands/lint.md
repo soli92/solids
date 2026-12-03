@@ -1,5 +1,6 @@
 ---
 description: Health check di wiki/ e management/kanban/. Solo report, mai auto-fix.
+argument-hint: "[<namespace>|citation-audit]"
 ---
 
 Invoca l'agente `wiki-lint` via `Agent`.

@@ -28,7 +28,7 @@ Oppure, senza toccare la configurazione, solo per questa esecuzione:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m visual",
-                                     description="Plancia locale sull'attivita' della factory (EP-067, sola lettura).")
+                                     description="Plancia locale sull'attivita' della factory (EP-067; scrive nel perimetro di ADR-EP121-001).")
     parser.add_argument("--port", type=int, help="porta (default dal blocco visual_channel)")
     parser.add_argument("--host", help="interfaccia di ascolto (default 127.0.0.1)")
     parser.add_argument("--force", action="store_true", help="avvia anche a gate spento")

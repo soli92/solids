@@ -11,6 +11,7 @@ Check 3
        wiki_page valorizzato che non punta a un file esistente   → ERROR broken-wiki-page
   TSK  mancano id/sprint/layer/consumer/priority/estimate/status  → ERROR missing-field
        stesso id in piu' file                                     → ERROR id-duplicate
+       ... se in management/kanban/id-duplicati-storici.txt     → INFO id-duplicate-storico
        layer ∉ {be, fe, db, qa, infra}                            → ERROR invalid-layer
        consumer ∉ {agent, human}                                  → ERROR invalid-consumer
        campo legacy team:                                         → WARNING deprecated-field
@@ -214,10 +215,19 @@ def check_3(radice, arts):
                 out.append(lc.finding('WARNING', 'in-progress-senza-sprint', '3',
                                       '%s — status: %s senza sprint: (pianificare lo sprint prima di avviare)'
                                       % (a.rel, st_norm), path=a.rel))
+    storici = duplicati_storici(radice)
+    tollerati = []
     for ident in sorted(per_id) if regole['id_duplicate'] else []:
         if len(per_id[ident]) > 1:
+            if ident in storici:
+                tollerati.append(ident)
+                continue
             out.append(lc.finding('ERROR', 'id-duplicate', '3', '%s in %d file' % (ident, len(per_id[ident])),
                                   dettagli=sorted(per_id[ident])))
+    if tollerati:
+        out.append(lc.finding('INFO', 'id-duplicate-storico', '3',
+                              '%d duplicati storici in allowlist (%s, puo\' solo scendere): %s'
+                              % (len(tollerati), STORICI, ', '.join(tollerati))))
     # INFO aggregata per i campi mancanti su artefatti chiusi (1 riga per tipo+campo)
     for (tipo, campo) in sorted(chiusi_mancanti):
         esempi = chiusi_mancanti[(tipo, campo)]
@@ -276,6 +286,17 @@ def _sezioni_questions(testo):
             corpo.append(line)
     chiudi()
     return out
+
+
+STORICI = 'management/kanban/id-duplicati-storici.txt'
+
+
+def duplicati_storici(radice):
+    """Allowlist dei duplicati storici (una voce per riga, '#' commento). File assente = vuota."""
+    path = os.path.join(radice, STORICI)
+    if not os.path.isfile(path):
+        return set()
+    return {r.split('#')[0].strip() for r in lc.leggi(path).splitlines() if r.split('#')[0].strip()}
 
 
 def _adr_pending(radice):
@@ -346,4 +367,8 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

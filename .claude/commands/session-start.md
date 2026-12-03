@@ -14,7 +14,7 @@ skill `.claude/skills/session-start-protocol.md`; qui stanno flag, configurazion
 
 **Cosa NON fa** — vincolante: non impedisce che due sessioni lavorino sulla stessa cosa,
 non mette lock ne' lease, non arbitra. Le altre sessioni dichiarate in
-`memory/active-sessions.yaml` compaiono nel briefing come **avviso**; la visibilita' e'
+registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) compaiono nel briefing come **avviso**; la visibilita' e'
 al ciclo di scrittura dei claim, quindi minuti (coerenza con EP-064).
 
 ## Procedura
@@ -94,7 +94,7 @@ python3 tools/session/active_sessions.py list            # chi ha dichiarato cos
 python3 tools/session/active_sessions.py gc --dry-run    # cosa e' scaduto
 ```
 
-Schema e alias letti per compatibilita': header di `memory/active-sessions.yaml` e
+Schema e alias letti per compatibilita': header di registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) e
 docstring di `tools/session/claims.py`. Il claim `kind: session` scritto in Fase 5 lo
 rilascia `/session-close`.
 

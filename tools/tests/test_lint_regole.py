@@ -44,21 +44,21 @@ def _tsk(root: Path, ep: str, us: str, tid: str, **fm) -> None:
     d = root / "management" / "kanban" / ep / us
     d.mkdir(parents=True, exist_ok=True)
     (root / "management" / "kanban" / ep / f"{ep}.md").write_text(
-        f"---\nid: {ep}\ntitle: e\nstatus: in_progress\npriority: P1\nconfidence: high\n---\n\n| US | T |\n|---|---|\n| US-001 | locale |\n")
-    (d / f"{us}.md").write_text(f"---\nid: {us}\ntitle: u\nrole: r\npriority: P1\nstatus: in_progress\nwiki_page: \"\"\nepic: {ep}\n---\n")
+        f"---\nid: {ep}\ntitle: e\nstatus: in_progress\npriority: P1\nconfidence: high\n---\n\n| US | T |\n|---|---|\n| US-001 | locale |\n", encoding="utf-8")
+    (d / f"{us}.md").write_text(f"---\nid: {us}\ntitle: u\nrole: r\npriority: P1\nstatus: in_progress\nwiki_page: \"\"\nepic: {ep}\n---\n", encoding="utf-8")
     righe = "".join(f"{k}: {v}\n" for k, v in fm.items())
-    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n")
+    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n", encoding="utf-8")
 
 
 def _run(script: str, root: Path) -> list[dict]:
     r = subprocess.run([sys.executable, str(LINT / script), "--root", str(root), "--json"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode in (0, 1), r.stderr
     return json.loads(r.stdout).get("findings", [])
 
 
 def _factory(tmp: Path, regole: str = "") -> Path:
-    (tmp / "factory.config.yaml").write_text("routing:\n  fe: agent\n  docs: agent\n" + regole)
+    (tmp / "factory.config.yaml").write_text("routing:\n  fe: agent\n  docs: agent\n" + regole, encoding="utf-8")
     _tsk(tmp, "XX-EP-001", "XX-US-001", "XX-TSK-001", layer="fe/a11y", consumer="agent", priority="P1",
          size="S", status="todo")
     _tsk(tmp, "XX-EP-001", "XX-US-001", "XX-TSK-002", layer="zz", consumer="docs-dev", status="done")
@@ -71,7 +71,7 @@ def test_default_e_il_master(tmp_path):
 
 
 def test_mappa_inline_rifiutata(tmp_path):
-    (tmp_path / "factory.config.yaml").write_text("lint:\n  kanban:\n    equivalents: {estimate: [size]}\n")
+    (tmp_path / "factory.config.yaml").write_text("lint:\n  kanban:\n    equivalents: {estimate: [size]}\n", encoding="utf-8")
     with pytest.raises(ValueError):
         lc.regole_lint(tmp_path)
 
@@ -100,7 +100,7 @@ def test_id_locali_nelle_epiche_sono_info(tmp_path):
 def test_sprint_stato_non_in_ultima_colonna(tmp_path):
     root = _factory(tmp_path)
     (root / "management" / "kanban" / "sprint.md").write_text(
-        "| ID | tipo | stato | titolo |\n|---|---|---|---|\n| XX-TSK-002 | task | todo | descrizione lunga |\n")
+        "| ID | tipo | stato | titolo |\n|---|---|---|---|\n| XX-TSK-002 | task | todo | descrizione lunga |\n", encoding="utf-8")
     f = _run("check-status-rollup.py", root)
     assert any(x["check"] == "4au.5" and x["sev"] == "WARNING" for x in f)
 
@@ -109,10 +109,10 @@ def test_orphan_per_raggiungibilita_e_link_append_only(tmp_path):
     root = _factory(tmp_path, REGOLE_DERIVATA)
     w = root / "wiki"
     (w / "concepts").mkdir(parents=True)
-    (w / "index.md").write_text("# Indice\n\n- [[hub]]\n")
-    (w / "concepts" / "hub.md").write_text("---\nupdated: 2026-10-01\n---\n[[foglia]]\n")
-    (w / "concepts" / "foglia.md").write_text("---\ncreated: 2020-01-01\nclosed_at: 2026-10-01\n---\nx\n")
-    (w / "gaps.md").write_text("---\nupdated: 2026-10-01\n---\n[[rotto]]\n")
+    (w / "index.md").write_text("# Indice\n\n- [[hub]]\n", encoding="utf-8")
+    (w / "concepts" / "hub.md").write_text("---\nupdated: 2026-10-01\n---\n[[foglia]]\n", encoding="utf-8")
+    (w / "concepts" / "foglia.md").write_text("---\ncreated: 2020-01-01\nclosed_at: 2026-10-01\n---\nx\n", encoding="utf-8")
+    (w / "gaps.md").write_text("---\nupdated: 2026-10-01\n---\n[[rotto]]\n", encoding="utf-8")
     f = _run("check-wiki-structure.py", root)
     assert not any(x["codice"] == "orphan" and "foglia" in x.get("path", "") for x in f)
     assert {x["sev"] for x in f if x["codice"] == "broken-link"} == {"INFO"}
@@ -123,13 +123,13 @@ def test_check_locali_della_factory(tmp_path):
     """tools/lint/checks_locali.py: check della sola derivata, nel runner senza toccarne il codice."""
     (tmp_path / "tools" / "lint").mkdir(parents=True)
     (tmp_path / "tools" / "x").mkdir()
-    (tmp_path / "tools" / "x" / "conta.py").write_text("print('- [WARNING] uno')\nprint('- [WARNING] due')\n")
-    (tmp_path / "tools" / "x" / "rotto.py").write_text("raise SystemExit(1)\n")
+    (tmp_path / "tools" / "x" / "conta.py").write_text("print('- [WARNING] uno')\nprint('- [WARNING] due')\n", encoding="utf-8")
+    (tmp_path / "tools" / "x" / "rotto.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
     (tmp_path / "tools" / "lint" / "checks_locali.py").write_text(
         "CHECKS = [(('L1',), 'conta', 'tools/x/conta.py', []),\n"
-        "          (('L2',), 'rotto', 'tools/x/rotto.py', ['--check'])]\n")
+        "          (('L2',), 'rotto', 'tools/x/rotto.py', ['--check'])]\n", encoding="utf-8")
     r = subprocess.run([sys.executable, str(LINT / "run-deterministic.py"), "--root", str(tmp_path),
-                        "--json", "--solo", "L1,L2"], capture_output=True, text=True)
+                        "--json", "--solo", "L1,L2"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     risultati = {x["check"]: x for x in json.loads(r.stdout)["risultati"]}
     assert risultati["L1"]["conteggi"]["WARNING"] == 2
     assert risultati["L1"]["comando"] == "python3 tools/x/conta.py"
@@ -144,7 +144,7 @@ def test_sprint_soggetto_della_riga_e_freccia(tmp_path):
         "| US | TSK | titolo | stato |\n|---|---|---|---|\n"
         "| XX-US-001 | XX-TSK-002 | figlio chiuso | done |\n"          # US in_progress: non e' lei
         "| XX-US-001 | titolo | XX-TSK-002 | in_progress |\n"         # riferimento dopo il titolo
-        "| XX-TSK-001 | titolo | ~~done~~ → todo |\n")
+        "| XX-TSK-001 | titolo | ~~done~~ → todo |\n", encoding="utf-8")
     f = _run("check-status-rollup.py", root)
     assert [x for x in f if x["check"] == "4au.5"] == []
 
@@ -164,8 +164,8 @@ def test_archivi_del_log_esclusi_come_il_log(tmp_path):
     root = _factory(tmp_path)
     w = root / "wiki"
     w.mkdir(exist_ok=True)
-    (w / "index.md").write_text("---\nupdated: 2026-10-01\n---\n")
-    (w / "log.md").write_text("---\nid: log\n---\n")
-    (w / "log-2026-10-08.md").write_text("---\ntype: wiki-log-archive\n---\n[[link-storico-rotto]]\n")
+    (w / "index.md").write_text("---\nupdated: 2026-10-01\n---\n", encoding="utf-8")
+    (w / "log.md").write_text("---\nid: log\n---\n", encoding="utf-8")
+    (w / "log-2026-10-08.md").write_text("---\ntype: wiki-log-archive\n---\n[[link-storico-rotto]]\n", encoding="utf-8")
     f = _run("check-wiki-structure.py", root)
     assert not [x for x in f if "log-2026-10-08" in json.dumps(x)]

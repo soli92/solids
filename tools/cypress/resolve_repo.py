@@ -55,7 +55,7 @@ def git_out(args: List[str], cwd: Path) -> str:
     """
     try:
         proc = subprocess.run(["git", *args], cwd=str(cwd), text=True,
-                              capture_output=True, timeout=GIT_TIMEOUT)
+                              capture_output=True, timeout=GIT_TIMEOUT, encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired as exc:
         raise GitError(f"git {' '.join(args)} in {cwd}: timeout dopo {GIT_TIMEOUT}s") from exc
     except OSError as exc:

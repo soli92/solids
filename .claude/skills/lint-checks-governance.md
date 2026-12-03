@@ -17,6 +17,11 @@ Check ordinati per severità: ERROR → WARNING.
 
 ### 4v — Complexity Budget regola N:1 violata pre-release (Complexity Budget & Deprecations, EP-016 US-061, ADR-056 §D)
 
+> **Resta all'LLM** (valutato per lo script, EP-101): il verdict richiede il conteggio delle sezioni `##` della
+> versione precedente, che non e' un dato del working tree (nessun `[ADD §]`/`[REMOVE §]` nel CHANGELOG, report
+> di `complexity/` solo fino a v2.27, PATTERN spezzato in moduli solo da US-319); ricostruirlo da `git show <tag>`
+> sarebbe un'approssimazione che dipende dai tag e dalla whitelist ambigua dello Step 1.
+
 **Severità**: WARNING su factory derivate; ERROR sul meta-framework (ADR-056 §A + PATTERN §23.5.1).
 **Gate**: `factory.config.yaml.complexity_budget.required_on_release` (default `false`, R.P3 opt-in). Se assente o `false` → 4v no-op totale.
 Su release **patch** (`x.y.Z` con Z>0) → 4v non si applica (cadenza pre-release minor/major, ADR-056 §F).
@@ -39,6 +44,11 @@ vs v2.18**, nessun ERROR/WARNING introdotto, comportamento identico (backward co
 
 ### Check 4w — RUN-REPORT schema validation (ERROR su schema malformato, EP-012 US-049, ADR-032 §C §J)
 
+> **Eseguito da script**: `python3 tools/lint/check-release-governance.py --root .` (4w, 4x e 4al insieme). Differenza dichiarata
+> (gap deciso): il glob `validation/runs/*/RUN-REPORT.md` non copre i RUN-REPORT piatti `validation/runs/RUN-REPORT-<versione>-<n>.md`;
+> lo script non li valida e li conta nella diagnostica (`run_report_piatti_non_coperti`). Gli heading §1..§9 si confrontano
+> verbatim, quindi i report con titoli diversi (es. `## §1 — Pre-check`) danno 9 ERROR ciascuno.
+
 **Severità**: ERROR — non WARNING (contratto binario sullo schema RUN-REPORT, ADR-032 §J).
 **Gate**: `battle_test_gate.enabled` (opt-in totale R.P3). Se `false` → 4w no-op totale.
 **Heal-eligible**: no (la compilazione di una sezione mancante richiede giudizio semantico).
@@ -51,6 +61,10 @@ vs v2.18**, nessun ERROR/WARNING introdotto, comportamento identico (backward co
 > Se il file manca → STOP e segnala a wiki-lint.
 
 ### Check 4x — CHANGELOG Validation evidence mancante (WARNING, EP-012 US-050, ADR-033 §I + ADR-034 §A)
+
+> **Eseguito da script** (`check-release-governance.py`). Differenze dichiarate: l'intestazione di versione e' `## [vX.Y.Z]` oltre a
+> `## vX.Y.Z`; `[Unreleased]` non e' una versione; le versioni <= 2.18 sono esenti, come in 4al; l'evidenza si cerca in tutto il
+> CHANGELOG, l'esenzione `validation_evidence_skip: true` nel blocco della versione.
 
 **Severità**: WARNING — non ERROR (coerente con R.P3 opt-in). L'enforcement primario è in `/release` (ADR-033 §D).
 **Gate**: `battle_test_gate.enabled` (opt-in totale R.P3). Se `false` → 4x no-op totale.
@@ -66,6 +80,10 @@ vs v2.18**, nessun ERROR/WARNING introdotto, comportamento identico (backward co
 ---
 
 ## Check 4al — CHANGELOG ↔ GATE-REPORT coerenza (ERROR se GATE mancante, WARNING se bypass — EP-049 US-179)
+
+> **Eseguito da script** (`check-release-governance.py`). Differenza dichiarata: la regex `Gate v([0-9]+\.[0-9]+) PASS` non riconosce
+> le dichiarazioni con patch (`Gate v2.37.0 PASS`, la forma in uso): lo script accetta la patch opzionale e cerca la cartella con la
+> versione cosi' come scritta. Una versione citata piu' volte da' un solo finding.
 
 **Trigger**: sempre attivo — nessun flag richiesto. Invariante di governance non configurabile.
 **Severità**: ERROR (GATE-REPORT mancante) / WARNING (GATE-REPORT con `verdict: bypass`).

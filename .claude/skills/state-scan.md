@@ -122,6 +122,33 @@ Read factory.config.yaml  (sezione scheduler:)
   - Se conteggio ≥ 2 → segnala in dashboard una nota "⚡ N TSK candidate per wave dispatch — invoca `parallel-scheduling`".
   - Se conteggio < 2 → nessun parallelismo da proporre, fallback alla heuristica next-step single-step (regole 1–9 sotto).
 
+### 8.ter Registro sessioni (sola lettura)
+
+L'orchestrator non ha Bash: il passo lo esegue la sessione principale che lancia `/run` (stesso
+schema del passo 10), che passa l'esito all'orchestrator. Comando, e nessun altro scrittore:
+
+```
+python3 tools/session/active_sessions.py list --json
+python3 tools/session/active_sessions.py conflicts      # solo se list --json mostra entry vive
+```
+
+Il registro e' locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git).
+Riporta in dashboard comando ed esito, in uno dei tre formati:
+
+- **(a) nessuna entry viva**: «Registro sessioni: nessuna informazione. Il registro e' locale a questo
+  clone: le altre macchine non sono mai visibili, e nemmeno le sessioni non pushate. Non significa che
+  nessuno sia al lavoro.»
+- **(b) entry vive senza clash**: «N claim vivi in questo clone (scadenza <ora>). Le altre macchine
+  restano invisibili.»
+- **(c) clash**: AVVISO con `uuid`, `operator`, `domain` e scadenza, come riportati da `conflicts`.
+
+Comando non eseguibile o file illeggibile: dichiaralo («registro non verificabile»), mai formato (a).
+Le sessioni attive non registrate si dichiarano solo quando la sessione puo' saperlo, citando comando
+ed esito.
+
+**Cosa NON garantisce**: non vede le altre macchine, non impedisce la doppia presa dello stesso TSK,
+non arbitra. Tra macchine l'unico segnale resta `status: in-progress` pushato.
+
 ### 9. Continuità (episodic memory)
 
 ```
@@ -149,7 +176,7 @@ Heuristica (in ordine di priorità — v2.11):
    candidati (`status: todo`, `consumer: agent`, dipendenze risolte), invoca
    `parallel-scheduling` per costruire il DAG e mostrare il wave plan in chat,
    **prima** delle heuristiche single-step sotto. Se il piano contiene > 1
-   group parallelo, applica gate §18.4 R.S4 (default ≥ 3 sub-agent).
+   group parallelo, applica gate §18.4 R.S4 (fan-out effettivo `F = Σ (1 + M_i)` ≥ 3 di default).
 
 Heuristiche single-step (fallback se nessun wave dispatch possibile, v2.6):
 

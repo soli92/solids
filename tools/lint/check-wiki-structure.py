@@ -35,16 +35,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lint_comune as lc  # noqa: E402
+import wikilink  # noqa: E402
 from lint_comune import kanban_ids  # noqa: E402
 
-WIKILINK = re.compile(r'\[\[([^\]]+)\]\]')
-
-
-def senza_codice(testo):
-    """Il codice non contiene wikilink: blocchi ``` e codice fra backtick tolti prima dell'analisi
-    (`new Map([['k', 'v']])` in un esempio JS e la sintassi `[[name]]` citata non sono link)."""
-    testo = re.sub(r'```.*?```', '', testo, flags=re.S)
-    return re.sub(r'`[^`\n]*`', '', testo)
+WIKILINK = wikilink.WIKILINK  # regole di lettura dei link: tools/lint/wikilink.py (condivise col grafo)
+senza_codice = wikilink.senza_codice
 MDLINK = re.compile(r'\]\(([^)\s#]+?\.md)(?:#[^)]*)?\)')
 SOGLIA_HEAL = 0.90
 
@@ -99,20 +94,7 @@ def _data(fm, campi=('updated', 'created')):
 def check(radice, oggi):
     files = _wiki(radice)
     testo = {p: lc.leggi(os.path.join(radice, p)) for p in files}
-    per_rel = {p[len('wiki/'):-3].lower(): p for p in files}
-    per_slug = {}
-    for p in files:
-        per_slug.setdefault(os.path.basename(p)[:-3].lower(), p)
-
-    def risolvi(grezzo):
-        t = grezzo.split('|')[0].split('#')[0].strip().lower()
-        if not t:
-            return ''
-        if t.startswith('wiki/'):
-            t = t[len('wiki/'):]
-        if t.endswith('.md'):
-            t = t[:-3]
-        return per_rel.get(t) or per_slug.get(os.path.basename(t))
+    risolvi = wikilink.Risolutore(files)
 
     findings, diag = [], []
     regole = lc.regole_lint(radice)['wiki']
@@ -157,13 +139,13 @@ def check(radice, oggi):
 
     # Check 1 — broken-link
     rotti = 0
-    slugs = sorted(per_slug)
+    slugs = risolvi.slugs
     for p in pop1 + (['wiki/index.md'] if 'wiki/index.md' in testo else []):
         for m in WIKILINK.finditer(senza_codice(testo[p])):
             if risolvi(m.group(1)) is not None:
                 continue
             rotti += 1
-            bersaglio = os.path.basename(m.group(1).split('|')[0].split('#')[0].strip().lower())
+            bersaglio = os.path.basename(wikilink.destinazione(m.group(1)))
             vicino = difflib.get_close_matches(bersaglio, slugs, n=1, cutoff=SOGLIA_HEAL)
             heal = bool(vicino)
             nota = ' (heal-eligible: -> [[%s]], %.2f)' % (
@@ -228,4 +210,8 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

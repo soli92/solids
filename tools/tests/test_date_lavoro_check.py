@@ -15,7 +15,7 @@ def git(cwd, *a, data=None):
     env = dict(os.environ)
     if data:
         env.update(GIT_AUTHOR_DATE=data + 'T12:00:00', GIT_COMMITTER_DATE=data + 'T12:00:00')
-    return subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True, env=env, check=True)
+    return subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True, env=env, check=True, encoding="utf-8", errors="replace")
 
 
 def tsk(stato, extra=''):
@@ -26,24 +26,24 @@ def tsk(stato, extra=''):
 def repo(tmp_path):
     for c in (('init', '-q'), ('config', 'user.email', 't@t'), ('config', 'user.name', 't')):
         git(tmp_path, *c)
-    (tmp_path / 'factory.config.yaml').write_text(CFG)
+    (tmp_path / 'factory.config.yaml').write_text(CFG, encoding="utf-8")
     d = tmp_path / 'management' / 'kanban' / 'EP-1-a' / 'US-1-b'
     d.mkdir(parents=True)
     f = d / 'TSK-1-slug.md'
-    f.write_text(tsk('todo'))
+    f.write_text(tsk('todo'), encoding="utf-8")
     git(tmp_path, 'add', '.')
     git(tmp_path, 'commit', '-qm', 'base', data='2026-10-01')
     return tmp_path, f
 
 
 def esegui(root):
-    r = subprocess.run([sys.executable, SCRIPT, '--json', '--root', str(root)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, SCRIPT, '--json', '--root', str(root)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)['findings']
 
 
 def commit(root, f, testo, data):
-    f.write_text(testo)
+    f.write_text(testo, encoding="utf-8")
     git(root, 'add', '.')
     git(root, 'commit', '-qm', 'stato', data=data)
 
@@ -77,9 +77,9 @@ def test_done_con_date_ok(repo):
 
 def test_stato_non_committato(repo):
     root, f = repo
-    f.write_text(tsk('in-progress'))
+    f.write_text(tsk('in-progress'), encoding="utf-8")
     assert esegui(root)[0]['mancanti'] == ['started_at']
-    f.write_text(tsk('in-progress', 'started_at: 2026-10-18\n'))
+    f.write_text(tsk('in-progress', 'started_at: 2026-10-18\n'), encoding="utf-8")
     assert esegui(root) == []
 
 
@@ -99,10 +99,10 @@ def test_formato_errato(repo):
 
 def test_chiave_assente_nessun_finding(repo):
     root, f = repo
-    (root / 'factory.config.yaml').write_text('altro: 1\n')
+    (root / 'factory.config.yaml').write_text('altro: 1\n', encoding="utf-8")
     commit(root, f, tsk('done'), '2026-10-20')
     assert esegui(root) == []
-    f.write_text(tsk('done') + 'x\n')
+    f.write_text(tsk('done') + 'x\n', encoding="utf-8")
     assert esegui(root) == []
 
 
@@ -110,7 +110,7 @@ def test_archivio_escluso(repo):
     root, _ = repo
     a = root / 'management' / 'kanban' / 'archive'
     a.mkdir()
-    (a / 'TSK-9.md').write_text(tsk('done'))
+    (a / 'TSK-9.md').write_text(tsk('done'), encoding="utf-8")
     git(root, 'add', '.')
     git(root, 'commit', '-qm', 'arch', data='2026-10-20')
     assert esegui(root) == []
@@ -119,15 +119,15 @@ def test_archivio_escluso(repo):
 def test_strict_esce_con_1(repo):
     root, f = repo
     commit(root, f, tsk('done'), '2026-10-20')
-    r = subprocess.run([sys.executable, SCRIPT, '--strict', '--root', str(root)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, SCRIPT, '--strict', '--root', str(root)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 1 and '[ERROR][date-lavoro][4be]' in r.stdout
 
 
 def _senza_commit(tmp_path, stato_extra):
-    (tmp_path / 'factory.config.yaml').write_text(CFG)
+    (tmp_path / 'factory.config.yaml').write_text(CFG, encoding="utf-8")
     d = tmp_path / 'management' / 'kanban' / 'EP-1-a' / 'US-1-b'
     d.mkdir(parents=True)
-    (d / 'TSK-1-slug.md').write_text(tsk(*stato_extra))
+    (d / 'TSK-1-slug.md').write_text(tsk(*stato_extra), encoding="utf-8")
     return tmp_path
 
 
@@ -145,3 +145,15 @@ def test_repo_senza_commit_vede_un_done_senza_date(tmp_path):
 
 def test_fuori_da_git_non_va_in_crash(tmp_path):
     assert esegui(_senza_commit(tmp_path, ('todo',))) == []
+
+
+def test_tsk_con_virgolette_tipografiche_letto_con_locale_non_utf8(repo):
+    root, f = repo
+    commit(root, f, tsk('in-progress', 'title: "“virgolette” e accenti: è ù"\nstarted_at: 2026-10-20\n'),
+           '2026-10-20')
+    env = dict(os.environ, LC_ALL='C', PYTHONUTF8='0', PYTHONCOERCECLOCALE='0')
+    env.pop('PYTHONIOENCODING', None)
+    r = subprocess.run([sys.executable, SCRIPT, '--json', '--root', str(root)],
+                       capture_output=True, text=True, env=env, encoding="utf-8", errors="replace")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)['findings'] == []

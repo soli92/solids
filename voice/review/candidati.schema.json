@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Candidati restituiti dal modello per un blocco di trascrizione",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidati"],
+  "properties": {
+    "candidati": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["testo", "citazione", "segmenti", "ora", "classe_proposta", "motivazione", "parlante"],
+        "properties": {
+          "testo": {"type": "string", "minLength": 1, "description": "parafrasi del rilievo, mai verbatim"},
+          "citazione": {"type": "string", "minLength": 1},
+          "segmenti": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "ora": {"type": "string", "minLength": 1},
+          "classe_proposta": {"enum": ["A", "B", "C", "D"]},
+          "motivazione": {"type": "string", "minLength": 1},
+          "parlante": {"const": "non attribuito"},
+          "ripresa_di": {"type": "string", "minLength": 1, "description": "id del rilievo confermato che il candidato riprende (opzionale)"}
+        }
+      }
+    }
+  }
+}

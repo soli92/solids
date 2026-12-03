@@ -1,5 +1,6 @@
 ---
 name: docs-dev
+reparto: sviluppo
 description: Documentation/meta-framework developer agent — consuma TSK con layer=docs e consumer=agent, scrive documentazione, skill, command, agent, config e file di progetto nel code_path. In modalità riflessiva (code_path='.') opera sui file della factory stessa.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]

@@ -4,7 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plancia · attività della factory</title>
+<!-- soli-ds 3.4.0 (TSK-1258, TSK-1264, TSK-1254): token, temi, base e utility, copiati in locale (PROVENIENZA.md). Prima dei
+     fogli della plancia, che usano i token attraverso la mappa di style.css. -->
+<!-- Tema scelto da chi guarda (TSK-1254): letto prima di disegnare, per non lampeggiare il tema sbagliato. -->
+<script src="/tema-iniziale.js"></script>
+<link rel="stylesheet" href="/vendor/solids/4.0.0/variables.css">
+<link rel="stylesheet" href="/vendor/solids/4.0.0/themes.css">
+<link rel="stylesheet" href="/vendor/solids/4.0.0/base.css">
+<link rel="stylesheet" href="/vendor/solids/4.0.0/utilities.css">
 <link rel="stylesheet" href="/style.css">
+<!-- Un foglio per parte della pagina: chi lavora su un pannello modifica solo il suo.
+     L'ordine conta: il guscio per primo, la rifinitura per ultima. -->
+<link rel="stylesheet" href="/css/guscio.css">
+<link rel="stylesheet" href="/css/scorrimento.css">
+<link rel="stylesheet" href="/css/canale.css">
+<link rel="stylesheet" href="/css/resoconto.css">
+<link rel="stylesheet" href="/css/verificatore.css">
+<link rel="stylesheet" href="/css/grafo-mappa.css">
+<link rel="stylesheet" href="/css/grafo-vicinato.css">
+<link rel="stylesheet" href="/css/flusso.css">
+<link rel="stylesheet" href="/css/stato.css">
+<link rel="stylesheet" href="/css/segno-stato.css">
+<link rel="stylesheet" href="/css/reparti.css">
+<link rel="stylesheet" href="/css/comandi.css">
+<link rel="stylesheet" href="/css/costi.css">
+<link rel="stylesheet" href="/css/impostazioni.css">
+<link rel="stylesheet" href="/css/rifinitura.css">
+<link rel="stylesheet" href="/css/riduzione.css">
 </head>
 <body>
 <a class="salta" href="#contenuto">Salta al contenuto</a>
@@ -13,78 +39,301 @@
      `polite` e non `assertive`: un annuncio che interrompe la lettura in corso informa
      peggio di uno che aspetta il proprio turno. -->
 <p class="solo-lettori" role="status" aria-live="polite" id="annuncio"></p>
+<!-- Seconda regione live, distinta: lo stato delle FONTI (quali non rispondono, il
+     collegamento perso e ritrovato) non deve sovrascrivere l'esito di un'azione, ne'
+     esserne sovrascritto. Ciascuna dice una sola famiglia di cose. -->
+<p class="solo-lettori" role="status" aria-live="polite" id="annuncio-fonti"></p>
+<!-- Terza regione: il cambio di settore. Il fuoco va sul titolo del settore,
+     l'annuncio dice dove si e' arrivati anche a chi non segue il fuoco. -->
+<p class="solo-lettori" role="status" aria-live="polite" id="annuncio-compartimento"></p>
 
-<header class="testata">
-  <div class="testata-riga">
-    <!-- Decorativa: per una tecnologia assistiva NON esiste. Cio' che indica sta in
-         `#stato-frase`, che e' scritto sempre, anche a mascotte spenta. -->
-    <span id="mascotte" aria-hidden="true"></span>
-    <div class="testata-testo">
-      <h1>Plancia</h1>
-      <p class="occhiello">Attività della factory · sola lettura sui dati, ogni azione passa dalla sessione</p>
-      <p class="stato-frase" id="stato-frase"></p>
-    </div>
+<div class="app sd-scaffold" id="app">
+
+<!-- Barra superiore (STRUTTURA.md, TSK-1248): pulsante del menu, nome della plancia e settore
+     aperto con il suo sottotitolo, segnale degli aggiornamenti, azioni a icona. -->
+<header class="barra sd-scaffold-bar-top" id="barra">
+  <!-- Il nome e' la funzione («Settori»): il settore aperto lo dice il testo accanto. -->
+  <button type="button" class="nav-btn icona-btn" id="nav-btn" aria-expanded="false" aria-controls="menu"
+          aria-label="Settori" data-tip="Settori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="barra-titoli">
+    <!-- Il testo lo sostituisce `renderTestata` con `visual_channel.titolo`. Qui sta il
+         default, cosi' la pagina ha un titolo anche prima che arrivino i dati. -->
+    <h1 class="titolo" id="titolo-pagina">Plancia</h1>
+    <p class="barra-settore" id="nav-corrente">Panoramica</p>
+    <!-- Sottotitolo del settore aperto (C10): lo prende da `data-sottotitolo` del settore. -->
+    <p class="barra-sottotitolo" id="barra-sottotitolo" hidden></p>
   </div>
-  <dl class="identita" id="identita"></dl>
+  <!-- Posto del segnale «Aggiornamenti connessi»: vuoto finche' non c'e'. -->
+  <div class="barra-canale" id="barra-canale"></div>
+  <!-- Azioni a icona, al massimo tre. Posti da destra: 1 Impostazioni (TSK-1252),
+       2 Comandi (TSK-1253), 3 libero. Chi aggiunge un'azione le da' `data-posto`. -->
+  <div class="barra-azioni" id="barra-azioni">
+    <!-- Posto 1: Impostazioni (TSK-1252). Solo l'icona (DECISIONI.md D4, D7): il nome e' nel nome accessibile,
+         nel suggerimento e nel titolo del foglio aperto. -->
+    <button type="button" class="icona-btn" id="impostazioni-btn" data-posto="1" data-tip="Impostazioni"
+            aria-label="Impostazioni" aria-expanded="false" aria-controls="impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <!-- Posto 2: tavolozza dei comandi (TSK-1253 D4). Il nome accessibile comincia col testo visibile
+         «Comandi» (2.5.3); sotto 600 px resta l'icona, con lo stesso nome. -->
+    <button type="button" class="icona-btn tavolozza-btn" id="tavolozza-apri" data-posto="2"
+            aria-label="Comandi, cerca un comando" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
+            data-tip="Comandi (Ctrl+K)">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17" cy="15" r="3.2"/><path d="M19.4 17.4 21 19"/></svg>
+      <span class="tavolozza-etichetta" aria-hidden="true">Comandi</span>
+    </button>
+  </div>
 </header>
 
-<main id="contenuto">
+<!-- Menu dei settori: sempre chiuso finche' non lo apre il pulsante. Sotto 840 px e' un cassetto
+     modale sopra il contenuto; da 840 px un cassetto da 280 px che spinge il contenuto. -->
+<div class="menu-area sd-scaffold-rail-start" id="menu-area">
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="menu" id="menu">
+  <nav class="nav" id="nav" aria-label="Settori">
+    <button type="button" class="nav-chiudi" id="nav-chiudi">Chiudi i settori</button>
+    <ul class="nav-ul" id="nav-ul">
+      <li><a href="#panoramica" data-nav="panoramica"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Panoramica</span></a></li>
+      <li><a href="#grafo-wiki" data-nav="grafo-wiki"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.2 7l7.6 .8M7 8.3l1.6 7.3M16.6 10l-5.6 6.3"/></svg><span>Grafo della wiki</span></a></li>
+      <li><a href="#flusso-agenti" data-nav="flusso-agenti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v3"/></svg><span>Flusso degli agenti</span></a></li>
+      <li><a href="#stato-dati" data-nav="stato-dati"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Stato dei dati</span></a></li>
+      <li><a href="#reparti" data-nav="reparti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.3c3 0 6 1.7 6 5.7"/></svg><span>Reparti</span></a></li>
+      <li><a href="#costi" data-nav="costi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.8a4 4 0 1 0 0 6.4M7.5 11h6M7.5 13.2h6"/></svg><span>Costi</span></a></li>
+    </ul>
+  </nav>
+  </div>
+</div>
 
-  <section class="sezione" aria-labelledby="t-turno">
-    <div class="sezione-testa">
-      <h2 id="t-turno">Turno corrente</h2>
-      <p class="sezione-nota">Cosa sta facendo la factory adesso.</p>
-    </div>
-    <div id="turno" class="scheda"></div>
-    <form id="risposta" class="risposta" hidden>
-      <label for="risposta-testo" id="risposta-etichetta">Rispondi o prosegui la conversazione</label>
-      <div class="risposta-riga">
-        <input type="text" id="risposta-testo" name="risposta" autocomplete="off"
-               placeholder="scrivi qui la tua risposta">
-        <button type="submit">Invia risposta</button>
+<main id="contenuto" tabindex="-1">
+
+  <!-- Compare quando l'ultima lettura e' fallita: i dati sotto sono quelli dell'ultima
+       lettura riuscita e vanno letti come tali. -->
+  <p id="dati-stantii" class="avvertenza" hidden></p>
+  <p id="cmp-avviso" class="avvertenza" role="note" hidden></p>
+
+  <section class="cmpt" id="cp-panoramica" data-comp-id="panoramica" aria-labelledby="h-panoramica" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="Lo stato di tutto a colpo d'occhio; ogni lavoro col modello passa dalla sessione.">
+    <h2 id="h-panoramica" tabindex="-1" aria-describedby="barra-sottotitolo">Panoramica</h2>
+    <!-- Pannello fisso minimo (TSK-1253, DECISIONI I6/D6): da 1200 px accanto al contenuto, sotto 1200 px
+         sotto il contenuto, sempre dopo nell'ordine di Tab. Contiene solo la coda dei comandi. Il pannello
+         flessibile segue l'ordine delle sezioni dell'indice: stato e lavoro (lat), Comandi (com), poi Resoconto,
+         Fonti e Parole usate (res), le ultime due in fondo. -->
+    <div class="panoramica-con-fisso">
+    <div class="pannelli" data-c="panoramica">
+
+      <div class="pannello" data-p="lat" role="region" aria-label="Stato e lavoro in corso">
+        <!-- Cio' che chiede una decisione sta in cima al pannello, fuori dal dettaglio chiuso: si vede alla prima
+             resa a ogni larghezza, anche nel pannello che scorre da 1024 px (rilievi, gate, avvisi di costo non
+             presi in carico). -->
+        <p id="pannello-avviso-rilievi" hidden></p>
+        <div id="pannello-gate"></div>
+        <div class="testata">
+          <div class="testata-riga">
+            <!-- Decorativa: per una tecnologia assistiva NON esiste. Cio' che indica sta in
+                 `#stato-frase`, che e' scritto sempre, anche a mascotte spenta. -->
+            <span id="mascotte" aria-hidden="true"></span>
+            <div class="testata-testo">
+              <p class="stato-frase" id="stato-frase"></p>
+              <p class="stato-fonti" id="stato-fonti"></p>
+            </div>
+          </div>
+        </div>
+        <!-- Sotto i 48 rem il dettaglio e' chiuso: resta la riga di stato (A8d, TSK-1149). Si apre
+             da solo se il gate chiede attenzione (vista/riduzione.js); da 48 rem in su e' sempre aperto. -->
+        <details class="lat-dettaglio" id="lat-dettaglio" open>
+          <summary>Dettaglio dello stato: identità, indice e lavoro in corso</summary>
+          <dl class="identita" id="identita"></dl>
+          <nav class="indice" aria-label="Sezioni della Panoramica">
+            <ul>
+              <li><a href="#t-gate">Serve qualcuno?</a></li>
+              <li><a href="#t-turno">Lavoro in corso</a></li>
+              <li><a href="#t-comandi">Comandi</a></li>
+              <li><a href="#t-coda">Coda dei comandi</a></li>
+              <li><a href="#t-resoconto">Resoconto</a></li>
+              <li><a href="#t-fonti">Fonti</a></li>
+              <li><a href="#t-glossario">Parole usate</a></li>
+            </ul>
+          </nav>
+        <section class="sezione" aria-labelledby="t-turno" aria-describedby="st-turno">
+          <div class="sezione-testa">
+            <h2 id="t-turno" tabindex="-1" aria-describedby="st-turno">Lavoro in corso</h2>
+            <p class="sezione-nota sottotitolo" id="st-turno">Cosa sta facendo la factory adesso.</p>
+          </div>
+          <div id="turno" class="scheda"></div>
+          <form id="risposta" class="risposta" hidden>
+            <label for="risposta-testo" id="risposta-etichetta">La tua risposta</label>
+            <div class="risposta-riga">
+              <input type="text" id="risposta-testo" name="risposta" autocomplete="off"
+                     placeholder="scrivi qui la tua risposta" aria-describedby="risposta-errore">
+              <button type="submit">Invia risposta</button>
+            </div>
+            <p id="risposta-errore" class="ragione" role="alert" hidden></p>
+            <p id="risposta-chiusa" class="ragione" hidden>Risposta già inviata da questa plancia: la domanda non è più in attesa da qui.</p>
+          </form>
+        </section>
+        </details>
       </div>
-    </form>
+
+      <div class="pannello" data-p="com" role="region" aria-label="Azioni e loro esito">
+        <section class="sezione" aria-labelledby="t-comandi" aria-describedby="st-comandi">
+          <div class="sezione-testa">
+            <h2 id="t-comandi" tabindex="-1" aria-describedby="st-comandi">Comandi</h2>
+            <p class="sezione-nota sottotitolo" id="st-comandi">Pulsanti per chiedere un lavoro alla sessione, uno alla volta, in coda.</p>
+            <p class="sezione-nota" id="scrittura-stato">Verifica dei comandi in corso…</p>
+          </div>
+
+          <div id="azioni" class="pulsantiera"></div>
+
+          <!-- Esito dei comandi e fine del turno: visibile accanto ai comandi E annunciato.
+               Ogni voce si aggiunge senza sostituire la precedente, cosi' «Avviato» non
+               scompare quando arriva la fine del lavoro. -->
+          <div id="esito-comando" class="esito" role="log" aria-live="polite"
+               aria-label="Esito dei comandi"></div>
+
+          <p id="concorrenza" class="avvertenza" hidden></p>
+        </section>
+        <div id="pannello-comandi"></div>
+      </div>
+
+      <div class="pannello" data-p="res" role="region" aria-label="Resoconto, fonti e parole usate">
+        <div id="pannello-plancia"></div>
+        <section class="sezione" aria-labelledby="t-fonti" aria-describedby="st-fonti">
+          <div class="sezione-testa">
+            <h2 id="t-fonti" tabindex="-1" aria-describedby="st-fonti">Fonti</h2>
+            <p class="sezione-nota sottotitolo" id="st-fonti">Quante fonti si leggono e quali guardare. Il dettaglio di ogni fonte è nel settore Stato dei dati.</p>
+          </div>
+          <!-- TSK-1250 (D2, I1): frase di conteggio, fonti da guardare per nome, rimando al settore.
+               Nessun riquadro apribile. La posizione della sezione e' di TSK-1247. -->
+          <div class="fonti-sintesi" id="fonti-sintesi">
+            <p id="riquadri-frase" class="fonti-frase">Fonti: lettura in corso…</p>
+            <p id="fonti-da-guardare" class="fonti-da-guardare" hidden></p>
+            <a href="#stato-dati" id="fonti-apri" class="fonti-apri">Apri Stato dei dati</a>
+          </div>
+        </section>
+      
+        <section class="sezione" aria-labelledby="t-glossario" aria-describedby="st-glossario">
+          <div class="sezione-testa">
+            <h2 id="t-glossario" tabindex="-1" aria-describedby="st-glossario">Parole usate</h2>
+            <p class="sezione-nota sottotitolo" id="st-glossario">Le parole della plancia spiegate in poche righe.</p>
+          </div>
+          <details class="glossario-dett">
+          <summary>Mostra le 20 parole</summary>
+          <dl class="glossario">
+            <div><dt>Comando</dt>
+                 <dd>Un pulsante che chiede alla sessione di fare un lavoro. La plancia non
+                     scrive nulla da sola.</dd></div>
+            <div><dt>Lavoro</dt>
+                 <dd>Ciò che la factory esegue dopo un comando, dall'avvio al risultato.</dd></div>
+            <div><dt>Sessione</dt>
+                 <dd>La finestra di Claude Code che esegue i comandi e scrive nel repository.</dd></div>
+            <div><dt>Fonte</dt>
+                 <dd>Il file o lo strumento da cui viene un dato. Il settore Stato dei dati le
+                     elenca tutte, per gruppo.</dd></div>
+            <div><dt>Dato stantio</dt>
+                 <dd>Un dato che potrebbe essere cambiato: l'ultima lettura è fallita o la fonte
+                     non si aggiorna da parecchio.</dd></div>
+            <div><dt>Task</dt>
+                 <dd>Un'unità di lavoro del kanban (la lavagna dei compiti), con un codice tipo
+                     «TSK-123».</dd></div>
+            <div><dt>Epica</dt>
+                 <dd>Un gruppo di task che portano allo stesso risultato, con un codice tipo
+                     «EP-122».</dd></div>
+            <div><dt>Evento</dt>
+                 <dd>Una riga del registro della factory: ogni volta che un agente lavora ne viene
+                     scritta una. Il settore Costi li conta per mese.</dd></div>
+            <div><dt>Prenotazione</dt>
+                 <dd>Con una prenotazione una sessione dichiara su cosa sta lavorando. Serve a
+                     far vedere le altre sessioni, non a bloccarle.</dd></div>
+            <div><dt>Pubblicare</dt>
+                 <dd>Mandare le modifiche al repository condiviso. Il lavoro delle altre sessioni
+                     si vede solo dopo che lo hanno pubblicato.</dd></div>
+            <div><dt>Pattern factory</dt>
+                 <dd>La versione delle regole della factory. «Divergente» vuol dire diversa da
+                     quella attesa da questa plancia.</dd></div>
+            <!-- Le voci con data-dizionario sono il dizionario della plancia
+                 (wiki/concepts/dizionario-plancia.md, TSK-1257): un test le confronta con la pagina wiki. -->
+            <div data-dizionario><dt>Plancia</dt>
+                 <dd>L'intera console della factory, con tutti i suoi settori. Non indica mai un
+                     settore solo.</dd></div>
+            <div data-dizionario><dt>Settore</dt>
+                 <dd>Una delle aree della plancia, raggiungibile dal menu «Settori»: Panoramica,
+                     Grafo della wiki, Flusso degli agenti, Stato dei dati, Reparti, Costi.</dd></div>
+            <div data-dizionario><dt>Panoramica</dt>
+                 <dd>Il settore di apertura: lo stato di tutto a colpo d'occhio.</dd></div>
+            <div data-dizionario><dt>Pannello</dt>
+                 <dd>Un riquadro dentro un settore, per esempio Rilievi candidati, Comandi,
+                     Resoconto, Gate.</dd></div>
+            <div data-dizionario><dt>Sezione</dt>
+                 <dd>Una parte della Panoramica o di un pannello, raggiungibile dal suo indice
+                     interno, per esempio «Serve qualcuno?» o «Resoconto».</dd></div>
+            <div data-dizionario><dt>Fonti</dt>
+                 <dd>La sezione della Panoramica che dice quante fonti si leggono e quali
+                     guardare, e porta al settore Stato dei dati. Non è quel settore.</dd></div>
+            <div data-dizionario><dt>Impostazioni</dt>
+                 <dd>Il foglio delle scelte di chi guarda: canale vocale, mascotte e tema. Si apre
+                     dall'ingranaggio in alto a destra. Prima si chiamava «Preferenze».</dd></div>
+            <div data-dizionario><dt>Osservabile</dt>
+                 <dd>Una fonte di cui la plancia riesce a leggere il dato, anche se il dato è
+                     stantio, cioè non recente. Il contrario è «non osservabile»: la lettura non riesce.</dd></div>
+            <div data-dizionario><dt>Aggiornamenti connessi</dt>
+                 <dd>Il segnale nella barra in alto: dice se gli aggiornamenti arrivano in tempo
+                     reale. Se il collegamento si interrompe lo dice, e i comandi si fermano finché
+                     non torna.</dd></div>
+          </dl>
+          </details>
+        </section>
+      </div>
+
+    </div>
+    <aside class="pannello sd-pane-fixed" id="pannello-fisso-panoramica" aria-labelledby="t-coda">
+      <section class="sezione" aria-labelledby="t-coda">
+        <div class="sezione-testa">
+          <h2 id="t-coda" tabindex="-1">Coda dei comandi</h2>
+          <p class="sezione-nota">I comandi partono uno alla volta, nell'ordine di arrivo. Qui c'è ciò che questa
+            plancia ha inviato: la plancia non vede né blocca il lavoro delle altre sessioni.</p>
+        </div>
+        <p id="coda-vuota" class="coda-vuota">Nessun comando inviato da questa plancia.</p>
+        <ol id="coda-azioni" class="coda-azioni" aria-label="Comandi inviati e loro stato" hidden></ol>
+      </section>
+    </aside>
+    </div>
   </section>
 
-  <section class="sezione" aria-labelledby="t-comandi">
-    <div class="sezione-testa">
-      <h2 id="t-comandi">Comandi</h2>
-      <p class="sezione-nota" id="scrittura-stato">Verifica del runtime in corso…</p>
-    </div>
-
-    <h3 class="sotto">Avvia lavoro</h3>
-    <div id="azioni" class="pulsantiera"></div>
-
-    <!-- La conferma DESCRIVE la conseguenza. E' un dialogo nella pagina e non un
-         `confirm()` del browser, perche' deve essere leggibile da una tecnologia
-         assistiva e navigabile da tastiera. -->
-    <div id="conferma" class="conferma" role="alertdialog" aria-modal="false"
-         aria-labelledby="conferma-titolo" aria-describedby="conferma-testo" hidden>
-      <h3 id="conferma-titolo">Serve una conferma</h3>
-      <p id="conferma-testo"></p>
-      <div class="pulsantiera">
-        <button type="button" id="conferma-si" class="primario">Procedi</button>
-        <button type="button" id="conferma-no">Annulla</button>
-      </div>
-    </div>
-
-    <h3 class="sotto">Canali</h3>
-    <div class="pulsantiera">
-      <button type="button" id="voce-toggle" aria-pressed="false">Canale vocale</button>
-      <button type="button" id="mascotte-toggle" aria-pressed="true">Mascotte</button>
-    </div>
-    <p class="sezione-nota" id="voce-stato"></p>
-
-    <p id="concorrenza" class="avvertenza" hidden></p>
+  <!-- Gli altri settori: il contenitore `#pannello-<id>` e' la griglia dei pannelli,
+       riempita dal modulo `vista/pannelli/<id>.js`. Finche' il modulo non c'e', il
+       settore lo dice con una frase invece di restare vuoto. -->
+  <section class="cmpt" id="cp-grafo-wiki" data-comp-id="grafo-wiki" aria-labelledby="h-grafo-wiki" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="Le pagine della wiki e i collegamenti fra loro, su una mappa da esplorare." hidden>
+    <h2 id="h-grafo-wiki" tabindex="-1" aria-describedby="barra-sottotitolo">Grafo della wiki</h2>
+    <p class="cmpt-vuoto">Questo settore non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="wiki" id="pannello-grafo"></div>
   </section>
 
-  <section class="sezione" aria-labelledby="t-fonti">
-    <div class="sezione-testa">
-      <h2 id="t-fonti">Fonti</h2>
-      <p class="sezione-nota">Ogni misura dichiara da dove viene e quanto è vecchia.
-        Una fonte illeggibile dice «non osservabile», mai zero.</p>
-    </div>
-    <div id="riquadri" class="griglia"><p class="attesa">Lettura in corso…</p></div>
+  <section class="cmpt" id="cp-flusso-agenti" data-comp-id="flusso-agenti" aria-labelledby="h-flusso-agenti" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="I lavori registrati dagli agenti e chi ha lanciato chi, più i rilievi da decidere." hidden>
+    <h2 id="h-flusso-agenti" tabindex="-1" aria-describedby="barra-sottotitolo">Flusso degli agenti</h2>
+    <p class="cmpt-vuoto">Questo settore non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="flusso" id="pannello-flusso"></div>
+  </section>
+
+  <section class="cmpt" id="cp-stato-dati" data-comp-id="stato-dati" aria-labelledby="h-stato-dati" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="Le fonti della plancia a gruppi: se si leggono e quanto è vecchio il loro dato." hidden>
+    <h2 id="h-stato-dati" tabindex="-1" aria-describedby="barra-sottotitolo">Stato dei dati</h2>
+    <p class="cmpt-vuoto">Lettura dello stato dei dati in corso…</p>
+    <div class="pannelli" data-c="stato" id="pannello-stato"></div>
+  </section>
+
+  <section class="cmpt" id="cp-reparti" data-comp-id="reparti" aria-labelledby="h-reparti" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="Gli agenti per reparto e, per ognuno, una lettura di coordinamento." hidden>
+    <h2 id="h-reparti" tabindex="-1" aria-describedby="barra-sottotitolo">Reparti</h2>
+    <p class="cmpt-vuoto">Questo settore non mostra ancora dati in questa versione della plancia.</p>
+    <div class="pannelli" data-c="reparti" id="pannello-reparti"></div>
+  </section>
+
+  <!-- Sesto settore (DECISIONI.md, TSK-1249 Q1): il contenuto lo disegna vista/pannelli/costi.js. -->
+  <section class="cmpt" id="cp-costi" data-comp-id="costi" aria-labelledby="h-costi" aria-describedby="barra-sottotitolo"
+           data-sottotitolo="Quanto costa il lavoro della factory e quali consumi stanno dietro, contro le soglie." hidden>
+    <h2 id="h-costi" tabindex="-1" aria-describedby="barra-sottotitolo">Costi</h2>
+    <p class="cmpt-vuoto">Lettura dei costi in corso…</p>
+    <div class="pannelli" data-c="costi" id="pannello-costi"></div>
   </section>
 
 </main>
@@ -94,6 +343,74 @@
   <button type="button" id="ricarica">Aggiorna adesso</button>
 </footer>
 
+<!-- Impostazioni (TSK-1252, rilievo C13): sotto 840 px finestra modale a tutto schermo; da 840 px foglio da
+     360 px in `rail-end` che spinge il contenuto, non modale, ricordato se resta aperto (D5, D6). -->
+<div class="impostazioni-area sd-scaffold-rail-end" id="impostazioni-area">
+  <div class="scrim" id="impostazioni-velo" hidden></div>
+  <section class="impostazioni" id="impostazioni" aria-labelledby="impostazioni-titolo" hidden>
+    <div class="impostazioni-testa">
+      <h2 id="impostazioni-titolo" tabindex="-1">Impostazioni</h2>
+      <button type="button" class="icona-btn" id="impostazioni-chiudi" aria-label="Chiudi le Impostazioni"
+              data-tip="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <fieldset class="impostazioni-gruppo">
+      <legend>Lettura</legend>
+      <!-- `role="switch"` (D3): lo stato e' `aria-checked`; la parola accanto lo dice a chi vede. -->
+      <button type="button" id="voce-toggle" role="switch" aria-checked="false">Canale vocale</button>
+      <p class="sezione-nota" id="voce-stato"></p>
+    </fieldset>
+    <fieldset class="impostazioni-gruppo">
+      <legend>Aspetto</legend>
+      <button type="button" id="mascotte-toggle" role="switch" aria-checked="true">Mascotte</button>
+      <p class="sezione-nota" id="mascotte-nota">Un disegno decorativo: nasconderlo non toglie nessuna informazione.</p>
+      <!-- Tema a tre vie (D2, I3): l'API e' di TSK-1254 (vista/tema.js). -->
+      <fieldset class="impostazioni-tema" id="impostazioni-tema" aria-describedby="tema-nota">
+        <legend>Tema</legend>
+        <label><input type="radio" name="tema" value="sistema"> Sistema</label>
+        <label><input type="radio" name="tema" value="light"> Chiaro</label>
+        <label><input type="radio" name="tema" value="dark"> Scuro</label>
+      </fieldset>
+      <p class="sezione-nota ragione" id="tema-nota" hidden>Il browser non permette di ricordare la scelta: vale
+         solo finché questa pagina resta aperta.</p>
+    </fieldset>
+  </section>
+</div>
+
+</div>
+
+<!-- La conferma DESCRIVE la conseguenza. E' un dialogo nella pagina e non un
+     `confirm()` del browser, perche' deve essere leggibile da una tecnologia assistiva
+     e navigabile da tastiera. Sta FUORI da `main`: mentre e' aperto il resto della pagina
+     e' `inert`, e un dialogo dentro un contenitore inerte sarebbe inerte anche lui.
+     La conseguenza e' letta una volta sola, dal nome/descrizione del dialogo: non va
+     ripetuta in una regione live. -->
+<div id="conferma" class="conferma" role="alertdialog" aria-modal="true"
+     aria-labelledby="conferma-titolo" aria-describedby="conferma-testo" hidden>
+  <h3 id="conferma-titolo">Serve una conferma</h3>
+  <p id="conferma-testo"></p>
+  <div class="pulsantiera">
+    <button type="button" id="conferma-no">Annulla</button>
+    <button type="button" id="conferma-si" class="primario">Procedi</button>
+  </div>
+</div>
+
+<!-- Tavolozza dei comandi (TSK-1253 D4, Ctrl+K): cerca fra i comandi e porta al comando scelto nel pannello
+     Comandi, dove si scrive l'argomento e si avvia. `<dialog>` aperto con showModal(): il browser rende
+     inerte il resto e Esc lo chiude; alla chiusura il fuoco torna a chi l'ha aperto. -->
+<dialog id="tavolozza" class="tavolozza" aria-labelledby="tavolozza-titolo">
+  <h3 id="tavolozza-titolo">Cerca un comando</h3>
+  <label for="tavolozza-cerca">Nome, comando o descrizione</label>
+  <input type="search" id="tavolozza-cerca" autocomplete="off" spellcheck="false"
+         aria-controls="tavolozza-risultati" aria-describedby="tavolozza-conteggio">
+  <p id="tavolozza-conteggio" class="sezione-nota" role="status"></p>
+  <ul id="tavolozza-risultati" class="tavolozza-risultati"></ul>
+  <div class="pulsantiera">
+    <button type="button" id="tavolozza-chiudi">Chiudi</button>
+  </div>
+</dialog>
+
+<script type="module" src="/vista/guscio.js"></script>
+<script type="module" src="/vista/impostazioni.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

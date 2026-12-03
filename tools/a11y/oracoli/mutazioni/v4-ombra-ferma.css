@@ -1,0 +1,8 @@
+/* TSK-1175, mutazione di V4/V4b: ombre senza le coperture che scorrono col contenuto, quindi l'ombra resta a fine
+   corsa e compare anche sui pannelli che non scorrono. Atteso: rosso (basso_fine sopra soglia o ombra_su_non_scorrevoli). */
+.pannello {
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, .45), transparent) 0 0 / 100% .9rem scroll no-repeat,
+    linear-gradient(to top, rgba(0, 0, 0, .45), transparent) 0 100% / 100% .9rem scroll no-repeat,
+    var(--fondo) !important;
+}

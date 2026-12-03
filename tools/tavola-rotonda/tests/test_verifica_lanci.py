@@ -82,14 +82,14 @@ def test_end_to_end_registro():
         d = os.path.join(radice, 'progetto', 'sess-9', 'subagents')
         os.makedirs(d)
         for aid, tipo in (('p1', 'tpm'), ('p2', 'qa-dev')):
-            open(os.path.join(d, 'agent-%s.jsonl' % aid), 'w').write(SIMULATA[1] + '\n')
-            json.dump({'agentType': tipo}, open(os.path.join(d, 'agent-%s.meta.json' % aid), 'w'))
+            open(os.path.join(d, 'agent-%s.jsonl' % aid), 'w', encoding="utf-8").write(SIMULATA[1] + '\n')
+            json.dump({'agentType': tipo}, open(os.path.join(d, 'agent-%s.meta.json' % aid), 'w', encoding="utf-8"))
         reg_ok = os.path.join(radice, 'ok.md')
-        open(reg_ok, 'w').write('---\nesecuzione: sessione-principale\npartecipanti_lanciati: 2\nlanci:\n'
+        open(reg_ok, 'w', encoding="utf-8").write('---\nesecuzione: sessione-principale\npartecipanti_lanciati: 2\nlanci:\n'
                                 '  - {agente: tpm, fase: 1, round: 0, agent_id: p1}\n'
                                 '  - {agente: qa-dev, fase: 1, round: 0, agent_id: p2}\n---\n# registro\n')
         reg_ko = os.path.join(radice, 'ko.md')
-        open(reg_ko, 'w').write('---\npartecipanti_lanciati: 0\n---\n# registro\n')
+        open(reg_ko, 'w', encoding="utf-8").write('---\npartecipanti_lanciati: 0\n---\n# registro\n')
         r_ok = _lancia('--registro', reg_ok, '--sessione', 'sess-9', '--radice', radice)
         r_ko = _lancia('--registro', reg_ko, '--sessione', 'sess-9', '--radice', radice)
         r_senza = _lancia('--registro', reg_ok)

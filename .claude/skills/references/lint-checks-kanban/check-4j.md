@@ -23,11 +23,14 @@ regola spenta).
 `in_progress`, `review` o `blocked`, e layer instradato ad `agent` in `routing:`, il repository si risolve
 in quest'ordine:
 
-1. `target:`: nome di una voce di `code_paths`. Se la voce dichiara `layers:`, deve elencare il layer;
+1. `target:`: nome di una voce di `code_paths` (se la voce dichiara `layers:`, deve elencare il layer), oppure il
+   nome riservato `factory` (la factory stessa, modalità riflessiva; nessuna voce può chiamarsi così);
 2. `code_path:`: `.` o un percorso della factory, o il percorso di una voce di `code_paths`; con
    `tsk_target_gitmodules: true` un percorso sotto `code_repos/` deve essere anche un repository di
    `.gitmodules` (o una sua sottocartella);
-3. senza i due campi: le voci di `code_paths` con il layer in `layers:`. Vale solo se ce n'è una.
+3. senza i due campi: le voci di `code_paths` con il layer in `layers:`. Vale solo se ce n'è una, **e** il layer
+   non è `docs` e la voce non è un repo cliente sotto `suppress_ai_traces` (flag acceso e path in
+   `ai_policy_check.scope[]`): in quei due casi la factory è un candidato implicito e `target:` è obbligatorio.
 
 **Configurazione** (blocco `lint.kanban` di `factory.config.yaml`; default spento):
 
@@ -46,8 +49,10 @@ in quest'ordine:
 | `code-path-senza-repo` | `code_path:` sotto `code_repos/` non dichiarato (solo con `tsk_target_gitmodules: true`) |
 | `senza-repo` | né `target:` né `code_path:`, e nessuna voce per il layer |
 | `target-ambiguo` | né `target:` né `code_path:`, e più voci per il layer |
+| `target-obbligatorio` | né `target:` né `code_path:`, una sola voce, ma layer `docs` o repo cliente sotto `suppress_ai_traces` |
+| `nome-riservato` | una voce di `code_paths` si chiama `factory` (sempre ERROR, a regola accesa) |
 
-**Correzione.** Si aggiunge `code_path:` al TSK, oppure `target:` se il layer ha più voci in
+**Correzione.** Per `target-obbligatorio` si scrive `target: factory` (lavoro interno) o `target: <entry>` (repo cliente). Altrimenti si aggiunge `code_path:` al TSK, oppure `target:` se il layer ha più voci in
 `code_paths`. Un TSK che non scrive codice (per esempio un monitoraggio) non dovrebbe avere
 `consumer: agent` con un layer di codice.
 

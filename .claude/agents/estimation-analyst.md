@@ -1,5 +1,6 @@
 ---
 name: estimation-analyst
+reparto: prodotto
 description: Estimation Analyst — specialista in stima costi e tempi enterprise. Riceve uno scope (project/sprint/capacity/sales), orchestra project-estimation e produce stime difendibili (intervallo + confidenza + contingency). Stima il futuro, NON misura il passato. Gated da analytics.estimation.agent.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash]

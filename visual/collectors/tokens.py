@@ -22,16 +22,27 @@ import subprocess
 import sys
 
 from visual.collectors.base import Collector, Reading
+from visual.collectors.parole_costi import riscrivi_ragioni
 
 # Il costo reale con stdin chiuso e' ~0,1 s. Il margine e' largo perche' il tool legge
 # il transcript e cresce con la sessione, non perche' ci si aspetti che sia lento.
 TIMEOUT = 10
 
 
+
+def _ragione_leggibile(ragione: str | None) -> str:
+    """Il motivo del ledger in parole dell'interfaccia (TSK-971): lo strumento parla di «transcript»,
+    la plancia no — il glossario non lo definisce e un utente non sa cosa sia."""
+    if not ragione:
+        return "il conteggio dei token non ha dati"
+    if "transcript" in ragione:
+        return "nessuna registrazione della sessione da cui contare i token"
+    return ragione
+
 class TokenLedgerCollector(Collector):
     key = "tokens"
     titolo = "Costo della sessione"
-    descrizione = "Token e costo riportati dal runtime di Claude Code."
+    descrizione = "Token e costo riportati da Claude Code."
     deadline_seconds = 1.0
     # Il ledger rilegge il transcript: costa secondi. Rileggerlo a ogni ciclo da 5s
     # significherebbe pagarlo per sempre, per un numero che cambia lentamente.
@@ -39,6 +50,9 @@ class TokenLedgerCollector(Collector):
     source = "tools/analytics/statusline-ledger.py --json"
 
     def collect(self) -> list[Reading]:
+        return riscrivi_ragioni(self._collect())
+
+    def _collect(self) -> list[Reading]:
         tool = self.root / "tools/analytics/show-session-tokens.py"
         if not tool.is_file():
             return [Reading.unavailable(self.key, self.source,
@@ -47,22 +61,21 @@ class TokenLedgerCollector(Collector):
         try:
             done = subprocess.run([sys.executable, str(tool), "--json"], capture_output=True,
                                   text=True, timeout=TIMEOUT, cwd=str(self.root),
-                                  stdin=subprocess.DEVNULL)   # vedi il docstring: obbligatorio
+                                  stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")   # vedi il docstring: obbligatorio
         except subprocess.TimeoutExpired:
             return [Reading.unavailable(self.key, self.source, f"il ledger non ha risposto entro {TIMEOUT}s")]
 
         payload = (done.stdout or "").strip()
         if not payload:
             return [Reading.unavailable(self.key, self.source,
-                                        "ledger vuoto: token_ledger disattivo o nessuna sessione")]
+                                        "il conteggio dei token è vuoto: spento o nessuna sessione")]
         try:
             data = json.loads(payload)
         except json.JSONDecodeError:
             return [Reading.unavailable(self.key, self.source, "il ledger non ha restituito JSON")]
 
         if not data.get("disponibile"):
-            return [Reading.unavailable(self.key, self.source,
-                                        data.get("ragione") or "il ledger non ha dati")]
+            return [Reading.unavailable(self.key, self.source, _ragione_leggibile(data.get("ragione")))]
 
         etichette = {"input": "Token in ingresso", "output": "Token in uscita",
                      "cost_usd": "Costo stimato (USD)",

@@ -105,7 +105,7 @@ Tabella completa — fonte autoritativa: `capabilities:` frontmatter di ogni age
 | `tutoring` | `tutor` | EP-045 opt-in — risposta epistemica L1/L2/L3 + scaffolding adattivo + Student Model SM-2 (`capability_formativa.enabled`); invocato direttamente dall'utente in sessione formativa |
 | `voice-channel-setup` | `voice-channel-installer` | EP-041 opt-in — installazione e configurazione Voice Channel end-to-end (`voice_channel`); invocato da `/voice-install` |
 
-**Data access layer (opt-in, EP-086/EP-087)**
+**Data access layer (opt-in, EP-086/EP-087/EP-105)**
 
 | Slug | Agente | Significato operativo |
 |---|---|---|
@@ -116,6 +116,9 @@ Tabella completa — fonte autoritativa: `capabilities:` frontmatter di ogni age
 | `db-navigation` | `db-operator` | locate, tables, describe, feature-map (servizio -> tabella) |
 | `db-catalog-status` | `db-operator` | stato del catalogo DDL: avviso di obsolescenza, mai scan |
 | `db-write-gate` | `db-operator` | solo dry-run e gate JSON; scrittura spenta per default |
+| `storage-read` | `storage-operator` | list, stat, download, presign, renew-link sugli oggetti dei bucket (`object_storage_access`) |
+| `storage-navigation` | `storage-operator` | targets, check: registro, credenziali e raggiungibilita' del bucket |
+| `storage-write-gate` | `storage-operator` | solo dry-run e gate JSON; scrittura spenta per default, mai su `read_only_envs` |
 
 **Test layer (opt-in, EP-088)**
 

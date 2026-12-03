@@ -171,14 +171,22 @@ def _riga_archivi():
             "> " + ", ".join(f"[`{a.name}`]({a.name})" for a in archivi) + "."]
 
 
-def render(tasks, epics, generated_at):
+def render(tasks, epics, generated_on):
+    """`generated_on` e' il GIORNO (AAAA-MM-GG), scritto nel frontmatter come `updated:`.
+
+    Decisione D2 di EP-100 (2026-11-16): niente ora di generazione nel corpo. Un'ora cambia a ogni
+    rigenerazione e rende diverse due viste dello stesso kanban, quindi ogni coppia di commit
+    paralleli entra in collisione su questo file anche quando i TSK toccati sono diversi. Il giorno
+    cambia al piu' una volta al giorno, e `--check` lo ignora."""
     current = [t for t in tasks if t["status"] in CURRENT_STATUSES
                or (t["status"] == "todo" and t["priority"] in ("P0", "P1"))]
     lookahead = [t for t in tasks if t not in current]
 
     out = [
-        "<!-- generated, do not edit -->",
-        f"<!-- Generato da tools/kanban/generate_sprint.py il {generated_at} -->",
+        "---",
+        f"updated: {generated_on}",
+        "---",
+        "<!-- generated, do not edit: python3 tools/kanban/generate_sprint.py -->",
         "",
         f"# Sprint view — {_nome_progetto()}",
         "",
@@ -207,7 +215,10 @@ def render(tasks, epics, generated_at):
 
 
 def _strip_timestamp(text):
-    return re.sub(r"^<!-- Generato da .*-->$", "", text, count=1, flags=re.M)
+    """Toglie cio' che cambia senza che cambi il kanban: il giorno in `updated:` e, nei file scritti
+    prima di D2 (EP-100), la vecchia riga con l'ora di generazione."""
+    text = re.sub(r"^<!-- Generato da .*-->$", "", text, count=1, flags=re.M)
+    return re.sub(r"\A---\nupdated: \d{4}-\d{2}-\d{2}\n---\n", "---\n---\n", text, count=1)
 
 
 def main():
@@ -220,8 +231,8 @@ def main():
     if args.root:
         _imposta_radice(args.root)
 
-    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    content = render(load_tasks(), load_epics(), now)
+    oggi = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    content = render(load_tasks(), load_epics(), oggi)
 
     if args.stdout:
         sys.stdout.write(content)

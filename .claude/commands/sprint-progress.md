@@ -2,6 +2,7 @@
 name: sprint-progress
 description: Segnale burndown del sprint corrente — TSK done/in_progress/todo, velocita', proiezione (EP-043 US-153, opt-in analytics.sprint_progress.enabled)
 domain: analytics
+argument-hint: "[<N>] [--json]"
 ---
 
 Comando della capability [[task-analytics-cost-estimation-capability]] (faccia **Sprint Burndown**,

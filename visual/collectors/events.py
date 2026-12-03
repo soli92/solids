@@ -48,16 +48,16 @@ class EventStoreCollector(Collector):
     key = "events"
     source = "analytics/events/*.jsonl"
     titolo = "Attività registrata"
-    descrizione = ("Esecuzione formale dei TSK: ci finisce cio' che passa da dev-protocol, "
-                   "non tutto il lavoro. Un dato vecchio qui con una sessione attiva non e' "
-                   "un guasto.")
+    descrizione = ("Esecuzione formale dei task: ci finisce ciò che passa dal protocollo di "
+                   "sviluppo, non tutto il lavoro. Un dato vecchio qui con una sessione "
+                   "attiva non è un guasto.")
 
     def collect(self) -> list[Reading]:
         folder = self._require("analytics/events")
         files = sorted(folder.glob("*.jsonl"))
         if not files:
             return [Reading.unavailable(self.key, self.source,
-                                        "nessun file di eventi: la telemetria non e' mai stata scritta",
+                                        "nessun file di eventi: la registrazione non è mai stata scritta",
                                         label="Eventi registrati")]
 
         events: list[dict] = []

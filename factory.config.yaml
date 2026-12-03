@@ -2,7 +2,7 @@
 project:
   name: solids-design-system
 
-pattern_version: "2.46"
+pattern_version: "2.50"
 topology: custom   # EP-090 test 2026-11-11: dev-agent presenti dopo l'upgrade 2.45; routing fe/docs: agent
 
 code_paths:
@@ -24,6 +24,13 @@ routing:
 analytics:
   dogfooding:
     enabled: true
+  # aggiunto da factory-upgrade (pattern 2.50)
+  reconcile:
+    underestimate_threshold: 0.05              # store below the operator by more than this share -> label "sottostima"; da confermare dopo due settimane di misura (EP-104 D1)
+    worktree_aliases: []                       # regexes on transcript folder names to attribute to this factory (extra worktree/clone names); empty by default (EP-104 D2)
+  # aggiunto da factory-upgrade (pattern 2.50)
+  subagent_hook:
+    enabled: false                         # acceso nel master per decisione del committente (2026-11-20); derivate: false (R.P3)
 
 design_intelligence:
   enabled: true
@@ -91,6 +98,25 @@ content_share:
 # Voice Channel Layer (v2.28, EP-041, PATTERN §30)
 voice_channel:
   enabled: false                              # opt-in modulo voice/ esterno
+  # aggiunto da factory-upgrade (pattern 2.50)
+  review:                        # modalita' review: ascolto continuo + trascrizione locale
+    enabled: false                # false = il canale a turni non cambia
+    # La trascrizione contiene parlato di riunione: deve stare fuori da ogni repo git (rifiutato
+    # se dentro un repo e tracciato). La cartella viene creata con permessi 0700.
+    transcript_dir: ~/.local/share/soli-voice/review/
+    # Eseguibile di `claude` per l'estrattore e la navigazione. Vuoto = si cerca nel PATH, poi
+    # nell'estensione VS Code (la piu' recente). Nessun percorso di macchina nel file versionato
+    # (2026-11-30, decisione del maintainer): un percorso diverso si mette qui solo in locale.
+    claude_bin: ""
+    # Modello di `claude -p` per estrattore e navigazione. Esplicito: costo e qualita' dipendono da questo.
+    modello: sonnet
+    # Blocchi dell'estrattore: parte ogni `blocco_minuti` minuti, oppure dopo `pausa_blocco_s` secondi
+    # di silenzio, e solo se ci sono segmenti nuovi. Valori > 0; questi sono i default.
+    blocco_minuti: 5
+    pausa_blocco_s: 30
+    # Avviso pronunciato all'avvio, dopo la conferma dei presenti (--consenso). Approvato il
+    # 2026-11-26 (TSK-1215); deve restare uguale a FRASE_CONSENSO in voice/review/consenso.py.
+    consent_phrase: "Avviso: da questo momento la riunione viene ascoltata e trascritta su questo computer. Per estrarre i rilievi, parti del testo trascritto vengono inviate a Claude, un servizio di Anthropic in cloud; l'audio non esce da qui. La trascrizione si cancella quando i rilievi sono confermati. Se qualcuno non è d'accordo, lo dica ora e fermiamo l'ascolto."
 
 # Code Intelligence Stack (v2.37, EP-054, PATTERN §33)
 code_intelligence:
@@ -253,6 +279,8 @@ a11y:
   fail_ci_on: critical              # critical|critical,major|any|none
   include_interactive: false
   fallback_non_web: snippet-inline  # ADR-015
+  # aggiunto da factory-upgrade (pattern 2.50)
+  required_from: null   # data del master non propagata: fissala tu
 
 ux_ui:
   enabled: true
@@ -269,6 +297,8 @@ ux_ui:
   lint_check_4q: false              # Check 4ac no-auto-eval: WARNING if same agent authored design and review on same TSK (ADR-020 §H)
   parallel_during_conditional: false  # if true, ux-ui-review starts in parallel during visual oracle conditional loop (ADR-019 §Rationale 7)
   delegate_a11y_to_ep007: true      # if true, ux-ui-reviewer invokes run_a11y_scan (ADR-014)
+  # aggiunto da factory-upgrade (pattern 2.50)
+  required_from: null   # data del master non propagata: fissala tu
 
 release_governance:
   enabled: false                           # ACTIVATED in meta-framework repo by TSK-109 (2026-06-08, ADR-037 transitional bootstrap). Derived factories: false by default (R.P3).
@@ -499,6 +529,18 @@ visual_channel:
                             # (tools/coordinamento/run.py), verificato da L0. Serve
                             # pm_report.enabled: true; a flag spento il riquadro lo dichiara.
     fonte: worktree         # worktree = vede anche gli `status:` non committati, quindi si
+  # aggiunto da factory-upgrade (pattern 2.50)
+  registro_accessi:         # registro degli accessi della plancia. SPENTO di default.
+    enabled: false          # Se acceso scrive, per ogni richiesta, UNA riga in
+                            # analytics/plancia-accessi-AAAAMMGG.jsonl (gitignorata): solo
+                            # timestamp UTC, metodo e rotta normalizzata (`/api/state`, mai la
+                            # query, mai nomi di TSK, mai l'IP, mai il percorso della root).
+                            # Serve a rispondere a «la plancia e' mai stata aperta mentre
+                            # accadeva qualcosa?», che altrimenti non e' misurabile.
+                            # E' l'UNICA scrittura della plancia, eccezione esplicita al suo
+                            # principio di sola lettura: per questo e' opt-in. Un file al
+                            # giorno, ripulito all'avvio oltre 14 giorni; best-effort (un disco
+                            # pieno non ferma la plancia). Spento: nessun file, zero costo.
 
 kanban_coordination:
   enabled: false            # opt-in, default off — a flag spento la factory e' identica a prima
@@ -728,3 +770,67 @@ onboarding_day0:
   file: .claude/skills/references/onboarding/day0-per-ruolo.md
   roles: {}                         # slug: etichetta; vuoto = elenco neutro
   verify: {}                        # nomi dei campi kanban di done_by / taken_by / taken_at
+
+# --- blocchi aggiunti da factory-upgrade (pattern 2.50), tutti spenti ---
+
+grafo_conoscenza:
+  enabled: false                         # acceso nel master 2026-11-18 (decisione del maintainer); default false nelle derivate
+
+design_traceability:
+  enabled: false                         # acceso 2026-11-16 (EP-097 US-385, U1); in allowlist per deroga del committente
+                                        # (PR #167: tetto 28 -> 29, tests/test_fleet_contract.py, lint-checks-agent-fleet.md §Deroghe)
+  required_from: ""   # data del master non propagata: fissala tu
+  report_w1: "wiki/lint/*-w1-design.md" # prodotto da tools/analytics/design_w1_misure.py --out
+  soglia_spegnimento: 0.10              # quota di finding sugli artefatti nel perimetro oltre cui il check si sospende
+  premortem_pre_tpm: false               # true: il lead-architect esegue premortem-protocol prima del TPM; 4bi segnala gli ADR senza premortem:
+
+object_storage_access:
+  enabled: false
+  env_file: .env.object-storage     # gitignored
+  registry: tools/object_storage/storage-targets.yaml   # copia di storage-targets.example.yaml (gitignored)
+  protected_envs: [prod]
+  read_only_envs: [prod]            # nessuna scrittura, nemmeno dry-run
+  pending_ttl_minutes: 30
+  state_dir: .object-storage-state
+  download_dir: .object-storage-state/downloads
+  audit_log: deliverables/object-storage-access/audit-scritture.jsonl
+  default_link_expires_s: 3600      # massimo 604800 (7 giorni, limite SigV4)
+  list_max_keys: 1000
+  connect_timeout_s: 15
+  read_timeout_s: 60
+  write:
+    enabled: false                  # accesa: --commit vuole token + gate umano (--human-gate-approved)
+
+secrets_guard:
+  enabled: false                     # master: acceso (EP-108 Q3). Default false: il pre-commit (install_factory_hooks.py) controlla i file staged
+  required_from: null   # data del master non propagata: fissala tu
+  deroghe: security/secrets-guard-deroghe.json   # record di deroga per NON_VERIFICABILE (motivo, scadenza, approvato_da, riferimento_gate), letto dal merge-base con ref_protetto
+  ref_protetto: origin/main         # il merge-base con questo ref decide quali deroghe valgono: mai quelle solo sul branch
+
+scanner_identity:
+  pins: security/scanner-pins.json   # {scanner: [{path, sha256, version, nota}]}; voce nuova con --misura
+  ref_protetto: origin/main
+
+security_scan:
+  enabled: false                     # opt-in di /security-scan (letto dall'ancora); a false il runner lo dice ed esce 3
+  semgrep_ruleset: null              # es. security/semgrep/ruleset.yml (regole semgrep, nessun registry remoto)
+  trivy_config: null                 # es. security/trivy/trivy.yaml (passato con --config)
+  ref_protetto: origin/main          # merge-base sia della factory (ruleset) sia del code_path (alberi PRIMA/DOPO)
+  # Oracolo SCA (tools/security/sca_guard.py, EP-109 US-425): DB offline degli advisory (spike TSK-1037) e baseline
+  osv_db_dir: null                   # cartella di OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY (contiene <ecosistema>/all.zip)
+  trivy_cache_dir: null              # --cache-dir di trivy (contiene db/trivy.db e db/metadata.json)
+  sca_baseline: security/sca-baseline.json   # debito accettato per nome; assente = NON_VERIFICABILE (US-425 AC3)
+  sca_required_from: null
+  fix_max_iterations: 3              # giri del fix gated (security-fix-protocol, US-431); a fine budget gate umano            # AAAA-MM-GG: da quella data un FAIL dell'oracolo SCA blocca (exit 1); prima WARN
+
+suppression_check:
+  accettazioni: security/suppression-accettazioni.json   # [{path, tipo, testo, motivo, scadenza, accettato_da, riferimento_gate}]
+  ref_protetto: origin/main
+
+ingest_agent_tools:
+  agenti: []   # valore del master non propagato
+  exceptions: []   # valore del master non propagato
+  required_from: null   # data del master non propagata: fissala tu
+
+settings_paths_check:
+  required_from: null   # data del master non propagata: fissala tu

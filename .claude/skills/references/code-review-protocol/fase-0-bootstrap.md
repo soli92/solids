@@ -101,6 +101,10 @@ Le 3 passate sono sub-skill **interne** (non sub-agent §19.9). Lanciare in para
 - Regole rilevanti: glob `code_quality/rules/{team-specific,emergent,canonical}/**`
   filtrato per `applies_to.language` + `applies_to.framework` + `applies_to.context`
   intersecato con la passata. Priorità tier: team-specific > emergent > canonical.
+  **Solo regole con `status: active`** nel frontmatter: `candidate`, `deprecated` o qualunque
+  altro valore sono escluse. `status` assente = esclusa, con avviso in chat («regola <id>
+  senza `status`: esclusa»). Le emergenti nascono `candidate` (code-reviewer.md §Scope) e
+  entrano nel giro solo dopo la promozione umana a `active`.
 - Output linter deterministici (se `code_quality.passes.idiomaticity: true` e linter
   disponibile): `ruff` per python, `eslint` per JS/TS, `golangci-lint` per go, `clippy`
   per rust → iniettato come `linter_output` nel context della passata 1.

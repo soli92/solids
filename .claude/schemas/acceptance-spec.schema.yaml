@@ -50,6 +50,16 @@
 #           drag_drop         → drag & drop sul selettore
 #           fetch_mock        → intercetta la fetch e restituisce il file come response body
 #           fs_copy           → copia il file nel path atteso dall'app (solo se app su filesystem)
+#
+#   probe (object, OPZIONALE — compatibilita': assente = fixture valida, esito «non sondata»)
+#     Sonda che la funzione misurata sia accesa e abbia contenuto (contratto di misura §4).
+#     Sotto-campi:
+#       kind (enum, required)  — endpoint_ok | element_state
+#       url (string)           — per endpoint_ok: path da interrogare
+#       campo (string)         — per endpoint_ok: campo che deve valere true (default `ok`)
+#       selector (string)      — per element_state: elemento che deve esistere
+#       attr (string)          — per element_state: attributo di stato non vuoto
+#     Sonda falsa → verdetto `skip` dichiarato con il motivo (mai pass/reject).
 fixtures:
   # Esempio (da rimuovere nel file di contenuto del progetto):
   # - id: <string>
@@ -57,6 +67,8 @@ fixtures:
   #   load_via:
   #     selector: <string>     # es. "input[type=file]"
   #     action: <enum>         # set_input_files | drag_drop | fetch_mock | fs_copy
+  #   probe:                   # opzionale
+  #     kind: <enum>           # endpoint_ok | element_state
 
 # ============================================================
 # SEZIONE 1b — ssr_context (opzionale, EP-030 v2.22)
@@ -195,7 +207,8 @@ scenario:
 # │                         │ DOM al momento dell'asserzione                                  │
 # ├─────────────────────────┼────────────────────────────────────────────────────────────────┤
 # │ selector_absent         │ selector (string) — verifica che il selettore NON sia presente │
-# │                         │ nel DOM (o sia hidden)                                          │
+# │                         │ nel DOM (o sia hidden). Senza un'ancora presente nella stessa   │
+# │                         │ pagina: esito non_applicabile (contratto di misura §1)          │
 # ├─────────────────────────┼────────────────────────────────────────────────────────────────┤
 # │ attr_equals             │ selector (string), attr (string), value (string)               │
 # │                         │ — verifica che element.getAttribute(attr) === value             │

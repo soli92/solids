@@ -27,7 +27,7 @@ _GM = """\
 
 
 def test_segnala_solo_i_submodule_senza_ignore_accettato(tmp_path):
-    (tmp_path / ".gitmodules").write_text(_GM)
+    (tmp_path / ".gitmodules").write_text(_GM, encoding="utf-8")
     assert csi.scan(tmp_path) == [
         {"submodule": "repos/b", "ignore": None},
         {"submodule": "repos/c", "ignore": "untracked"},
@@ -39,8 +39,8 @@ def test_senza_gitmodules_nessun_finding(tmp_path):
 
 
 def test_exit_zero_salvo_strict(tmp_path):
-    (tmp_path / ".gitmodules").write_text(_GM)
-    run = lambda *a: subprocess.run([sys.executable, str(_SCRIPT), str(tmp_path), *a], capture_output=True, text=True)
+    (tmp_path / ".gitmodules").write_text(_GM, encoding="utf-8")
+    run = lambda *a: subprocess.run([sys.executable, str(_SCRIPT), str(tmp_path), *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
     r = run()
     assert r.returncode == 0 and "[WARNING][submodule-ignore-missing][4ax]" in r.stdout
     assert run("--strict").returncode == 1

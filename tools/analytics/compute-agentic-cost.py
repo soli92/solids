@@ -123,7 +123,7 @@ def _pricing_version(pricing_path: Path) -> str:
         result = subprocess.run(
             ["git", "-C", str(REPO_ROOT), "log", "-1", "--format=%H", "--", str(pricing_path)],
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             timeout=120,  # git sotto carico: lo .sh non ha timeout, un fallback silenzioso cambierebbe l'output
         )
         ver = result.stdout.strip()

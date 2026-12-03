@@ -21,13 +21,13 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
 def git(cwd, *args):
     env = dict(os.environ, **GIT_ENV)
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
-                          text=True, env=env)
+                          text=True, env=env, encoding="utf-8", errors="replace")
 
 
 def touch(repo, rel):
     p = repo / "management" / "kanban" / rel
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("---\n---\n")
+    p.write_text("---\n---\n", encoding="utf-8")
 
 
 def commit(repo, msg="c"):
@@ -35,29 +35,45 @@ def commit(repo, msg="c"):
     git(repo, "commit", "-q", "-m", msg)
 
 
-@pytest.fixture
-def env(tmp_path):
-    """(locale, altro): `altro` pubblica su origin/main, `locale` non ha ancora scaricato."""
-    bare = tmp_path / "remote.git"
-    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(bare))
-    altro = tmp_path / "altro"
-    git(tmp_path, "clone", "-q", str(bare), str(altro))
+@pytest.fixture(scope="module")
+def _modello(tmp_path_factory):
+    """Remoto bare + `altro` + `locale`, costruiti una volta per modulo e copiati per ogni test."""
+    base = tmp_path_factory.mktemp("modello")
+    bare = base / "remote.git"
+    git(base, "init", "-q", "--bare", "-b", "main", str(bare))
+    altro = base / "altro"
+    git(base, "clone", "-q", str(bare), str(altro))
     git(altro, "switch", "-q", "-c", "main")
     touch(altro, "EP-001/US-001/TSK-010.md")
     for pre in ("PS", "UP", "PC", "PNS", "XY"):
         touch(altro, f"{pre}-EP-001/{pre}-US-001/{pre}-TSK-010.md")
     commit(altro)
     git(altro, "push", "-q", "origin", "main")
-    locale = tmp_path / "locale"
-    git(tmp_path, "clone", "-q", str(bare), str(locale))
+    locale = base / "locale"
+    git(base, "clone", "-q", str(bare), str(locale))
     (locale / "tools" / "kanban").mkdir(parents=True)
     shutil.copy(SCRIPT, locale / "tools" / "kanban" / "next-id.py")
-    return locale, altro
+    return base
+
+
+@pytest.fixture
+def env(tmp_path, _modello):
+    """(locale, altro): `altro` pubblica su origin/main, `locale` non ha ancora scaricato.
+
+    Copia indipendente del modello per ogni test; `origin` riportato sul bare della copia.
+    """
+    for nome in ("remote.git", "altro", "locale"):
+        shutil.copytree(_modello / nome, tmp_path / nome, symlinks=True)
+    for nome in ("altro", "locale"):
+        cfg = tmp_path / nome / ".git" / "config"
+        cfg.write_text(cfg.read_text(encoding="utf-8").replace(
+            str(_modello / "remote.git"), str(tmp_path / "remote.git")), encoding="utf-8")
+    return tmp_path / "locale", tmp_path / "altro"
 
 
 def run(repo, *args):
     r = subprocess.run([sys.executable, str(repo / "tools" / "kanban" / "next-id.py"), *args],
-                       cwd=repo, capture_output=True, text=True)
+                       cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r
 
 

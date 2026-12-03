@@ -50,9 +50,19 @@ check_design_system_conformance(target, ref)
           "severity": "major | minor"
         }
       ],
+      "misurati": {                       # elementi effettivamente confrontati, per famiglia di token
+        "colors": 0, "type": 0, "spacing": 0, "radii": 0, "focus": 0
+      },
+      "esito": "conforme | non_conforme | non_applicabile",
       "open_questions": [...]             # popolato SOLO se ref.source == "defaults" (vedi sotto)
     }
 ```
+
+`deviations: []` con `misurati` a zero **non è conformità**: è una misura che non ha visto nulla
+(selettore assente, tema non applicato, rendering vuoto). Per ogni famiglia con zero misurati l'esito
+è `non_applicabile`, dichiarato con il conteggio; `conforme` si emette solo se almeno un elemento di
+quella famiglia è stato misurato e nessuno devia (contratto di misura §1,
+`.claude/skills/references/contratto-di-misura.md`).
 
 Lo `ref` proviene da `design-tokens-extraction` e porta con sé il campo `source` (invariante
 ADR-018), che governa il comportamento di questa skill (vedi §Regola `source: defaults`).
@@ -102,6 +112,20 @@ Note deterministiche:
 - **Nessun LLM** — la skill non interpreta «se la deviazione è grave nel contesto»: la severità
   è sempre derivata dalla tabella. Il giudizio contestuale appartiene alla review euristica
   (`ux-ui-review-protocol`, LLM), non a questa skill.
+
+---
+
+## Autoverifica con un token mutato (contratto §2)
+
+Passo del protocollo, prima di fidarsi di un esito `conforme`: si fa una copia di `ref` con **un** token
+alterato (per esempio `color.primary` cambiato in un valore diverso da quello renderizzato), si rilancia il
+confronto sullo stesso `target` e si controlla che la deviazione compaia con `severity` attesa.
+
+- Se il check **non vede** il token mutato, il suo `conforme` non vale: l'esito diventa `non_applicabile`
+  e il caller lo riporta come misura non affidabile.
+- La mutazione resta applicata per tutta la misura e sta nel dominio di ciò che il check legge (un token
+  di una famiglia con `misurati` zero non è una prova).
+- La mutazione si applica a una copia di `ref`: il `ref` reale non si modifica.
 
 ---
 

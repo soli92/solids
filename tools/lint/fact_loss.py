@@ -203,4 +203,8 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

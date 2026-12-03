@@ -17,6 +17,8 @@ Tutti check WARNING-only, opt-in via gate config. Check ordinati per numero.
 
 ### 4n — Granularità TSK FE (State Matrix DoD, EP-006 US-022, ADR-011)
 
+> **Eseguito da script**: `python3 tools/lint/check-fe-granularity.py --root .`. Differenza dichiarata: `estimate` in taglie (XS/S/M/L, come nel corpus) non e' valutabile in ore e non produce il WARNING; se la sezione supera gia' `max_states` esce un INFO `ESTIMATE_NON_IN_ORE`. A flag spento il check dichiara «non applicabile».
+
 **Pattern allineato a Check 4m (EP-002 US-007)**: WARNING-only, opt-in via flag config,
 soglie configurabili, nessun ERROR meccanico. Check 4n eredita la stessa shape per
 coerenza framework.
@@ -86,6 +88,8 @@ TSK <id> ha `estimate: <X>h` (> {max_estimate_hours}) e copre <N> stati FE (> {m
 
 ### 4o — TSK FE done senza scan a11y verificata (Accessibility Testing Capability, EP-007 US-027, ADR-016 §A/§I)
 
+> **Eseguito da script**: `python3 tools/lint/check-fe-a11y-ux.py --root .` (4o e 4p nello stesso script, gate separati). Differenza dichiarata: il check legge solo il campo del frontmatter, non il report; a gate spento dichiara «non applicabile». Lo stato `skip` senza motivazione ha il messaggio dedicato in entrambi i check. Con `a11y.required_from` / `ux_ui.required_from` (AAAA-MM-GG) la regola vale per i TSK chiusi da quella data: i precedenti, o senza `closed_at`, sono esenti e contati nella diagnostica (nel master dal 2026-11-26, decisione del maintainer: i 92 TSK FE precedenti non si compilano a posteriori).
+
 **Pattern allineato a Check 4m (EP-002 US-007) + Check 4n (EP-006 US-022)** (R.P3 opt-in
 totale): WARNING-only, opt-in via flag config, nessun ERROR meccanico. Check 4o eredita la
 stessa shape per coerenza framework.
@@ -153,6 +157,8 @@ TSK <id> FE done senza scan a11y verificata (a11y_status: <value>). Eseguire `/a
 
 ### 4p — TSK FE done senza review UX/UI verificata (UX/UI Review & Design Capability, EP-008 US-032, ADR-020 §G)
 
+> **Eseguito da script**: `python3 tools/lint/check-fe-a11y-ux.py --root .` (4o e 4p nello stesso script, gate separati). Differenza dichiarata: il check legge solo il campo del frontmatter, non il report; a gate spento dichiara «non applicabile». Lo stato `skip` senza motivazione ha il messaggio dedicato in entrambi i check. Con `a11y.required_from` / `ux_ui.required_from` (AAAA-MM-GG) la regola vale per i TSK chiusi da quella data: i precedenti, o senza `closed_at`, sono esenti e contati nella diagnostica (nel master dal 2026-11-26, decisione del maintainer: i 92 TSK FE precedenti non si compilano a posteriori).
+
 **Pattern allineato a Check 4m (EP-002 US-007) + Check 4n (EP-006 US-022) + Check 4o (EP-007
 US-027)** (R.P3 opt-in totale): WARNING-only, opt-in via flag config, nessun ERROR meccanico.
 Check 4p eredita la stessa shape per coerenza framework.
@@ -218,6 +224,8 @@ TSK <id> FE done senza review UX/UI verificata (ux_ui_status: <value>). Eseguire
 ---
 
 ### 4ac — no-auto-eval UX/UI (EP-024, ADR-020 §H)
+
+> **Eseguito da script**: `python3 tools/lint/check-fe-ux-report.py --root .` (4ac e 4y nello stesso script). Gate `ux_ui.enabled` e `ux_ui.lint_check_4q`; spenti, il check dichiara «non applicabile». Differenza dichiarata: si leggono solo i report JSON; `generated_by` assente o report illeggibile danno un INFO, mai un WARNING.
 
 > **Nota di numerazione**: ADR-020 §G prescrive questo check come «Check 4q» (successivo a
 > 4p, UX/UI review). Nel repo corrente lo slot 4q è occupato (EP-009 US-039 — analytics
@@ -312,6 +320,8 @@ report uxui-design e uxui-review) + US-086 (campo `generated_by`) + US-088 (gate
 ---
 
 ### Check 4y — ux_ui evidence-provenance (SOSTANZA) nei report di review [ADR-063 §B]
+
+> **Eseguito da script**: `python3 tools/lint/check-fe-ux-report.py --root .`. DECISIONE sulla regola «ADR-063-eligible» (vaga): un report e' eleggibile se almeno un finding ha la chiave `evidence` (anche null), altrimenti e' legacy e non si segnala. Un path in `evidence` e' il primo token con estensione di file nota; si risolve dalla radice o dalla cartella del report.
 
 **Pattern allineato a Check 4p (ux_ui forma) + Check 4o (a11y) (R.P3 opt-in totale)**: WARNING-only, opt-in
 via flag `ux_ui.enabled`, nessun ERROR meccanico. Check 4y eredita la stessa shape per coerenza framework.

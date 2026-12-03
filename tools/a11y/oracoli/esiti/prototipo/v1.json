@@ -1,0 +1,433 @@
+{
+ "oracolo": "v1",
+ "bersaglio": "prototipo",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V1",
+   "esito": "pass",
+   "celle": 6,
+   "pass": 6,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V1-controllo",
+   "esito": "pass",
+   "celle": 6,
+   "pass": 6,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V1-regress",
+   "esito": "informativo",
+   "celle": 2,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 2
+  }
+ ],
+ "celle": [
+  {
+   "id": "V1",
+   "cella": "320x568|worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 500,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "320x568|worst",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 500
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1",
+   "cella": "375x812|worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 500,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "375x812|worst",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 500
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1",
+   "cella": "844x390|worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 500,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "844x390|worst",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 500
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1",
+   "cella": "320x568|guasta",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 479,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "320x568|guasta",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 479
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1",
+   "cella": "375x812|guasta",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 82,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "375x812|guasta",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 82
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1",
+   "cella": "844x390|guasta",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "fuoco_dentro": true,
+     "contenuto_inert": true,
+     "sfondo": true,
+     "tab_fuori_0": true,
+     "tab_coperte_0": true,
+     "rotella_ferma": true,
+     "tocco_chiude": true,
+     "esc_chiude": true,
+     "resize_chiude": true
+    },
+    "controllo_scroll_senza_cassetto": 500,
+    "aperto": {
+     "exp": "true",
+     "nelCassetto": true,
+     "inertContenuto": true,
+     "scrimVisibile": true
+    },
+    "tab14": {
+     "fuori": 0,
+     "body": 0,
+     "coperte": 0
+    },
+    "scrollY_con_cassetto": 0,
+    "dopo_tocco_fuori": {
+     "exp": "false",
+     "ae": "nav-btn",
+     "inert": false
+    },
+    "dopo_esc": {
+     "exp": "false",
+     "ae": "nav-btn"
+    },
+    "dopo_resize_1280": {
+     "exp": "false",
+     "inertResiduo": 0
+    },
+    "errs": []
+   },
+   "soglia": {
+    "tab_fuori": 0,
+    "tab_coperte": 0,
+    "scrollY_con_cassetto": 0
+   }
+  },
+  {
+   "id": "V1-controllo",
+   "cella": "844x390|guasta",
+   "esito": "pass",
+   "valori": {
+    "scrollY": 500
+   },
+   "soglia": {
+    "scrollY": "> 0"
+   },
+   "nota": "l'oracolo vede lo scroll"
+  },
+  {
+   "id": "V1-regress",
+   "cella": "1100x500",
+   "esito": "informativo",
+   "valori": {
+    "btnVisibile": true,
+    "aperto": {
+     "inert": true,
+     "scrim": "block",
+     "ae": "nel"
+    },
+    "tab10dentro": "1111111111",
+    "chiudiVisibile": true
+   },
+   "soglia": null
+  },
+  {
+   "id": "V1-regress",
+   "cella": "1024x768",
+   "esito": "informativo",
+   "valori": {
+    "btnVisibile": false
+   },
+   "soglia": null
+  }
+ ]
+}

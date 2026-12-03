@@ -46,6 +46,9 @@ from pathlib import Path
 _RG_CHECKED: bool | None = None  # module-level cache for rg availability
 
 
+_FTS_INDEX = Path(__file__).resolve().parents[2] / "tools" / "wiki-search" / "fts_index.py"
+
+
 def _rg_available() -> bool:
     """Return True if ripgrep (rg) is found in PATH. Result is memoised per-process."""
     global _RG_CHECKED
@@ -102,7 +105,7 @@ def _run_search(
         cmd.extend([pattern, str(target)])
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
     except (subprocess.TimeoutExpired, FileNotFoundError):
         return []
 
@@ -376,17 +379,26 @@ def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
         # va costruito con `/wiki-search reindex`, e un tutor che tace la differenza fa
         # sembrare povero il corpus quando invece manca l'indice (TSK-676).
         try:
+            # Stesso motore di `/query`: fts_index.py (backend fts5, zero dipendenze).
+            # Il modulo `wiki_search` invocato prima non esiste nel repo: il gate si apriva
+            # e il tutor degradava sempre al grep. Indice assente → si dichiara, non si
+            # costruisce: `search` lo creerebbe, e una query non scrive (R.WS3).
+            fts_db = Path(repo_root) / ".wiki-search" / "fts.sqlite"
+            if not fts_db.exists():
+                raise FileNotFoundError(fts_db)
             result = subprocess.run(
                 [
-                    "python3", "-m", "wiki_search",
-                    "--query", query,
+                    sys.executable, str(_FTS_INDEX),
+                    "--root", str(Path(repo_root).resolve()),
+                    "search", query,
                     "--json",
-                    "--top-k", "5",
+                    "--top", "5",
+                    "--read-only",
                 ],
                 capture_output=True,
                 text=True,
                 timeout=30,
-                cwd=repo_root,
+                cwd=repo_root, encoding="utf-8", errors="replace"
             )
             if result.returncode == 0 and result.stdout.strip():
                 raw = json.loads(result.stdout)

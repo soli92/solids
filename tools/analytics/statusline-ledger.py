@@ -121,7 +121,18 @@ def format_json(m: dict) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
+def _stream_utf8() -> None:
+    """Su Windows la console e' cp1252: `◉` e le cornici `╭│╰` fanno crashare print().
+    Forza utf-8 su stdin/stdout/stderr (stessa scelta di tools/coordinamento/run.py)."""
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def main() -> int:
+    _stream_utf8()
     ap = argparse.ArgumentParser(
         description="Token ledger statusline — legge metriche da stdin (Claude Code runtime)."
     )

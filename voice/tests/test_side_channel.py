@@ -155,12 +155,12 @@ def test_pid_lock_regression() -> None:
     Garantisce che TSK-363/364/365 non abbiano introdotto regressioni nel
     PID lock (finding F2: AC2/AC3 gia' coperti da test_pid_lock.py).
     """
-    repo_root = "/Users/simone.olivieri/Documents/Personal/Repos/soli-multi-agents-factory"
+    repo_root = str(Path(__file__).resolve().parents[2])
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "voice/tests/test_pid_lock.py", "-v", "--tb=short"],
         capture_output=True,
         text=True,
-        cwd=repo_root,
+        cwd=repo_root, encoding="utf-8", errors="replace"
     )
     assert result.returncode == 0, (
         f"test_pid_lock.py ha fallito (regressione da TSK-363/364/365):\n"

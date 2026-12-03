@@ -1,5 +1,6 @@
 ---
 name: be-dev
+reparto: sviluppo
 description: Backend developer (layer=be) — implementa API, servizi, logica server-side e accesso ai dati; consuma TSK con consumer=agent e scrive in code_path.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]

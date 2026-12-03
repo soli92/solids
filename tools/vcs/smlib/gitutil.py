@@ -28,7 +28,7 @@ def git_out(args: Sequence[str], cwd: PathLike = None, default: str = "") -> str
         ["git", *args],
         cwd=_cwd(cwd),
         text=True,
-        capture_output=True,
+        capture_output=True, encoding="utf-8", errors="replace"
     )
     if proc.returncode != 0:
         return default

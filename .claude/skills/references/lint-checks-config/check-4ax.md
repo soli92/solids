@@ -20,14 +20,14 @@ padre, con `git status --ignore-submodules=none` (lo usa `tools/vcs/sm_doctor.py
 **Implementazione**: legge `.gitmodules` come testo, senza lanciare git. Exit 0 anche con
 finding (non blocca `run-deterministic.py`), exit 1 con `--strict`.
 
-**Heal**: `git config -f .gitmodules submodule.<nome>.ignore dirty`. Va aggiunto anche quando
+**Riparazione (per l'umano, non heal-eligible)**: `git config -f .gitmodules submodule.<nome>.ignore dirty`. Non e' un fix di `/heal`: un agente non modifica `.gitmodules` fuori da `vcs-handoff` (PATTERN-integration.md:527). Va aggiunto anche quando
 si registra un nuovo submodule (`bootstrap-vcs-protocol` stampa il comando).
 
 ### Output
 
 ```
-## WARNING (prestazioni, heal-eligible)
-- [WARNING][submodule-ignore-missing][4ax] .gitmodules: submodule "<path>" con nessun `ignore`: ogni `git status` sul padre apre un processo dentro questo submodule. Heal: git config -f .gitmodules submodule.<path>.ignore dirty
+## WARNING (prestazioni)
+- [WARNING][submodule-ignore-missing][4ax] .gitmodules: submodule "<path>" con nessun `ignore`: ogni `git status` sul padre apre un processo dentro questo submodule. Da eseguire a cura dell'umano: git config -f .gitmodules submodule.<path>.ignore dirty
 ```
 
 ### Cross-link

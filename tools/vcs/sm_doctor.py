@@ -50,6 +50,7 @@ from smlib import (
     suppress_ai_traces,
 )
 from smlib.factory_config import list_submodule_code_paths
+from smlib.hookio import write_hook
 from smlib.gitutil import (
     GitError,
     count,
@@ -235,7 +236,7 @@ def _reinstall_hooks(root: Path, sm_key: str, names: list, dry_run: bool) -> boo
     hooks = get_hooks()
     for name in names:
         hook_path = hooks_dir / name
-        hook_path.write_text(hooks[name], encoding="utf-8")
+        write_hook(hook_path, hooks[name])
         hook_path.chmod(0o755)
     return True
 
@@ -387,7 +388,9 @@ def main(argv=None) -> int:
             print("Submodule disponibili:")
             for value in list_submodule_paths(root):
                 print(f"  {value}")
-        else:
+        elif not args.quiet:
+            # Da hook (--quiet) un monorepo senza submodule non ha nulla da dire:
+            # la guida si stampa solo all'invocazione esplicita.
             print(color.cyan(
                 "Nessun submodule dichiarato in factory.config.yaml "
                 "(code_paths[] con vcs.mode: submodule)."))

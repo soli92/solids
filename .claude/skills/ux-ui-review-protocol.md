@@ -21,6 +21,12 @@ Riferimenti: ADR-017 (riuso single-source infra screenshot), ADR-018 (default fa
 ADR-019 (ordering pipeline), ADR-020 (schema consolidato), ADR-063 (anti-fabbricazione).
 Runbook: `wiki/runbooks/ux-ui-review-runbook.md`.
 
+**Quando non basta.** Questa skill valuta un artefatto contro la rubrica. Se la review fa parte di
+un lavoro da consegnare a un committente (pacchetto, prototipo da far scegliere, rilievi da
+triagiare), il percorso completo è `wiki/guides/protocollo-analisi-funzionale.md`: questa review
+è la sua fase 7 (revisione indipendente), e i rilievi del committente seguono la fase 8 col
+modello `deliverables/_template-smaf/modello-verbale-revisione.md`.
+
 [^src: management/kanban/EP-008-ux-ui-review-design-capability/US-028-skill-ux-ui-review-protocol/US-028.md §Business Rules]
 
 ---
@@ -115,7 +121,7 @@ Sotto-dimensione Intention Economy: eseguire SOLO se `rubric_intention_economy: 
 ## Step 4 — Delega a11y
 
 Se EP-007 attiva (`a11y.enabled: true` e `delegate_a11y_to_ep007: true`): invoca
-`run_a11y_scan(target, standard: "wcag22aa")`. Incorpora i risultati in sezione separata
+`run_a11y_scan(target, standard: "wcag22aa")` (set di regole axe: `factory.config.yaml` blocco `a11y:`). Incorpora i risultati in sezione separata
 (`a11y_section`), **non** nei `findings[]` UX (ADR-014).
 Se EP-007 non attiva: `open_questions: ["a11y scan non eseguita — EP-007 disabilitata"]`.
 
@@ -128,6 +134,10 @@ findings, positive_findings, open_questions; + tokens_source, critic_judge_secti
 intention_economy_section, generated_by) + digest Markdown.
 
 Guard forma: ogni finding con `rubric_ref` (`rubric_strict: true` default).
+Guard «oracolo» (contratto di misura §3, §8, §9): per ogni difetto fondato su una misura, prima
+di consegnarlo, la domanda «che cosa direbbe il numero se il difetto non esistesse?» e una
+rimisura; esito `difetto` o `senza_difetto` (quest'ultimo non è un finding). Il report ha anche
+`peggiorato[]`, `non_verificato[]` e `conflitti`.
 Guard sostanza (ADR-063 §B): ogni finding con `evidence` che referenzia artefatto reale — finding
 senza evidence → **rigettato**. I due guard sono complementari e indipendenti.
 
@@ -136,7 +146,8 @@ senza evidence → **rigettato**. I due guard sono complementari e indipendenti.
 > §B con regola di rigetto, storage side-channel ADR-020, criterio di completamento) si trova in:
 > `.claude/skills/references/ux-ui-review/report-standard.md`
 >
-> Leggi obbligatoriamente quella foglia prima di scrivere il report.
+> Leggi obbligatoriamente quella foglia prima di scrivere il report (include guard «oracolo»,
+> sezioni `peggiorato[]`/`non_verificato[]`/`conflitti`, forme del verdetto).
 > Se il file manca → STOP e segnala.
 
 ---
@@ -145,7 +156,9 @@ senza evidence → **rigettato**. I due guard sono complementari e indipendenti.
 
 Quando invocata come sub-step di Develop FE, l'esito popola il frontmatter TSK `ux_ui_status`:
 - **pass** → procede a Fase 5 (handoff a `done`).
-- **conditional** → loop `fe-dev` bounded da `ux_ui.max_iterations` (default 3).
+- **conditional** → due forme (contratto §8, campo `verdict_form`; `ux_ui_status` resta `conditional`):
+  - `conditional-loop`: difetti da correggere, loop `fe-dev` bounded da `ux_ui.max_iterations` (default 3);
+  - `conditional-chiuso`: chiuso con condizioni elencate (`condizioni[]`) e accettate da chi coordina; nessun rilancio.
 - **reject** → gate umano (difetto strutturale UX non recuperabile in N iter).
 
 ---

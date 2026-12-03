@@ -20,6 +20,7 @@ Type hierarchy:
 from __future__ import annotations
 
 import asyncio
+import threading
 import logging
 import queue as _queue_module
 import time
@@ -141,7 +142,7 @@ class VoiceStateMachine:
         run_once().
 
     Barge-in note (Phase 3, TSK-300):
-      _cancellation_requested is an asyncio.Event settable from outside to
+      _cancellation_requested is a threading.Event settable from outside to
       signal barge-in. In Phase 1 it is never set (CancelToken no-op).
     """
 
@@ -181,7 +182,10 @@ class VoiceStateMachine:
         # without wake word — the check in the TRASCRIZIONE branch is a transparent no-op (AC6).
         self._skip_next_utterance: bool = False
         # Set from outside for barge-in (Phase 3, TSK-300). No-op in Phase 1.
-        self._cancellation_requested: asyncio.Event = asyncio.Event()
+        # threading.Event, non asyncio.Event: e' solo un flag (is_set/clear/set, mai
+        # atteso), e su Python 3.9 asyncio.Event() nel costruttore si lega al loop
+        # corrente e fallisce fuori da un loop attivo. Settabile anche da altri thread.
+        self._cancellation_requested: threading.Event = threading.Event()
         # US-166 invariant flag (TSK-368): True during tts_chunks playback.
         # Blocks transition to CATTURA until TTS completes (AC3).
         # _speak_feedback() is NOT covered by this flag (constraint D4).

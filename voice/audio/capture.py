@@ -44,6 +44,39 @@ _DEFAULT_CHANNELS: int = 1         # mono
 _DEFAULT_DTYPE: str = "float32"    # formato nativo sounddevice (no conversione)
 _DEFAULT_CHUNK_MS: int = 32        # ms per chunk → blocksize = 512 frame @ 16kHz (min Silero VAD)
 
+# Capacita' della coda dei frame: 100 frame da 30 ms = 3 s di audio (~63 KB/s).
+LIMITE_FRAME_CODA: int = 100
+
+
+class CodaFrame(queue.Queue):
+    """Coda thread-safe limitata con politica «scarta il piu' vecchio».
+
+    Se il consumatore si ferma (trascrizione sincrona, VAD lunga) la coda non
+    cresce oltre `maxsize`: `put_nowait()` non blocca mai e non solleva `Full`,
+    ma elimina il frame in testa (il piu' vecchio) per far posto al nuovo.
+    Si scarta il vecchio perche' il consumatore, quando riparte, deve vedere
+    l'audio piu' recente (parlato in corso), non quello di secondi prima.
+    """
+
+    def __init__(self, maxsize: int = LIMITE_FRAME_CODA) -> None:
+        super().__init__(maxsize=maxsize)
+        self.scartati: int = 0
+
+    def put_nowait(self, item: object) -> None:  # type: ignore[override]
+        while True:
+            try:
+                queue.Queue.put(self, item, block=False)
+                return
+            except queue.Full:
+                try:
+                    super().get_nowait()
+                    self.scartati += 1
+                except queue.Empty:
+                    pass
+
+    def put(self, item: object, block: bool = True, timeout: Optional[float] = None) -> None:  # type: ignore[override]
+        self.put_nowait(item)
+
 
 class AudioCapture:
     """
@@ -93,8 +126,9 @@ class AudioCapture:
             1, int(_DEFAULT_SAMPLERATE * _DEFAULT_CHUNK_MS / 1000)
         )  # = 480 frame @ 16kHz + 30ms
 
-        # Queue thread-safe: capacita' illimitata (il chiamante drena in tempo reale)
-        self._queue: queue.Queue = queue.Queue()
+        # Queue thread-safe limitata (LIMITE_FRAME_CODA): se il chiamante non drena,
+        # i frame piu' vecchi vengono scartati (buffer circolare).
+        self._queue: queue.Queue = CodaFrame()
 
         # AEC pre-filtro opzionale (US-147 AC5): cattura → AEC → VAD
         # Se None: nessuna elaborazione AEC (NoOpProcessor implicito, zero overhead).
@@ -212,7 +246,8 @@ class AudioCapture:
 
         VINCOLO (US-143 AC7): questo metodo NON deve mai bloccare.
         Usa `put_nowait()` (non-blocking); se la queue e' piena il frame viene
-        silenziosamente scartato per mantenere il real-time budget.
+        il frame piu' vecchio viene scartato per far posto al nuovo (la coda e' limitata
+        a LIMITE_FRAME_CODA frame), cosi' il real-time budget e la memoria restano costanti.
 
         Args:
             indata:      numpy array float32 shape `(blocksize, channels)` con i
@@ -233,12 +268,13 @@ class AudioCapture:
             # Flatten to mono (N,) per AECProcessor.process() — indata e' gia' float32
             # per _DEFAULT_DTYPE='float32'. Se multi-canale, prende il primo canale.
             mic_mono = frame[:, 0] if frame.ndim > 1 else frame.ravel()
-            # Reference far-end: frame TTS piu' recente in riproduzione (dal sink).
+            # Reference far-end: prossimi len(mic) campioni della clip TTS (dal sink),
+            # stessa lunghezza del microfono; zeri se la clip e' finita.
             # None in Fase 1 (push-to-talk sequenziale: capture e playback non si
             # sovrappongono). Il processore gestisce reference_frame=None con
             # pass-through graceful (US-147 AC4).
             ref = (
-                self._far_end_sink.get_latest()
+                self._far_end_sink.read(len(mic_mono))
                 if self._far_end_sink is not None
                 else None
             )
@@ -248,8 +284,5 @@ class AudioCapture:
             # (total_frames, channels)).
             frame = processed.reshape(-1, 1)
 
-        try:
-            self._queue.put_nowait(frame)
-        except queue.Full:
-            # Queue piena: scarta il frame piuttosto che bloccare il thread RT
-            pass
+        # CodaFrame.put_nowait non blocca e non solleva Full: a coda piena scarta il piu' vecchio.
+        self._queue.put_nowait(frame)

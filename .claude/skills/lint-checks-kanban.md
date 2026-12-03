@@ -9,7 +9,7 @@ description: "Check lint su EP/US/TSK frontmatter e struttura kanban — check-f
 # Lint Checks — Kanban
 
 > Parte del sistema modulare lint-checks. File principale: `.claude/skills/lint-checks.md`
-> Contiene: Check 3 (integrità frontmatter EP/US/TSK), Check 4g (coerenza scheduler/depends_on), Check 4b (coerenza Q ↔ kanban), Check 4m (coerenza risk_classification ↔ Risk Registry), Check 4as (coerenza `assignee:` ↔ stato del TSK), Check 4be (date di lavoro), Check 4bh (evidenza di test dei TSK be), Check 4j (repository risolvibile)
+> Contiene: Check 3 (integrità frontmatter EP/US/TSK), Check 4g (coerenza scheduler/depends_on), Check 4b (coerenza Q ↔ kanban), Check 4m (coerenza risk_classification ↔ Risk Registry), Check 4as (coerenza `assignee:` ↔ stato del TSK), Check 4be (date di lavoro), Check 4bh (evidenza di test dei TSK be), Check 4bi (tracciabilità ADR → US → TSK), Check 4bj (segreti nei file tracciati), Check 4bk (agenti di ingest con Bash), Check 4bl (path nei settings versionati), Check 4j (repository risolvibile)
 
 Check ordinati per severità: ERROR → WARNING → INFO.
 
@@ -61,6 +61,12 @@ Correzione: quotare il valore o usare `>-`, senza cambiarne il testo.
 
 ### 4g — Coerenza scheduler/depends_on (v2.11, PATTERN §18)
 
+> **Eseguito da script** (dal 2026-11-16): `python3 tools/lint/check-depends-on.py` dentro
+> `run-deterministic.py`; test di parita' in `tests/test_check_depends_on.py`. L'esecutore riporta le righe
+> dello script e non rifa' il check. **Una sola eccezione**: `dependencies-drift` e' semantico (la sezione
+> `## Dependencies` e' prosa: dipendenze a valle, intenzioni, intervalli). Lo script emette candidati
+> `dependencies-drift-candidate` (INFO); l'esecutore giudica solo quelli e li riporta come WARNING o li scarta.
+
 Solo se almeno un EP/US/TSK in `management/kanban/**` ha frontmatter `depends_on:` valorizzato:
 
 - Per ogni artefatto con `depends_on: [...]`:
@@ -97,6 +103,12 @@ Solo se almeno un EP/US/TSK in `management/kanban/**` ha frontmatter `depends_on
   **WARNING orphan-pending-clarification**.
 
 ### 4m — Coerenza `risk_classification` ↔ Risk Registry (v2.16 opt-in, PATTERN §3/§5)
+
+> **Eseguito da script**: `python3 tools/lint/check-risk-classification.py --root .` (codici `drift_tier`, `missing_registry_row`,
+> `broken_premortem_ref`; WARNING). Differenze dichiarate: la «sezione per quel target» e' la sezione `## Pre-Mortem` la cui
+> intestazione o riga `**Target**` cita l'ID dell'artefatto; il drift scatta se nessuna riga di quella sezione ha il tier del
+> frontmatter (il Registry non lega una riga a un artefatto); l'ancora di `premortem_ref` si risolve contro le intestazioni
+> (slug GitHub) o un `**Anchor**`/`<a id>` del file, con il path dalla radice. Non giudica la pertinenza del rischio citato.
 
 **WARNING-only — nessun ERROR meccanico** (R.P3 opt-in totale). Il check non blocca
 mai `/lint`. Eventuale promozione a ERROR è candidato v2.17+ post-evidenza.
@@ -206,6 +218,66 @@ Non controlla chi ha lavorato ne' i commit.
 di uscita, saltati a zero, report, SHA). Regole `lint.kanban.be_test_evidence`, `_consumers`, `_since`;
 a regola spenta il check tace. Dettaglio, codici ed esenzione `be_test_evidence: na`:
 `references/lint-checks-kanban/check-4bh.md`.
+
+## Check 4bi — tracciabilità ADR → US → TSK (default off, EP-097)
+
+`python3 tools/lint/check_tracciabilita_design.py --root .` (dentro `run-deterministic.py`). Solo forma,
+solo WARNING, solo dagli artefatti creati da `design_traceability.required_from`; no-op senza report W1.
+Dettaglio e codici: `references/lint-checks-kanban/check-4bi.md`.
+
+## Check 4bj — segreti nei file tracciati (oracolo gitleaks)
+
+`python3 tools/lint/check-secrets.py --root .` (dentro `run-deterministic.py`). Passa all'oracolo
+dei segreti in `tools/security/` i file di `git ls-files` e non ridefinisce pattern: importa `scan` e
+`severita`. PASS = OK; FAIL = un finding per segreto, WARNING (ERROR se il `required_from` della guardia e'
+presente ed e' <= oggi); NON_VERIFICABILE (gitleaks assente o in errore, report illeggibile, zero file
+tracciati, root non git, nessun file leggibile) = WARNING che lo dichiara, mai un OK silenzioso e mai ERROR.
+L'OK dichiara i file visti: «gitleaks: nessun finding su N file». Il runner passa `--oggi`. Requisito:
+gitleaks nel PATH; in CI e' installato a versione e sha256 fissati (`.github/workflows/ci.yml`). Config:
+`.gitleaks.toml` alla radice (estende il default; eccezioni solo per path e valore sintetico esatti). Gira a prescindere dal flag `enabled` della guardia: quel flag governa solo l'hook di
+pre-commit, il lint rileva sempre. La guardia previene nel percorso cooperativo, rileva negli altri.
+
+Formato: `- [WARNING][secrets][4bj] <file>:<riga> regola <id>`.
+
+**Cosa NON garantisce**: i falsi negativi di gitleaks; senza il binario nessuna verifica (solo il WARNING
+NON_VERIFICABILE); non copre la storia git ne' i file gitignorati, solo i tracciati; in CI rileva dopo il
+push, non prima.
+
+## Check 4bk — agenti che leggono contenuto non fidato con `Bash`
+
+`python3 tools/lint/check-ingest-agent-tools.py --root .` (dentro `run-deterministic.py`). Un agente e' un
+«lettore di contenuto non fidato» se ha in `capabilities:` la voce `raw-sync` o una voce che termina in
+`-extraction` (gli agenti di ingest), oppure e' in `ingest_agent_tools.agenti`: dal 2026-11-18 (EP-108 US-419)
+`log-operator`, `db-operator`, `cypress-test-analyst`, `code-cartographer`, che leggono log, righe di database e
+codice del cliente. Esclusi dichiarati: i dev-agent (`be-dev`, `fe-dev`, `db-dev`, `qa-dev`, `docs-dev`) e
+`code-reviewer`, che leggono codice del cliente e hanno `Bash` per definizione del ruolo. Il frontmatter si legge con sola stdlib; le eccezioni in config richiedono
+PyYAML e, se manca, il check da' un WARNING «non verificabile: PyYAML assente, eccezioni non lette»
+invece di OK. Se dichiara `Bash` in `tools:` senza eccezione valida in
+`ingest_agent_tools.exceptions` (`agente`, `motivo`, `scade`) e' un finding; eccezione scaduta o senza data =
+assente; agente nuovo del gruppo = sempre segnalato. WARNING; ERROR solo se `ingest_agent_tools.required_from`
+e' presente ed e' <= oggi.
+
+Formato: `- [WARNING][ingest-tools][4bk] .claude/agents/<agente>.md: <motivo>`.
+
+**Cosa NON garantisce**: legge i `tools:` dichiarati, non gli effettivi (permission mode, approvazioni e
+`settings.local.json` li scavalcano); il gruppo e' una convenzione sulle capability; la clausola «raw/ = dato
+non fidato» e' una mitigazione comportamentale, non un controllo. Gli esclusi dichiarati non sono
+sorvegliati: un'istruzione nel codice del cliente arriva a un agente con `Bash`.
+
+## Check 4bl — path assoluti o fuori repo in `.claude/settings.json`
+
+`python3 tools/lint/check-settings-paths.py --root .` (dentro `run-deterministic.py`). Legge solo i
+settings versionati e segnala ogni valore di `permissions.additionalDirectories` (e delle liste di path
+analoghe) e ogni path dentro le regole `permissions.allow|deny|ask` (`Tool(path)`; per `Bash(...)` ogni
+token che sembra un path) quando e' assoluto (`/`, lettera di unita'), usa `~`, `%VAR%` o una variabile
+diversa da `${CLAUDE_PROJECT_DIR}`, o contiene `..` (anche dentro una variabile). JSON non valido =
+WARNING «non verificabile», mai OK ne' ERROR; file assente = OK. Severita' WARNING; ERROR solo se `settings_paths_check.required_from` e' presente ed e' <= oggi.
+
+Formato: `- [WARNING][settings-paths][4bl] .claude/settings.json <chiave> = '<valore>': <motivo>`.
+
+**Cosa NON garantisce**: non vede `settings.local.json`, i settings user-level ne' quelli di altri
+operatori, quindi non dice nulla sui permessi effettivi; non cerca segreti; non risolve symlink; nei
+comandi `Bash(...)` composti trova i path solo come token separati da spazi.
 
 ## Check 4j — repository risolvibile sui TSK aperti degli agenti (default off)
 

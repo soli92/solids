@@ -9,10 +9,22 @@ due file con lo stesso ID (capita nel kanban) restano due TSK distinti.
 import pathlib
 import re
 import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 TSK_RE = re.compile(r"((?:[A-Z][A-Z0-9]*-)?TSK-\d+)(?:-[^/]*)?\.md$")
 STATUS_RE = re.compile(r"^\+status:\s*[\"']?([A-Za-z_-]+)")
+
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+try:
+    import factory_cache  # noqa: E402
+except ImportError:   # modulo copiato senza tools/lib: la cache e' un'ottimizzazione, si calcola da zero
+    class factory_cache:  # noqa: N801
+        leggi = staticmethod(lambda *a, **k: None)
+        scrivi = staticmethod(lambda *a, **k: False)
+
+CACHE_NAME = "kanban_history"
+CACHE_SCHEMA = 1   # alzarlo a ogni cambio del formato della voce: le voci vecchie diventano invisibili
 
 # `started_at` e `closed_at` sono i nomi dei campi opzionali; gli altri sono alias gia' in uso
 # nei kanban per lo stesso dato.
@@ -55,12 +67,14 @@ def frontmatter(text):
 
 
 def _git(root, *args, check=False):
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=check).stdout
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", check=check).stdout
 
 
-def _renames(root, kanban):
-    """Mappa percorso nuovo -> percorso precedente per i file rinominati nel kanban."""
-    out = _git(root, "log", "-M", "--diff-filter=R", "--name-status", "--format=", "--", kanban)
+def _renames(root, kanban, rev=None):
+    """Mappa percorso nuovo -> percorso precedente per i file rinominati nel kanban (in `rev`, se dato)."""
+    out = _git(root, "log", "-M", "--diff-filter=R", "--name-status", "--format=", *([rev] if rev else []),
+               "--", kanban)
     prev = {}
     for line in out.splitlines():
         parts = line.split("\t")
@@ -78,25 +92,13 @@ def _ancestors(path, prev):
     return chain
 
 
-def transitions(paths, since=None, root=ROOT, kanban="management/kanban"):
-    """
-    Per ogni TSK tracciato da git (chiave: percorso), lista cronologica di cambi di stato:
-    (status, data, commit, autore). Gli stati sono normalizzati (`in-progress` -> `in_progress`).
-
-    La storia segue le rinomine: un TSK spostato eredita la storia dei suoi percorsi precedenti.
-    Uno spostamento che ri-aggiunge lo stesso status non e' un cambio.
-    """
-    # Repository senza commit (factory appena installata) o fuori da git: nessuna storia.
-    # Prima `git log` usciva con 128 e il Check 4be andava in crash (EP-082).
-    if subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root,
-                      capture_output=True, text=True).returncode != 0:
-        return {}
-    prev = _renames(root, kanban)
-    current = [c for c in _git(root, "ls-files", "--", *paths).split("\n") if c and TSK_RE.search(c)]
-    old = sorted({a for c in current for a in _ancestors(c, prev)})
+def _eventi_per_percorso(root, paths, old, since, rev=None):
+    """Eventi di `status:` per percorso dal log di `rev` (default: tutta la storia), in ordine di commit."""
     cmd = ["log", "--reverse", "--no-merges", "-M", "--format=@@C %h %cs %an", "-p", "-U0", "-G^status:"]
     if since:
         cmd.append(f"--since={since} 00:00:00" if len(since) == 10 else f"--since={since}")
+    if rev:
+        cmd.append(rev)
     log = _git(root, *cmd, "--", *paths, *old, check=True)
     by_path = {}
     commit = date = author = path = None
@@ -110,6 +112,86 @@ def transitions(paths, since=None, root=ROOT, kanban="management/kanban"):
         m = STATUS_RE.match(line)
         if m and path:
             by_path.setdefault(path, []).append((m.group(1).lower().replace("-", "_"), date, commit, author))
+    return by_path
+
+
+def _head(root):
+    r = subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=root,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _e_antenato(root, sha):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], cwd=root,
+                          capture_output=True).returncode == 0
+
+
+def _raccogli(root, kanban, paths, since, current, head):
+    """(prev, by_path) per tutta la storia fino a HEAD, con cache incrementale in factory_cache.
+
+    Chiave: versione dello schema, since, paths, kanban, radice. Valore: ultimo sha elaborato, rinomine
+    ed eventi. Se lo sha salvato non e' antenato di HEAD (rebase, force-push, altro branch) si ricalcola
+    da zero. Un `since` non ISO (relativo, «2 weeks ago») cambia significato col tempo: niente cache.
+    """
+    chiave = {"v": CACHE_SCHEMA, "since": since, "paths": list(paths), "kanban": kanban,
+              "root": str(pathlib.Path(root).resolve())}
+    usabile = since is None or ISO_DATE.match(since) is not None
+    voce = factory_cache.leggi(CACHE_NAME, chiave, root=root) if usabile else None
+    prev = by_path = None
+    if voce and isinstance(voce.get("sha"), str) and _e_antenato(root, voce["sha"]):
+        try:
+            c_prev = {k: v for k, v in voce["prev"]}
+            c_by = {k: [tuple(e) for e in v] for k, v in voce["eventi"]}
+            c_old = set(voce["old"])
+        except (TypeError, ValueError, KeyError):
+            c_prev = None
+        if c_prev is not None:
+            rng = f"{voce['sha']}..HEAD"
+            n_prev = _renames(root, kanban, rng)
+            prev = dict(n_prev)
+            for k, v in c_prev.items():
+                prev.setdefault(k, v)
+            old = sorted({a for c in current for a in _ancestors(c, prev)})
+            if set(old) <= c_old:
+                by_path = {k: list(v) for k, v in c_by.items()}
+                if voce["sha"] != head:
+                    for k, v in _eventi_per_percorso(root, paths, old, since, rng).items():
+                        by_path.setdefault(k, []).extend(v)
+                    _salva(root, chiave, head, prev, by_path, sorted(c_old | set(old)))
+                return prev, by_path
+            prev = None
+    prev = _renames(root, kanban)
+    old = sorted({a for c in current for a in _ancestors(c, prev)})
+    by_path = _eventi_per_percorso(root, paths, old, since)
+    if usabile:
+        _salva(root, chiave, head, prev, by_path, old)
+    return prev, by_path
+
+
+def _salva(root, chiave, head, prev, by_path, old):
+    factory_cache.scrivi(CACHE_NAME, chiave, {
+        "sha": head, "prev": [[k, v] for k, v in prev.items()],
+        "eventi": [[k, [list(e) for e in v]] for k, v in by_path.items()], "old": list(old)}, root=root)
+
+
+def transitions(paths, since=None, root=ROOT, kanban="management/kanban"):
+    """
+    Per ogni TSK tracciato da git (chiave: percorso), lista cronologica di cambi di stato:
+    (status, data, commit, autore). Gli stati sono normalizzati (`in-progress` -> `in_progress`).
+
+    La storia segue le rinomine: un TSK spostato eredita la storia dei suoi percorsi precedenti.
+    Uno spostamento che ri-aggiunge lo stesso status non e' un cambio.
+
+    La storia git gia' letta e' ricordata in una cache incrementale (tools/lib/factory_cache.py): a ogni
+    chiamata si leggono solo i commit nuovi. Con FACTORY_CACHE=off il calcolo e' sempre da zero.
+    """
+    # Repository senza commit (factory appena installata) o fuori da git: nessuna storia.
+    # Prima `git log` usciva con 128 e il Check 4be andava in crash (EP-082).
+    head = _head(root)
+    if head is None:
+        return {}
+    current = [c for c in _git(root, "ls-files", "--", *paths).split("\n") if c and TSK_RE.search(c)]
+    prev, by_path = _raccogli(root, kanban, paths, since, current, head)
     out = {}
     for c in current:
         events = []

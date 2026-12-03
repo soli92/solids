@@ -31,6 +31,9 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -64,7 +67,7 @@ pytestmark = pytest.mark.skipif(
 
 def _ref_source(name: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), "show", f"{REF_COMMIT}:tools/analytics/{name}"],
-                          capture_output=True, text=True, check=True).stdout
+                          capture_output=True, text=True, check=True, encoding="utf-8", errors="replace").stdout
 
 
 def _patch_ref_compute_agentic_cost_sh(text: str) -> str:
@@ -284,12 +287,12 @@ def run_sh(root: Path, name: str, args: list[str]) -> subprocess.CompletedProces
     path = (root / "tools" / "analytics" / "record-event.sh") if name == "record-event" \
         else (root / ".claude" / "tools" / "analytics" / f"{name}.sh")
     return subprocess.run(["bash", str(path), *args], cwd=root, capture_output=True, text=True,
-                          timeout=900)
+                          timeout=900, encoding="utf-8", errors="replace")
 
 
 def run_py(root: Path, name: str, args: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(root / "tools" / "analytics" / f"{name}.py"), *args],
-                          cwd=root, capture_output=True, text=True, timeout=900)
+                          cwd=root, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace")
 
 
 # campi che dipendono dall'istante d'esecuzione, non dal dato
@@ -367,14 +370,30 @@ def _snapshot(root: Path, rel_dirs: list[str]) -> dict:
     return snap
 
 
+_TEMPLATES: dict[str, Path] = {}
+_TEMPLATES_LOCK = threading.Lock()
+
+
+def _template(measurement, estimation, events, extra_events) -> Path:
+    """Factory di prova costruita una sola volta per combinazione di parametri (git show,
+    git init e commit sono il costo fisso di ogni caso); ogni caso ne riceve copie."""
+    key = json.dumps([measurement, estimation, events, extra_events], sort_keys=True)
+    with _TEMPLATES_LOCK:
+        if key not in _TEMPLATES:
+            _TEMPLATES[key] = build_factory(Path(tempfile.mkdtemp(prefix="parity-tpl-")) / "f",
+                                            measurement=measurement, estimation=estimation,
+                                            events=events, extra_events=extra_events)
+        return _TEMPLATES[key]
+
+
 def compare(tmp_path: Path, name: str, args: list[str], *, measurement=True, estimation=True,
             events=True, extra_events=None, artifacts: list[str] | None = None, pre=None) -> dict:
     """Esegue bash e Python su due fixture identiche e ritorna gli esiti normalizzati."""
     res = {}
     # una sola fixture, copiata: stesso commit, quindi stessa versione della tabella prezzi
-    build_factory(tmp_path / "sh", measurement=measurement, estimation=estimation,
-                  events=events, extra_events=extra_events)
-    shutil.copytree(tmp_path / "sh", tmp_path / "py", symlinks=True)
+    tpl = _template(measurement, estimation, events, extra_events)
+    shutil.copytree(tpl, tmp_path / "sh", symlinks=True)
+    shutil.copytree(tpl, tmp_path / "py", symlinks=True)
     for impl, runner in (("sh", run_sh), ("py", run_py)):
         root = tmp_path / impl
         if pre:
@@ -528,11 +547,34 @@ _FULL = os.environ.get("ANALYTICS_PARITY", "").lower() == "full"
 _SELECTED = [c for c in CASES if _FULL or c[0] in SMOKE]
 
 
-@pytest.mark.parametrize("case_id,name,args,kw", _SELECTED, ids=[c[0] for c in _SELECTED])
-def test_parity(tmp_path, case_id, name, args, kw):
+def _run_case(tmp_path: Path, name: str, args: list[str], kw: dict) -> dict:
     kw = dict(kw)
-    divergence = kw.pop("exit_divergence", None)
-    assert_parity(compare(tmp_path, name, args, **kw), divergence)
+    kw.pop("exit_divergence", None)
+    return compare(tmp_path, name, args, **kw)
+
+
+@pytest.fixture(scope="module")
+def parity_results(request, tmp_path_factory):
+    """Esegue in parallelo i casi raccolti: ognuno ha la propria cartella e le proprie copie
+    della fixture, e il riferimento bash (decine di avvii di jq per evento) domina il tempo."""
+    selected = {item.callspec.params["case_id"] for item in request.session.items
+                if item.module is request.module and hasattr(item, "callspec")
+                and "case_id" in item.callspec.params}
+    by_id = {c[0]: c for c in _SELECTED if c[0] in selected}
+    pool = ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2))
+    futures = {cid: pool.submit(_run_case, tmp_path_factory.mktemp(f"parity-{cid}"), c[1], c[2], c[3])
+               for cid, c in by_id.items()}
+    yield lambda cid: futures[cid].result()
+    pool.shutdown(wait=True)
+    for tpl in _TEMPLATES.values():
+        shutil.rmtree(tpl.parent, ignore_errors=True)
+    _TEMPLATES.clear()
+
+
+@pytest.mark.parametrize("case_id,name,args,kw", _SELECTED, ids=[c[0] for c in _SELECTED])
+def test_parity(parity_results, case_id, name, args, kw):
+    divergence = kw.get("exit_divergence")
+    assert_parity(parity_results(case_id), divergence)
 
 
 @pytest.mark.skipif(not _FULL, reason="matrice completa: ANALYTICS_PARITY=full")

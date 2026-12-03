@@ -79,7 +79,34 @@ l'operazione atomica e riduce il rischio di merge conflict in sessioni parallele
 
 ---
 
-## Come prenotare un range prima del taskify
+## Prenotazione nel master (EP-107)
+
+Il master usa il namespace senza prefisso: le voci hanno `prefix: ""`. `kanban_namespaces.enabled: true`
+vale nel master (decisione del maintainer 2026-11-18); nelle derivate il default resta `false`.
+
+```bash
+# Prenota 3 TSK per EP-108 e li pubblica su main (commit del solo registro)
+python3 tools/kanban/next-id.py tsk 3 --reserve --epic EP-108
+# Prova: stampa la voce, nessun commit ne' push
+python3 tools/kanban/next-id.py tsk 3 --reserve --epic EP-108 --dry-run
+```
+
+- **Lettura**: in modalita' base `next-id.py` prende il massimo fra filesystem, `origin/main` e il `to`
+  delle prenotazioni dello stesso tipo, lette dal registro locale e da quello su `origin/main` (unione).
+  Una prenotazione fatta su un branch diventa visibile agli altri quando e' su `main`: per questo
+  `--reserve` pubblica subito.
+- **Scrittura**: worktree temporaneo staccato su `origin/main`, commit del solo `id-registry.yaml`, push
+  `HEAD:main`; working tree e branch corrente non si toccano. Se `main` e' avanzato: fetch, ricalcolo, nuovo
+  tentativo (massimo 3); mai `--force`. Stampa gli ID e lo SHA del commit.
+- **Co-autore**: `--co-author "Nome <mail>"` o `NEXT_ID_CO_AUTHOR`, non cablato.
+- **Check**: `id_registry_check.py` accetta `prefix: ""`; per il master valgono range sovrapposti e
+  prenotazioni in conflitto, non «registry stale».
+- **Limiti**: non e' un lock. Due sessioni che calcolano nello stesso istante si risolvono al push (il secondo
+  riprova), ma una prenotazione non impedisce la doppia presa di un TSK (CLAUDE.md §kanban_coordination).
+
+---
+
+## Come prenotare un range prima del taskify (derivate con prefisso)
 
 Questo protocollo implementa R.21 per i namespace, analogo a quanto la factory derivata
 portale-servizi-factory usa per prevenire le collisioni UP-TSK-508 e UP-TSK-543.
@@ -143,6 +170,9 @@ python3 tools/kanban/namespace_orphans.py --markdown
 
 # Prossimo ID libero (senza namespace — factory master)
 python3 tools/kanban/next-id.py tsk
+
+# Prenotazione nel master (vedi sopra)
+python3 tools/kanban/next-id.py tsk 3 --reserve --epic EP-108 --dry-run
 
 # Prossimo ID libero con namespace (factory derivata)
 python3 tools/kanban/next-id.py tsk --namespace UP

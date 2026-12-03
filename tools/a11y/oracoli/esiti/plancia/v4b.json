@@ -1,0 +1,40 @@
+{
+ "oracolo": "v4b",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V4b",
+   "esito": "non_applicabile",
+   "celle": 2,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 2,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V4b",
+   "cella": "1024x768|chiaro|null|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "pannello (.cmpt:not([hidden]) .pannello)"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V4b",
+   "cella": "1920x1080|chiaro|null|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "pannello (.cmpt:not([hidden]) .pannello)"
+    ]
+   },
+   "soglia": null
+  }
+ ]
+}

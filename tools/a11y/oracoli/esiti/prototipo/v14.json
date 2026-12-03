@@ -1,0 +1,60 @@
+{
+ "oracolo": "v14",
+ "bersaglio": "prototipo",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V14",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V14",
+   "cella": "1280x800",
+   "esito": "pass",
+   "valori": {
+    "durata_ms": 16686,
+    "campioni": 162,
+    "discordanti_contatore_vs_DOMdistinti": 0,
+    "annunci_discordanti": 0,
+    "campioni_con_dist_diverso_da_tocchi": 132,
+    "esempio": null,
+    "finale": {
+     "c": "Registrazione: flussi con almeno una pagina toccata nella finestra 5 di 5 · nodi accesi (distinti): 26 di 324 (29 tocchi flusso-nodo) · archi inferiti: 23",
+     "dist": 26,
+     "tocchi": 29
+    },
+    "annunci": [
+     {
+      "t": "Riproduzione avviata. Il numero di nodi accesi può salire e scendere: un nodo si spegne dopo 15 minuti senza nuovi tocchi. Aggiornamenti riassunti ogni 15 secondi.",
+      "numero": null,
+      "domDistinti": 0,
+      "domTocchi": 0
+     },
+     {
+      "t": "In corso: 29 nodi accesi in questo momento, 5 flussi attivi.",
+      "numero": 29,
+      "domDistinti": 29,
+      "domTocchi": 32
+     },
+     {
+      "t": "Riproduzione conclusa: 26 nodi ancora accesi alla fine della registrazione (gli altri si sono spenti per decadimento), 5 flussi attivi.",
+      "numero": 26,
+      "domDistinti": 26,
+      "domTocchi": 29
+     }
+    ]
+   },
+   "soglia": {
+    "campioni_discordanti": 0,
+    "annunci_discordanti": 0
+   }
+  }
+ ]
+}

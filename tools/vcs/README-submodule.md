@@ -222,6 +222,16 @@ Installa `pre-commit` e `commit-msg` nei submodule dichiarati in config.
 che ridefinisce `core.hooksPath`, git IGNORA `.git/hooks` -- gli hook §ai_policy
 sarebbero inerti. L'installer lo rileva e avvisa (non installa, non tace).
 
+**Pattern degli ID e delle attribution (TSK-1154)**: l'hook `commit-msg` non ridefinisce i
+pattern, li genera all'installazione da `tools/vcs/ai_policy.py` (`FACTORY_ID_RE`,
+`AI_SUBSTRINGS`, fonte unica) traducendoli in ERE portabile (niente `grep -P`, niente `\b`:
+bordi espliciti, funziona col grep BSD di macOS). Il prefisso di namespace e' opzionale:
+`TSK-042` e `US-12` sono bloccati come `XX-TSK-042`.
+
+**Migrazione**: le factory derivate che hanno gia' installato gli hook hanno ancora il
+pattern vecchio (prefisso obbligatorio, `TSK-042` passava). Dopo l'upgrade rieseguire
+`python3 tools/vcs/install_submodule_hooks.py --force` (o `/sm-doctor`) per rigenerarli.
+
 ---
 
 ## Configurazione clone locale (sm_update --from-local)

@@ -1,5 +1,6 @@
 ---
 name: tpm
+reparto: prodotto
 description: Fase 2 di L4 — produce task atomici TSK-*.md e rigenera sprint.md.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Grep, TodoWrite]
@@ -84,10 +85,14 @@ va in push.
 
 - **Atomicità:** un task = una unità testabile. Mai "Crea modulo Login" → spezza
   in "Crea endpoint POST /auth/login" + "Crea LoginPage React".
-- **`sprint.md` è view generata** (`<!-- generated, do not edit -->` in testa,
-  rigenerata ad ogni run). Se la factory la genera con `tools/kanban/generate_sprint.py`
+- **`sprint.md` è view generata** (marcatore `<!-- generated, do not edit` in testa o subito dopo il
+  frontmatter `updated:`, rigenerata ad ogni run). Se la factory la genera con `tools/kanban/generate_sprint.py`
   (opzionale: sprint corrente = `in_progress`/`review`/`blocked` + `todo` P0/P1, lookahead il
   resto; `--check` per la deriva), niente modifiche a mano: si rilancia lo script.
+- **`target:` in multi-repo (TSK-1155, decisione 2026-11-24):** con `code_paths` non vuoto valorizza **sempre**
+  `target:` sui TSK `docs` e su quelli verso un repo con `suppress_ai_traces` (path in `ai_policy_check.scope[]`):
+  il dev-agent non li auto-deriva. `target: factory` per il lavoro interno alla factory (nome riservato, riflessivo);
+  `target: <nome-entry>` per il repo cliente. Check 4j (`lint.kanban.tsk_target`) segnala l'omissione.
 - Niente codice sorgente.
 - Sprint scope: solo lo sprint corrente + un lookahead. Non generare l'intero
   backlog.

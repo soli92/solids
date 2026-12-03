@@ -1,5 +1,6 @@
 ---
 name: cypress-test-reviewer
+reparto: qualita
 description: Revisore dei test Cypress, terza fase della pipeline analisi → generazione → verifica. Verifica in modo statico gli spec generati da qa-dev in modalità Cypress (selettori contro il sorgente dell'applicazione, convenzioni del repo di test, anti-pattern della KB, sintassi e struttura), applica solo correzioni sicure e meccaniche e scrive un report per spec in code_quality/cypress/ (una cartella per TSK, sottocartella review/). Agente separato dal generatore. Non esegue i test. No-op con cypress_pipeline.enabled false.
 model: claude-sonnet-5-5
 tools: [Read, Edit, Write, Glob, Grep, Bash]

@@ -20,10 +20,14 @@ il report finale.
       "description": "...",
       "recommendation": "...",
       "evidence": "screenshots/desktop-1280.png (Step 1, capture_screenshot output)",
-      "opinion": false
+      "opinion": false,
+      "oracolo": { "domanda": "che cosa direbbe il numero se il difetto non esistesse?", "rimisura": "comando + esito", "esito": "difetto|senza_difetto" }
     }
   ],
   "positive_findings": [],
+  "peggiorato": [],
+  "non_verificato": [],
+  "conflitti": [],
   "open_questions": [],
   "tokens_source": "design_system|css|figma|defaults",
   "critic_judge_section": null,
@@ -65,6 +69,41 @@ Questo guard è **complementare** a `rubric_strict`:
 
 Il guard `evidence-provenance` si applica **indipendentemente** dal valore di `rubric_strict`.
 
+## Guard «oracolo» (contratto di misura §3, §8, §9)
+
+Prima di consegnare un finding fondato su una misura (numero, rapporto, conteggio, esito di
+uno script), per ciascuno:
+1. si scrive la domanda: «che cosa direbbe il numero se il difetto non esistesse?»;
+2. si **rimisura** con un comando che distingue difetto della build da difetto della misura
+   (contratto §9: un NO si classifica con un comando prima di diventare un rilievo);
+3. l'esito va nel campo `oracolo.esito`: `difetto` oppure `senza_difetto`. Un finding
+   `senza_difetto` non è emesso in `findings[]`: si elenca in `non_verificato[]` con la misura
+   che lo ha smentito, così il committente non lo rincontra.
+
+Motivo: nella revisione col committente del 20/11 (fase 8.4 di
+`wiki/guides/protocollo-analisi-funzionale.md`) tre difetti su sei erano artefatti della misura.
+Finding senza `oracolo` (solo se basati su misura; non per quelli di sola lettura del
+sorgente o di giudizio da rubrica) → scartato, stessa regola di `evidence-provenance`.
+
+## Sezioni `peggiorato[]`, `non_verificato[]`, `conflitti`
+
+- `peggiorato[]`: che cosa è peggiorato rispetto al «prima» (baseline dichiarata: commit,
+  screenshot o report precedente). Ogni voce: `cosa`, `prima`, `dopo`, `evidence`. Senza
+  baseline la sezione dichiara `baseline: assente`, non resta vuota in silenzio.
+- `non_verificato[]`: ciò che non si è potuto misurare (rami non esercitati, viewport non
+  provati, fixture spenta, finding `senza_difetto`) e perché. Non è un `pass` (contratto §1).
+- `conflitti`: i conflitti di interesse dichiarati dal revisore (invariante 7 del protocollo
+  di analisi funzionale: es. ha contribuito al design, o conosce l'esito atteso). Elenco
+  vuoto solo con la dichiarazione esplicita «nessun conflitto».
+
+## Verdetto
+
+`pass | conditional | reject`; `conditional` ha due forme (contratto §8), campo `verdict_form`:
+- `conditional-loop`: difetti da correggere; `fe-dev` corregge e si rilancia (bounded da
+  `ux_ui.max_iterations`);
+- `conditional-chiuso`: chiuso con **condizioni elencate** in `condizioni[]` e accettate da chi
+  coordina (chi, quando); non rilancia il loop. Senza elenco e accettazione non è valido.
+
 ## Storage side-channel
 
 ADR-020 §E, riuso CQRL:
@@ -73,7 +112,8 @@ ADR-020 §E, riuso CQRL:
 - Asset: `code_quality/reports/<TSK-id>-uxui-review-iter-<N>/`
 
 **Criterio di completamento**: report JSON conforme allo schema; ogni finding con `rubric_ref`
-e `evidence` verificabile (guard forma + sostanza entrambi soddisfatti); i finding che non
+e `evidence` verificabile (guard forma + sostanza entrambi soddisfatti), `oracolo` compilato
+dove il finding poggia su una misura; i finding che non
 superano uno dei due guard sono stati scartati prima dell'emissione; digest Markdown prodotto.
 
 [^src: management/kanban/EP-008-ux-ui-review-design-capability/US-028-skill-ux-ui-review-protocol/US-028.md §Step 5]

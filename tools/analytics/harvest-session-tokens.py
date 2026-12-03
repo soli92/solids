@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
 harvest-session-tokens.py — collects REAL token-usage from a Claude Code transcript
-(JSONL) and records it to the event store via record-event.sh. It's the "missing piece" that
+(JSONL) and records it to the event store via record-event.py. It's the "missing piece" that
 makes token capture operational (EP-009/EP-013): the payload hook does NOT contain the tokens,
 but the JSONL transcript does (message.usage field).
 
 USE:
   # from CLI (backfill):
   harvest-session-tokens.py <transcript.jsonl> [--project <id>] [--dry-run]
+  # verify a Claude Code version (read-only, exit 1 if not verified):
+  harvest-session-tokens.py --verify-version <transcript.jsonl>
   # from hook Claude Code (Stop/SessionEnd): reads the hook JSON from stdin and extracts transcript_path
   echo '<hook-json>' | harvest-session-tokens.py --from-hook [--dry-run]
 
@@ -22,9 +24,13 @@ WHAT IT DOES (deterministic, no LLM):
     <session-uuid>/subagents/agent-<hash>.jsonl (isSidechain is always False in the
     main transcript). collect_jsonl_files() discovers those files automatically.
     Backward compat: if subagents/ is absent → fail-open, output identical to pre-TSK-545.
-  - emit ONE event for (model, scope) via record-event.sh --event '<json>' (single-writer R.G5).
+  - emit ONE event for (model, scope) via record-event.py --event '<json>' (single-writer R.G5),
+    launched with the running interpreter (sys.executable): a .sh cannot be executed on Windows
+    (WinError 193), the Python writer runs everywhere.
+  - exit code: 0 when every event is recorded (or on --dry-run / nothing to record), 1 when at
+    least one event is not recorded. The JSON on stdout stays the same in both cases.
   - idempotent: ts = timestamp of last message of the group; stable task_id = session+scope+model
-    → re-run does not duplicate (record-event.sh dedup on sha256(task_id|state|ts)).
+    → re-run does not duplicate (record-event.py dedup on sha256(task_id|state|ts)).
 
 LIMITS (honest):
   - the transcript exposes the tokens per MESSAGE, not per TSK: the aggregation is per session/scope,
@@ -37,10 +43,27 @@ LIMITS (honest):
 
 
 """
-import sys, json, subprocess, os, datetime, argparse, pathlib
+import sys, json, subprocess, os, datetime, argparse, pathlib, re
 
 HERE = pathlib.Path(__file__).resolve().parent
-RECORD = HERE / "record-event.sh"
+RECORD = HERE / "record-event.py"
+
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from record_inprocess import scrivi  # noqa: E402
+RECORD_TIMEOUT_S = 30
+
+
+def transcripts_dir(project_dir):
+    """Cartella dei transcript di Claude Code per un progetto.
+
+    Claude Code nomina la cartella in ~/.claude/projects/ sostituendo ogni carattere non
+    alfanumerico del percorso con '-' (spazi, '_', '&', '.', lettere accentate, e i '\\' di
+    Windows dopo averli portati a '/'). Unica regola per harvest, ledger e cost_alert.py.
+    """
+    mangled = re.sub(r"[^A-Za-z0-9]", "-", str(project_dir).replace("\\", "/"))
+    return pathlib.Path.home() / ".claude" / "projects" / mangled
+
 
 # --- Schema-version guard (TSK-546) -------------------------------------------
 # Known-good Claude Code versions whose JSONL schema has been empirically verified.
@@ -60,6 +83,10 @@ SUPPORTED_CC_VERSIONS = {
     "2.1.278",  # verified 2026-10-07, independent per-message.id count (45 subagent files)
     "2.1.280",  # verified 2026-10-07, independent per-message.id count (1 subagent file)
     "2.1.281",  # verified 2026-10-07, independent per-message.id count (21 subagent files)
+    # Verified 2026-11-18 with `--verify-version` on two real transcripts of this machine (102 and
+    # 220 subagent responses): collector and independent per-message.id count agree on every
+    # (scope, model) total, no subagent response lacks its final line.
+    "2.1.325",  # verified 2026-11-18, independent per-message.id count (2 transcripts)
     # 2.1.289 not added: parsing matches the independent count, but most subagent responses
     # lack their final line, so subagent output_tokens is undercounted (see LIMITS).
 }
@@ -241,8 +268,17 @@ def to_iso_z(ts):
     except ValueError:
         return ts
 
-def build_event(session_id, model, scope, a, project_id):
-    return {
+UNKNOWN_VERSION = "unknown"
+
+
+def build_event(session_id, model, scope, a, project_id, cc_version=None, schema_degraded=None):
+    """Evento di consumo per (modello, scope).
+
+    cc_version (stringa, "unknown" se il transcript non la riporta) e schema_degraded (booleano)
+    sono campi di primo livello ammessi dal writer. Gli eventi gia' nello store non li hanno e si
+    leggono come versione sconosciuta. Senza i due argomenti l'evento resta quello di prima.
+    """
+    ev = {
         "task_id": f"session:{session_id[:8]}:{scope}:{model}",
         "project_id": project_id,
         "actor_type": "agent",
@@ -258,6 +294,90 @@ def build_event(session_id, model, scope, a, project_id):
         "model": model,
         "tool_calls": [],
     }
+    if cc_version is not None or schema_degraded is not None:
+        ev["cc_version"] = cc_version or UNKNOWN_VERSION
+        ev["schema_degraded"] = bool(schema_degraded)
+    return ev
+
+
+# --- Verifica di una versione (conteggio indipendente per message.id) -----------
+# I totali per (modello, scope) del collettore devono coincidere con un conteggio fatto a parte
+# che tiene, per ogni message.id, l'ULTIMA riga. In piu' si misura la quota di risposte dei
+# subagenti senza riga finale (stop_reason assente): il confronto non la vede, ma sottostima
+# l'output (caso 2.1.289).
+FIELDS = ("input", "output", "cache_read", "cache_write", "cache_write_1h")
+MAX_SUBAGENT_NO_FINAL = 0.05  # da confermare: fino alla 2.1.281 la quota era ~1-2%, sulla 2.1.289 ~80%
+
+
+def independent_count(transcript):
+    """Totali per (modello, scope) tenendo l'ultima riga per message.id; ritorna anche
+    (risposte_subagent, risposte_subagent_senza_finale). Non condivide codice col collettore."""
+    main_path = pathlib.Path(transcript)
+    files = [(main_path, None)]
+    sub = main_path.parent / main_path.stem / "subagents"
+    if sub.is_dir():
+        files += [(p, "subagent") for p in sorted(sub.glob("agent-*.jsonl"))]
+    last, final = {}, {}
+    for fpath, force in files:
+        with open(fpath, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    d = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                msg = d.get("message") if isinstance(d, dict) else None
+                if not isinstance(msg, dict) or d.get("type") != "assistant":
+                    continue
+                u = msg.get("usage")
+                mid = msg.get("id")
+                if not u or not mid:
+                    continue
+                scope = force or ("subagent" if d.get("isSidechain") else "main")
+                cc = u.get("cache_creation") or {}
+                key = (str(fpath), mid)
+                last[key] = (msg.get("model") or "unknown", scope,
+                             (int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0),
+                              int(u.get("cache_read_input_tokens") or 0),
+                              int(u.get("cache_creation_input_tokens") or 0),
+                              int(cc.get("ephemeral_1h_input_tokens") or 0)))
+                final[key] = final.get(key, False) or bool(msg.get("stop_reason"))
+    tot, sub_n, sub_nofinal = {}, 0, 0
+    for key, (model, scope, vals) in last.items():
+        t = tot.setdefault((model, scope), dict.fromkeys(FIELDS, 0))
+        for f, v in zip(FIELDS, vals):
+            t[f] += v
+        if scope == "subagent":
+            sub_n += 1
+            sub_nofinal += 0 if final[key] else 1
+    return tot, sub_n, sub_nofinal
+
+
+def verify_version(transcript):
+    """Confronta collettore e conteggio indipendente su un transcript. Ritorna il dict di esito.
+
+    `concordant`: i due conteggi coincidono. `supportable`: in piu' la quota di risposte subagent
+    senza riga finale e' entro MAX_SUBAGENT_NO_FINAL.
+    """
+    version = detect_cc_version(transcript)
+    agg = fan_in_parse(transcript)
+    ind, sub_n, sub_nofinal = independent_count(transcript)
+    mism = []
+    for key in sorted(set(agg) | set(ind)):
+        a = agg.get(key) or dict.fromkeys(FIELDS, 0)
+        b = ind.get(key) or dict.fromkeys(FIELDS, 0)
+        diff = {f: [a[f], b[f]] for f in FIELDS if a[f] != b[f]}
+        if diff:
+            mism.append({"model": key[0], "scope": key[1], "collector_vs_independent": diff})
+    ratio = (sub_nofinal / sub_n) if sub_n else 0.0
+    concordant = not mism and bool(agg)
+    return {"cc_version": version or UNKNOWN_VERSION,
+            "in_supported_set": version in SUPPORTED_CC_VERSIONS,
+            "groups": len(agg), "concordant": concordant, "mismatches": mism,
+            "subagent_responses": sub_n, "subagent_without_final": sub_nofinal,
+            "subagent_without_final_ratio": round(ratio, 4),
+            "max_ratio": MAX_SUBAGENT_NO_FINAL,
+            "supportable": concordant and ratio <= MAX_SUBAGENT_NO_FINAL}
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -265,6 +385,9 @@ def main():
     ap.add_argument("--from-hook", action="store_true", help="leggi hook-json da stdin, estrai transcript_path")
     ap.add_argument("--project", default=None, help="project_id (default: nome cwd)")
     ap.add_argument("--dry-run", action="store_true", help="stampa eventi, non li registra")
+    ap.add_argument("--verify-version", action="store_true",
+                    help="sola lettura: confronta il collettore con il conteggio indipendente per "
+                         "message.id e stampa l'esito; exit 1 se non coincidono")
     args = ap.parse_args()
 
     transcript = args.transcript
@@ -277,8 +400,7 @@ def main():
         # Fallback: Some hooks (e.g. SessionEnd) may not expose transcript_path
         # → locates the most recent transcript for the current cwd.
         if not transcript or not os.path.exists(transcript):
-            mangled = os.getcwd().replace("/", "-").replace(".", "-")
-            pdir = os.path.expanduser(f"~/.claude/projects/{mangled}")
+            pdir = transcripts_dir(os.getcwd())
             try:
                 cand = sorted(pathlib.Path(pdir).glob("*.jsonl"),
                               key=lambda p: p.stat().st_mtime, reverse=True)
@@ -288,6 +410,15 @@ def main():
     if not transcript or not os.path.exists(transcript):
         print(json.dumps({"status": "skip", "reason": f"transcript non trovato: {transcript}"}))
         return 0
+
+    if args.verify_version:
+        try:
+            res = verify_version(transcript)
+        except OSError as e:
+            print(json.dumps({"status": "error", "error": str(e)}))
+            return 1
+        print(json.dumps({"status": "ok", "transcript": transcript, **res}, indent=2))
+        return 0 if res["supportable"] else 1
 
     project_id = args.project or os.path.basename(os.getcwd())
     session_id = pathlib.Path(transcript).stem
@@ -323,24 +454,32 @@ def main():
 
     results = []
     for (model, scope), a in sorted(agg.items()):
-        ev = build_event(session_id, model, scope, a, project_id)
+        ev = build_event(session_id, model, scope, a, project_id, cc_version, schema_degraded)
         if args.dry_run:
             results.append({"event": ev, "recorded": False})
             continue
         try:
-            p = subprocess.run([str(RECORD), "--event", json.dumps(ev)],
-                               capture_output=True, text=True, timeout=30)
-            ok = p.returncode == 0
-            results.append({"task_id": ev["task_id"], "tokens": ev["tokens"],
-                            "model": model, "recorded": ok,
-                            "stdout": p.stdout.strip()[:200]})
+            rc, p_out, p_err = scrivi(RECORD, json.dumps(ev), None, timeout=RECORD_TIMEOUT_S)
+            ok = rc == 0
+            res = {"task_id": ev["task_id"], "tokens": ev["tokens"],
+                   "model": model, "recorded": ok,
+                   "stdout": p_out.strip()[:200]}
+            if not ok:
+                res["stderr"] = p_err.strip()[-300:]
+            results.append(res)
+        except subprocess.TimeoutExpired:
+            results.append({"task_id": ev["task_id"], "recorded": False,
+                            "error": f"timeout after {RECORD_TIMEOUT_S}s"})
         except Exception as e:  # noqa: BLE001 — fail-open osservatore
             results.append({"task_id": ev["task_id"], "recorded": False, "error": str(e)})
 
     print(json.dumps({"status": "ok", "transcript": transcript,
                       "subagent_files": n_subagent_files,
+                      "cc_version": cc_version or UNKNOWN_VERSION,
                       "schema_degraded": schema_degraded,
                       "groups": len(agg), "results": results}, indent=2))
+    if any(not r.get("recorded") for r in results) and not args.dry_run:
+        return 1
     return 0
 
 if __name__ == "__main__":

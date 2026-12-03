@@ -24,8 +24,8 @@ code_paths:
 
 
 def _root(tmp: Path, extra: str = "") -> Path:
-    (tmp / ".gitmodules").write_text(_GM)
-    (tmp / "factory.config.yaml").write_text(_CFG + extra)
+    (tmp / ".gitmodules").write_text(_GM, encoding="utf-8")
+    (tmp / "factory.config.yaml").write_text(_CFG + extra, encoding="utf-8")
     return tmp
 
 

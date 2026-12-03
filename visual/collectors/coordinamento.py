@@ -36,7 +36,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from visual.collectors.base import Collector, Reading
+from visual.collectors.base import Collector, GuastoDiLettura, Reading
 
 #: Il commit puo' costare 12 s su questo kanban, e cresce col kanban. Il margine e'
 #: largo perche' un timeout prematuro produrrebbe un riquadro «non osservabile» a
@@ -62,6 +62,22 @@ def cartella_uscite(root: Path) -> Path:
     return Path(base) / f"plancia-coordinamento-{impronta}"
 
 
+def cartella_esecuzione(root: Path) -> Path:
+    """Cartella di uscita del SOLO processo corrente, dentro quella della radice.
+
+    Piu' processi osservano lo stesso repo (plancie, sessioni, pytest): una cartella comune
+    fa scrivere a tutti gli stessi file e il motore esce con 1. I lock del modulo sono
+    `threading.Lock`: non valgono fra processi. Per questo ogni processo ha la sua
+    sottocartella `p<pid>`; dentro il processo `_ESECUZIONE` serializza gia' le corse.
+
+    Pulizia: la plancia non cancella nulla (e' un invariante verificato da un test: nessun
+    collettore scrive o rimuove). Le cartelle stanno sotto la temporanea del sistema, che le
+    ricicla; la crescita e' limitata dai pid distinti (un pid riusato riusa la sua cartella) e
+    dentro ciascuna il motore scrive una sottocartella per giorno, con file di pochi KB.
+    """
+    return cartella_uscite(root) / f"p{os.getpid()}"
+
+
 def vista_corrente(root: Path) -> Path | None:
     """La vista HTML dell'ultima misura riuscita, se esiste ancora ed e' nostra."""
     with _LOCK:
@@ -70,14 +86,20 @@ def vista_corrente(root: Path) -> Path | None:
     if not html:
         return None
     percorso = Path(html).resolve()
-    if cartella_uscite(root).resolve() not in percorso.parents or not percorso.is_file():
+    if cartella_esecuzione(root).resolve() not in percorso.parents or not percorso.is_file():
         return None
     return percorso
 
 
 def _git(root: Path, *args: str) -> str:
-    fatto = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                           timeout=10, stdin=subprocess.DEVNULL)
+    try:
+        fatto = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                               timeout=10, stdin=subprocess.DEVNULL, encoding="utf-8",
+                               errors="replace")
+    except subprocess.TimeoutExpired:
+        raise GuastoDiLettura("git non ha risposto entro 10 s") from None
+    except OSError:
+        raise GuastoDiLettura("git non e' eseguibile su questa macchina") from None
     return fatto.stdout.strip() if fatto.returncode == 0 else ""
 
 
@@ -90,11 +112,11 @@ def _mtime(path: Path) -> int:
 
 class CoordinamentoCollector(Collector):
     key = "coordinamento"
-    titolo = "Avanzamento delle attivita'"
+    titolo = "Avanzamento delle attività"
     descrizione = ("Report PM del coordinamento: avanzamento per obiettivo ed epica, calcolato "
                    "dal motore e ricontrollato dalla verifica L0. Si aggiorna quando cambia il "
-                   "kanban locale; il lavoro di altre sessioni compare al ciclo di push, quindi "
-                   "in minuti.")
+                   "kanban locale; il lavoro di altre sessioni compare solo quando viene "
+                   "pubblicato, quindi dopo qualche minuto.")
     source = RUN_PY
     deadline_seconds = 1.0
     #: Ogni quanto si ricontrolla l'IMPRONTA — costo di qualche decina di millisecondi.
@@ -148,7 +170,7 @@ class CoordinamentoCollector(Collector):
         if not motore.is_file():
             return {"ragione": f"{RUN_PY} non presente in questa factory"}
         comando = [sys.executable, str(motore), "--config", str(config),
-                   "--uscite", str(cartella_uscite(self.root)), "--fonte", fonte]
+                   "--uscite", str(cartella_esecuzione(self.root)), "--fonte", fonte]
         try:
             fatto = subprocess.run(comando, capture_output=True, text=True, timeout=TIMEOUT,
                                    cwd=str(self.root), stdin=subprocess.DEVNULL,
@@ -165,7 +187,7 @@ class CoordinamentoCollector(Collector):
                                    "ricalcolo: nessun numero mostrato"}
             errore = (fatto.stderr or "").strip().splitlines()
             dettaglio = stop or (errore[-1] if errore else "nessun messaggio")
-            return {"ragione": f"il motore e' uscito con {fatto.returncode}: {dettaglio}"}
+            return {"ragione": f"il motore è uscito con {fatto.returncode}: {dettaglio}"}
         if stop:   # gate pm_report spento: exit 0 e nessuna uscita
             return {"ragione": stop.removeprefix("STOP:").strip()}
         riga = next((r for r in reversed(righe) if r.startswith("RIEPILOGO ")), None)
@@ -244,6 +266,18 @@ class CoordinamentoCollector(Collector):
             "TSK illeggibili": r.get("tsk_illeggibili", 0),
             "anomalie del dato": r.get("qualita_dato", 0),
         }
+        per_livello = r.get("qualita_dato_per_livello")
+        if isinstance(per_livello, dict):
+            livelli = {k: per_livello.get(k, "livello non disponibile")
+                       for k in ("ERRORE", "AVVISO", "INFO")}
+        else:   # campo assente: mai INFO per ripiego, la gravita' non si inventa
+            livelli = {k: "livello non disponibile" for k in ("ERRORE", "AVVISO", "INFO")}
+        livelli_qualita = {
+            "totale": r.get("qualita_dato", 0),
+            "disponibile": isinstance(per_livello, dict),
+            "per_codice": r.get("qualita_dato_per_codice") or {},
+            "descrizioni": r.get("qualita_dato_descrizioni") or {},
+        }
         comune = {"data_at": data_at}
         return [
             Reading.ok("coordinamento.obiettivi", obiettivi, fonte_letta, unit="obiettivi",
@@ -258,7 +292,9 @@ class CoordinamentoCollector(Collector):
             Reading.ok("coordinamento.provenienza", provenienza, fonte_letta,
                        label="Provenienza della misura", **comune),
             Reading.ok("coordinamento.qualita", qualita, fonte_letta,
-                       label="Qualita' del dato", **comune),
+                       label="Qualità del dato", **comune),
+            Reading.ok("coordinamento.qualita_livelli", livelli, fonte_letta,
+                       label="Anomalie del dato per livello", **livelli_qualita, **comune),
             Reading.ok("coordinamento.vista", "Apri il report completo", fonte_letta,
                        label="Report completo", href="/coordinamento/vista", **comune),
         ]

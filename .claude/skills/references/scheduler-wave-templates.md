@@ -22,6 +22,7 @@ Level 1 — serial (2 nodes, depends_on Level 0):
   ▸ TSK-008 [be, S, P0] depends_on=[TSK-007]
   ▸ TSK-013 [qa, M, P1] depends_on=[TSK-007,TSK-012,TSK-019]
 
+Fan-out effettivo Level 0: F = 3 (3 nodi + 0 lanci interni) ≥ soglia 3 → gate (R.S4)
 VCS hand-off accodato seriale dopo ogni wave.
 Procedo? [y/N]
 ```

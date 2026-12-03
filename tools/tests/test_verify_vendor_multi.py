@@ -9,7 +9,7 @@ SCRIPT = ROOT / "tools" / "pocock" / "verify_vendor.py"
 
 
 def run(*args):
-    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def test_default_invariato():
@@ -55,7 +55,7 @@ def test_all_senza_cartella_vendor_niente_traceback(tmp_path):
     tools.mkdir(parents=True)
     shutil.copy(SCRIPT, tools / "verify_vendor.py")
     r = subprocess.run([sys.executable, str(tools / "verify_vendor.py"), "--all"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 1
     assert "Traceback" not in r.stderr
     assert "vendor/ assente" in r.stdout

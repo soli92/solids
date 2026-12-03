@@ -2,6 +2,7 @@
 name: velocity
 description: Velocity settimanale sul kanban — punti e TSK chiusi per settimana, proiezione sul backlog, tempo di attraversamento (read-only, vista per persona solo con --per-persona)
 domain: analytics
+argument-hint: "[--settimane N] [--per-persona] [--epiche EP-…] [--dal AAAA-MM-GG]"
 ---
 
 Misura quanti punti e TSK si chiudono per settimana ISO. Delegato a `tools/analytics/team-velocity.py`

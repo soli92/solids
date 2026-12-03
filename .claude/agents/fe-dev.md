@@ -1,5 +1,6 @@
 ---
 name: fe-dev
+reparto: sviluppo
 description: Frontend developer (layer=fe) — implementa componenti UI, stili, stato client e interazione; consuma TSK con consumer=agent e scrive in code_path.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]

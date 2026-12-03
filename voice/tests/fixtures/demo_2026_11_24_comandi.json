@@ -1,0 +1,365 @@
+{
+ "descrizione": "Frasi-comando della demo del 24/11 (45 segmenti registrati; qui 15 richieste di navigazione, 6 chiusure, 4 comandi di sessione). Solo frasi-comando: testo di riunione, nomi e turpiloquio esclusi. 'registrato' e' l'esito scritto dalla registrazione; 'confine' marca le richieste ambigue.",
+ "segmenti": [
+  {
+   "id": "S001",
+   "tipo": "sessione",
+   "frase": "Prometheus, inizia la review.",
+   "registrato": {
+    "comando": "inizio",
+    "effetto": "sessione aperta",
+    "navigazione": null
+   }
+  },
+  {
+   "id": "S003",
+   "tipo": "richiesta",
+   "frase": "Allora navica sulla sezione grafo della wiki",
+   "registrato": {
+    "comando": "naviga",
+    "effetto": null,
+    "navigazione": {
+     "vai": "grafo-wiki"
+    }
+   },
+   "intento": {
+    "vai": "grafo-wiki"
+   },
+   "corretta": "Allora naviga sulla sezione grafo della wiki",
+   "clausola": "Naviga sulla sezione grafo della wiki",
+   "equivalente": "Vai sul grafo della wiki"
+  },
+  {
+   "id": "S005",
+   "tipo": "richiesta",
+   "frase": "attiva un flusso di un agente per verificare la visualizzazione sul grafo",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "attiva": "flusso"
+   },
+   "corretta": "attiva un flusso di un agente per verificare la visualizzazione sul grafo",
+   "clausola": "attiva un flusso di un agente",
+   "equivalente": "Vai ai flussi degli agenti"
+  },
+  {
+   "id": "S008",
+   "tipo": "richiesta",
+   "frase": "Seleziona il resoconto per reparto.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "vai": "reparti"
+   },
+   "corretta": "Seleziona il resoconto per reparto.",
+   "clausola": "Seleziona il resoconto per reparto.",
+   "equivalente": "Vai ai reparti"
+  },
+  {
+   "id": "S011",
+   "tipo": "richiesta",
+   "frase": "Navica su preferenze.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "vai": "preferenze"
+   },
+   "corretta": "Naviga su preferenze.",
+   "clausola": "Naviga su preferenze.",
+   "equivalente": "Vai su preferenze"
+  },
+  {
+   "id": "S014",
+   "tipo": "richiesta",
+   "frase": "Naviga sulla sezione preferenze.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "vai": "preferenze"
+   },
+   "corretta": "Naviga sulla sezione preferenze.",
+   "clausola": "Naviga sulla sezione preferenze.",
+   "equivalente": "Vai sulla sezione preferenze"
+  },
+  {
+   "id": "S015",
+   "tipo": "richiesta",
+   "frase": "Voglio dire, naviga ed espanti.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "espandi": "stato-dati"
+   },
+   "corretta": "Voglio dire, naviga ed espandi.",
+   "clausola": "Naviga ed espandi.",
+   "equivalente": "Vai a stato dei dati ed espandi",
+   "confine": true
+  },
+  {
+   "id": "S016",
+   "tipo": "richiesta",
+   "frase": "Ok, fai lo switch a tema scuro.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "tema": "scuro"
+   },
+   "corretta": "Ok, fai lo switch a tema scuro.",
+   "clausola": "Fai lo switch a tema scuro.",
+   "equivalente": "Vai a tema scuro"
+  },
+  {
+   "id": "S019",
+   "tipo": "richiesta",
+   "frase": "e switch a tema cambia il tema da bianco a scuro",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "tema": "scuro"
+   },
+   "corretta": "e switch a tema cambia il tema da bianco a scuro",
+   "clausola": "Cambia il tema da bianco a scuro",
+   "equivalente": "Vai a tema scuro",
+   "confine": true
+  },
+  {
+   "id": "S020",
+   "tipo": "chiusura",
+   "frase": "Ok, guarda, chiudi la review",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "Ok, guarda, chiudi la review",
+   "asr": false
+  },
+  {
+   "id": "S023",
+   "tipo": "chiusura",
+   "frase": "Chiudi la review.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "Chiudi la review.",
+   "asr": false
+  },
+  {
+   "id": "S025",
+   "tipo": "chiusura",
+   "frase": "Spenni i review.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "Spegni la review.",
+   "asr": true
+  },
+  {
+   "id": "S026",
+   "tipo": "chiusura",
+   "frase": "Spinni il video",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "Spegni la review",
+   "asr": true
+  },
+  {
+   "id": "S027",
+   "tipo": "chiusura",
+   "frase": "Chiudi la modalità review!",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "Chiudi la modalità review!",
+   "asr": false
+  },
+  {
+   "id": "S031",
+   "tipo": "chiusura",
+   "frase": "chiudi la modalità review",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "corretta": "chiudi la modalità review",
+   "asr": false
+  },
+  {
+   "id": "S032",
+   "tipo": "sessione",
+   "frase": "Prometheus, chiudi la review",
+   "registrato": {
+    "comando": "fine",
+    "effetto": "sessione chiusa",
+    "navigazione": null
+   }
+  },
+  {
+   "id": "S033",
+   "tipo": "sessione",
+   "frase": "Prometheus, attiva review.",
+   "registrato": {
+    "comando": "inizio",
+    "effetto": "sessione aperta",
+    "navigazione": null
+   }
+  },
+  {
+   "id": "S034",
+   "tipo": "richiesta",
+   "frase": "Naviga sul grafo della wiki.",
+   "registrato": {
+    "comando": "naviga",
+    "effetto": null,
+    "navigazione": {
+     "vai": "grafo-wiki"
+    }
+   },
+   "intento": {
+    "vai": "grafo-wiki"
+   },
+   "corretta": "Naviga sul grafo della wiki.",
+   "clausola": "Naviga sul grafo della wiki.",
+   "equivalente": "Vai sul grafo della wiki"
+  },
+  {
+   "id": "S036",
+   "tipo": "richiesta",
+   "frase": "ok quindi comunque naviga visualizzazione a schermo intero",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "schermo": "intero"
+   },
+   "corretta": "ok quindi comunque naviga visualizzazione a schermo intero",
+   "clausola": "Naviga visualizzazione a schermo intero",
+   "equivalente": "Vai a schermo intero"
+  },
+  {
+   "id": "S038",
+   "tipo": "richiesta",
+   "frase": "Navica su stato dei dati.",
+   "registrato": {
+    "comando": "naviga",
+    "effetto": null,
+    "navigazione": {
+     "vai": "stato-dati"
+    }
+   },
+   "intento": {
+    "vai": "stato-dati"
+   },
+   "corretta": "Naviga su stato dei dati.",
+   "clausola": "Naviga su stato dei dati.",
+   "equivalente": "Vai a stato dei dati"
+  },
+  {
+   "id": "S039",
+   "tipo": "richiesta",
+   "frase": "Ok. Imposta tema scuro.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "tema": "scuro"
+   },
+   "corretta": "Ok. Imposta tema scuro.",
+   "clausola": "Imposta tema scuro.",
+   "equivalente": "Vai a tema scuro"
+  },
+  {
+   "id": "S041",
+   "tipo": "richiesta",
+   "frase": "Imposta demoscuro",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "tema": "scuro"
+   },
+   "corretta": "Imposta tema scuro",
+   "clausola": "Imposta tema scuro",
+   "equivalente": "Vai a tema scuro"
+  },
+  {
+   "id": "S042",
+   "tipo": "richiesta",
+   "frase": "Vabbè, rinavica sul flusso degli agenti.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "vai": "flusso-agenti"
+   },
+   "corretta": "Vabbè, rinaviga sul flusso degli agenti.",
+   "clausola": "Rinaviga sul flusso degli agenti.",
+   "equivalente": "Vai sul flusso degli agenti"
+  },
+  {
+   "id": "S043",
+   "tipo": "richiesta",
+   "frase": "Dobbiamo ridurre l'alatezza dei comandi, naviga su stato dei dati.",
+   "registrato": {
+    "comando": null,
+    "effetto": null,
+    "navigazione": null
+   },
+   "intento": {
+    "vai": "stato-dati"
+   },
+   "corretta": "Dobbiamo ridurre la latenza dei comandi, naviga su stato dei dati.",
+   "clausola": "Naviga su stato dei dati.",
+   "equivalente": "Vai a stato dei dati"
+  },
+  {
+   "id": "S045",
+   "tipo": "sessione",
+   "frase": "Prometheus, chiudi il review.",
+   "registrato": {
+    "comando": "fine",
+    "effetto": "sessione chiusa",
+    "navigazione": null
+   }
+  }
+ ]
+}

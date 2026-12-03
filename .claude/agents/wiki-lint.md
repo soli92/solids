@@ -1,5 +1,6 @@
 ---
 name: wiki-lint
+reparto: qualita
 description: Health check di wiki/ e management/kanban/. Read-only sugli artefatti, scrive solo report.
 model: claude-sonnet-5-5   # override in factory.config.yaml (models.overrides): con Haiku produceva finding inventati
 tools: [Read, Write, Glob, Bash]

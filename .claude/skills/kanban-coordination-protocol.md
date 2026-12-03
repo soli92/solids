@@ -205,6 +205,7 @@ python3 tools/kanban-trial/collision-oracle.py --days <oracle_window_days> --jso
 | `grandezza_a_autori_umani_unici.conteggio` | (a) identita' autrici non-bot — **non** e' la metrica di contesa |
 | `grandezza_b_finestre_overlap.conteggio` | (b) finestre da 300s con >=2 autori — **e' LA metrica di contesa** (US-251 BR3) |
 | `grandezza_c_collisioni.conteggio` | (c) collisioni «stesso file, autori diversi, delta < 300s» |
+| `grandezza_c_collisioni.su_file_con_driver` / `su_file_senza_driver` | sottototali del conteggio: collisioni su file coperti da un driver di merge in `.gitattributes` (contesa fusa dal driver, non conflitto) e su file senza driver. Per file: `driver_di_merge` (nome o `null`; `-merge`, `merge=binary` e `merge=text` non fondono). Il totale non cala e il verdetto non cambia |
 | `verdetto` | **una** delle tre stringhe ammesse, **verbatim** |
 | `verdetto_nota` | la nota che accompagna il verdetto — si riporta **insieme** al verdetto |
 | `cecita_strutturale.oracolo_strutturalmente_cieco` | `true` ⇒ lo `0` e' atteso **per costruzione** |

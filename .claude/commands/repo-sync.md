@@ -1,7 +1,7 @@
 ---
 description: Estrae un documento di specifiche markdown da un repo locale esistente (PATTERN §16 + §2, v2.12). Read-only verso la sorgente. Output in raw/, da ingestare con wiki-keeper per kick-off pipeline.
 argument-hint: <path-locale> [--no-tree] [--depth=N]
-allowed-tools: Read, Write, Edit, Bash, Glob
+allowed-tools: Read, Write, Edit, Bash, Glob  # Bash solo per l'enumeratore, mai nell'agente
 ---
 
 Sintassi:
@@ -20,12 +20,17 @@ Sintassi:
 
 1. Read `factory.config.yaml` (verifica `pattern_version >= 2.12`, presenza
    `.claude/agents/repo-sync.md`).
-2. Invoca l'agent `repo-sync` (Claude Code `Agent` con `subagent_type: repo-sync`)
+2. **Enumerazione (sessione, non agente)**: esegui
+   `python3 tools/sync/repo_enumerate.py <path> --depth <N>` e tieni il JSON. Lo script
+   legge solo metadati git e nomi di file, mai il contenuto. L'agent `repo-sync` non ha
+   `Bash`: il contenuto del repo e' input non fidato e lo legge chi non puo' eseguire comandi.
+3. Invoca l'agent `repo-sync` (Claude Code `Agent` con `subagent_type: repo-sync`)
    passando:
+   - `enumeration: <JSON dello step 2>`
    - `source_path: <path>`
    - `companion_tree: <true|false>` (default `true`; `--no-tree` lo forza `false`)
    - `tree_depth: <N>` (default `3`)
-3. L'agent esegue `repo-extraction-protocol` 5 fasi:
+4. L'agent esegue `repo-extraction-protocol` 5 fasi:
    - Fase 0 — Bootstrap (valida path, calcola slug, dedup manifest).
    - Fase 1 — Piano (STOP, attende conferma).
    - Fase 2 — Discovery (git metadata + stack detection + struttura).
@@ -33,7 +38,7 @@ Sintassi:
      secret redacted).
    - Fase 4 — Proposta (STOP, attende conferma).
    - Fase 5 — Scrittura (`raw/<data>-repo-<slug>.md` + opzionale companion + manifest).
-4. Mostra in chat al termine: path artefatto, statistiche, prossimo step
+5. Mostra in chat al termine: path artefatto, statistiche, prossimo step
    («Invoca `wiki-keeper` per l'ingest»).
 
 ### `/repo-sync show`

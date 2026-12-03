@@ -16,12 +16,15 @@ USO:
   cost_alert.py check [--period session|daily|weekly|monthly|all] [--session-id <uuid>]
                       [--record [--note <testo>]] [--json | --compact | --gate]
   cost_alert.py breakdown --period session|daily|weekly|monthly [--top N] [--json]
+  cost_alert.py reconcile [--period session|daily|weekly|monthly] [--session-id <uuid>]
+                          [--transcripts-root <dir>] [--json]
   cost_alert.py pending [--json]
   cost_alert.py ack (--id <alert_id> | --all)
   cost_alert.py status-line --cost <usd>      # suffisso per la statusLine, vuoto se nulla da dire
 
 CONFIG:
   factory.config.yaml → analytics.cost_alert.{enabled, agent, rules_file, alerts_dir}
+  factory.config.yaml → analytics.reconcile.{underestimate_threshold, worktree_aliases}
   analytics/alert-rules.yaml → rules: [{period, threshold_usd, action, notes?, operator?}]
     period ∈ session | daily | weekly | monthly ; action ∈ warn | escalate ; threshold_usd > 0
   analytics/alert-rules.yaml → plans: {<id>: {label, license_usd_month, central_funding_usd_month,
@@ -33,13 +36,18 @@ CONFIG:
 RECORD (solo `check --record`, path escalate): analytics/alerts/<alert_id>.json, locale
 (gitignored), uno per operatore e finestra; ri-eseguire aggiorna il costo e conserva l'ack.
 
+RECONCILE: confronta lo store (analytics/events) con i transcript dell'operatore sotto
+--transcripts-root, con e senza le letture dalla cache, e dichiara l'etichetta
+affidabile | sottostima | non verificabile (stessa etichetta in `check` e `breakdown`).
+
 EXIT: 0 sempre (fail-open: errori e config mancante finiscono in `notes`), 2 su argomenti
-non validi.
+non validi o listino presente ma non caricato; `reconcile` esce 1 se le letture sono incomplete.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import importlib.util
 import json
 import os
@@ -70,6 +78,17 @@ def _load_module(name: str, filename: str):
 
 
 _harvest = _load_module("harvest_session_tokens", "harvest-session-tokens.py")
+
+sys.path.insert(0, str(ROOT / "tools" / "lib"))
+try:
+    import factory_cache  # noqa: E402
+except ImportError:   # modulo copiato senza tools/lib: la cache e' un'ottimizzazione, si parsa da zero
+    class factory_cache:  # noqa: N801
+        leggi = staticmethod(lambda *a, **k: None)
+        scrivi = staticmethod(lambda *a, **k: False)
+
+CACHE_NAME = "cost_alert_parse"
+CACHE_SCHEMA = 2   # alzarlo a ogni cambio del formato della voce o di parse_responses
 _ledger = _load_module("show_session_tokens", "show-session-tokens.py")
 
 
@@ -208,7 +227,7 @@ def pricing_currency(root: Path) -> str | None:
 def operator(root: Path) -> str:
     try:
         p = subprocess.run(["git", "-C", str(root), "config", "user.name"],
-                           capture_output=True, text=True, timeout=5)
+                           capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace")
         name = p.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         name = ""
@@ -220,16 +239,15 @@ def operator(root: Path) -> str:
 # ---------------------------------------------------------------------------
 
 def transcripts_dir(project_dir: str) -> Path:
-    # stessa regola dei path di ~/.claude/projects/: ogni carattere non alfanumerico → '-'
-    mangled = re.sub(r"[^A-Za-z0-9]", "-", project_dir.replace("\\", "/"))
-    return Path.home() / ".claude" / "projects" / mangled
+    # una sola regola per i path di ~/.claude/projects/: quella dell'harvest
+    return _harvest.transcripts_dir(project_dir)
 
 
 def factory_checkouts(root: Path) -> list[str]:
     """Checkout del repo della factory (principale per primo, poi i worktree)."""
     try:
         p = subprocess.run(["git", "-C", str(root), "worktree", "list", "--porcelain"],
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace")
     except (OSError, subprocess.SubprocessError):
         return []  # fail-open voluto: resta la cartella del progetto corrente
     if p.returncode != 0:
@@ -332,9 +350,18 @@ def period_start(period: str, now: dt.datetime) -> dt.datetime:
 # Costo
 # ---------------------------------------------------------------------------
 
+class PricingUnavailable(RuntimeError):
+    """analytics/pricing.yaml esiste ma non si e' caricato: i costi sarebbero di fallback."""
+
+
 class Pricer:
     def __init__(self, root: Path):
         self.table = _ledger.load_pricing(str(root))
+        listino = Path(root) / "analytics" / "pricing.yaml"
+        if listino.exists() and not self.table:
+            raise PricingUnavailable(
+                f"listino {listino} presente ma non caricato (PyYAML assente o file non valido): "
+                "i costi uscirebbero con i prezzi di fallback")
         self.fallback_models: set[str] = set()
         self.unverified_versions: set[str] = set()
 
@@ -360,12 +387,98 @@ class Pricer:
 _PARSED: dict[tuple, list] = {}
 
 
+def _to_json(responses: list) -> list:
+    """[model, scope, (5 interi), ts] -> lista JSON (la tupla dei conteggi diventa lista)."""
+    return [[m, sc, list(v), ts] for m, sc, v, ts in responses]
+
+
+def _from_json(raw: list) -> list:
+    """Inverso di _to_json: stessa forma che restituisce parse_responses."""
+    return [[m, sc, tuple(v), ts] for m, sc, v, ts in raw]
+
+
+# Una voce di cache per cartella di progetto: path -> {mtime_ns, size, scope, r, ver}. Si legge una
+# volta per processo e si riscrive una volta sola (flush_cache), solo se qualcosa e' cambiato: una
+# voce per transcript costava migliaia di aperture di file, piu' del parsing evitato.
+_AGG: dict[str, dict] = {}
+
+
+def _project_folder(path: Path, force_scope) -> Path:
+    return path.parent if force_scope is None else path.parent.parent.parent
+
+
+def _agg_for(path: Path, force_scope) -> dict:
+    folder = str(_project_folder(path, force_scope).resolve())
+    if folder not in _AGG:
+        raw = factory_cache.leggi(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": folder})
+        files = raw.get("files") if isinstance(raw, dict) else None
+        _AGG[folder] = {"folder": folder, "files": files if isinstance(files, dict) else {},
+                        "seen": set(), "dirty": False}
+    return _AGG[folder]
+
+
+def _record(path: Path, force_scope) -> tuple[dict, dict]:
+    """(voce aggregata, record del transcript) validi per mtime e dimensione correnti."""
+    agg = _agg_for(path, force_scope)
+    st = path.stat()
+    key = str(path.resolve())
+    agg["seen"].add(key)
+    rec = agg["files"].get(key)
+    if not isinstance(rec, dict) or rec.get("mtime_ns") != st.st_mtime_ns or rec.get("size") != st.st_size:
+        rec = {"mtime_ns": st.st_mtime_ns, "size": st.st_size}
+        agg["files"][key] = rec
+        agg["dirty"] = True
+    return agg, rec
+
+
 def _responses(path: Path, force_scope):
     st = path.stat()
     key = (str(path), force_scope, st.st_mtime_ns, st.st_size)
     if key not in _PARSED:
-        _PARSED[key] = _harvest.parse_responses(str(path), force_scope)
+        agg, rec = _record(path, force_scope)
+        parsed = None
+        if "r" in rec and rec.get("scope") == force_scope:
+            try:
+                parsed = _from_json(rec["r"])
+            except (TypeError, ValueError):
+                parsed = None   # record di forma inattesa: si riparsa e si sovrascrive
+        if parsed is None:
+            parsed = _harvest.parse_responses(str(path), force_scope)
+            rec["r"], rec["scope"] = _to_json(parsed), force_scope
+            agg["dirty"] = True
+        _PARSED[key] = parsed
     return _PARSED[key]
+
+
+def flush_cache() -> None:
+    """Riscrive le voci cambiate (una scrittura per cartella di progetto). I transcript spariti
+    dal disco escono dal dizionario. Fail-open: factory_cache non solleva."""
+    for agg in list(_AGG.values()):
+        gone = [k for k in agg["files"] if k not in agg["seen"] and not os.path.exists(k)]
+        for k in gone:
+            del agg["files"][k]
+        if gone:
+            agg["dirty"] = True
+        if agg["dirty"]:
+            factory_cache.scrivi(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": agg["folder"]},
+                                 {"files": agg["files"]})
+            agg["dirty"] = False
+
+
+def _note_version(path: Path, pricer: Pricer) -> None:
+    try:
+        agg, rec = _record(path, None)
+    except OSError:
+        agg = rec = None
+    if rec is not None and "ver" in rec:
+        ver = rec["ver"] or None
+    else:
+        ver = _harvest.detect_cc_version(str(path))
+        if rec is not None:
+            rec["ver"] = ver or ""
+            agg["dirty"] = True
+    if ver and ver not in _harvest.SUPPORTED_CC_VERSIONS:
+        pricer.unverified_versions.add(ver)
 
 
 def measure(files, pricer: Pricer, start: dt.datetime | None = None) -> dict:
@@ -374,9 +487,7 @@ def measure(files, pricer: Pricer, start: dt.datetime | None = None) -> dict:
     for path, force_scope in files:
         sid = path.stem if force_scope is None else path.parent.parent.name
         if force_scope is None:
-            ver = _harvest.detect_cc_version(str(path))
-            if ver and ver not in _harvest.SUPPORTED_CC_VERSIONS:
-                pricer.unverified_versions.add(ver)
+            _note_version(path, pricer)
         try:
             responses = _responses(path, force_scope)
         except (OSError, UnicodeDecodeError):
@@ -415,6 +526,352 @@ def measure_period(period: str, ctx: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Somma degli eventi dello store
+# ---------------------------------------------------------------------------
+
+COMPONENTS = ("input", "output", "cache_read", "cache_write", "cache_write_1h")
+
+
+def event_tokens(ev: dict) -> tuple:
+    """(input, output, cache_read, cache_write, cache_write_1h) dichiarati dall'evento."""
+    t = ev.get("tokens") or {}
+    return tuple(int(t.get(k, 0) or 0) for k in COMPONENTS)
+
+
+def event_deltas(events: list) -> list:
+    """Per ogni evento il consumo che porta: la differenza dal precedente dello stesso task_id
+    se i totali sono cumulati (mai in calo), altrimenti il valore dell'evento."""
+    streams: dict = {}
+    for ev in events:
+        streams.setdefault(str(ev.get("task_id") or ""), []).append(ev)
+    out = []
+    for evs in streams.values():
+        evs.sort(key=lambda e: (str(e.get("ts") or ""), json.dumps(e, sort_keys=True, default=str)))
+        vals = [event_tokens(e) for e in evs]
+        cumulative = all(all(b[i] >= a[i] for i in range(5)) for a, b in zip(vals, vals[1:]))
+        prev = (0, 0, 0, 0, 0)
+        for ev, v in zip(evs, vals):
+            out.append((ev, tuple(v[i] - prev[i] for i in range(5)) if cumulative else v))
+            if cumulative:
+                prev = v
+    return out
+
+
+def store_sum(events: list, pricer: Pricer, start: str | None = None) -> dict:
+    """Costo e token degli eventi dello store. Lo stesso task_id registrato piu' volte con
+    totali cumulati non si conta due volte: si sommano le differenze. Gli eventi precedenti a
+    `start` entrano nel calcolo delle differenze ma non nel totale."""
+    in_window = [(ev, v) for ev, v in event_deltas(events)
+                 if start is None or str(ev.get("ts") or "") >= start]
+    total = 0.0
+    tokens = [0] * 5
+    for ev, vals in in_window:
+        total += pricer.cost(str(ev.get("model") or "unknown"), vals)
+        tokens = [a + b for a, b in zip(tokens, vals)]
+    return {"cost_usd": total, "tokens": dict(zip(COMPONENTS, tokens)), "events": len(in_window)}
+
+
+# ---------------------------------------------------------------------------
+# Riconciliazione: store contro transcript dell'operatore
+# ---------------------------------------------------------------------------
+
+LABEL_RELIABLE = "affidabile"
+LABEL_UNDERESTIMATE = "sottostima"
+LABEL_UNVERIFIABLE = "non verificabile"
+DEFAULT_UNDERESTIMATE_THRESHOLD = 0.05  # da confermare dopo due settimane di misura
+THRESHOLD_NOTE = "soglia da confermare dopo due settimane di misura"
+CACHE_WRITE_PARTS = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
+
+
+def load_reconcile_config(root: Path) -> dict:
+    """analytics.reconcile di factory.config.yaml, con i default se le chiavi mancano.
+    Valori non validi si scartano con un avviso in `errors`."""
+    out = {"underestimate_threshold": DEFAULT_UNDERESTIMATE_THRESHOLD,
+           "worktree_aliases": [], "errors": []}
+    try:
+        cfg = (((_yaml_load(root / "factory.config.yaml") or {}).get("analytics") or {})
+               .get("reconcile") or {})
+    except Exception as exc:  # noqa: BLE001 — fail-open: si usano i default
+        out["errors"].append(f"config non leggibile: {exc}")
+        return out
+    thr = cfg.get("underestimate_threshold")
+    if thr is not None:
+        if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0 <= thr <= 1:
+            out["errors"].append("analytics.reconcile.underestimate_threshold deve essere "
+                                 "un numero tra 0 e 1: uso il default")
+        else:
+            out["underestimate_threshold"] = float(thr)
+    for pat in cfg.get("worktree_aliases") or []:
+        try:
+            re.compile(str(pat))
+        except re.error:
+            out["errors"].append(f"worktree_aliases: espressione non valida '{pat}', scartata")
+            continue
+        out["worktree_aliases"].append(str(pat))
+    return out
+
+
+def _event_hash(ev: dict) -> str:
+    h = ev.get("hash")
+    if h:
+        return str(h)
+    raw = f"{ev.get('task_id')}|{ev.get('state')}|{ev.get('ts')}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def store_events(root: Path, start: str | None = None, end: str | None = None) -> tuple:
+    """Eventi di consumo (session-aggregate) di analytics/events/*.jsonl con ts in
+    [start, end) (ISO), una volta per hash. Sola lettura.
+    Ritorna (eventi, duplicati_scartati, righe_illeggibili)."""
+    seen: set = set()
+    events: list = []
+    dups = bad = 0
+    for f in sorted((root / "analytics" / "events").glob("*.jsonl")):
+        try:
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            bad += 1
+            continue
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                bad += 1
+                continue
+            if not isinstance(ev, dict) or ev.get("task_type") != "session-aggregate":
+                continue
+            ts = str(ev.get("ts") or "")
+            if (start and ts < start) or (end and ts >= end):
+                continue
+            h = _event_hash(ev)
+            if h in seen:
+                dups += 1
+                continue
+            seen.add(h)
+            events.append(ev)
+    return events, dups, bad
+
+
+def _without_cache_read(events: list) -> list:
+    out = []
+    for ev in events:
+        t = dict(ev.get("tokens") or {})
+        t["cache_read"] = 0
+        out.append({**ev, "tokens": t})
+    return out
+
+
+def factory_folder_names(root: Path, project_dir: str | None = None) -> set:
+    """Nomi delle cartelle dei transcript che appartengono alla factory: progetto corrente e
+    checkout elencati da `git worktree list`."""
+    paths = [str(root)] + ([project_dir] if project_dir else []) + factory_checkouts(root)
+    return {transcripts_dir(p).name for p in paths}
+
+
+def folder_attributed(name: str, factory_names: set, aliases: list) -> bool:
+    if name in factory_names or any(name.startswith(n + "--claude-worktrees-")
+                                    for n in factory_names):
+        return True
+    return any(re.search(a, name) for a in aliases)
+
+
+def operator_sum(transcripts_root: Path, pricer: Pricer, start=None, end=None,
+                 factory_names: set = frozenset(), aliases: list = (), session_id=None) -> dict:
+    """Costo a listino dei transcript dell'operatore sotto `transcripts_root` (tutte le
+    cartelle), nella finestra [start, end) (datetime) o per una sessione.
+
+    Si somma per voce di costo: la scrittura in cache e' un totale con la parte a TTL 1h
+    dentro, quindi si prezza come (cache_write - cache_write_1h) a 5m piu' la parte a 1h a
+    1h. Ritorna anche il totale senza le letture dalla cache e la quota delle cartelle
+    attribuite alla factory (per nome, o per alias di configurazione)."""
+    dirs = (sorted(p for p in transcripts_root.iterdir() if p.is_dir())
+            if transcripts_root.is_dir() else [])
+    if session_id:
+        files = session_files(dirs, session_id)
+    else:
+        files = window_files(dirs, start) if start else []
+    comp = dict.fromkeys(CACHE_WRITE_PARTS, 0.0)
+    by_dir: dict = {}
+    cr_by_dir: dict = {}
+    read = unreadable = 0
+    for path, scope in files:
+        if scope is None:
+            _note_version(path, pricer)
+        try:
+            responses = _responses(path, scope)
+        except (OSError, UnicodeDecodeError):
+            unreadable += 1
+            continue
+        read += 1
+        folder = (path.parent if scope is None else path.parent.parent.parent).name
+        for model, _scope, vals, ts in responses:
+            if not session_id:
+                t = _parse_ts(ts)
+                if t is None or t < start or (end is not None and t >= end):
+                    continue
+            i, o, cr, cw, cw1h = vals
+            parts = {"input": (i, 0, 0, 0, 0), "output": (0, o, 0, 0, 0),
+                     "cache_read": (0, 0, cr, 0, 0),
+                     "cache_write_5m": (0, 0, 0, cw - cw1h, 0),
+                     "cache_write_1h": (0, 0, 0, cw1h, cw1h)}
+            for k, one in parts.items():
+                c = pricer.cost(model, one)
+                comp[k] += c
+                by_dir[folder] = by_dir.get(folder, 0.0) + c
+                if k == "cache_read":
+                    cr_by_dir[folder] = cr_by_dir.get(folder, 0.0) + c
+    total = sum(comp.values())
+    attr = [d for d in by_dir if folder_attributed(d, set(factory_names), list(aliases))]
+    attr_total = sum(by_dir[d] for d in attr)
+    attr_cr = sum(cr_by_dir.get(d, 0.0) for d in attr)
+    return {"transcripts_root": str(transcripts_root), "files_read": read,
+            "unreadable_files": unreadable,
+            "cost_usd": round(total, 4),
+            "cost_usd_excl_cache_read": round(total - comp["cache_read"], 4),
+            "attributed_cost_usd": round(attr_total, 4),
+            "attributed_cost_usd_excl_cache_read": round(attr_total - attr_cr, 4),
+            "attributed_folders": sorted(attr),
+            "by_component": {k: round(v, 4) for k, v in comp.items()},
+            "by_project_dir": {k: round(v, 4) for k, v in sorted(by_dir.items())}}
+
+
+def _gap(operator_usd: float, store_usd: float) -> dict:
+    """Quanto lo store sta sotto l'operatore (positivo = sottostima)."""
+    usd = operator_usd - store_usd
+    return {"usd": round(usd, 4),
+            "pct": round(usd / operator_usd * 100, 2) if operator_usd else None}
+
+
+def reliability_label(store: dict, op: dict | None, pricer: Pricer, threshold: float) -> tuple:
+    """(etichetta, motivo, scarto). L'etichetta si decide sul confronto a listino pieno,
+    omogeneo con lo store (che prezza anche le letture dalla cache); il confronto senza
+    cache e' informativo."""
+    if pricer.table == {}:
+        return LABEL_UNVERIFIABLE, "listino non caricato", None
+    if op is None or op["files_read"] == 0:
+        return LABEL_UNVERIFIABLE, "nessun transcript leggibile nella finestra", None
+    if pricer.unverified_versions:
+        return (LABEL_UNVERIFIABLE, "versione di Claude Code non verificata: "
+                + ", ".join(sorted(pricer.unverified_versions)), None)
+    base = op["attributed_cost_usd"]
+    if base <= 0:
+        return LABEL_UNVERIFIABLE, "nessun consumo attribuito alla factory nella finestra", None
+    gap = _gap(base, store["cost_usd"])
+    if gap["pct"] / 100 > threshold:
+        return (LABEL_UNDERESTIMATE,
+                f"lo store sta {gap['pct']:.1f}% sotto l'operatore (soglia {threshold * 100:g}%)",
+                gap)
+    return (LABEL_RELIABLE,
+            f"scarto {gap['pct']:+.1f}% entro la soglia {threshold * 100:g}%", gap)
+
+
+def _utc_z(t: dt.datetime) -> str:
+    return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def reconcile_period(ctx: dict, period: str) -> dict:
+    """Confronto tra lo store della factory e il contatore dell'operatore su un periodo."""
+    root, now = ctx["root"], ctx["now"]
+    cfg = load_reconcile_config(root)
+    pricer = Pricer(root)
+    sid = ctx.get("session_id") if period == "session" else None
+    if period == "session":
+        start_dt = None
+        window = {"session_id": sid}
+        events, dups, bad = store_events(root)
+        events = [e for e in events
+                  if sid and str(e.get("task_id") or "").startswith(f"session:{sid[:8]}:")]
+        store_start = None
+    else:
+        start_dt = period_start(period, now)
+        window = {"from": start_dt.isoformat(timespec="seconds"),
+                  "to": now.isoformat(timespec="seconds")}
+        store_start = _utc_z(start_dt)
+        # gli eventi precedenti alla finestra servono al calcolo delle differenze
+        events, dups, bad = store_events(root, None, _utc_z(now))
+    store = store_sum(events, pricer, store_start)
+    store["cost_usd_excl_cache_read"] = store_sum(
+        _without_cache_read(events), pricer, store_start)["cost_usd"]
+    store["duplicates_skipped"], store["unreadable_lines"] = dups, bad
+    store["cost_usd"] = round(store["cost_usd"], 4)
+    store["cost_usd_excl_cache_read"] = round(store["cost_usd_excl_cache_read"], 4)
+    op = operator_sum(Path(ctx["transcripts_root"]), pricer, start_dt, now,
+                      factory_folder_names(root, ctx.get("project_dir")),
+                      cfg["worktree_aliases"], sid)
+    label, reason, gap = reliability_label(store, op, pricer, cfg["underestimate_threshold"])
+    out = {"period": period, "window": window, "label": label, "reason": reason,
+           "threshold": cfg["underestimate_threshold"], "threshold_note": THRESHOLD_NOTE,
+           "store": store, "operator": op, "gap": gap, "gap_excl_cache_read": None,
+           "notes": list(cfg["errors"])}
+    if op["attributed_cost_usd_excl_cache_read"] > 0:
+        out["gap_excl_cache_read"] = _gap(op["attributed_cost_usd_excl_cache_read"],
+                                          store["cost_usd_excl_cache_read"])
+    if pricer.fallback_models:
+        out["notes"].append("modelli assenti da analytics/pricing.yaml, stimati con il prezzo "
+                            "di famiglia: " + ", ".join(sorted(pricer.fallback_models)))
+    return out
+
+
+def reliability_of(ctx: dict, period: str) -> dict | None:
+    """Etichetta di affidabilita' per verdetto e breakdown; None se non calcolabile
+    (il comando che la mostra non cambia esito)."""
+    try:
+        r = reconcile_period(ctx, period)
+    except Exception:  # noqa: BLE001 — l'etichetta e' un'aggiunta: non rompe check/breakdown
+        return None
+    return {"label": r["label"], "reason": r["reason"], "threshold": r["threshold"],
+            "threshold_note": r["threshold_note"]}
+
+
+def fmt_reliability(r: dict) -> str:
+    return (f"affidabilita' del costo: {r['label']} ({r['reason']}; {r['threshold_note']}) "
+            f"→ cost_alert.py reconcile")
+
+
+def cmd_reconcile(args) -> int:
+    try:
+        ctx = build_context(args)
+    except PricingUnavailable as exc:
+        # senza listino l'etichetta e' «non verificabile» e, come ogni sottocomando, l'uscita e' 2
+        out = {"period": args.period, "label": LABEL_UNVERIFIABLE,
+               "reason": f"listino non caricato ({exc})"}
+        print(json.dumps(out, indent=2, ensure_ascii=False) if args.json else
+              f"[cost-alert] riconciliazione {PERIOD_LABEL[args.period]}: {out['label']} "
+              f"— {out['reason']}")
+        return 2
+    out = reconcile_period(ctx, args.period)
+    op, st = out["operator"], out["store"]
+    if args.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"[cost-alert] riconciliazione {PERIOD_LABEL[args.period]}: {out['label']} "
+              f"— {out['reason']}")
+        print(f"  operatore (tutte le cartelle) {op['cost_usd']:.2f} USD a listino, "
+              f"{op['cost_usd_excl_cache_read']:.2f} senza letture dalla cache "
+              f"({op['files_read']} file)")
+        print(f"  operatore attribuito alla factory {op['attributed_cost_usd']:.2f} / "
+              f"{op['attributed_cost_usd_excl_cache_read']:.2f} USD "
+              f"({len(op['attributed_folders'])} cartelle)")
+        print(f"  store {st['cost_usd']:.2f} / {st['cost_usd_excl_cache_read']:.2f} USD "
+              f"su {st['events']} eventi ({st['duplicates_skipped']} duplicati scartati)")
+        for label, g in (("scarto con cache", out["gap"]),
+                         ("scarto senza cache", out["gap_excl_cache_read"])):
+            if g and g["pct"] is not None:
+                print(f"  {label}: {g['pct']:+.1f}% ({g['usd']:+.2f} USD) "
+                      f"(positivo = lo store sottostima)")
+        print(f"  {out['threshold_note']} (soglia {out['threshold'] * 100:g}%)")
+        for n in out["notes"]:
+            print(f"  nota: {n}")
+    if st["unreadable_lines"] or op["unreadable_files"]:
+        print(f"letture incomplete: righe dello store {st['unreadable_lines']}, transcript "
+              f"{op['unreadable_files']}", file=sys.stderr)
+        return 1  # risultato incompleto: non e' un successo
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # Comandi
 # ---------------------------------------------------------------------------
 
@@ -423,7 +880,15 @@ def build_context(args) -> dict:
     project_dir = args.project_dir or os.environ.get("CLAUDE_PROJECT_DIR") or str(root)
     tdirs = ([Path(args.transcripts_dir)] if args.transcripts_dir
              else transcript_dirs(project_dir, root))
+    troot = getattr(args, "transcripts_root", None)
+    if troot:
+        transcripts_root = Path(troot).expanduser()
+    elif args.transcripts_dir:  # cartella dei transcript data a mano: la radice e' il suo genitore
+        transcripts_root = Path(args.transcripts_dir).parent
+    else:
+        transcripts_root = Path.home() / ".claude" / "projects"
     return {"root": root, "tdir": tdirs[0], "tdirs": tdirs, "pricer": Pricer(root),
+            "transcripts_root": transcripts_root, "project_dir": project_dir,
             "now": dt.datetime.now().astimezone(),
             "session_id": resolve_session_id(tdirs, getattr(args, "session_id", None))}
 
@@ -609,6 +1074,9 @@ def cmd_check(args) -> int:
         except OSError as exc:
             v["notes"].append(f"record non scritto: {exc}")
     v["pending"] = len(pending(ctx["root"], v["operator"])) if v["enabled"] else 0
+    if v["enabled"] and v["results"] and not (args.compact or args.gate):
+        widest = max((r["period"] for r in v["results"]), key=PERIODS.index)
+        v["reliability"] = reliability_of(ctx, widest)
     if args.compact or args.gate:
         alarm = any(r["breached"] for r in v["results"]) or v["pending"]
         if v["enabled"] and (args.compact or alarm):
@@ -618,6 +1086,8 @@ def cmd_check(args) -> int:
         print(json.dumps(v, indent=2, ensure_ascii=False))
     else:
         print(fmt_verdict(v))
+        if v.get("reliability"):
+            print("  " + fmt_reliability(v["reliability"]))
         if v.get("records"):
             print("  record: " + ", ".join(v["records"]))
         if v["pending"]:
@@ -636,10 +1106,15 @@ def cmd_breakdown(args) -> int:
                         sorted(m["by_model"].items(), key=lambda kv: kv[1], reverse=True)},
            "top_sessions": [{"session_id": s, "cost_usd": round(c, 4)} for s, c in top],
            "fallback_models": sorted(ctx["pricer"].fallback_models)}
+    rel = reliability_of(ctx, args.period)
+    if rel:
+        out["reliability"] = rel
     if args.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0
     print(f"[cost-alert] {PERIOD_LABEL[args.period]}: {out['cost_usd']:.2f} USD")
+    if rel:
+        print("  " + fmt_reliability(rel))
     for k, c in out["by_scope"].items():
         print(f"  {k:<10} {c:>8.2f} USD")
     for k, c in out["by_model"].items():
@@ -735,6 +1210,8 @@ def main(argv=None) -> int:
     c.add_argument("--gate", action="store_true",
                    help="come --compact, ma stampa solo se una regola è superata o ci sono "
                         "alert pendenti (controlli prima di lanciare agenti)")
+    c.add_argument("--transcripts-root", help="cartella dei transcript dell'operatore, per "
+                   "l'etichetta di affidabilita' (default ~/.claude/projects)")
     c.set_defaults(fn=cmd_check)
 
     b = sub.add_parser("breakdown")
@@ -742,7 +1219,19 @@ def main(argv=None) -> int:
     b.add_argument("--session-id")
     b.add_argument("--top", type=int, default=5)
     b.add_argument("--json", action="store_true")
+    b.add_argument("--transcripts-root", help="cartella dei transcript dell'operatore, per "
+                   "l'etichetta di affidabilita' (default ~/.claude/projects)")
     b.set_defaults(fn=cmd_breakdown)
+
+    r = sub.add_parser("reconcile", help="confronta lo store con i transcript dell'operatore "
+                                         "(tutte le cartelle) ed emette l'etichetta di "
+                                         "affidabilita'")
+    r.add_argument("--period", choices=PERIODS, default="weekly")
+    r.add_argument("--session-id")
+    r.add_argument("--transcripts-root", help="cartella dei transcript dell'operatore "
+                   "(default ~/.claude/projects)")
+    r.add_argument("--json", action="store_true")
+    r.set_defaults(fn=cmd_reconcile)
 
     p = sub.add_parser("pending")
     p.add_argument("--json", action="store_true")
@@ -759,7 +1248,13 @@ def main(argv=None) -> int:
     s.set_defaults(fn=cmd_status_line)
 
     args = ap.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except PricingUnavailable as exc:
+        print(f"cost_alert: {exc}", file=sys.stderr)
+        return 2  # risultato non affidabile: non esce come successo
+    finally:
+        flush_cache()
 
 
 if __name__ == "__main__":

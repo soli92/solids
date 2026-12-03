@@ -61,6 +61,23 @@ Per il citation audit periodico:
 [YYYY-MM-DD HH:MM] promote — <path> <old-status> → <new-status> — files touched: 1
 ```
 
+A `approved` l'orchestrator scrive anche `approved_at:` nel frontmatter (EP-127): la riga resta la stessa.
+
+### `correct` (wiki-keeper via `/wiki-correct`, EP-127)
+
+La scrive `tools/wiki/wiki_correct.py --applica <token>`, in coda, nello stesso passaggio dei file:
+
+```
+## [YYYY-MM-DD] correct | «<superato>» → «<nuovo>»
+
+- **entry_type**: correct
+- **autorevole**: [[<pagina>]] (modo: corpo|aggiornamenti)
+- **ripetizioni**: [[<pagina>]] (corpo|aggiornamenti), ... | nessuna
+- **storiche preservate**: <N> (<path>, ...)
+- **fonte**: <path|url>
+- **token**: <token del piano applicato>
+```
+
 ### `plan` (product-manager)
 
 ```
@@ -190,9 +207,9 @@ Regex di parsing (riga singola):
 **Elenco chiuso delle `operation` canoniche**:
 `ingest`, `query`, `lint`, `promote`, `plan`, `design`, `execute`, `bootstrap`, `develop`,
 `wave`, `heal`, `sweep`, `gap-closed`, `synthesis-promoted`, `citation-audit`,
-`reconcile-needed`, `tavola-rotonda`, `migration`, `policy`, `docs`.
+`reconcile-needed`, `tavola-rotonda`, `migration`, `policy`, `docs`, `correct`.
 
-**Forma header multilinea** (usata da `ingest`/`query`/`lint`/`wave`/`heal`/`sweep`):
+**Forma header multilinea** (usata da `ingest`/`query`/`lint`/`wave`/`heal`/`sweep`/`correct`):
 `## [YYYY-MM-DD] <operation> | <titolo>` seguita da righe di dettaglio. Il parser tollera
 **entrambe** le forme (riga singola e header multilinea): per l'header multilinea usa
 `^## \[(\d{4}-\d{2}-\d{2})\] ([\w-]+) \| (.+)`.

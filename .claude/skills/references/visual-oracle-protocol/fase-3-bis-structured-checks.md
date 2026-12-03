@@ -23,12 +23,13 @@ Visiva)**. Materializza la Leva 2 (oracoli binari) della sintesi `fe-agent-corre
 - **Prerequisito ambientale**: snapshot di baseline in
   `code_quality/reports/<TSK-id>-visual-baseline/`.
 - **Input**: i PNG della Fase 3 + la baseline di riferimento.
-- **Azione**: diff binario pixel-per-pixel contro lo snapshot di baseline. Se la baseline
-  è **assente al primo run** → **auto-crea la baseline** dai PNG correnti (fail-loud
-  documentato: il primo run stabilisce il riferimento, i successivi diffano contro di esso).
+- **Azione**: diff binario pixel-per-pixel contro lo snapshot di baseline. La baseline viene dalla
+  versione **«prima»** della modifica, non dalla build: se è **assente** l'esito è
+  `non_applicabile` (contratto di misura §1-§2, TSK-1181). Creare la baseline dalla build al primo run
+  darebbe un verde per costruzione.
 - **Output JSON**:
   ```json
-  { "status": "pass|fail", "diff_pixels": 0, "baseline_path": "code_quality/reports/<TSK-id>-visual-baseline/" }
+  { "status": "pass|fail|non_applicabile", "diff_pixels": 0, "baseline_path": "code_quality/reports/<TSK-id>-visual-baseline/" }
   ```
 
 ### Check `axe-a11y`
@@ -36,7 +37,7 @@ Visiva)**. Materializza la Leva 2 (oracoli binari) della sintesi `fe-agent-corre
 - **Prerequisito ambientale**: `axe-core` disponibile, **iniettato da Playwright** nella
   pagina renderizzata (stessa pagina della Fase 2/3).
 - **Input**: il DOM della pagina renderizzata.
-- **Azione**: esegue la scansione `axe-core` sulla pagina.
+- **Azione**: esegue la scansione `axe-core` sulla pagina, con il set di regole di `factory.config.yaml` blocco `a11y:` (unica dichiarazione).
 - **Fail-loud** se `axe-core` non installato: «Check `axe-a11y` richiede `axe-core`; vedi runbook».
 - **Output JSON**:
   ```json

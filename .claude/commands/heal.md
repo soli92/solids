@@ -1,5 +1,6 @@
 ---
 description: Ripara ERROR meccanici flaggati `heal-eligible` da un lint report. Loop evaluator-optimizer vincolato, gated, max 3 iterazioni.
+argument-hint: "[<lint-report>]"
 ---
 
 Invoca l'agente `wiki-keeper` via `Agent` in modalità heal. Procedura: vedi

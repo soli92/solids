@@ -1,0 +1,128 @@
+{
+ "oracolo": "v2v3",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V2",
+   "esito": "non_applicabile",
+   "celle": 2,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 2,
+   "informativo": 0
+  },
+  {
+   "id": "V3",
+   "esito": "non_applicabile",
+   "celle": 7,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 7,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V2",
+   "cella": "1280x800|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "campoCerca (#cmd-q)",
+     "raggruppa ([data-grp])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V2",
+   "cella": "375x812|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "campoCerca (#cmd-q)",
+     "raggruppa ([data-grp])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "768",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1023",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1024",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1280",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1599",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1600",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V3",
+   "cella": "1920",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "areeConNome (.cmpt:not([hidden]) [data-p])"
+    ]
+   },
+   "soglia": null
+  }
+ ]
+}

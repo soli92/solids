@@ -23,7 +23,7 @@ def tsk(path, **fm):
 
 
 def test_vendor_copia_fedele():
-    r = subprocess.run([sys.executable, str(POCOCK / "verify_vendor.py")], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(POCOCK / "verify_vendor.py")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stdout
     assert "0 differenze" in r.stdout
 
@@ -85,7 +85,7 @@ def test_bilancio_su_repo_sintetico(tmp_path):
     (tmp_path / ".claude" / "skills").mkdir(parents=True)
     (tmp_path / ".claude" / "skills" / "a.md").write_text("uno due tre quattro", encoding="utf-8")
     git("add", "."); git("commit", "-q", "-m", "base")
-    base = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    base = subprocess.run(["git", "-C", str(tmp_path), "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     (tmp_path / ".claude" / "skills" / "a.md").write_text("uno due", encoding="utf-8")
     (tmp_path / ".claude" / "skills" / "nuova.md").write_text("a b c d e f", encoding="utf-8")
     (tmp_path / "altro.md").write_text("ignorato", encoding="utf-8")

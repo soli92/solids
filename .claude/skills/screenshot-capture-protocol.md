@@ -98,6 +98,36 @@ parametri e non legge mai la config. La risoluzione avviene nel caller:
 
 ---
 
+## Stabilita' della pagina prima dello scatto (script `tools/visual/capture_screenshot.sh`)
+
+Un `load` o un `networkidle` non bastano: una pagina che si popola dopo il primo fetch
+(idratazione) viene fotografata vuota — testata senza identita', sezioni «in corso», piè di
+pagina `—` — e l'oracolo visivo / la review UX/UI giudicherebbero una pagina che l'utente non
+vede mai. Lo script quindi, per ogni viewport, prima di scattare:
+
+1. `load` + `networkidle` (best effort);
+2. attende la stabilita' secondo `.claude/skills/references/contratto-di-misura.md` §5 (segnale di pronto, poi
+   N letture uguali della firma del documento con tetto; allo scadere `stabile: false` dichiarato). Lo script
+   usa `--stable-ms` (default **1000**) e `--settle-timeout` (default **10000**) come parametri di quella regola.
+
+Flag: `--stable-ms <ms>`, `--settle-timeout <ms>`. Contratto di uscita (campi **aggiunti**, quelli
+esistenti restano):
+
+```
+{ target, stabile, screenshots: [{ viewport, width, height, path, stabile, attesa_ms, motivo? }] }
+```
+
+- `stabile: true` — pagina ferma per `--stable-ms` prima dello scatto.
+- `stabile: false` — scatto **su timeout**; `motivo` dice perche' (networkidle non raggiunto e/o
+  pagina ancora in cambiamento). Lo screenshot puo' essere non idratato.
+- `stabile` di primo livello e' l'AND dei viewport.
+
+**Obbligo per i caller** (`visual-oracle-protocol`, `ux-ui-review-protocol`): se un qualunque
+`stabile` e' `false`, il verdetto visivo lo **dichiara** (limite di evidenza) o ripete la cattura
+con `--settle-timeout` piu' alto; non tratta lo scatto come prova di pagina popolata. Una pagina
+con aggiornamenti continui (orologio, polling) non e' mai ferma: alzare le soglie non
+serve, e `stabile: false` e' l'esito onesto.
+
 ## CWD di esecuzione (ADR-064 §D)
 
 Lo snippet Node fa `require('playwright')`, che risolve da `node_modules` **della CWD**. Esegui il

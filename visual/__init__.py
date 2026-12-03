@@ -8,9 +8,12 @@ INVARIANTI (EP-067 §Cosa NON fa, US-288):
 
   1. READ-ONLY. Nessun modulo qui apre in scrittura un file sotto `wiki/`,
      `management/` o `analytics/`. Verificato da test, non solo dichiarato.
-  2. NON E' UNO SCRITTORE sullo stato della factory. Quando arrivera' lo stadio di
-     scrittura (Wave C) ogni azione sara' una `submit()` al contratto: lo scrittore
-     resta la sessione, che resta singola.
+     UNICA ECCEZIONE, nominata: `visual/registro_accessi.py` scrive
+     `analytics/plancia-accessi-AAAAMMGG.jsonl` (timestamp, metodo, rotta normalizzata),
+     solo con `visual_channel.registro_accessi.enabled: true`; spento di default.
+  2. SCRIVE SOLO NEL PERIMETRO DI ADR-EP121-001 (revoca di US-288, 2026-11-26): le azioni
+     deterministiche (direttive dei Rilievi) passano da un solo punto di scrittura che
+     rifiuta un file cambiato dopo la lettura; le azioni col modello sono una `submit()`.
   3. `Artifact.content` NON raggiunge mai un componente di sintesi vocale. E' l'invariante
      non negoziabile del contratto, qui ereditata nella direzione opposta.
   4. MAI ZERO AL POSTO DI «NON LO SO». Una fonte illeggibile produce
@@ -21,4 +24,9 @@ Zero dipendenze esterne: solo stdlib.
 """
 
 __version__ = "0.1.0"
-PATTERN_VERSION_EXPECTED = "2.43"
+# 2.48 (release v2.48.0): suite visiva strict 156 passed dal worktree di release, fumo sul repo reale
+# da ripetere dal checkout principale dopo il merge (0 deroghe d'ambiente). 2.47 verificato il 2026-11-19 sul kanban REALE (non sulla factory sintetica della suite):
+# `collect()` di ogni collettore senza eccezioni, nessun `Reading` non disponibile per motivo
+# inatteso (solo cost_alert, spento da config), 184 anomalie del dato = quelle del motore.
+# Ripetibile: tests/visual/test_fumo_repo_reale.py.
+PATTERN_VERSION_EXPECTED = "2.50"

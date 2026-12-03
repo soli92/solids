@@ -57,6 +57,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+# Segreti nell'output: un solo insieme di pattern per log e database (EP-108 US-421).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "logs"))
+import log_mask  # noqa: E402
+
+MASCHERAMENTO = ("segreti mascherati con tools/logs/log_mask.py (mask_secrets): chiavi private, JWT, "
+                 "Bearer/Basic, password e chiavi in chiaro, password negli URI, token opachi; "
+                 "dati personali NON mascherati")
+
 EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_CONNECT = 2
@@ -647,7 +655,26 @@ def run_statements(conn, statements: list[dict[str, str]], limit: int,
 # Output
 # ---------------------------------------------------------------------------
 
+def _safe(obj: Any) -> Any:
+    """Copia di `obj` con i segreti mascherati in ogni stringa (chiavi comprese)."""
+    if isinstance(obj, str):
+        return log_mask.mask_secrets(obj)
+    if isinstance(obj, dict):
+        return {(_safe(k) if isinstance(k, str) else k): _safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_safe(v) for v in obj]
+    return obj
+
+
+def _safe_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Payload in uscita: segreti mascherati e mascheramento dichiarato in testa."""
+    out = {"mascheramento": MASCHERAMENTO}
+    out.update(_safe(payload))
+    return out
+
+
 def emit(payload: dict[str, Any], *, protected: bool, out_path: Path | None) -> None:
+    payload = _safe_payload(payload)
     text = json.dumps(payload, ensure_ascii=False, default=str)
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -714,7 +741,8 @@ def cmd_targets(root: Path, cfg: dict[str, Any], args) -> int:
             pub["read_only"] = env in cfg["read_only_envs"]
             pub["credentials_ready"] = pub["credential_source"] is not None
             rows.append(pub)
-    print(json.dumps({"ok": True, "env_file": cfg["env_file"], "targets": rows}, ensure_ascii=False))
+    print(json.dumps(_safe_payload({"ok": True, "env_file": cfg["env_file"], "targets": rows}),
+                     ensure_ascii=False, default=str))
     return EXIT_OK
 
 
@@ -755,7 +783,7 @@ def cmd_check(root: Path, cfg: dict[str, Any], args) -> int:
                 "select": r[4], "insert": r[5], "update": r[6], "delete": r[7]}
                for r in res[3]["rows"]]
     can_write = (not ident[4]) and any(s["insert"] or s["update"] or s["delete"] for s in schemas)
-    print(json.dumps({
+    print(json.dumps(_safe_payload({
         "ok": True, "target": resolved["public"],
         "protected": args.env in cfg["protected_envs"],
         "identity": {"current_user": ident[0], "session_user": ident[1], "database": ident[2],
@@ -764,7 +792,7 @@ def cmd_check(root: Path, cfg: dict[str, Any], args) -> int:
                  "bypassrls": role[3], "member_of": [r[0] for r in res[2]["rows"]]},
         "schemas": schemas,
         "write_capable": can_write,
-    }, ensure_ascii=False, default=str))
+    }), ensure_ascii=False, default=str))
     return EXIT_OK
 
 
@@ -1230,8 +1258,9 @@ def main(argv: list[str] | None = None) -> int:
     except ToolError as err:
         if cfg is not None:
             enrich_timeout(err, cfg, getattr(args, "env", None))
-        print(json.dumps(err.payload, ensure_ascii=False, default=str))
-        print(f"db_access: {err.payload['error']}: {err.payload['message']}", file=sys.stderr)
+        safe = _safe_payload(err.payload)
+        print(json.dumps(safe, ensure_ascii=False, default=str))
+        print(f"db_access: {safe['error']}: {safe['message']}", file=sys.stderr)
         return err.code
 
 

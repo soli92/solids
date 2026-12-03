@@ -81,7 +81,7 @@ def main():
 
     # Leggi chunks
     chunks = []
-    with open(chunks_path) as f:
+    with open(chunks_path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line:

@@ -5,6 +5,7 @@ skill: session-analysis-protocol
 opt_in: session_analysis.enabled
 epic: EP-061
 pattern_version: "2.41"
+argument-hint: "[--current | --last N | <session-id>]"
 ---
 
 # /session-analysis

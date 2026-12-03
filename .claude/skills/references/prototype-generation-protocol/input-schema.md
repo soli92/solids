@@ -19,6 +19,7 @@ prototyping_config:      # blocco prototyping: di factory.config.yaml (letto dal
   fallback_chain: [...]
   degrade_policy: notify | strict
   fidelity: interactive | static | animated
+  destination: altro | committente   # committente: stato peggiore obbligatorio, variants >= 2
   variants: 1            # 1 (default, comportamento invariato) | 2..5; vedi varianti.md
   design_source: auto | <spec-path> | none
   art_director: inherit | on | off
@@ -52,6 +53,9 @@ design_intelligence_config:    # da factory.config.yaml.design_intelligence (EP-
   STOP con gate umano invece di degradare silenziosamente.
 - `prototyping_config.variants`: intero; `> 1` attiva la modalita' varianti divergenti
   (foglia `varianti.md`); `> 5` rifiuto esplicito. Override one-shot: `--variants N`.
+- `prototyping_config.destination`: `committente` (revisione o presentazione) rende obbligatori lo
+  stato `peggiore` e `variants` >= 2 (invariante 13); default `altro`, comportamento invariato.
+  Override one-shot: `--per-committente`.
 - `prototyping_config.oracle_handoff: false`: Step 4.3 sopprime i suggerimenti downstream;
   il log entry (Step 4.1) viene scritto ugualmente.
 - `design_intelligence_config.art_director`: se `true` e `prototyping_config.art_director`

@@ -1140,7 +1140,7 @@ def main(argv=None):
     sha = prov.get('ref_sha') or prov['factory_head']
     try:
         kdata = subprocess.run(['git', '-C', root, 'show', '-s', '--format=%cd', '--date=format:%d/%m/%Y %H:%M', sha],
-                               capture_output=True, text=True).stdout.strip() or 'data non disponibile'
+                               capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip() or 'data non disponibile'
     except OSError:
         kdata = 'data non disponibile'
     generato = a.generato or datetime.datetime.now().strftime('%d/%m/%Y %H:%M')

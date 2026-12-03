@@ -54,7 +54,11 @@ virgolette doppie dentro gli argomenti (con pyenv-win si perdono): usa frasi sen
    registro non si interroga: si propone di aggiungerlo (cluster + app in `log-targets.yaml`).
 4. Prima operazione della sessione su un target: `check <env> <app>` e riporta in una riga
    ultimo evento, righe nell'ultima ora e `data_from`. `total_rows: 0` o `warning` = namespace o
-   index sbagliati: `namespaces <env>` mostra i namespace realmente presenti (marca quelli registrati).
+   index sbagliati, **oppure** ruolo dell'utenza che non copre il namespace: il login è riuscito, ma i ruoli di
+   Dashboards filtrano per documento senza dare errore. `namespaces <env>` mostra i namespace realmente visibili
+   (marca quelli registrati); se il namespace registrato manca lì ma esiste, va chiesta l'estensione del ruolo.
+   Errori del tool: `login` con HTTP 401/403 = credenziali rifiutate (non ripetere di fila, si blocca l'utenza);
+   `forbidden` = login riuscito, index fuori dal ruolo (le wildcard globali danno sempre 403).
    Se un target `unverified` risulta corretto, segnalalo all'utente: toglie il flag lui, in un
    commit del registro.
 
@@ -208,5 +212,8 @@ non righe di log.
   (`protected_out_forbidden_dirs`): controllo nel codice (`check_out_path`), non solo istruzione.
 - **LG-9**: nessun pattern di dati personali specifico di un paese o cliente e' cablato: si attivano per nome
   (`mask_patterns`) o con regex proprie (`mask_custom_patterns`); la mappa dei campi e' del target, non del codice.
+- **LG-10**: ogni `_search` parte con `request_cache=false`. Con la sicurezza per documento la cache delle richieste
+  del cluster restituisce conteggi e aggregazioni calcolati per utenti con più permessi: numeri non nostri e
+  non riproducibili. Il tool lo fa sempre; chi interroga il cluster a mano (curl, console) deve fare lo stesso.
 - **LG-5**: il registro dichiara dove leggere; cosa si vede lo decide l'utenza OpenSearch, che ha
   l'ultima parola.

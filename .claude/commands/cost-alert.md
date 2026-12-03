@@ -1,6 +1,6 @@
 ---
 description: Controlla i costi in token dell'operatore (sessione, giorno, settimana, mese) contro le regole di analytics/alert-rules.yaml; mostra e prende in carico gli alert pendenti.
-argument-hint: "[--period=session|daily|weekly|monthly|all] [--breakdown] [--pending] [--ack=<id>|--ack-all] [--json]"
+argument-hint: "[--period=session|daily|weekly|monthly|all] [--breakdown] [--reconcile] [--pending] [--ack=<id>|--ack-all] [--json]"
 ---
 
 # /cost-alert — Controllo dei costi in token
@@ -20,6 +20,7 @@ prima di procedere. Il comando non ha logica propria: ogni numero viene da
 | (nessuno) | `check --period all` |
 | `--period=<p>` | `check --period <p>` (`session`, `daily`, `weekly`, `monthly`, `all`) |
 | `--breakdown` | `breakdown --period <p>` (default `daily`): costo per scope, modello e sessioni più costose |
+| `--reconcile` | `reconcile --period <p>` (default `weekly`): store contro transcript dell'operatore, con etichetta `affidabile` / `sottostima` / `non verificabile` |
 | `--pending` | `pending`: alert dell'operatore non ancora presi in carico |
 | `--ack=<id>` / `--ack-all` | `ack --id <id>` / `ack --all` |
 | `--json` | passa `--json` al tool |
@@ -46,6 +47,7 @@ leggi il campo `escalations`.
 /cost-alert                      # tutte le regole
 /cost-alert --period=daily       # solo la giornata
 /cost-alert --breakdown --period=weekly
+/cost-alert --reconcile --period=weekly
 /cost-alert --pending
 /cost-alert --ack-all
 ```

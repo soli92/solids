@@ -28,6 +28,8 @@ class VisualConfig:
     stale_after_seconds: int
     runtime_timeout_seconds: int
     pattern_version: str
+    #: Nome mostrato in testa alla pagina. Default «Plancia» (vedi `_DEFAULTS`).
+    titolo: str = "Plancia"
     #: Report PM del coordinamento (EP-070). Config dell'operatore, relativa alla root:
     #: vuota = `analytics/coordinamento/config-<git user.name>.json`. `fonte`: `worktree`
     #: (vede anche i `status:` non ancora committati) o `commit` (solo HEAD).
@@ -39,8 +41,12 @@ class VisualConfig:
         return f"http://{self.host}:{self.port}"
 
 
+#: `titolo` e' il nome che la pagina porta in testa e nel titolo della scheda. Il default
+#: resta «Plancia», cosi' una factory che non lo dichiara non cambia comportamento; chi lo
+#: dichiara ci mette il nome del proprio progetto, che e' cio' che una persona riconosce
+#: aprendo la pagina. «Plancia» descrive lo strumento, non il lavoro che ci si guarda dentro.
 _DEFAULTS = {"enabled": False, "host": "127.0.0.1", "port": 8756, "stale_after_seconds": 120,
-             "runtime_timeout_seconds": 300}
+             "runtime_timeout_seconds": 300, "titolo": "Plancia"}
 
 
 def _parse_with_yaml(text: str) -> dict | None:

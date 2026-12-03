@@ -193,3 +193,13 @@ def test_aggiornamento_automatico_senza_refresh(root: Path):
 def test_nessun_aggiornamento_se_wiki_invariata(root: Path):
     fts_index.build(root)
     assert fts_index.search(root, "Unleash")["built"] is None
+
+
+def test_pagina_cancellata_rende_l_indice_stantio(root: Path):
+    fts_index.build(root)
+    db = fts_index.db_path_for(root)
+    assert fts_index.is_stale(root, db) is False
+    (root / "wiki" / "runbooks" / "attivita.md").unlink()
+    assert fts_index.is_stale(root, db) is True
+    out = fts_index.search(root, "ACME42")
+    assert all(r["path"] != "wiki/runbooks/attivita.md" for r in out["results"])

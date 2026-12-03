@@ -122,6 +122,19 @@ def _build_current_state(wiki_root: Path, use_hash: bool) -> dict:
 # LanceDB helpers (lazy import — R.WS2)
 # ---------------------------------------------------------------------------
 
+def _sql_quote(value: str) -> str:
+    """Quote a string literal for a LanceDB SQL filter (doubles apostrophes)."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _path_filter(batch: list[str]) -> str:
+    """Build a LanceDB filter on 'path', escaping apostrophes in the values."""
+    quoted = [_sql_quote(p) for p in batch]
+    if len(quoted) == 1:
+        return f"path = {quoted[0]}"
+    return f"path IN ({', '.join(quoted)})"
+
+
 def _delete_chunks_by_paths(index_path: Path, paths: list[str]) -> None:
     """
     Delete all chunks whose 'path' field matches any entry in <paths>.
@@ -146,11 +159,7 @@ def _delete_chunks_by_paths(index_path: Path, paths: list[str]) -> None:
     _BATCH = 50
     for i in range(0, len(paths), _BATCH):
         batch = paths[i : i + _BATCH]
-        if len(batch) == 1:
-            filt = f"path = '{batch[0]}'"
-        else:
-            quoted = ", ".join(f"'{p}'" for p in batch)
-            filt = f"path IN ({quoted})"
+        filt = _path_filter(batch)
         try:
             table.delete(filt)
         except Exception as exc:

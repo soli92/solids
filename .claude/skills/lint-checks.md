@@ -135,8 +135,38 @@ python3 tools/lint/run-deterministic.py --out wiki/lint/YYYY-MM-DD-deterministic
 | 4bd | `python3 tools/lint/check-gaps-append-guard.py [--storia N] .` |
 | 4be | `python3 tools/lint/check-date-lavoro.py .` |
 | 4bf, 4bg | `python3 tools/lint/check_dati_derivati.py .` |
+| 4bn | `python3 tools/lint/check_marcatori_conflitto.py .` (marcatori di conflitto su HEAD nei file in coda; WARNING) |
+| 4bo | `python3 tools/lint/check_lettori_registro_sessioni.py --root .` (lettori diretti di `memory/active-sessions.yaml` senza `registry_path()`; WARNING) |
+| 4bp | `python3 tools/lint/check-agent-reparto.py --root .` (ogni `.claude/agents/*.md` ha `reparto:` tra gli otto reparti; ERROR) |
+| 4bq | `python3 tools/lint/check_approvazione_corrente.py --root .` (pagine `approved` cambiate dopo `approved_at:`, WARNING; senza data, INFO) |
 | 4bh | `python3 tools/lint/check_evidenza_test_be.py --root .` (regola `lint.kanban.be_test_evidence`, default off) |
+| 4bi | `python3 tools/lint/check_tracciabilita_design.py --root .` (chiave `design_traceability`, default off; no-op senza report W1) |
+| 4bj | `python3 tools/lint/check-secrets.py --root .` (gitleaks; assente = WARNING NON_VERIFICABILE; ERROR da `required_from` della guardia, vedi `CAPABILITIES.md` §controlli_sicurezza) |
+| 2 (solo audit citazioni) | `python3 tools/lint/check-citation-audit.py --root .` (path e `§` delle `[^src: ...]` in `wiki/`; i claim senza fonte `unsourced-claim` restano all'LLM) |
+| 4ap | `python3 tools/lint/check-agent-oversize.py --root .` (unita' agenti/skill sopra soglia; WARNING; no-op a `refactor_agent_skills.enabled: false`, `--forza` per misurare) |
+| 4ak, 4ah | `python3 tools/lint/check-config-coherence.py --root .` (content_share completo; branch_awareness enum, sotto-flag, mode, manifest; WARNING, 4ah degenere INFO) |
+| 4at | `python3 tools/lint/check-capability-ingress.py --root .` (wrapper di `tests/test_fleet_contract.py`, asse 4; ERROR; senza pytest NON VERIFICABILE = WARNING) |
+| 4bk | `python3 tools/lint/check-ingest-agent-tools.py --root .` (eccezioni a scadenza in `ingest_agent_tools`) |
+| 4bl | `python3 tools/lint/check-settings-paths.py --root .` (legge solo `.claude/settings.json`) |
+| 4g | `python3 tools/lint/check-depends-on.py --root .` (depends_on, cicli, code_path, blocked_by dei TSK, blocco `scheduler:`; il drift `## Dependencies` e' solo candidato INFO) |
+| 4ai | `python3 tools/lint/check-agent-infrastructure.py --root .` (tool, skill e comandi referenziati dagli agenti; WARNING) |
+| 4aj, 4bm | `python3 tools/lint/check-model-tier.py --root .` (`model:` degli agenti contro il registro `models:`; ERROR) |
+| 4ad | `python3 tools/lint/check-qa-failure-classification.py --root .` (gate `qa_layer.failure_taxonomy.enabled` e `routing.qa: agent`, default off; WARNING) |
+| 4ae | `python3 tools/lint/check-qa-quarantine.py --root .` (gate `qa_layer.flakiness_detection.enabled`, default off; legge `analytics/qa/quarantine.json`, assente = nessun finding dichiarato; WARNING) |
+| 4ab-bis | `python3 tools/lint/check-temporal-state.py --root .` (gate `temporal.enabled` e `temporal.state_machine.required_on_xl`, default off; WARNING, INFO per estimate assente) |
+| 4aa, 4u, 4s.1 | `python3 tools/lint/check-event-store.py --root .` (legge `analytics/events/*.jsonl`; gate `compression.output.consistency_check.required_on_chain` e `temporal.budget.required_on_wave_close`, default off; store assente = INFO non verificabile; WARNING) |
 | 4j | `python3 tools/lint/check_target_tsk.py --root .` (regola `lint.kanban.tsk_target`, default off) |
+| 4c | `python3 tools/lint/check-config-topologia.py --root .` (topology, routing e agenti dev; ERROR/WARNING) |
+| 4d | `python3 tools/lint/check-config-vcs.py --root .` (`vcs.mode`, `.gitmodules`, `.factory-lock`, ultime 10 voci `develop` con `**VCS mode:**`; ERROR/WARNING) |
+| 4e | `python3 tools/lint/check-config-manifest.py --root .` (`raw/.extraction-manifest.json` contro `raw/`, schema `*.kb.json`, collisioni fra adapter; ERROR/WARNING) |
+| 4q | `python3 tools/lint/check-task-measurement.py --root .` (TSK done senza `cost_event_log`/`effort_hours`; WARNING, gate `analytics.measurement.required_on_done`) |
+| 4w, 4x, 4al | `python3 tools/lint/check-release-governance.py --root .` (schema dei RUN-REPORT in `validation/runs/*/`, evidenza di validazione nel CHANGELOG, GATE-REPORT dichiarati; 4w/4x con `battle_test_gate.enabled`, 4al sempre) |
+| 4m | `python3 tools/lint/check-risk-classification.py --root .` (`risk_classification` di EP/US/TSK contro `management/risk-registry.md`; WARNING) |
+| 4f | `python3 tools/lint/check-publisher.py --root .` (blocco `kanban_publish`, agente e skill del provider, `external_id` degli artefatti, ultime 10 voci `publish` del log) |
+| 4n | `python3 tools/lint/check-fe-granularity.py --root .` (TSK FE con sezione `## DoD FE` grossi e con molti stati; opt-in `fe_correctness.granularity_lint`; WARNING) |
+| 4o, 4p | `python3 tools/lint/check-fe-a11y-ux.py --root .` (TSK FE done senza `a11y_status` / `ux_ui_status` verificati; opt-in `a11y.required_on_fe_done`, `ux_ui.required_on_fe_done`; WARNING) |
+| 4ac, 4y | `python3 tools/lint/check-fe-ux-report.py --root .` (stesso `generated_by` in design e review; evidenza dei finding non verificabile; opt-in `ux_ui.enabled`; WARNING) |
+| 4z | `python3 tools/lint/check-functional-oracle-spec.py --root .` (spec di accettazione referenziata esistente, `kind` nella whitelist di 8; opt-in `fe_correctness.functional_oracle.enabled`; ERROR/WARNING) |
 
 Gli script applicano le regole di queste skill come sono scritte. Exit 0 sempre (il lint
 riporta, non blocca); `--strict` da' exit 1 se c'e' almeno un ERROR. `--root <path>` esegue

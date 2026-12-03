@@ -1,7 +1,7 @@
 ---
 name: prototype
-description: "Genera un prototipo grafico a partire da US-id, TSK-id o intent libero (EP-035, PATTERN §26 candidato). Lancia prototype-generator con il target validato. Gated su prototyping.enabled. Supporta --variants N (2..5, varianti divergenti), --dry-run (backend-resolver Fase 0 senza generazione), --backend esplicito e --fidelity override."
-argument-hint: "<US-id|TSK-id|\"intent libero\"> [--backend=html|react|figma|penpot] [--fidelity=static|interactive|animated] [--variants=N] [--dry-run]"
+description: "Genera un prototipo grafico a partire da US-id, TSK-id o intent libero (EP-035, PATTERN §26 candidato). Lancia prototype-generator con il target validato. Gated su prototyping.enabled. Supporta --variants N (2..5, varianti divergenti), --dry-run (backend-resolver Fase 0 senza generazione), --backend esplicito e --fidelity override; --per-committente impone il caso peggiore e almeno 2 varianti."
+argument-hint: "<US-id|TSK-id|\"intent libero\"> [--backend=html|react|figma|penpot] [--fidelity=static|interactive|animated] [--variants=N] [--per-committente] [--dry-run]"
 allowed-tools: Read, Write, Edit, Glob, Bash
 ---
 
@@ -23,7 +23,7 @@ che esegue il `prototype-generation-protocol` (5 fasi).
 ## Sintassi
 
 ```
-/prototype <US-id|TSK-id|"intent"> [--backend=html|react|figma|penpot] [--fidelity=static|interactive|animated] [--variants=N] [--dry-run]
+/prototype <US-id|TSK-id|"intent"> [--backend=html|react|figma|penpot] [--fidelity=static|interactive|animated] [--variants=N] [--per-committente] [--dry-run]
 ```
 
 | Argomento / Flag | Tipo | Default | Descrizione |
@@ -31,6 +31,7 @@ che esegue il `prototype-generation-protocol` (5 fasi).
 | `<input>` | obbligatorio | — | US-id, TSK-id o stringa libera di intent |
 | `--backend=<b>` | opzionale | `auto` (da config) | Forza un backend specifico per questa invocazione (override one-shot) |
 | `--fidelity=<f>` | opzionale | `auto` (da config) | Forza un livello di fedelta' per questa invocazione (override one-shot) |
+| `--per-committente` | opzionale | assente | destinazione committente: stato `peggiore` obbligatorio e `--variants` >= 2 (un `--variants=1` esplicito e' rifiuto); gli altri usi restano a `1` |
 | `--variants=N` | opzionale | `1` (da config `prototyping.variants`) | N direzioni divergenti (2..5) dietro un selettore neutro; oltre 5 rifiuto esplicito; `1` = comportamento invariato (override one-shot) |
 | `--dry-run` | flag | off | Invoca solo la Fase 0 (backend-resolver) senza generare artefatti |
 
@@ -81,6 +82,7 @@ Validazione flag:
 
 - `--variants` (anche `--variants N`) deve essere un intero. Se `N > 5`: STOP —
   «Valore --variants non ammesso: <N>. Massimo 5 (oltre, il confronto si diluisce). Usa un valore 2..5.»
+  Con `--per-committente` e `N = 1` esplicito: STOP — «--per-committente richiede almeno 2 varianti (invariante 13).»
   Se non intero o `< 1`: STOP — «Valore --variants non valido: <v>. Valori ammessi: interi 2..5 (1 = modalita' spenta).»
 
 Se nessun argomento e' stato fornito (stringa vuota):

@@ -1,0 +1,79 @@
+/* Settore «Stato dei dati» (TSK-1250) e sezione Fonti della Panoramica. Lo stato e' sempre scritto in
+   parole con un simbolo e una forma: il segno di stato unico di `css/segno-stato.css` (TSK-1254, I5).
+   Il colore rinforza, non porta l'informazione da solo. Anche l'esito del gruppo e' quel segno: il
+   reviewer temeva un chip che sembrasse un pulsante (finding 4); il segno non e' cliccabile, non ha
+   cursore ne' fuoco, ed e' lo stesso componente di ogni stato della plancia. Spaziature
+   e raggi dai token di soli-ds; le larghezze delle colonne non hanno token (finding 12, accettato). */
+#cp-stato-dati:has(.stato-pannello) > .cmpt-vuoto { display: none; }
+
+.stato-torna, .fonti-apri { display: inline-flex; align-items: center; min-height: var(--sd-layout-touch-target-min);
+                            margin-block-end: var(--sd-measurement-space100); }
+
+/* ── Conteggi ── */
+.stato-conteggi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+                  gap: var(--sd-measurement-space100); list-style: none; margin: 0 0 var(--sd-measurement-space200); padding: 0; }
+.stato-conteggio { display: grid; align-content: start; min-width: 0; border: 1px solid var(--bordo);
+                   border-radius: var(--sd-corner-medium); background: var(--pannello);
+                   padding: var(--sd-measurement-space150) var(--sd-measurement-space200); }
+.stato-conteggio-nome, .stato-conteggio-nota { color: var(--tenue); }
+
+/* ── Card per gruppo: una colonna con tetto, non una traccia che si allarga con la finestra (C3) ── */
+.stato-gruppi { display: grid; gap: var(--sd-measurement-space200); list-style: none; margin: 0; padding: 0;
+                grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); align-items: start; }
+.stato-gruppo-voce { min-width: 0; }
+.stato-gruppo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sd-measurement-space100);
+                border: 1px solid var(--bordo); border-radius: var(--sd-corner-large); background: var(--pannello);
+                padding: var(--sd-measurement-space200); }
+.stato-gruppo-testa { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+                      gap: var(--sd-measurement-space50) var(--sd-measurement-space150); }
+.stato-pannello-titolo { font-size: 1.05rem; margin: 0; }
+.stato-gruppo-titolo { font-size: 1rem; margin: 0; }
+.stato-gruppo-domanda { color: var(--tenue); margin: 0; }
+.stato-gruppo-sintesi { margin: 0; }
+
+/* ── Righe ── */
+.stato-righe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.stato-riga { border-top: 1px solid var(--bordo); padding-block: var(--sd-measurement-space150); min-width: 0; }
+.stato-testa { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sd-measurement-space25) var(--sd-measurement-space150); }
+.stato-titolo { font-weight: 700; overflow-wrap: anywhere; }
+.stato-ragione { margin: var(--sd-measurement-space50) 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+.stato-parziale, .stato-eta-riga, .stato-fonte { color: var(--tenue); font-size: .8rem;
+                                                 margin: var(--sd-measurement-space25) 0 0; overflow-wrap: anywhere; }
+.stato-attesa { color: var(--tenue); }
+.stato-errore { border: 1px solid var(--assente); border-radius: var(--sd-corner-medium); padding: var(--sd-measurement-space200); }
+
+/* ── Fonte composta: il conteggio in vista, l'elenco dei percorsi a richiesta ── */
+.stato-fonte-dett { margin-top: var(--sd-measurement-space25); }
+.stato-fonte-dett > summary { min-height: var(--sd-layout-touch-target-min); display: flex; align-items: center;
+                              gap: var(--sd-measurement-space100); cursor: pointer; list-style: none; margin: 0;
+                              text-decoration: underline; text-underline-offset: .2em; }
+.stato-fonte-dett > summary::-webkit-details-marker { display: none; }
+.stato-fonte-dett > summary::before { content: "\25B6" / ""; font-size: .7em; }
+.stato-fonte-dett[open] > summary::before { content: "\25BC" / ""; }
+.stato-fonte-elenco { margin: 0; padding-inline-start: var(--sd-measurement-space200); color: var(--tenue); font-size: .8rem;
+                      overflow-wrap: anywhere; }
+
+/* ── «Valori letti»: si apre solo dove c'e' qualcosa che la riga non mostra (C8, finding 2') ── */
+.stato-valori { margin-top: var(--sd-measurement-space50); }
+.stato-valori > summary { min-height: var(--sd-layout-touch-target-min); display: inline-flex; align-items: center;
+                          gap: var(--sd-measurement-space100); cursor: pointer; list-style: none;
+                          text-decoration: underline; text-underline-offset: .2em; }
+.stato-valori > summary::-webkit-details-marker { display: none; }
+/* Il segno cambia forma da chiuso ad aperto, non solo colore. */
+.stato-valori > summary::before { content: "\25B6"; font-size: .7em; }
+.stato-valori[open] > summary::before { content: "\25BC"; }
+.stato-misure { margin: 0 0 var(--sd-measurement-space100); display: grid; grid-template-columns: minmax(0, 1fr);
+                gap: var(--sd-measurement-space100); padding-inline-start: var(--sd-measurement-space100);
+                border-inline-start: 2px solid var(--bordo); }
+.stato-misure > div { min-width: 0; }
+.stato-misure dt { color: var(--tenue); font-size: .8rem; }
+.stato-misure > div > dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.stato-misure .valore { font-size: inherit; font-weight: 400; }
+/* Le tabelle dei valori non vanno a capo dentro le celle: scorrono nella loro regione, che lo segnala
+   (`.scorrevole[data-scorre]`, TSK-1135) ed e' un punto di sosta. Una data spezzata su tre righe non si legge. */
+.stato-valori th, .stato-valori td { white-space: nowrap; }
+
+/* ── Sezione Fonti della Panoramica: frase, nomi da guardare, rimando ── */
+.fonti-sintesi { display: grid; gap: var(--sd-measurement-space100); justify-items: start; }
+.fonti-frase, .fonti-da-guardare { margin: 0; max-width: 70ch; overflow-wrap: anywhere; }
+.fonti-apri { margin-block-end: 0; }

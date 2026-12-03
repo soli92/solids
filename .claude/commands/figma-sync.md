@@ -1,5 +1,6 @@
 ---
 description: Estrae KB JSON da un file Figma e la scrive in raw/ (sub-agent Sync v2.9, PATTERN §16).
+argument-hint: "<figma-url|file_key>"
 ---
 
 Argomento richiesto: `<figma-url>` oppure `<file_key>` (alfanumerico). Esempi:

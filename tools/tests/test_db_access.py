@@ -961,3 +961,63 @@ def test_global_weak_sslmode_in_config_warns_and_unknown_value_is_refused(factor
 
 def test_default_env_file_and_registry_are_neutral():
     assert dba.DEFAULTS["env_file"] == ".env.db" and dba.DEFAULTS["registry"] == "tools/db/db-targets.yaml"
+
+
+# --- EP-108 US-421: segreti mascherati nell'output ------------------------------------------------
+
+# JWT sintetico costruito a runtime: il letterale nel sorgente sarebbe un finding di gitleaks (4bj).
+_JWT = ".".join(["ey" + "JhbGciOiJIUzI1NiJ9", "ey" + "JzdWIiOiJ1c2VyIn0", "firmaFinta123"])
+_RIGHE = [
+    ["postgresql://app:S3cr3tPw@db:5432/x", "redis://:pw123@cache:6379"],
+    ["Authorization: Bearer abcdefghijklmnop", "Basic dXNlcjpwYXNzd29yZA=="],
+    [_JWT, "password=Hunter2!"],
+    ["aB3dE5fG7hJ9kL1mN3pQ5rS", "3f2b1c4e-1a2b-4c3d-9e8f-001122334455"],
+    ["http://host:8080/path", 42],
+]
+
+
+def _payload():
+    return {"ok": True, "target": {"env": "test", "target": "t"},
+            "results": [{"statement": 1, "columns": ["a", "b"], "rows": [list(r) for r in _RIGHE]}]}
+
+
+def test_safe_payload_maschera_i_segreti_e_lascia_i_valori_innocui():
+    """US-421 AC2: JWT, Bearer/Basic, password in connection string e `password=`, token opachi."""
+    out = json.dumps(dba._safe_payload(_payload()))
+    for segreto in ("S3cr3tPw", "pw123", "abcdefghijklmnop", "dXNlcjpwYXNzd29yZA==", _JWT,
+                    "Hunter2!", "aB3dE5fG7hJ9kL1mN3pQ5rS"):
+        assert segreto not in out, segreto
+    for innocuo in ("3f2b1c4e-1a2b-4c3d-9e8f-001122334455", "http://host:8080/path", "42",
+                    "postgresql://app:<SECRET>@db"):
+        assert innocuo in out, innocuo
+
+
+def test_safe_payload_dichiara_il_mascheramento_in_testa():
+    """US-421 AC4: il mascheramento e' dichiarato nell'output, come in log_access."""
+    out = dba._safe_payload(_payload())
+    assert list(out)[0] == "mascheramento" and "dati personali NON mascherati" in out["mascheramento"]
+
+
+def test_safe_non_modifica_il_payload_originale():
+    p = _payload()
+    dba._safe_payload(p)
+    assert p["results"][0]["rows"][0][0] == "postgresql://app:S3cr3tPw@db:5432/x"
+
+
+def test_emit_maschera_stdout_e_file(tmp_path, capsys):
+    """US-421 AC2 in ogni formato di uscita: stdout e file di output."""
+    dba.emit(_payload(), protected=False, out_path=None)
+    stdout = capsys.readouterr().out
+    assert "S3cr3tPw" not in stdout and '"mascheramento"' in stdout
+    f = tmp_path / "out.json"
+    dba.emit(_payload(), protected=False, out_path=f)
+    capsys.readouterr()
+    testo = f.read_text(encoding="utf-8")
+    assert "S3cr3tPw" not in testo and _JWT not in testo and '"mascheramento"' in testo
+
+
+def test_un_solo_insieme_di_pattern_per_log_e_db():
+    """US-421 AC1: tools/db non definisce regex di segreti proprie, usa log_mask."""
+    sorgente = (_REPO_ROOT / "tools" / "db" / "db_access.py").read_text(encoding="utf-8")
+    assert "log_mask.mask_secrets" in sorgente
+    assert not re.search(r"(JWT|BEARER|TOKEN|SECRET|PASSWORD)\w*_RE\s*=", sorgente)

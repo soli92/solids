@@ -3,12 +3,14 @@
 
 Il dev-agent risolve il repository su cui lavorare in quest'ordine (Step 2-bis del dev-protocol,
 con la regola locale di factory.config.yaml, commento sopra `code_paths`):
-  1. `target:` del TSK: nome di una voce di `code_paths`;
+  1. `target:` del TSK: nome di una voce di `code_paths`, oppure il nome riservato `factory`
+     (la factory stessa, modalita' riflessiva: nessuna voce di `code_paths` puo' chiamarsi cosi');
   2. `code_path:` del TSK: «.» o un percorso della factory, oppure il percorso di una voce di
      `code_paths`; con `tsk_target_gitmodules: true` un percorso sotto `code_repos/` deve inoltre
      essere un repository dichiarato in `.gitmodules` (o una sua sottocartella);
   3. senza nessuno dei due: le voci di `code_paths` che elencano il layer del TSK in `layers:`,
-     valida solo se ce n'e' esattamente una.
+     valida solo se ce n'e' esattamente una, e NON per il layer `docs` ne' per una voce sotto
+     `suppress_ai_traces` (TSK-1155: la factory e' un candidato implicito, mai indovinare).
 
 Sono soggetti i TSK con `consumer: agent`, status fra quelli aperti (todo, in_progress, review,
 blocked) e layer instradato ad `agent` in `routing:`. Il layer vale per il segmento prima di «/».
@@ -21,6 +23,9 @@ Codici:
                         (solo con tsk_target_gitmodules: true)
   senza-repo            ne' `target:` ne' `code_path:`, e nessuna voce di `code_paths` per il layer
   target-ambiguo        ne' `target:` ne' `code_path:`, e piu' voci di `code_paths` per il layer
+  target-obbligatorio   ne' `target:` ne' `code_path:`, una sola voce per il layer, ma il layer e'
+                        `docs` oppure la voce e' un repo cliente sotto suppress_ai_traces
+  nome-riservato        una voce di `code_paths` si chiama `factory` (nome riservato, sempre ERROR)
 
 Regola (blocco `lint.kanban` di factory.config.yaml; default spento):
   tsk_target             off | warning | error   severita' dei finding
@@ -40,6 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lint_comune as lc  # noqa: E402
 
 CHECK = '4j'
+TARGET_FACTORY = 'factory'   # nome riservato: la factory stessa (code_path ".", modalita' riflessiva)
 APERTI = ('todo', 'in_progress', 'review', 'blocked')
 RADICE_REPO = 'code_repos/'
 
@@ -99,14 +105,37 @@ def _sotto(percorso, basi):
     return any(percorso == b or percorso.startswith(b + '/') for b in basi if b)
 
 
+def suppress_ai_traces(testo):
+    """True se ai_attribution_policy.suppress_ai_traces: true (riga non commentata)."""
+    for riga in _blocco(testo, 'ai_attribution_policy').splitlines():
+        m = re.match(r'^[ \t]+suppress_ai_traces:\s*(true|false)\b', riga)
+        if m:
+            return m.group(1) == 'true'
+    return False
+
+
+def scope_ai_policy(testo):
+    """Percorsi di ai_policy_check.scope[].path (righe non commentate)."""
+    attive = '\n'.join(r for r in _blocco(testo, 'ai_policy_check').splitlines()
+                       if not r.lstrip().startswith('#'))
+    return [_norm(x) for x in re.findall(r'path:\s*(\S+)', attive)]
+
+
+def repo_cliente_riservato(voce, suppress, scope):
+    """True se la voce e' un repo cliente sotto suppress_ai_traces (flag acceso e path in scope)."""
+    return bool(suppress and voce['path'] and _sotto(voce['path'], scope))
+
+
 def impostazioni(radice):
     cfg = lc.regole_lint(radice)['kanban']
     return {'tsk_target': cfg.get('tsk_target', 'off'),
             'tsk_target_gitmodules': cfg.get('tsk_target_gitmodules', False) is True}
 
 
-def risolvi(layer, target, code_path, voci, repo, gitmodules=False):
+def risolvi(layer, target, code_path, voci, repo, gitmodules=False, suppress=False, scope=()):
     """None se il repository si risolve, altrimenti (codice, messaggio)."""
+    if target == TARGET_FACTORY:
+        return None
     if target:
         voce = next((v for v in voci if v['name'] == target), None)
         if voce is None:
@@ -124,6 +153,13 @@ def risolvi(layer, target, code_path, voci, repo, gitmodules=False):
         return 'code-path-senza-repo', 'code_path %s non e\' un repository dichiarato in .gitmodules' % code_path
     candidati = [v['name'] for v in voci if v['layers'] and layer in v['layers']]
     if len(candidati) == 1:
+        voce = next(v for v in voci if v['name'] == candidati[0])
+        if layer == 'docs':
+            return 'target-obbligatorio', ('layer docs senza target: la factory e\' un candidato implicito oltre a %s; '
+                                           'serve `target: factory` o `target: %s`' % (candidati[0], candidati[0]))
+        if repo_cliente_riservato(voce, suppress, scope):
+            return 'target-obbligatorio', ('senza target: la voce %s e\' un repo cliente sotto suppress_ai_traces; '
+                                           'il lavoro interno alla factory richiede `target: factory`' % candidati[0])
         return None
     if not candidati:
         return 'senza-repo', 'senza target: e code_path:, e nessuna voce di code_paths elenca %s' % layer
@@ -141,7 +177,12 @@ def verifica(radice, severita=None, impost=None):
     percorso_cfg = os.path.join(radice, 'factory.config.yaml')
     testo = lc.leggi(percorso_cfg) if os.path.isfile(percorso_cfg) else ''
     layers, voci, repo = routing_agent(testo), voci_code_paths(testo), repo_dichiarati(radice)
+    suppress, scope = suppress_ai_traces(testo), scope_ai_policy(testo)
     findings, stats = [], {'attivo': True, 'soggetti': 0, 'risolti': 0}
+    if any(v['name'] == TARGET_FACTORY for v in voci):
+        findings.append(lc.finding('ERROR', 'nome-riservato', CHECK,
+                                   'una voce di code_paths si chiama `%s`: nome riservato alla factory stessa.' % TARGET_FACTORY,
+                                   path='factory.config.yaml'))
     for a in lc.raccogli_kanban(radice):
         if a.tipo != 'TSK' or lc.testo_di(a.fm.get('status')) not in APERTI:
             continue
@@ -152,7 +193,7 @@ def verifica(radice, severita=None, impost=None):
             continue
         stats['soggetti'] += 1
         esito = risolvi(layer, lc.testo_di(a.fm.get('target')).strip(), _norm(a.fm.get('code_path')), voci, repo,
-                       cfg['tsk_target_gitmodules'])
+                       cfg['tsk_target_gitmodules'], suppress, scope)
         if esito is None:
             stats['risolti'] += 1
             continue
@@ -178,4 +219,8 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

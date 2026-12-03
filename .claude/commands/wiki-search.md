@@ -3,6 +3,7 @@ id: wiki-search
 version: v2.28
 requires: wiki_search.enabled
 description: Ricerca ibrida nel wiki (semantic + FTS) tramite HybridSearcher. Bypassa wiki-query per testing diretto dell'indice. Sub-comandi reindex e status per gestione indice.
+argument-hint: "<query> [--mode=fts|vector] [--top=N] | reindex | status"
 ---
 
 Comando della capability [[hybrid-wiki-search-capability]] (EP-042, opt-in). Invoca

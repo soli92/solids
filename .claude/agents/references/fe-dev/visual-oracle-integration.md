@@ -28,12 +28,11 @@ Comportamento identico a v2.16.
 
 ## Pattern
 
-Evaluator-optimizer: lo stesso `fe-dev` produce il codice (producer) e poi esegue una
-**passata di critica visiva multimodale** (legge i PNG via `Read`) come sub-skill inline
-— non un sub-agent dedicato né `qa-dev` (ADR-009 §Decisione). È lo stesso schema «stesso
-agente in due ruoli» già istanziato in `code-review-protocol` (dev produce → reviewer
-critica → dev fixa), qui mantenuto dentro `fe-dev` perché il critic visivo richiede la
-stessa conoscenza di dominio del producer.
+Evaluator-optimizer con valutatore distinto: il `fe-dev` produce il codice e gli screenshot; la
+**critica visiva** (Fase 4) la fa un agente diverso da chi ha prodotto, `ux-ui-reviewer` o, se manca,
+un'istanza distinta a contesto pulito (`ADR-EP120-001`, che supera ADR-009 §R1; invariante 7, «chi
+produce non valuta»). Il `fe-dev` riceve gli esiti e corregge. Senza un critic distinto la Fase 4 è
+`non_applicabile`, non un pass.
 
 ## Flusso pass/conditional/reject (esito Fase 4-bis)
 

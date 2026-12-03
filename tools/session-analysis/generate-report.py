@@ -924,11 +924,36 @@ def _build_json_report(
 
 # ── Validation (optional jsonschema) ──────────────────────────────────────────
 
+def _validate_without_jsonschema(report: dict, schema_path: "pathlib.Path") -> list:
+    """Fallback when jsonschema is missing: stdlib validator or explicit error."""
+    hint = "install with: pip install jsonschema"
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+        try:
+            import schema_min  # type: ignore
+        finally:
+            sys.path.pop(0)
+        with open(schema_path, encoding="utf-8") as f:
+            full_schema = json.load(f)
+        sa_schema = full_schema.get("$defs", {}).get("SessionAnalysisReport")
+        if sa_schema is None:
+            return ["ERROR: SessionAnalysisReport not found in schema — validation impossible"]
+        errors = schema_min.validate(report, sa_schema, root=full_schema)
+    except Exception as exc:  # SchemaError (keyword outside allowlist), IO, import
+        return [
+            f"ERROR: jsonschema not installed and the stdlib validator cannot "
+            f"validate this schema ({exc}) — validation NOT performed ({hint})"
+        ]
+    return [f"SCHEMA_ERROR: {e}" for e in errors]
+
+
 def _validate_json_report(report: dict, schema_path: "pathlib.Path | None") -> list:
     """
     Validate report against schema-anomaly.json using jsonschema if available.
     Returns list of validation warning strings (empty = ok).
-    Non-blocking: if jsonschema not installed, returns an informational message.
+    If jsonschema is not installed the stdlib validator is used; when the schema
+    is outside its supported subset the result is an explicit "ERROR:" entry
+    (validation is never skipped with a success outcome).
     """
     if schema_path is None:
         # Auto-discover schema-anomaly.json.
@@ -938,12 +963,12 @@ def _validate_json_report(report: dict, schema_path: "pathlib.Path | None") -> l
             schema_path = candidate
 
     if schema_path is None or not schema_path.exists():
-        return ["WARN: schema-anomaly.json not found — JSON validation skipped"]
+        return ["ERROR: schema-anomaly.json not found — JSON validation NOT performed"]
 
     try:
         import importlib.util
         if importlib.util.find_spec("jsonschema") is None:
-            return ["INFO: jsonschema not installed — JSON validation skipped (install with: pip install jsonschema)"]
+            return _validate_without_jsonschema(report, schema_path)
 
         import jsonschema  # type: ignore
 
@@ -953,7 +978,7 @@ def _validate_json_report(report: dict, schema_path: "pathlib.Path | None") -> l
         # Extract SessionAnalysisReport sub-schema.
         sa_schema = full_schema.get("$defs", {}).get("SessionAnalysisReport")
         if sa_schema is None:
-            return ["WARN: SessionAnalysisReport not found in schema — validation skipped"]
+            return ["ERROR: SessionAnalysisReport not found in schema — JSON validation NOT performed"]
 
         # Resolve $refs within the full schema context.
         resolver = jsonschema.RefResolver.from_schema(full_schema)
@@ -964,7 +989,7 @@ def _validate_json_report(report: dict, schema_path: "pathlib.Path | None") -> l
         return []  # valid
 
     except Exception as exc:
-        return [f"WARN: JSON schema validation error: {exc}"]
+        return [f"ERROR: JSON schema validation could not be performed: {exc}"]
 
 
 # ── Filename builder ───────────────────────────────────────────────────────────
@@ -1147,6 +1172,10 @@ def main() -> int:
     if validation_warnings:
         for w in validation_warnings:
             print(w, file=sys.stderr)
+        if any(w.startswith("ERROR:") for w in validation_warnings):
+            print("STOP: JSON validation could not be performed. Report NOT written.",
+                  file=sys.stderr)
+            return 3
 
     # ── Build markdown report ────────────────────────────────────────────────────
     md_content = _build_markdown(
@@ -1220,4 +1249,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import re
 import sys
@@ -50,17 +51,22 @@ def read_pattern_version(root: pathlib.Path) -> tuple[int, int] | None:
 
 
 def iter_files(root: pathlib.Path):
-    for path in root.rglob("*"):
-        if not path.is_file() or path.suffix not in SCANNED_SUFFIXES:
-            continue
-        if path.name in EXCLUDED_NAMES:
-            continue
-        if EXCLUDED_DIRS & set(p.name for p in path.parents):
-            continue
-        rel = path.relative_to(root).as_posix()
-        if rel.startswith(EXCLUDED_PREFIXES):
-            continue
-        yield path
+    # Visita con potatura: le directory escluse non vengono mai attraversate.
+    # Il filtro storico guardava anche gli antenati della root: lo si conserva.
+    if EXCLUDED_DIRS & set(p.name for p in (root, *root.parents)):
+        return
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in EXCLUDED_DIRS]
+        for name in filenames:
+            path = pathlib.Path(dirpath, name)
+            if path.suffix not in SCANNED_SUFFIXES or name in EXCLUDED_NAMES:
+                continue
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith(EXCLUDED_PREFIXES):
+                continue
+            yield path
 
 
 def in_code_span(line: str, index: int) -> bool:
@@ -131,4 +137,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

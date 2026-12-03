@@ -14,6 +14,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -35,16 +36,29 @@ def _git(args, cwd):
     subprocess.run(
         ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
          "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={os.devnull}", *args],
-        cwd=str(cwd), check=True, capture_output=True, text=True, timeout=TIMEOUT)
+        cwd=str(cwd), check=True, capture_output=True, text=True, timeout=TIMEOUT, encoding="utf-8", errors="replace")
+
+
+_MODELLI: dict = {}
+_CARTELLA_MODELLI = tempfile.TemporaryDirectory(prefix="resolve-repo-modelli-")
 
 
 def _repo(path: Path, url: str, branch: str = "main", detached: bool = False) -> Path:
-    path.mkdir(parents=True, exist_ok=True)
-    _git(["init", "-q", "-b", branch], path)
-    _git(["commit", "-q", "--allow-empty", "-m", "init"], path)
-    _git(["remote", "add", "origin", url], path)
-    if detached:
-        _git(["checkout", "-q", "--detach"], path)
+    """Repo git minimo (un commit vuoto, remote origin). Ogni combinazione di url, branch e
+    stato si costruisce con git una volta sola; ai test ne arriva una copia."""
+    chiave = (url, branch, detached)
+    modello = _MODELLI.get(chiave)
+    if modello is None:
+        modello = Path(_CARTELLA_MODELLI.name) / f"m{len(_MODELLI)}"
+        modello.mkdir(parents=True)
+        _git(["init", "-q", "-b", branch], modello)
+        _git(["commit", "-q", "--allow-empty", "-m", "init"], modello)
+        _git(["remote", "add", "origin", url], modello)
+        if detached:
+            _git(["checkout", "-q", "--detach"], modello)
+        _MODELLI[chiave] = modello
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(modello, path)
     return path
 
 
@@ -111,10 +125,40 @@ def _env(extra=None):
     return env
 
 
-def run_cli(root, *args, env=None):
+def run_cli_processo(root, *args, env=None):
+    """La CLI come processo vero: per i casi che verificano il punto d'ingresso e l'uscita."""
     proc = subprocess.run([sys.executable, str(SCRIPT), *args, "--root", str(root)],
-                          capture_output=True, text=True, timeout=TIMEOUT, env=_env(env))
+                          capture_output=True, text=True, timeout=TIMEOUT, env=_env(env), encoding="utf-8", errors="replace")
     return proc.returncode, (json.loads(proc.stdout) if proc.stdout.strip() else None), proc
+
+
+class _Esito:
+    def __init__(self, returncode, stdout, stderr):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+def run_cli(root, *args, env=None):
+    """Stessa CLI, stessi argomenti, ambiente ripulito dalle LOCAL_REPO_*: nello stesso
+    interprete, senza l'avvio di Python a ogni chiamata. Codice di uscita, stdout e stderr
+    sono quelli che il processo produrrebbe."""
+    ambiente = _env(env)
+    salvato = dict(os.environ)
+    out, err = io.StringIO(), io.StringIO()
+    os.environ.clear()
+    os.environ.update(ambiente)
+    rr._gitmodules_urls.cache_clear()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = rr.main([*args, "--root", str(root)])
+            except SystemExit as e:                 # argparse esce cosi' sugli argomenti errati
+                code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    finally:
+        os.environ.clear()
+        os.environ.update(salvato)
+        rr._gitmodules_urls.cache_clear()
+    proc = _Esito(code, out.getvalue(), err.getvalue())
+    return code, (json.loads(proc.stdout) if proc.stdout.strip() else None), proc
 
 
 def _write_override(root, **values):
@@ -135,7 +179,7 @@ def _snapshot(root: Path):
 
 def test_flag_spento_risponde_disabled_senza_risoluzione():
     with factory(enabled=False, init_test=False, init_source=False) as (root, _):
-        code, out, _ = run_cli(root, "prova-cypress-test")
+        code, out, _ = run_cli_processo(root, "prova-cypress-test")
         assert code == 0
         assert out["status"] == "disabled"
         assert "test" not in out and "source" not in out
@@ -168,7 +212,7 @@ def test_nome_sconosciuto_exit_2():
 
 def test_argomenti_mancanti_exit_2():
     with factory() as (root, _):
-        code, out, proc = run_cli(root)
+        code, out, proc = run_cli_processo(root)
         assert code == 2 and out is None and "usage" in proc.stderr
 
 

@@ -91,7 +91,7 @@ def _git_toplevel(path: Path) -> Optional[Path]:
     try:
         r = subprocess.run(
             ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace"
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
         raise _ToplevelNonVerificabile(str(exc)) from exc
@@ -135,7 +135,7 @@ def _main_checkout(root: Path) -> Path:
         r = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "--path-format=absolute",
              "--git-common-dir"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace"
         )
     except (subprocess.TimeoutExpired, OSError):
         return root
@@ -160,7 +160,8 @@ def _reject_factory_root(path: Path) -> str:
 # Git helpers
 # ---------------------------------------------------------------------------
 
-def _git(args: List[str], cwd: Path, timeout: int = 30) -> Tuple[int, str, str]:
+def _git(args: List[str], cwd: Path, timeout: int = 30,
+         strip: bool = True, stdin: Optional[str] = None) -> Tuple[int, str, str]:
     """Esegue un comando git; ritorna (returncode, stdout, stderr). Failure-isolated."""
     try:
         result = subprocess.run(
@@ -168,9 +169,11 @@ def _git(args: List[str], cwd: Path, timeout: int = 30) -> Tuple[int, str, str]:
             cwd=str(cwd),
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=timeout, encoding="utf-8", errors="replace", input=stdin
         )
-        return result.returncode, result.stdout.strip(), result.stderr.strip()
+        return (result.returncode,
+                result.stdout.strip() if strip else result.stdout,
+                result.stderr.strip())
     except subprocess.TimeoutExpired:
         return 1, "", "timeout"
     except Exception as exc:
@@ -215,72 +218,104 @@ def _parse_config_scope(factory_root: Path) -> List[str]:
 # Scan logic
 # ---------------------------------------------------------------------------
 
-def _get_commits_to_scan(repo_path: Path) -> Tuple[List[str], Optional[str]]:
-    """Ritorna (sha_list, fallback_reason).
+# Separatore dei record di `git log`: NUL non compare nei messaggi di commit e git tratta
+# come binario (senza righe di diff) ogni file che lo contiene, quindi non puo' comparire
+# nemmeno nel diff. Una stringa stampabile (es. "@@C") potrebbe stare in un messaggio.
+_SEP = "\x00"
+_MSG_FMT = "--format=%x00%H%n%B%x00"
+_DIFF_FMT = "--format=%x00%H%x00"
+
+
+def _parse_messages(out: str) -> List[Tuple[str, str]]:
+    """Spezza `git log --format=%x00%H%n%B%x00` in [(sha, messaggio)]."""
+    parts = out.split(_SEP)
+    commits: List[Tuple[str, str]] = []
+    # parts = ["", "<sha>\n<msg>", "\n", "<sha>\n<msg>", "\n", ...]
+    for i in range(1, len(parts) - 1, 2):
+        head, _, msg = parts[i].partition("\n")
+        commits.append((head.strip(), msg.strip()))
+    return commits
+
+
+def _parse_diffs(out: str) -> Dict[str, str]:
+    """Spezza `git log --format=%x00%H%x00 -p` in {sha: diff}."""
+    parts = out.split(_SEP)
+    # parts = ["", "<sha>", "<diff>", "<sha>", "<diff>", ...]
+    return {parts[i].strip(): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
+
+
+def _get_commits_to_scan(repo_path: Path) -> Tuple[List[Tuple[str, str, str]], Optional[str]]:
+    """Ritorna ([(sha, messaggio, diff)], fallback_reason) con due `git log` in tutto.
 
     Primaria: git log @{u}..HEAD (commit locali avanti sull'upstream).
     Fallback: ultimi 20 commit se upstream non configurato (ragione dichiarata).
+    La finestra e i messaggi vengono da una sola chiamata; i diff da una seconda sugli
+    stessi commit (`--no-walk`): con `--diff-filter` git omette i commit senza modifiche
+    corrispondenti, quindi la finestra non puo' venire dalla chiamata col diff. `--cc`
+    mantiene per i merge il diff combinato che mostrava `git show`.
     """
-    rc, out, err = _git(["log", "@{u}..HEAD", "--format=%H"], repo_path)
-    if rc == 0:
-        shas = [s for s in out.splitlines() if s.strip()]
-        return shas, None
+    fallback_reason: Optional[str] = None
+    rc, out, err = _git(["log", "@{u}..HEAD", _MSG_FMT], repo_path, strip=False)
+    if rc != 0:
+        # Upstream non configurato o altro errore → fallback
+        rc, out, _ = _git(["log", "-n", "20", _MSG_FMT], repo_path, strip=False)
+        if rc != 0:
+            return [], f"git_log_failed: {err}"
+        fallback_reason = "no_upstream_tracking (ultimi 20 commit scansionati)"
 
-    # Upstream non configurato o altro errore → fallback
-    rc2, out2, _ = _git(["log", "-n", "20", "--format=%H"], repo_path)
-    if rc2 == 0:
-        shas = [s for s in out2.splitlines() if s.strip()]
-        return shas, "no_upstream_tracking (ultimi 20 commit scansionati)"
+    messages = _parse_messages(out)
+    if not messages:
+        return [], fallback_reason
 
-    return [], f"git_log_failed: {err}"
+    rc_d, out_d, _ = _git(
+        ["log", "--no-walk=unsorted", "--stdin", _DIFF_FMT, "-p", "--cc",
+         "--diff-filter=AM", "-U0"],
+        repo_path, strip=False,
+        stdin="".join(sha + "\n" for sha, _ in messages),
+    )
+    diffs = _parse_diffs(out_d) if rc_d == 0 else {}
+    return [(sha, msg, diffs.get(sha, "")) for sha, msg in messages], fallback_reason
 
 
-def _check_commit(sha: str, repo_path: Path) -> List[Dict]:
-    """Controlla messaggio e righe aggiunte di un singolo commit.
+def _check_commit(sha: str, msg: str, diff: str) -> List[Dict]:
+    """Controlla messaggio e righe aggiunte di un singolo commit (gia' letti).
 
-    Ritorna lista di violation dict. Failure-isolated per commit.
+    Ritorna lista di violation dict.
     """
     violations: List[Dict] = []
 
     # 1. Check messaggio commit
-    rc_msg, msg, _ = _git(["log", "-1", "--format=%B", sha], repo_path)
-    if rc_msg == 0:
-        for line in msg.splitlines():
-            if is_ai_attribution(line):
-                violations.append({
-                    "commit_short": sha[:7],
-                    "where": "message",
-                    "matched": line.strip(),
-                })
-                break  # una segnalazione per messaggio
-
-        # 1b. Guardia ID kanban factory nel messaggio
-        factory_ids = find_factory_ids(msg)
-        if factory_ids:
-            uniq_ids = sorted(set(factory_ids))
+    for line in msg.splitlines():
+        if is_ai_attribution(line):
             violations.append({
                 "commit_short": sha[:7],
                 "where": "message",
-                "matched": "ID kanban factory: " + ", ".join(uniq_ids[:5]),
+                "matched": line.strip(),
             })
+            break  # una segnalazione per messaggio
+
+    # 1b. Guardia ID kanban factory nel messaggio
+    factory_ids = find_factory_ids(msg)
+    if factory_ids:
+        uniq_ids = sorted(set(factory_ids))
+        violations.append({
+            "commit_short": sha[:7],
+            "where": "message",
+            "matched": "ID kanban factory: " + ", ".join(uniq_ids[:5]),
+        })
 
     # 2. Check righe aggiunte nel diff del commit
-    rc_diff, diff, _ = _git(
-        ["show", "--format=", "--diff-filter=AM", "-U0", sha],
-        repo_path,
-    )
-    if rc_diff == 0:
-        for line in diff.splitlines():
-            # Righe aggiunte: iniziano con "+" ma non con "+++" (intestazione)
-            if line.startswith("+") and not line.startswith("+++"):
-                content = line[1:]
-                if is_ai_attribution(content):
-                    violations.append({
-                        "commit_short": sha[:7],
-                        "where": "diff",
-                        "matched": content.strip(),
-                    })
-                    break  # una segnalazione per diff commit
+    for line in diff.splitlines():
+        # Righe aggiunte: iniziano con "+" ma non con "+++" (intestazione)
+        if line.startswith("+") and not line.startswith("+++"):
+            content = line[1:]
+            if is_ai_attribution(content):
+                violations.append({
+                    "commit_short": sha[:7],
+                    "where": "diff",
+                    "matched": content.strip(),
+                })
+                break  # una segnalazione per diff commit
 
     return violations
 
@@ -327,14 +362,14 @@ def scan_repo(repo_path: Path) -> Dict:
 
     # Commit da scansionare
     try:
-        shas, fallback_reason = _get_commits_to_scan(repo_path)
+        commits, fallback_reason = _get_commits_to_scan(repo_path)
     except Exception as exc:
         return {"status": "unscanned", "reason": f"git_error: {exc}"}
 
     # Check ogni commit (failure-isolated per commit)
-    for sha in shas:
+    for sha, msg, diff in commits:
         try:
-            v = _check_commit(sha, repo_path)
+            v = _check_commit(sha, msg, diff)
             all_violations.extend(v)
         except Exception:
             pass
@@ -351,13 +386,13 @@ def scan_repo(repo_path: Path) -> Dict:
             "status": "violations",
             "violations": all_violations,
             "fallback_reason": fallback_reason,
-            "commits_checked": len(shas),
+            "commits_checked": len(commits),
         }
 
     return {
         "status": "clean",
         "fallback_reason": fallback_reason,
-        "commits_checked": len(shas),
+        "commits_checked": len(commits),
     }
 
 

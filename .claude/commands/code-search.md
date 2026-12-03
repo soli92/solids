@@ -3,6 +3,7 @@ command: code-search
 version: v2.36
 requires: code_intelligence.l2_semantic.enabled
 description: "Ricerca semantica L2 su indice codice symbol-level (EP-054, PATTERN §33.3). Richiede code_intelligence.l2_semantic.enabled: true."
+argument-hint: "<query> [--top=<N>] [--lang=<language>]"
 ---
 
 Comando della capability Code Intelligence Index (EP-054, opt-in). Invoca

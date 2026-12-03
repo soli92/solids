@@ -31,6 +31,8 @@ Il Check 4s ha **due sotto-check indipendenti** con gate distinti:
 
 #### 4s.1 — Chain inter-agent senza consistency_decision event (gate `consistency_check.required_on_chain`)
 
+> **Eseguito da script**: `tools/lint/check-event-store.py` (Check 4s.1, insieme a 4aa; vedi la nota in §4aa). Gate spento = non applicabile; event store assente o vuoto = INFO non verificabile.
+
 **Trigger (AND — tutte le condizioni devono essere vere)**:
 
 ```
@@ -56,6 +58,8 @@ Chain <chain_id> ha chain_depth: <N> (> 3) senza alcun evento state: consistency
 ```
 
 #### 4s.2 — R.C7 verification lint: `aggressive` su chain profonda (gate `compression.output.enabled`)
+
+> **Resta all'esecutore LLM** (EP-101, TSK-1001, 2026-11-25): `chain_depth_estimated` non ha una fonte persistita (né l'event store né il frontmatter la registrano), quindi uno script non ha un dato da leggere. 4s.1 invece è eseguito da script (`check-event-store.py`).
 
 **Indipendente da `required_on_chain`** (gate proprio): sempre attivo quando la compression
 output è abilitata. Replica documentalmente il trigger R.C7 (PATTERN §20.4, ADR-049 §B/§C).
@@ -115,6 +119,8 @@ soft/strict).
 
 ### 4u — Wave chiusa senza governor_decision (Temporal Budget Governance, EP-014 US-057, ADR-046 §E)
 
+> **Eseguito da script**: `tools/lint/check-event-store.py` (Check 4u, insieme a 4aa; vedi la nota in §4aa). Gate spento = non applicabile; event store assente o vuoto = INFO non verificabile.
+
 **Pattern allineato a Check 4m/4n/4o/4p/4q/4r/4s (R.P3 opt-in totale)**: WARNING-only, opt-in via
 flag config, nessun ERROR meccanico. Check 4u eredita la stessa shape per coerenza framework.
 
@@ -170,6 +176,8 @@ skill `temporal-budget-governor.md` + ADR-043 (semantica) / ADR-044 (granularit�
 ---
 
 ### 4aa — Chain profonda senza decision_anchor loggato (Decision-Preserving Compression, EP-015 US-084, ADR-049 §B)
+
+> **Eseguito da script**: `tools/lint/check-event-store.py` (con 4u e 4s.1, lettore comune `lint_event_store.py`). Gate, trigger e scenari sono quelli di questa sezione; lo schema degli eventi (`chain_id`, `chain_depth`, `wave_id`) e le esenzioni leggibili sono dichiarati nella docstring dello script. Event store assente o vuoto = INFO non verificabile, mai un verde; gate spento = non applicabile.
 
 > Slot 4aa (prossimo libero dopo 4v=EP-016, 4w=EP-012 RUN-REPORT, 4x=EP-012 CHANGELOG,
 > 4y=EP-008 ux_ui evidence, 4z=EP-018 Functional Oracle).
@@ -231,6 +239,8 @@ profonde) + ADR-047 (decision anchor schema) + `wiki/runbooks/consistency-checke
 
 ### 4ab — Handoff inter-wave senza Temporal Handoff Block (Temporal Awareness, EP-011 US-046, ADR-031 §F)
 
+> **Resta all'esecutore LLM** (EP-101, TSK-1001, 2026-11-25): il blocco `temporal_handoff:` vive solo nel testo degli handoff fra agenti e **non viene persistito**. Verificato il 25/11: 0 occorrenze in `wiki/log.md` e in `management/state/`, nessuno script in `tools/` lo legge. Se un giorno sarà persistito, il check si può migrare.
+
 > **Nota di numerazione**: slot `4t` è **riservato** alla migration ADR-050 §I (pre-warning INFO
 > opzionale post-upgrade, `compression.migration.audit_after_upgrade`, non ancora implementata —
 > vedi note di numerazione in 4u/4v/4w/4x). Nomenclatura originale in TSK-092: `4r-temporal-handoff`.
@@ -268,6 +278,8 @@ PATTERN §18 nota inter-wave + §3 «Temporal Handoff».
 ---
 
 ### 4ab-bis — TSK XL senza State Machine attiva (Temporal Awareness, EP-011 US-047, ADR-029 §E)
+
+> **Eseguito da script**: `tools/lint/check-temporal-state.py`. Gate doppio, trigger e caso edge sono quelli di questa sezione. Differenze: `temporal_state: false` senza `notes:` non esenta (l esenzione richiede notes); si legge `estimate:`, non `size:`. Gate spento = non applicabile dichiarato, mai un verde.
 
 > Slot 4ab-bis (companion di 4ab, stesso EP-011). Nomenclatura originale in TSK-092: `4r-temporal-state`.
 

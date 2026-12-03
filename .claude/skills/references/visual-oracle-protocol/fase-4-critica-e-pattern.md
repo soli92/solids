@@ -30,7 +30,7 @@ problema rilevato; lista vuota `[]` se nessun difetto.
 **Criterio di completamento**: lista difetti prodotta (anche vuota).
 
 Questa fase è un'istanza del pattern **evaluator-optimizer**: il producer (fe-dev) ha
-scritto il codice, il critic (stesso fe-dev in review) critica lo screenshot, il producer
+scritto il codice, il critic (un agente distinto, `ux-ui-reviewer` o istanza a contesto pulito, ADR-EP120-001) critica lo screenshot, il producer
 itera sul feedback. La fonte del pattern è
 `wiki/syntheses/fe-agent-correctness-strategy.md §Leva 1`
 («È un'istanza del pattern evaluator-optimizer: il producer scrive il codice, il reviewer
@@ -45,7 +45,7 @@ critica lo screenshot, il producer itera sul feedback»).
 
 Questa skill è **un'istanza esplicita del pattern `evaluator-optimizer`**: un producer
 genera un artefatto (il fe-dev scrive il codice del componente → rendering → screenshot),
-un evaluator lo critica (lo stesso fe-dev in modalità review legge i PNG e produce difetti
+un evaluator distinto lo critica (`ux-ui-reviewer` o istanza a contesto pulito, ADR-EP120-001: legge i PNG e produce difetti
 azionabili), e il producer itera sul feedback in un loop bounded (conditional → re-Develop
 → nuovo visual oracle, max `max_iterations`).
 

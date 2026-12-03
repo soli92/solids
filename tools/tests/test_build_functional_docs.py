@@ -279,3 +279,104 @@ def test_word_corsivo_e_grassetto_nei_run():
     assert kinds["corsivo"][0] is True
     assert kinds["grassetto"][1] is True
     assert "2*3*4" in "".join(r.text for r in par.runs)
+
+
+# --------------------------------------------------------------------------- EP-113 US-442: meccanica Word
+
+def _png(path: Path, w: int, h: int) -> None:
+    """PNG valido in scala di grigi, senza dipendenze (python-docx legge le dimensioni dall'header)."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    raw = b"".join(b"\x00" + b"\x80" * w for _ in range(h))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+DOC_FIGURE = """# Documento con figure
+
+## Requisiti
+
+| ID | Descrizione |
+|---|---|
+| REQ-UC02 | Un requisito con testo lungo |
+| RU.10_005 | Altro requisito |
+
+![Maschera di accesso](img/accesso.png)
+
+Testo fra le figure.
+
+![Mappa larga](img/larga.png)
+
+![Assente](img/non-esiste.png)
+"""
+
+
+def _xml(el) -> str:
+    from lxml import etree  # type: ignore  # dipendenza di python-docx
+
+    return etree.tostring(el, encoding="unicode")
+
+
+def test_word_intestazione_ripetuta_e_id_senza_a_capo(tmp_path):
+    docx = pytest.importorskip("docx")
+    src = tmp_path / "doc.md"
+    src.write_text(DOC_FIGURE, encoding="utf-8")
+    b.write_docx_file({}, DOC_FIGURE, "doc", tmp_path / "doc.docx", base_dir=tmp_path)
+    t = docx.Document(str(tmp_path / "doc.docx")).tables[0]
+    assert "w:tblHeader" in _xml(t.rows[0]._tr)
+    assert "w:tblHeader" not in _xml(t.rows[1]._tr)
+    # le celle con un identificativo non vanno a capo, il testo libero si'
+    assert "w:noWrap" in _xml(t.cell(1, 0)._tc) and "w:noWrap" in _xml(t.cell(2, 0)._tc)
+    assert "w:noWrap" not in _xml(t.cell(1, 1)._tc)
+
+
+def test_id_cell_riconosce_solo_identificativi():
+    for ok in ("REQ-UC02", "RU.10_005", "TSK-1074", "RP.2-F13"):
+        assert b._ID_CELL.match(ok), ok
+    for ko in ("Descrizione", "testo con 1-2 spazi", "2026", "a-b", ""):
+        assert not b._ID_CELL.match(ko), ko
+
+
+def test_word_figure_con_didascalia_seq_ed_elenco(tmp_path, capsys):
+    docx = pytest.importorskip("docx")
+    (tmp_path / "img").mkdir()
+    _png(tmp_path / "img" / "accesso.png", 40, 20)
+    _png(tmp_path / "img" / "larga.png", 4000, 1000)  # 4000 px a 72 dpi: oltre 15 cm, va ridotta
+    src = tmp_path / "doc.md"
+    src.write_text(DOC_FIGURE, encoding="utf-8")
+    assert b.main(["--root", str(tmp_path), "--file", str(src)]) == 0
+    d = docx.Document(str(tmp_path / "doc.docx"))
+    shapes = d.inline_shapes
+    assert len(shapes) == 2
+    assert _cm(shapes[1].width) == 15.0
+    assert abs(shapes[1].height / shapes[1].width - 0.25) < 0.01  # proporzioni mantenute
+    caps = [p for p in d.paragraphs if p.text.startswith("Figura ")]
+    assert [p.text for p in caps] == ["Figura 1 – Maschera di accesso", "Figura 1 – Mappa larga"]
+    assert all("SEQ Figura" in _xml(p._p) for p in caps)
+    # immagine mancante: segnaposto e avviso, il documento si produce lo stesso
+    assert any(p.text == "[immagine non inclusa: img/non-esiste.png]" for p in d.paragraphs)
+    assert "immagine non inclusa (img/non-esiste.png)" in capsys.readouterr().err
+    # in coda l'elenco delle figure, e Word aggiorna i campi all'apertura
+    assert any(p.text == "Elenco delle figure" and p.style.name == "Heading 1" for p in d.paragraphs)
+    assert 'TOC \\h \\z \\c "Figura"' in _xml(d.element.body)
+    assert "w:updateFields" in _xml(d.settings.element)
+
+
+def test_word_senza_figure_niente_elenco_ne_update_fields(tmp_path):
+    docx = pytest.importorskip("docx")
+    b.write_docx_file({}, "# Titolo\n\nSolo testo.\n", "doc", tmp_path / "doc.docx")
+    d = docx.Document(str(tmp_path / "doc.docx"))
+    assert not any(p.text == "Elenco delle figure" for p in d.paragraphs)
+    assert "w:updateFields" not in _xml(d.settings.element)
+
+
+def test_immagine_remota_non_scaricata(tmp_path, capsys):
+    docx = pytest.importorskip("docx")
+    b.write_docx_file({}, "# T\n\n![Logo](https://example.test/logo.png)\n", "doc", tmp_path / "doc.docx")
+    d = docx.Document(str(tmp_path / "doc.docx"))
+    assert len(d.inline_shapes) == 0
+    assert "remota o non trovata" in capsys.readouterr().err

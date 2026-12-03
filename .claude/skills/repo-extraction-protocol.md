@@ -34,7 +34,8 @@ SLUG_MAX_LEN        = 40               # vedi §4 naming
 
 ## Fase 0 — Bootstrap
 
-1. **Valida path**: `Bash test -d <path>` → se no, ABORT.
+1. **Valida path**: il comando `/repo-sync` ha eseguito l'enumeratore (Fase E); se ha
+   fallito (exit 2) → ABORT.
 2. **Verifica repo-ish**: deve esistere almeno uno di:
    - `.git/` directory (preferito)
    - Un manifest di lingua noto (`package.json`, `pyproject.toml`, `go.mod`, …)
@@ -68,18 +69,26 @@ Procedo con Discovery?
 
 **Attendi conferma esplicita.** Se l'utente nega → ABORT pulito.
 
-## Fase 2 — Discovery
+## Fase E — Enumerazione (fuori dall'agente)
 
-### Step 2.a — Git metadata (se `.git/` presente)
+Il lettore (`repo-sync`) non ha `Bash`. Prima di invocarlo, il comando `/repo-sync` esegue
 
 ```bash
-git -C <path> rev-parse --abbrev-ref HEAD       # branch corrente
-git -C <path> log -1 --format='%H|%ai|%s'       # ultimo commit
-git -C <path> log --format='%an' | sort -u | head -10  # top contributors
-git -C <path> log --since='1 year ago' --format='%ai' | wc -l  # attività
+python3 tools/sync/repo_enumerate.py <path> --depth <N>
 ```
 
-Salva in struct `git_metadata`.
+lo script usa solo `git -C <path> rev-parse/log` e la visita del filesystem (nomi e
+dimensioni), non apre mai i file, e stampa un JSON `enumeration` (`slug`, `is_git`, `git`,
+`directories`, `files_per_top_level`, `files_total`, `files`, `manifests`). Il JSON e'
+l'unico input strutturale dell'agente: le Fasi 0-2 lo usano al posto dei comandi shell.
+
+## Fase 2 — Discovery
+
+### Step 2.a — Git metadata (se `enumeration.is_git`)
+
+Leggi da `enumeration.git`: `branch`, `commit`/`commit_date`/`commit_subject`,
+`contributors`, `commits_last_year`. Salva in struct `git_metadata`. Nessun comando git
+dall'agente.
 
 ### Step 2.b — Stack detection
 
@@ -89,12 +98,10 @@ multi-language), `stack-detector` ritorna `stack_descriptor[]` — preserva tutt
 
 ### Step 2.c — Struttura ad alto livello
 
-Glob `<path>/*` (depth 1) + `<path>/*/*` (depth 2) escludendo:
-
-```
-.git/  node_modules/  vendor/  dist/  build/  target/  .venv/  __pycache__/
-.next/  .nuxt/  coverage/  .pytest_cache/  .mypy_cache/  .DS_Store
-```
+Usa `enumeration.directories` e `enumeration.files_per_top_level` (le esclusioni sono
+gia' applicate dallo script: `.git/ node_modules/ vendor/ dist/ build/ target/ .venv/
+__pycache__/ .next/ .nuxt/ coverage/ .pytest_cache/ .mypy_cache/ .DS_Store`).
+`Glob` serve solo a individuare file da aprire in Fase 3.
 
 Annota:
 - Directory top-level con conteggio file ricorsivo.
@@ -129,7 +136,7 @@ Apri selettivamente, max `MAX_FILES_SAMPLED` file totali, max `MAX_FILE_BYTES` c
    - Next.js: `next.config.{js,mjs}`
    - NestJS: `nest-cli.json`, `tsconfig.json`
    - Django: `settings.py`, `urls.py`
-   - FastAPI: file con `FastAPI()` instance (cerca con `Grep`)
+   - FastAPI: file con `FastAPI()` instance (individuabile da `enumeration.files` + `Read` degli entrypoint)
    - Spring: `application.{yml,properties}`
    - Rails: `config/routes.rb`, `config/application.rb`
 
@@ -145,13 +152,13 @@ Apri selettivamente, max `MAX_FILES_SAMPLED` file totali, max `MAX_FILE_BYTES` c
 
 ### Heuristic per moduli core (fan-in)
 
-Per lingue con import statici (Python/TS/Go/Java), `Bash grep -r` per import statements
-e classifica i file più importati (top-5) come "moduli core". Nessuna analisi semantica,
-solo conteggio.
+Senza `Bash` ne' `Grep`, il fan-in non si calcola su tutto il repo: dagli import letti
+nei file campionati (entrypoint e file euristici) classifica i moduli piu' richiamati
+come "moduli core" e dichiaralo come stima nel documento. Nessuna analisi semantica.
 
 ### Detection di vincoli normativi
 
-Grep top-level su `README*` + `docs/**` per parole-chiave (case-insensitive):
+Ricerca nel testo letto di `README*` + `docs/**` per parole-chiave (case-insensitive):
 
 ```
 SPID | OIDC | OAuth2 | SAML | eIDAS | FHIR | GDPR | HIPAA | PCI-DSS | HL7 | ISO 27001 | RFC \d+
@@ -162,7 +169,7 @@ sezione `## Vincoli normativi` (regola §11).
 
 ### Detection di secret
 
-Grep su `*.env*`, `*.config.*`, `secrets/**`, file con regex per pattern noti
+Individua con `Glob` e verifica con `Read` `*.env*`, `*.config.*`, `secrets/**`, file con regex per pattern noti
 (API keys, JWT, password literals). **Non trascrivere** i valori. Conteggia e
 metti in `extraction_metadata.secrets_redacted`. Nota nel `.md`: «N file con
 possibili secret non riportati nel documento; vedi raw repo per dettagli».
@@ -297,7 +304,7 @@ extracted_at: <ISO-8601>
 # Albero filesystem — <slug> (depth 3)
 
 ```
-<output di `Bash find <path> -maxdepth 3 -type d` filtrato e formattato>
+<elenco di `enumeration.directories` (depth 3) formattato come albero>
 ```
 
 Companion stub per `raw/<data>-repo-<slug>.md §Struttura ad alto livello`.

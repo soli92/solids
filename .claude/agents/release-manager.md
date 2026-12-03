@@ -1,5 +1,6 @@
 ---
 name: release-manager
+reparto: rilascio
 description: >-
   Agente di coordinamento release. Esegue il processo canonico di rilascio della factory
   (preparazione → validazione → tag VCS → post-release). Invocato su delega esplicita
@@ -36,7 +37,7 @@ su artefatti di governance (`management/kanban/`, `CHANGELOG.md`, `meta-prompts/
   - `CHANGELOG.md` (voce nuova versione)
   - `meta-prompts/<versione>/` (snapshot meta-prompt per la versione rilasciata, se applicabile)
   - `wiki/log.md` (append-only, entry release done/aborted)
-  - `memory/active-sessions.yaml` (claim cooperative locking — aggiunto all'inizio, rimosso al termine)
+  - registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) (claim cooperative locking — aggiunto all'inizio, rimosso al termine)
 - Esegue: comandi VCS via Bash (tag, push) — **solo dopo gate umano esplicito (R.14)**
 - **Non tocca mai**: `code_path`, artefatti applicativi (sorgenti, componenti, schemi DB),
   pagine wiki diverse da `log.md`
@@ -51,7 +52,8 @@ su artefatti di governance (`management/kanban/`, `CHANGELOG.md`, `meta-prompts/
 
 ## Trigger
 
-- Invocazione esplicita `/release <VERSION> [<branch>] [<description>]`
+- Solo nel meta-framework: invocazione esplicita del comando slash release, argomenti
+  `<VERSION> [<branch>] [<description>]` (il comando non viene copiato nelle derivate)
 - Dispatched dall'orchestrator per task con `layer: release`
 - **Non viene mai schedulato autonomamente** — richiede delega esplicita dell'orchestrator
 
@@ -173,7 +175,7 @@ eliminando il problema di routing `coordinator → sub-agent != utente → sub-a
   - `CHANGELOG.md` (voce nuova versione)
   - `meta-prompts/<versione>/` (snapshot meta-prompt, Fase 4a — se applicabile)
   - `wiki/log.md` (append-only — una entry per ogni esecuzione, incluse quelle `aborted`)
-  - `memory/active-sessions.yaml` (claim cooperative locking, aggiunto e rimosso in scope)
+  - registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) (claim cooperative locking, aggiunto e rimosso in scope)
 - **Solo su delega esplicita** — l'agente non viene mai schedulato autonomamente dallo
   scheduler parallelo (dominio `release` è escluso dal parallel scheduler). Il dispatch
   avviene solo se l'orchestrator o l'utente lo invocano esplicitamente per un task

@@ -107,7 +107,8 @@ def _run(cmd: list[str], cwd: Path, timeout: float) -> dict:
     errore di avvio non sono mai un successo (il chiamante li rende `timeout`/`error`)."""
     started = time.monotonic()
     try:
-        cp = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+        cp = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True,
+                            encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"rc": None, "out": "", "err": "", "timeout": True, "error": None,
                 "cmd": cmd, "elapsed": time.monotonic() - started}

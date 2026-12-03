@@ -1,5 +1,6 @@
 ---
 name: session-sync
+reparto: governo
 description: Sync agent canonico per session-log (EP-069 US-313 TSK-719). Scrive solo in raw/sessions/. Invocato da session-close-protocol per produrre il file L1 di fine sessione. Mai automatico.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash]
@@ -147,11 +148,17 @@ SE entrambi i check passano: prosegui al passo successivo.
 
 ### Step 7 — Aggiorna manifest
 
-Appendi la propria entry in `raw/.extraction-manifest.json` (merge JSON non distruttivo):
-leggi il JSON esistente, aggiungi l'entry, riscrivi l'intero file.
+Appendi la propria entry in `raw/.extraction-manifest.json` **solo** con il comando
+(merge non distruttivo, formato canonico del driver di merge, newline finale incluso):
 
-Il modulo `tools/session/session_doc.py` espone `update_manifest(manifest_path, key, entry)`
-per semplificare questa operazione.
+```bash
+python3 tools/session/session_doc.py update-manifest raw/.extraction-manifest.json \
+  "raw/sessions/<session_label>" --entry-json '<json della entry>'
+```
+
+In alternativa `--entry-file <path>`. Entry non valida: exit non-zero e file intatto.
+**Vietato** riscrivere `raw/.extraction-manifest.json` con Write o Edit: una riscrittura
+a mano rompe il formato atteso dal driver e la CI.
 
 ### Step 8 — Return
 
@@ -257,6 +264,8 @@ _non disponibile_   ← se analytics non ha dati per questa sessione
   Stato inconsistente (file presente, manifest assente) → rifiuto write.
 - **Secret scan obbligatorio**: eseguire PRIMA della serializzazione.
   Match → redazione campo, non STOP. Payload >64 KB → troncamento sezioni verbose.
+- **Manifest solo via comando**: `session_doc.py update-manifest` e' l'unico modo
+  ammesso di aggiornare `raw/.extraction-manifest.json`; mai Write/Edit sul file.
 - **Post-write integrity**: re-parse frontmatter + verifica 7 header.
   Fail → file rinominato `_malformed_`, manifest non aggiornato, status error.
 - **`ingest_eligible: false`**: invariante non bypassabile. I file in `raw/sessions/`

@@ -1,0 +1,94 @@
+{
+ "oracolo": "v8b_v10",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V10",
+   "esito": "non_applicabile",
+   "celle": 3,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 3,
+   "informativo": 0
+  },
+  {
+   "id": "V10-controllo",
+   "esito": "non_applicabile",
+   "celle": 1,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 1,
+   "informativo": 0
+  },
+  {
+   "id": "V8b",
+   "esito": "non_applicabile",
+   "celle": 1,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 1,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V10",
+   "cella": "375",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "vicNodo (.vic-n)",
+     "vicPag ([data-vpag=\"1\"])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V10",
+   "cella": "320",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "vicNodo (.vic-n)",
+     "vicPag ([data-vpag=\"1\"])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V10",
+   "cella": "375+testo200",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "vicNodo (.vic-n)",
+     "vicPag ([data-vpag=\"1\"])"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V10-controllo",
+   "cella": "375x812",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "vicNodo (.vic-n)"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V8b",
+   "cella": "375x812",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "vicPag ([data-vpag=\"1\"])"
+    ]
+   },
+   "soglia": null
+  }
+ ]
+}

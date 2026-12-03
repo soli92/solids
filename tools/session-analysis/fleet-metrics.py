@@ -262,13 +262,20 @@ def _ts_ms(ts):
 
 # ── P85 percentile (stdlib) ────────────────────────────────────────────────────
 
+def _percentile(values, q):
+    """Percentile nearest-rank (q in 0..100), identico a tools/analytics/team-velocity.py.
+
+    Con pochi dati non interpola valori mai osservati: per n=20 il p85 e' il 17o valore.
+    """
+    v = sorted(values)
+    return v[max(0, -(-len(v) * q // 100) - 1)]
+
+
 def _p85(values):
-    """Return the 85th-percentile of a non-empty list. Returns None for empty."""
+    """Return the 85th-percentile (nearest-rank) of a list. Returns None for empty."""
     if not values:
         return None
-    sorted_v = sorted(values)
-    idx = max(0, min(int(len(sorted_v) * 0.85), len(sorted_v) - 1))
-    return sorted_v[idx]
+    return _percentile(values, 85)
 
 
 # ── Wave detection ─────────────────────────────────────────────────────────────

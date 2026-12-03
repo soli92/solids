@@ -70,7 +70,7 @@ def verify(vendor, clone=None):
         else:
             commit = m.group(1)
             r = subprocess.run(["git", "-C", clone, "ls-tree", "-r", commit, "--", *rows],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
             if r.returncode:
                 errors.append(f"clone: commit {commit[:7]} non leggibile ({r.stderr.strip()})")
             else:

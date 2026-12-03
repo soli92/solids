@@ -1,0 +1,3 @@
+/* TSK-1175, mutazione di V13: la nota del verificatore perde il limite di larghezza. Atteso: rosso alle viewport
+   larghe (righe oltre 80 caratteri). */
+#verifica-confine .nota, #verifica-confine .ver-lista li { max-width: none !important; }

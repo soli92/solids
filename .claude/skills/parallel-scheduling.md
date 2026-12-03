@@ -27,7 +27,8 @@ Input: stato corrente del repo (`/run` → `state-scan`).
   `scheduler.domains.premortem: true` (default). **Due livelli `max_parallel` distinti**:
   `scheduler.max_parallel` limita le `/premortem` concorrenti (livello dominio); il cap
   `max_parallel: 8` hardcoded in `premortem-protocol` (ADR-001) limita il fan-out interno
-  di ogni premortem. Si compongono in N×M. Il gate `parallel_gate_threshold` si applica a N.
+  di ogni premortem. Si compongono in N×M. Il gate `parallel_gate_threshold` si applica al **fan-out
+  effettivo** `F = Σ (1 + M_i)`, non a N (R.S4, Fase 4).
 - **Dominio `visual-oracle` (v2.17)**: candidato alla wave quando
   `scheduler.domains.visual-oracle: true` (default `true` se `fe_correctness.enabled: true`,
   altrimenti no-op). **Sub-step di L2 (develop), NON un nuovo livello DAG** (ADR-013 §Punto 3).
@@ -163,10 +164,13 @@ Output per level: lista di `groups`, dove ogni `group` è parallelizzabile.
 
 Per ogni `group`:
 
-- Se `len(group) >= scheduler.parallel_gate_threshold` (default 3):
-  - Stampa il **wave plan** in chat (formato §18.6).
+- Calcola il **fan-out effettivo** del group: `F = Σ (1 + M_i)`, con `M_i` = lanci interni
+  massimi dichiarati dal protocollo del nodo (`/premortem`: 8, ADR-001; dev-agent, review, sync,
+  ingest e gli altri domini: 0). Contare solo `len(group)` sottostima il gate (R.S4).
+- Se `F >= scheduler.parallel_gate_threshold` (default 3):
+  - Stampa il **wave plan** in chat (formato §18.6), con la riga del fan-out effettivo.
   - Attendi conferma esplicita `y/N`. Su `N` → ABORT (no parziali).
-- Se `len(group) < threshold`:
+- Se `F < threshold`:
   - Stampa il wave plan come info (no gate).
 - **Costi in token** (`dispatch-policy` §13): `cost_alert.py check --gate` prima di ogni wave.
   Con una riga `⚠` il wave plan diventa gated anche sotto soglia: conferma esplicita `y/N`,
@@ -226,7 +230,7 @@ Append a `wiki/log.md` (template canonico) + record episodico in `memory/episodi
   serializza le append, mai due agent scrivono nello stesso turno.
 - **R.S2**: Conflict-free su `code_path` — `partition()` lo garantisce.
 - **R.S3**: Cap `max_parallel` (default 4).
-- **R.S4**: Gate umano sopra `parallel_gate_threshold` (default 3).
+- **R.S4**: Gate umano quando il fan-out effettivo `F = Σ (1 + M_i)` raggiunge `parallel_gate_threshold` (default 3).
 - **R.S5**: Ciclo in `depends_on` → ABORT, no auto-fix.
 - **R.S6**: Re-scheduling idempotente — DAG ricostruito da zero ogni run.
 - **R.S7**: Fallimento di un sub-agent non rollba gli altri.

@@ -23,7 +23,7 @@ def test_same_or_nested_non_confonde_prefissi():
 
 
 def test_senza_pyyaml_il_blocco_environment_e_fail(tmp_path, capsys):
-    (tmp_path / "factory.config.yaml").write_text("environment:\n  env_files: [.env]\n")
+    (tmp_path / "factory.config.yaml").write_text("environment:\n  env_files: [.env]\n", encoding="utf-8")
     with mock.patch.object(ic, "_has_pyyaml", return_value=False), \
             mock.patch.object(ic, "_load_yaml_simple", return_value={"environment": {"env_files": [".env"]}}):
         ic.main(["--root", str(tmp_path), "--json"])

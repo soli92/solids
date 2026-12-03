@@ -1,0 +1,47 @@
+/* Impostazioni (TSK-1252, STRUTTURA.md, DECISIONI.md D5 e I13).
+   Sotto 840 px: finestra modale a tutto schermo. Da 840 px: foglio da 360 px in `rail-end` che spinge il
+   contenuto, fermo sotto la barra mentre la pagina scorre. Solo token di soli-ds. */
+
+:root { --impostazioni-l: 360px; }
+
+.impostazioni { position: fixed; inset: 0; z-index: 65; overflow: auto; display: grid; align-content: start;
+                gap: var(--sd-measurement-space200); padding: var(--sd-measurement-space200) var(--pad);
+                background: var(--fondo); }
+.impostazioni[hidden] { display: none; }
+/* Con la finestra modale aperta la rotella non scorre la pagina dietro. */
+html.impostazioni-modale, html.impostazioni-modale body { overflow: hidden; }
+
+.impostazioni-testa { display: flex; align-items: center; justify-content: space-between;
+                      gap: var(--sd-measurement-space100); }
+.impostazioni-testa h2 { margin: 0; font-size: 1.2rem; }
+
+.impostazioni-gruppo { display: grid; gap: var(--sd-measurement-space100); margin: 0; min-width: 0;
+                       padding: var(--sd-measurement-space150); border: var(--sd-border-width-thin, 1px) solid var(--bordo);
+                       border-radius: var(--sd-corner-small); }
+.impostazioni-gruppo > legend, .impostazioni-tema > legend { padding-inline: var(--sd-measurement-space50);
+                                                             font-weight: 700; }
+.impostazioni-gruppo .sezione-nota { margin: 0; max-width: 70ch; }
+.impostazioni-gruppo .sezione-nota[hidden] { display: none; }
+
+/* Interruttori: nome a sinistra, stato a parole a destra; tutta la riga e' il bersaglio. */
+.impostazioni [role="switch"] { display: flex; align-items: center; justify-content: space-between;
+                                gap: var(--sd-measurement-space100); width: 100%;
+                                min-height: var(--sd-layout-touch-target-min); text-align: start; }
+
+/* Tema: tre scelte, ognuna alta quanto un bersaglio. */
+.impostazioni-tema { display: grid; gap: var(--sd-measurement-space25); margin: 0; min-width: 0;
+                     padding: var(--sd-measurement-space50) 0 0; border: 0; }
+.impostazioni-tema label { display: flex; align-items: center; gap: var(--sd-measurement-space100);
+                           min-height: var(--sd-layout-touch-target-min); cursor: pointer; }
+.impostazioni-tema input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--testo); }
+
+@media (width >= 840px) {
+  .impostazioni-area { grid-area: rail-end; }
+  .impostazioni { position: sticky; top: var(--barra-h); inset: auto; z-index: auto; width: var(--impostazioni-l);
+                  max-height: calc(100dvh - var(--barra-h));
+                  border-inline-start: var(--sd-border-width-thin, 1px) solid var(--bordo); }
+}
+/* Applicazione a schermo intero (guscio.css): la pagina non scorre, scorre il foglio. */
+@media (min-width: 64rem) and (min-height: 35rem) {
+  .impostazioni { position: static; max-height: none; height: 100%; }
+}

@@ -100,7 +100,7 @@ def reported_ids(reports):
         ids.update(TSK_ID.findall(f.name))
         if f.suffix == ".json":
             try:
-                ids.update(TSK_ID.findall(str(json.load(open(f)).get("tsk_id", ""))))
+                ids.update(TSK_ID.findall(str(json.load(open(f, encoding="utf-8")).get("tsk_id", ""))))
             except (ValueError, OSError, AttributeError):
                 pass
     return ids
@@ -132,7 +132,7 @@ def kpi(dal, al, *, kanban, registri, reports, root=ROOT, layer="fe", progetto=N
     it1 = []
     for f in pathlib.Path(reports).glob("*-iter-1.json"):
         try:
-            d = json.load(open(f))
+            d = json.load(open(f, encoding="utf-8"))
         except (ValueError, OSError):
             continue
         if in_window(as_date(d.get("generated_at")), dal, al):

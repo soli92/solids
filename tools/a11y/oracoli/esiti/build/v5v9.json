@@ -1,0 +1,1026 @@
+{
+ "oracolo": "v5v9",
+ "bersaglio": "build",
+ "url": "http://127.0.0.1:8840/",
+ "esiti": [
+  {
+   "id": "V5",
+   "esito": "pass",
+   "celle": 30,
+   "pass": 30,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V9",
+   "esito": "pass",
+   "celle": 30,
+   "pass": 30,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "esito": "informativo",
+   "celle": 30,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 30
+  }
+ ],
+ "celle": [
+  {
+   "id": "V5",
+   "cella": "320x568|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "320x568|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "320x568|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "320x568|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "320x568|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "320x568|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "320x568|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "320x568|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "320x568|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "320x568|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "320x568|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "320x568|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "320x568|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "320x568|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "320x568|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "375x812|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "375x812|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "375x812|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "375x812|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "375x812|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "375x812|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "375x812|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "375x812|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "375x812|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "375x812|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "375x812|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "375x812|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "375x812|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "375x812|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "375x812|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "844x390|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "844x390|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "844x390|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "844x390|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "844x390|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "844x390|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "844x390|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "844x390|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "844x390|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "844x390|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "844x390|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "844x390|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "844x390|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "844x390|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "844x390|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1024x768|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1024x768|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1024x768|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1024x768|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1024x768|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1024x768|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1024x768|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1024x768|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1024x768|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1024x768|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1024x768|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1024x768|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1024x768|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1024x768|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1024x768|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1280x800|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1280x800|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1280x800|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1280x800|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1280x800|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1280x800|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1280x800|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1280x800|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1280x800|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1280x800|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1280x800|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1280x800|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1280x800|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1280x800|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1280x800|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1920x1080|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1920x1080|plancia|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1920x1080|plancia|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1920x1080|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1920x1080|grafo-wiki|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1920x1080|grafo-wiki|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1920x1080|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1920x1080|flusso-agenti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1920x1080|flusso-agenti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1920x1080|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1920x1080|stato-dati|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1920x1080|stato-dati|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  },
+  {
+   "id": "V5",
+   "cella": "1920x1080|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": []
+   },
+   "soglia": {
+    "scrollable-region-focusable": 0
+   }
+  },
+  {
+   "id": "V9",
+   "cella": "1920x1080|reparti|radice",
+   "esito": "pass",
+   "valori": {
+    "violazioni": [],
+    "dupLandmark_manuale": []
+   },
+   "soglia": {
+    "landmark-unique": 0
+   }
+  },
+  {
+   "id": "V5V9-axe-altre",
+   "cella": "1920x1080|reparti|radice",
+   "esito": "informativo",
+   "valori": {
+    "violazioni": [],
+    "pageerrors": []
+   },
+   "soglia": null
+  }
+ ]
+}

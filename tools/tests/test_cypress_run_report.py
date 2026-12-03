@@ -102,7 +102,7 @@ def test_profilo_generic_usa_il_reporter_integrato():
 def test_profilo_default_e_sconosciuto():
     assert rr.choose_profile(None, None, None).name == "generic"
     r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "TSK-1", "--test-path", ".",
-                        "--reporter", "inesistente", "--spec", "x"], capture_output=True, text=True)
+                        "--reporter", "inesistente", "--spec", "x"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 2 and "inesistente" in r.stderr
 
 
@@ -121,7 +121,7 @@ def test_modulo_senza_profile_rifiutato():
         mod = Path(t) / "vuoto.py"
         mod.write_text("X = 1\n", encoding="utf-8")
         r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "TSK-1", "--test-path", t,
-                            "--reporter-module", str(mod), "--spec", "x"], capture_output=True, text=True)
+                            "--reporter-module", str(mod), "--spec", "x"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         assert r.returncode == 2 and "PROFILE" in r.stderr
 
 
@@ -129,11 +129,11 @@ def test_report_dentro_il_repo_di_test_rifiutato():
     with tempfile.TemporaryDirectory() as t:
         repo = Path(t) / "repo"
         repo.mkdir()
-        (repo / "cypress.config.js").write_text("module.exports = {};")
+        (repo / "cypress.config.js").write_text("module.exports = {};", encoding="utf-8")
         r = subprocess.run(
             [sys.executable, str(SCRIPT), "--tsk", "TSK-0001", "--test-path", str(repo),
              "--out-root", str(repo / "out"), "--spec", "x.cy.js", "--dry-run"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, encoding="utf-8", errors="replace"
         )
         assert r.returncode == 2
         assert "repo di test" in r.stderr
@@ -142,10 +142,10 @@ def test_report_dentro_il_repo_di_test_rifiutato():
 def test_config_assente_e_tsk_non_valido():
     with tempfile.TemporaryDirectory() as t:
         r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "TSK-1", "--test-path", t, "--spec", "x"],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
         assert r.returncode == 2 and "config di Cypress" in r.stderr
     r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "boh", "--spec", "x"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 2
 
 

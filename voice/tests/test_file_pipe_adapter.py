@@ -37,14 +37,14 @@ from voice.config import VoiceConfig
 @pytest.fixture()
 def pipe_dir(tmp_path, monkeypatch):
     """
-    Redirige _PIPE_DIR, _INBOX, _OUTBOX, _READY del modulo a tmp_path.
+    Redirige _PIPE_DIR, INBOX, _OUTBOX, _READY del modulo a tmp_path.
 
     Impedisce che i test creino o leggano file in ~/.local/share/soli-voice/
     e garantisce isolamento completo tra test. monkeypatch ripristina i valori
     originali automaticamente a fine test.
     """
     monkeypatch.setattr(_fpa_mod, "_PIPE_DIR", tmp_path)
-    monkeypatch.setattr(_fpa_mod, "_INBOX",   tmp_path / "voice-in.json")
+    monkeypatch.setattr(_fpa_mod, "INBOX",    tmp_path / "voice-in.json")  # TSK-370: _INBOX -> INBOX
     monkeypatch.setattr(_fpa_mod, "_OUTBOX",  tmp_path / "voice-out.json")
     monkeypatch.setattr(_fpa_mod, "_READY",   tmp_path / "voice-ready")
     return tmp_path
@@ -89,7 +89,7 @@ def test_latency_event_driven(pipe_dir):
 
             gen = adapter.submit("test input latenza", "session-lat-001")
 
-            # Step 1: get Acknowledgment — at this point _INBOX is already written,
+            # Step 1: get Acknowledgment — at this point INBOX is already written,
             # the generator is suspended at yield (observer not started yet).
             first = await gen.__anext__()
             assert isinstance(first, Acknowledgment), (
@@ -192,7 +192,7 @@ def test_no_import_error_without_watchdog():
     _saved = {
         "_WATCHDOG_AVAILABLE": m._WATCHDOG_AVAILABLE,
         "_PIPE_DIR": m._PIPE_DIR,
-        "_INBOX":    m._INBOX,
+        "INBOX":     m.INBOX,
         "_OUTBOX":   m._OUTBOX,
         "_READY":    m._READY,
     }

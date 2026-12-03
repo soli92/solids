@@ -36,6 +36,14 @@ def trova_trascrizione(agent_id, sessione=None, radice=None):
     return trovate[0] if len(trovate) == 1 else (None if not trovate else trovate)
 
 
+class FrontmatterIlleggibile(ValueError):
+    """Frontmatter non YAML valido: porta file, riga e ragione per il messaggio d'uscita."""
+
+    def __init__(self, path, riga, ragione):
+        super().__init__('frontmatter non YAML valido in %s (riga %s): %s' % (path, riga, ragione))
+        self.path, self.riga, self.ragione = path, riga, ragione
+
+
 def frontmatter(path):
     testo = open(path, encoding='utf-8', errors='replace').read()
     if not testo.startswith('---'):
@@ -44,7 +52,12 @@ def frontmatter(path):
     if fine < 0:
         return None
     import yaml  # usato solo in modalita' --registro
-    dati = yaml.safe_load(testo[3:fine]) or {}
+    try:
+        dati = yaml.safe_load(testo[3:fine]) or {}
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, 'problem_mark', None)
+        riga = (mark.line + 1) if mark is not None else None  # riga 1 = la `---` di apertura
+        raise FrontmatterIlleggibile(path, riga, getattr(exc, 'problem', None) or str(exc))
     return dati if isinstance(dati, dict) else None
 
 
@@ -130,6 +143,13 @@ def main(argv=None):
             return 2
         try:
             fm = frontmatter(a.registro)
+        except FrontmatterIlleggibile as exc:
+            print(json.dumps({'errore': 'registro non leggibile: frontmatter non YAML valido',
+                              'file': exc.path, 'riga': exc.riga, 'ragione': exc.ragione,
+                              'rimedio': 'racchiudere tra virgolette i valori che contengono due punti '
+                                         '(tipicamente `topic:`), es. topic: "Titolo: sottotitolo"'},
+                             ensure_ascii=False))
+            return 2
         except (OSError, ImportError, ValueError) as exc:
             print(json.dumps({'errore': 'registro non leggibile: %s' % exc}, ensure_ascii=False))
             return 2

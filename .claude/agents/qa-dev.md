@@ -1,5 +1,6 @@
 ---
 name: qa-dev
+reparto: qualita
 description: QA developer agent — consuma TSK con layer=qa e consumer=agent, scrive test (unit/integration/e2e) in code_path.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]

@@ -9,7 +9,7 @@ description: "Check lint sulla flotta agentica — dimensione unità di contesto
 # Lint Checks — Agent Fleet
 
 > Parte del sistema modulare lint-checks. File principale: `.claude/skills/lint-checks.md`
-> Contiene: Check 4ap (unità di contesto agentica sopra soglia, WARNING-only, EP-060 opt-in),
+> Contiene: Check 4bm (`model:` contro il registro dei modelli, ERROR), Check 4ap (unità di contesto agentica sopra soglia, WARNING-only, EP-060 opt-in),
 > Check 4at (disciplina d'ingresso di una capability — divieto, ERROR, always-on, EP-065/US-278),
 > Check 4au (roll-up di stato TSK→US→epica — WARNING-only, always-on, EP-068/US-296)
 
@@ -18,6 +18,13 @@ Check ordinati per severità: ERROR → WARNING → INFO.
 ---
 
 ## Check 4at — Disciplina d'ingresso di una capability (ERROR)
+
+> **Eseguito da script** (dal 2026-11-25): `python3 tools/lint/check-capability-ingress.py`, agganciato al
+> runner. Decisione di design: **wrapper**, non estrazione. Lo script carica `tests/test_fleet_contract.py` e
+> chiama le sue funzioni (`ingress_violations`, `allowlist_eccedenze`, `grandfathering_allowlist`,
+> `capability_keys`), quindi il contract test resta com'e' e la fonte unica del verdetto e' una sola. Senza
+> pytest il check e' NON VERIFICABILE (WARNING), mai verde. Restano al solo pytest la condizione di falsificazione
+> (passo 5) e le asserzioni sul testo del file del check e sulle deroghe del tetto.
 
 **Severità**: `error`. **Trigger**: **always-on**, nessun flag lo gatea — la regola governa
 *l'ingresso* di una capability, quindi non può dipendere dal flag della capability che entra.
@@ -110,8 +117,15 @@ passo 1 dell'algoritmo calcola sul commit di congelamento.
 | Data | Voce | Tetto | Decisione | Ragione |
 |---|---|---|---|---|
 | 2026-10-06 | `pm_report` | 27 → 28 | committente (soli92), TSK-736 | accesa in questa factory perche' la plancia (EP-067) mostri il report PM di EP-070. Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-16 | `design_traceability` | 28 → 29 | committente (soli92) | accesa da EP-097 (US-385) con il report W1, insieme al Check 4bi e alla concept page `change-invalidation-traceability`: senza voce, `main` era rosso dal merge `472e3243`. Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-16 | `session_close` | 29 → 30 | committente (soli92) | accesa nel master su richiesta del maintainer (`dad01bcc`) per chiudere le sessioni con il report in `raw/sessions/`: senza voce, `main` era rossa da `07cbf482`. Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-18 | `kanban_namespaces` | 30 → 31 | committente (soli92), EP-107 TSK-1022 | accesa nel master perche' `next-id.py --reserve` pubblichi le prenotazioni degli ID su `main`: il 2026-11-18 la PR #179 e' stata rinumerata due volte per collisioni con le PR #177 e #178. Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-18 | `secrets_guard` | 31 → 32 | committente (soli92), EP-108 decisione Q3 (PR #182) | accesa nel master perche' il pre-commit controlli i segreti nei blob in stage (oracolo gitleaks). Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-18 | `grafo_conoscenza` | 32 → 33 | committente (soli92), EP-106 (PR #189) | accesa nel master perche' la plancia mostri il pannello «Dipendenze» del grafo della conoscenza (stadio 2, tavola rotonda 7d3f9a1e). Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-19 | `documentation` | 33 → 34 | committente (soli92) | accesa nel master insieme alle capability di design, UX/UI e accessibilita' per il lavoro di design sulla plancia (EP-067), con `/doc-funzionale` sui suoi flussi. Non e' un precedente: resta soggetta al passo 5 |
+| 2026-11-19 | `ui_craft` | 34 → 35 | committente (soli92) | accesa nel master per il lavoro di design sulla plancia: dati del caso peggiore (`/worst-case`) e Passata 7 sul motion. Non e' un precedente: resta soggetta al passo 5 |
 
-<!-- ALLOWLIST-GRANDFATHERING:INIZIO — sola diminuzione: si cancella, mai si aggiunge (congelata 2026-09-21; una deroga dichiarata, 2026-10-06: pm_report) -->
+<!-- ALLOWLIST-GRANDFATHERING:INIZIO — sola diminuzione: si cancella, mai si aggiunge (congelata 2026-09-21; deroghe dichiarate: 2026-10-06 pm_report, 2026-11-16 design_traceability, 2026-11-16 session_close, 2026-11-18 kanban_namespaces, 2026-11-18 secrets_guard, 2026-11-18 grafo_conoscenza, 2026-11-19 documentation, 2026-11-19 ui_craft) -->
 - a11y
 - analytics
 - capability_formativa
@@ -121,8 +135,12 @@ passo 1 dell'algoritmo calcola sul commit di congelamento.
 - compression
 - content_share
 - design_intelligence
+- design_traceability
+- documentation
 - fe_correctness
+- grafo_conoscenza
 - kanban_coordination
+- kanban_namespaces
 - mcp_server
 - ponytail
 - pm_report
@@ -131,9 +149,13 @@ passo 1 dell'algoritmo calcola sul commit di congelamento.
 - refactor_agent_skills
 - release_governance
 - scheduler
+- secrets_guard
 - session_analysis
+- session_close
+- session_start
 - tavola_rotonda
 - temporal
+- ui_craft
 - ux_ui
 - vcs
 - voice_channel
@@ -196,6 +218,13 @@ passare dal runner del lint.
 ---
 
 ## Check 4ap — Unità di contesto agentica sopra soglia (WARNING-only)
+
+> **Eseguito da script** (dal 2026-11-25): `python3 tools/lint/check-agent-oversize.py`. Importa `read_lines` e
+> `metriche` di `tools/refactor/analizza_target.py` (stessa misura del refactor) e legge le soglie da
+> `refactor_agent_skills.thresholds`. Spento (oggi) e' un no-op; `--forza` misura a flag spento senza accenderlo.
+> **Soglie, quale vale**: il lint usa 500 (critica) e 300 (raccomandazione), cioe' `thresholds.error` e
+> `thresholds.warning`. Il «<= 250» del gate G7 di `verifica_flotta.py` e' `thresholds.body_target`, l'obiettivo
+> dopo un refactor: non e' una soglia di segnalazione. Il lint dice quando conviene rifattorizzare, G7 verifica l'esito.
 
 **Severità**: `warning` (mai bloccante — R.FH2 opt-in).
 **Trigger**: `refactor_agent_skills.enabled: true` in `factory.config.yaml`.
@@ -433,3 +462,25 @@ Riepilogo 4au: 4au.1=N, 4au.2=N, 4au.3=N, 4au.4=N, 4au.5=N, 4au.6=N, 4au.7=N
 `.claude/skills/lint-checks-kanban.md` (Check 3, integrita' frontmatter — complementare) +
 `.claude/skills/lint-checks-index.md` (registro modulare) +
 EP-068 US-296 (origine del check).
+
+## Check 4bm — `model:` degli agenti contro il registro dei modelli (ERROR)
+
+`python3 tools/lint/check-model-tier.py --root .` (dentro `run-deterministic.py`). Legge il blocco
+`models:` di `factory.config.yaml` (`routing`: tier -> model id; `overrides`: agente -> model id o
+nome di tier) e il `model:` nel frontmatter di ogni `.claude/agents/*.md`.
+
+| Codice | Severita' | Quando |
+|---|---|---|
+| `MODEL_FUORI_REGISTRO` | ERROR | il `model:` non e' nessuno dei modelli del registro: tipicamente un ID rimasto alla generazione precedente dopo un cambio di `routing` |
+| `OVERRIDE_DISATTESO` | ERROR | l'agente e' in `overrides` ma il suo `model:` non e' l'override risolto |
+| `MODEL_ASSENTE` | WARNING | nessun `model:`: l'agente eredita il modello della sessione |
+
+Senza blocco `models:` il check e' un no-op dichiarato. Formato:
+`- [ERROR][MODEL_FUORI_REGISTRO][4bm] <agente>: ...`.
+
+**Cosa NON garantisce**: che il tier scelto per un agente sia quello giusto. Gli agenti non
+dichiarano un `tier:` (0 su 43 al 2026-11-16), quindi il tier naturale non e' derivabile e il
+check non lo inventa. Non garantisce nemmeno che il registro punti ai modelli correnti, ne' il
+modello effettivo a runtime. Sostituisce l'esecuzione LLM del Check 4aj (`lint-checks-agent-qa.md`),
+che faceva lo stesso controllo a severita' INFO e saltava gli override. Origine: tavola rotonda 3f8a1c5e, accordo A12 (lint `model:` subito;
+rischio dichiarato: il registro e' assunto come verita' di riferimento).

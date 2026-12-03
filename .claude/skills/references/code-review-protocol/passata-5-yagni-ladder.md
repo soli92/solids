@@ -47,7 +47,9 @@ standard** (Fase 4), con la tabella dei candidati alla semplificazione:
 Se nessun candidato: `> Nessun candidato alla semplificazione identificato.`
 
 **Invariante R.PY1 (non-bypassabile)**: questa passata non può downgrade, mascherare o
-sopprimere findings di security, accessibilità o trust-boundary prodotti dalle Passate 1-3.
+sopprimere findings di security, accessibilità o trust-boundary, da qualunque fonte arrivino.
+Le Passate 1-3 non producono finding di sicurezza (R.Q7: la sicurezza non è perimetro CQRL);
+un secret in chiaro o una vulnerabilità nota va in `wiki/incidents/`.
 È advisory: arricchisce il report e il `task_package` per il dev-agent, mai il verdict.
 
 **Relazione con `/ponytail-review`**: il comando `/ponytail-review <target>` esegue

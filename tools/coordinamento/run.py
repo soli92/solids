@@ -65,6 +65,26 @@ def main(argv=None):
     ap.add_argument('--store', help='percorso esplicito del file da_assegnare.yaml (sovrascrive il path derivato da factory_root/operatore)')
     a = ap.parse_args(argv)
 
+    # Precondizione d'ambiente, prima di qualunque lavoro. Senza PyYAML `snapshot.frontmatter()`
+    # non legge NESSUN frontmatter e restituisce «PyYAML non disponibile» per ogni file: il
+    # report esce lo stesso, e dichiara centinaia di TSK illeggibili e altrettanti ERRORE come
+    # se fossero difetti del kanban. Misurato il 2026-11-19: con un `python3` senza PyYAML il
+    # report dava 1139 ERRORE e 743 TSK illeggibili dove il conteggio vero era 0 e 0.
+    # Un difetto d'ambiente travestito da difetto dei dati e' peggio di un errore: ha l'aria di
+    # una misura. Qui si ferma, e si dice con quale interprete.
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        sys.stderr.write(
+            'STOP: PyYAML non e\' disponibile per questo interprete.\n'
+            '  interprete: %s (%s)\n'
+            '  Senza PyYAML il report non legge i frontmatter e produrrebbe una misura falsa\n'
+            '  (ogni TSK risulterebbe illeggibile). Rimedio: installa PyYAML per questo\n'
+            '  interprete, oppure eseguilo con un interprete che ce l\'ha.\n'
+            % (sys.executable, '.'.join(str(n) for n in sys.version_info[:3]))
+        )
+        return 2
+
     cfg = json.load(open(a.config, encoding='utf-8'))
     factory_root = _risolvi_factory_root(cfg, a.config)
     operatore = _operatore(a.config)
@@ -81,7 +101,7 @@ def main(argv=None):
         os.path.join(factory_root, 'deliverables', 'coordinamento', 'report-pm', operatore)))
     oggi = a.oggi or datetime.date.today().isoformat()
     sha = subprocess.run(['git', '-C', factory_root, 'rev-parse', a.ref if a.fonte == 'commit' else 'HEAD'],
-                         capture_output=True, text=True).stdout.strip()
+                         capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     if not sha:
         print('STOP: impossibile leggere il commit della factory (%s)' % factory_root)
         return 1
@@ -123,6 +143,15 @@ def main(argv=None):
     passo('html_check.py', [html])
 
     m = json.load(open(mis, encoding='utf-8'))
+    import prompt_verifica as pv  # noqa: E402
+    # Ripartizione per livello, come la emette il motore: tutti e tre i livelli sempre presenti,
+    # anche a zero. Un livello fuori dai tre resta contato a parte, mai assorbito in INFO.
+    per_livello = {'ERRORE': 0, 'AVVISO': 0, 'INFO': 0}
+    per_codice = {}
+    for f in m['qualita_dato']:
+        per_livello[f['livello']] = per_livello.get(f['livello'], 0) + 1
+        c = per_codice.setdefault(f['livello'], {})
+        c[f['codice']] = c.get(f['codice'], 0) + 1
     riepilogo = {
         'html': html, 'misura': mis, 'kanban_commit': sha[:8], 'fonte': a.fonte,
         'non_committati': len(m['provenienza']['kanban_non_committati']),
@@ -142,6 +171,9 @@ def main(argv=None):
             'avvisi': [{'livello': x['livello'], 'codice': x['codice'], 'testo': x['testo']} for x in o['avvisi']]} for o in m['obiettivi']],
         'tsk_illeggibili': len(m['copertura']['tsk_illeggibili']),
         'qualita_dato': len(m['qualita_dato']),
+        'qualita_dato_per_livello': per_livello,
+        'qualita_dato_per_codice': per_codice,
+        'qualita_dato_descrizioni': {c: pv.DESCR_QUALITA.get(c, c) for cod in per_codice.values() for c in cod},
     }
     print('RIEPILOGO ' + json.dumps(riepilogo, ensure_ascii=False))
     return 0

@@ -6,13 +6,20 @@
  * fare. Questi li fa, in un browser vero, e li restituisce come JSON con un verdetto
  * per criterio. Cio' che resta davvero manuale e' dichiarato tale in coda.
  *
- * Uso:  node tools/a11y/target-checks.mjs <url>
+ * Uso:  node tools/a11y/target-checks.mjs <url> [--tema=chiaro|scuro]
+ *       --tema=scuro emula `prefers-color-scheme: dark` (TSK-1258: la plancia segue il tema del
+ *       sistema, e i temi light/dark di soli-ds si scelgono cosi'). Default: chiaro.
  * Esce 0 sempre: il verdetto sta nel JSON, non nell'exit code (contratto di a11y-scan.sh).
  */
 import { chromium } from 'playwright';
 
 const url = process.argv[2];
-if (!url) { console.error('uso: node target-checks.mjs <url>'); process.exit(2); }
+if (!url) { console.error('uso: node target-checks.mjs <url> [--tema=chiaro|scuro]'); process.exit(2); }
+const TEMA = (process.argv.find((a) => a.startsWith('--tema=')) || '--tema=chiaro').slice(7);
+if (!['chiaro', 'scuro'].includes(TEMA)) { console.error('tema: chiaro | scuro'); process.exit(2); }
+// Bersagli di attivazione: 48 px, il token `--sd-layout-touch-target-min` di soli-ds 3.x (TSK-1258).
+// Prima 44 (WCAG 2.5.5); il conteggio sotto 44 resta nel dettaglio per confronto.
+const SOGLIA_BERSAGLIO = 48;
 
 const esiti = [];
 const check = (wcag, target, item, passed, detail) =>
@@ -20,11 +27,13 @@ const check = (wcag, target, item, passed, detail) =>
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+await page.emulateMedia({ colorScheme: TEMA === 'scuro' ? 'dark' : 'light' });
 // 'load', non 'networkidle': la plancia fa polling ogni 5 s, quindi la rete non
 // e' MAI inattiva e ogni strumento che attende networkidle va in timeout su di lei.
 // E' una proprieta' reale dell'app, non un dettaglio del test.
 await page.goto(url, { waitUntil: 'load' });
-await page.waitForSelector('.riquadro', { timeout: 15000 });
+await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
+await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
 
 // ───────────────────── US-283 — screen reader ─────────────────────
 
@@ -68,7 +77,8 @@ check('1.3.1', 'screen-reader', 'Il contenuto resta leggibile senza foglio di st
   senzaCss > 200, { caratteri: senzaCss });
 
 await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('.riquadro', { timeout: 15000 });
+await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
+await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
 
 // ───────────────────── US-284 — motorio ─────────────────────
 
@@ -88,12 +98,15 @@ const dopoTab = await page.evaluate(() => document.activeElement?.tagName || 'BO
 check('2.1.2', 'motorio', 'Nessuna trappola di focus: il giro di Tab si chiude',
   dopoTab !== null, { focusabili, dopo_giro: dopoTab });
 
-const piccoli = await page.$$eval('button,a[href]', (els) =>
+const misurati = await page.$$eval('button,a[href]', (els) =>
   els.map((e) => ({ t: e.textContent.trim().slice(0, 24), ...e.getBoundingClientRect().toJSON() }))
-     .filter((r) => r.width > 0 && (r.width < 44 || r.height < 44))
-     .map((r) => `${r.t} ${Math.round(r.width)}x${Math.round(r.height)}`));
-check('2.5.8', 'motorio', 'Ogni bersaglio di attivazione misura almeno 44x44',
-  piccoli.length === 0, { sotto_soglia: piccoli });
+     .filter((r) => r.width > 0));
+const sotto = (n) => misurati.filter((r) => r.width < n || r.height < n)
+  .map((r) => `${r.t} ${Math.round(r.width)}x${Math.round(r.height)}`);
+const piccoli = sotto(SOGLIA_BERSAGLIO);
+check('2.5.8', 'motorio', `Ogni bersaglio di attivazione misura almeno ${SOGLIA_BERSAGLIO}x${SOGLIA_BERSAGLIO}`,
+  piccoli.length === 0, { sotto_soglia: piccoli, n_sotto_soglia: piccoli.length, n_sotto_44: sotto(44).length,
+                          misurati: misurati.length, soglia: SOGLIA_BERSAGLIO });
 
 // `:focus-visible` e' una euristica del browser: un `.focus()` programmatico spesso NON
 // lo attiva, mentre un Tab si'. Misurarlo col focus programmatico faceva fallire il
@@ -126,9 +139,12 @@ check('2.5.7', 'motorio', 'Nessuna funzione disponibile solo al passaggio del pu
 
 // ───────────────────── US-285 — ipovisione ─────────────────────
 
+// Il colore calcolato arriva come `rgb(r, g, b)` (canali 0-255) o, da un `color-mix()`, come
+// `color(srgb r g b)` (canali 0-1). Leggere il secondo come il primo dava un quasi-nero (TSK-1258).
 const luminanza = (c) => {
-  const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number)
-    .map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const scala = /^color\(srgb\b/.test(c) ? 1 : 255;
+  const [r, g, b] = c.replace(/^color\(srgb\b/, '').match(/\d*\.?\d+(e-?\d+)?/g).slice(0, 3).map(Number)
+    .map((v) => { v /= scala; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button',
@@ -141,11 +157,32 @@ const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button',
                          size: parseFloat(s.fontSize), weight: s.fontWeight }; }));
 const rapporto = (a, b) => { const [x, y] = [luminanza(a), luminanza(b)].sort((p, q) => q - p);
                              return (x + 0.05) / (y + 0.05); };
-const scarsi = contrasti.map((c) => ({ ...c, r: rapporto(c.fg, c.bg) }))
-  .filter((c) => c.r < (c.size >= 24 || (c.size >= 18.66 && +c.weight >= 700) ? 4.5 : 7))
-  .map((c) => `"${c.t}" ${c.r.toFixed(2)}:1`);
-check('1.4.6', 'ipovisione', 'Contrasto AAA sul testo (7:1, o 4.5:1 se testo grande)',
-  scarsi.length === 0, { sotto_soglia: scarsi.slice(0, 8), misurati: contrasti.length });
+// Testo di stato (DECISIONI EP-122, I10 e TSK-1254 Q2): 4.5:1, perche' le tinte di stato nel chiaro sono le
+// primitive vive, scelta del maintainer. Si riconosce dal colore calcolato uguale a un ruolo di stato della
+// mappa di style.css (`--ok`, `--stantio`, `--assente`, `--info`), risolto nella pagina stessa. Il testo
+// corrente resta a 7:1.
+const coloriStato = await page.evaluate(() => ['--ok', '--stantio', '--assente', '--info'].map((v) => {
+  const s = document.createElement('span');
+  s.style.color = `var(${v})`;
+  document.body.append(s);
+  const c = getComputedStyle(s).color;
+  s.remove();
+  return c;
+}));
+const conRapporto = contrasti.map((c) => ({ ...c, r: rapporto(c.fg, c.bg), stato: coloriStato.includes(c.fg) }));
+const soglia = (c) => (c.stato || c.size >= 24 || (c.size >= 18.66 && +c.weight >= 700) ? 4.5 : 7);
+const scarsi = conRapporto.filter((c) => c.r < soglia(c)).map((c) => `"${c.t}" ${c.r.toFixed(2)}:1`);
+const minimo = (lista) => {
+  const m = lista.reduce((x, c) => Math.min(x, c.r), Infinity);
+  return Number.isFinite(m) ? +m.toFixed(2) : null;
+};
+check('1.4.6', 'ipovisione', 'Contrasto AAA sul testo (7:1, o 4.5:1 se testo grande); testo di stato 4.5:1',
+  scarsi.length === 0, { sotto_soglia: scarsi.slice(0, 8), n_sotto_soglia: scarsi.length,
+                         misurati: contrasti.length, minimo: minimo(conRapporto),
+                         minimo_testo_corrente: minimo(conRapporto.filter((c) => !c.stato)),
+                         n_testo_di_stato: conRapporto.filter((c) => c.stato).length,
+                         minimo_testo_di_stato: minimo(conRapporto.filter((c) => c.stato)),
+                         tema: TEMA });
 
 await page.setViewportSize({ width: 320, height: 800 });
 await page.waitForTimeout(300);
@@ -177,20 +214,22 @@ check('1.4.12', 'ipovisione', 'La spaziatura del testo imposta dall\'utente non 
 // ───────────────────── US-286 — cognitivo ─────────────────────
 
 await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('.riquadro', { timeout: 15000 });
+await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
+await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
 
-const marcatori = await page.$$eval('.marcatore', (els) =>
+// Lo stato per fonte sta nel settore Stato dei dati (TSK-1250): simbolo decorativo piu' parola.
+const marcatori = await page.$$eval('#pannello-stato .stato-parola', (els) =>
   els.map((e) => ({ testo: e.textContent.trim(), classe: e.className })));
 check('1.4.1', 'cognitivo', 'Ogni stato porta un testo, non solo un colore',
   marcatori.length > 0 && marcatori.every((m) => m.testo.length > 2),
   { marcatori: marcatori.map((m) => m.testo) });
 
-const fonti = await page.$$eval('.fonte', (e) => e.length);
-const riquadri = await page.$$eval('.riquadro', (e) => e.length);
-check('3.2.4', 'cognitivo', 'Ogni riquadro dichiara la propria fonte',
-  riquadri > 0 && fonti === riquadri, { riquadri, fonti });
+const fonti = await page.$$eval('#pannello-stato .stato-riga .stato-fonte:not([hidden])', (e) => e.length);
+const riquadri = await page.$$eval('#pannello-stato .stato-riga', (e) => e.length);
+check('3.2.4', 'cognitivo', 'Ogni fonte del settore Stato dei dati dichiara la propria provenienza',
+  riquadri > 0 && fonti === riquadri, { righe: riquadri, fonti });
 
-const eta = await page.$$eval('.eta', (e) => e.length);
+const eta = await page.$$eval('.eta, #pannello-stato .stato-eta-riga', (e) => e.length);
 check('3.3.2', 'cognitivo', 'Ogni lettura dichiara la propria eta\'', eta > 0, { etichette_eta: eta });
 
 check('2.2.1', 'cognitivo', 'Nessun limite di tempo sulle interazioni',
@@ -206,6 +245,6 @@ console.log(JSON.stringify({
   checks: esiti,
   ancora_manuali: [
     'La comprensibilita\' del linguaggio non si misura in un browser (US-286).',
-    'L\'esperienza reale con una tecnologia assistiva non e\' simulabile: US-287, bloccata su Q-007.',
+    'L\'esperienza reale con una tecnologia assistiva non e\' verificata: US-287 e\' fuori scope (Q-007, esito b), nessun claim di accessibilita\'.',
   ],
 }, null, 2));

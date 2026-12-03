@@ -5,49 +5,19 @@ le parole chiave presenti nello schema (type, enum, required, properties, items,
 additionalProperties, minimum, maximum, minItems), piu' i vincoli incrociati
 elencati nell'intestazione dello schema.
 """
+import sys
 from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from tools.lib.schema_min import validate  # noqa: E402
+
 DIR = Path(__file__).resolve().parent.parent.parent / ".claude" / "schemas"
-TYPES = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
 
 
 def load(name):
     return yaml.safe_load((DIR / name).read_text(encoding="utf-8"))
-
-
-def validate(node, schema, path="$"):
-    errors = []
-    t = schema.get("type")
-    if t:
-        ok = isinstance(node, TYPES[t]) and not (t == "integer" and isinstance(node, bool))
-        if not ok:
-            return [f"{path}: atteso {t}"]
-    if "enum" in schema and node not in schema["enum"]:
-        errors.append(f"{path}: {node!r} non in {schema['enum']}")
-    if isinstance(node, int) and not isinstance(node, bool):
-        if "minimum" in schema and node < schema["minimum"]:
-            errors.append(f"{path}: sotto il minimo")
-        if "maximum" in schema and node > schema["maximum"]:
-            errors.append(f"{path}: sopra il massimo")
-    if isinstance(node, dict):
-        props = schema.get("properties", {})
-        for req in schema.get("required", []):
-            if req not in node:
-                errors.append(f"{path}: manca {req}")
-        for k, v in node.items():
-            if k in props:
-                errors += validate(v, props[k], f"{path}.{k}")
-            elif schema.get("additionalProperties") is False:
-                errors.append(f"{path}: campo non ammesso {k}")
-    if isinstance(node, list):
-        if "minItems" in schema and len(node) < schema["minItems"]:
-            errors.append(f"{path}: troppo corto")
-        if "items" in schema:
-            for i, el in enumerate(node):
-                errors += validate(el, schema["items"], f"{path}[{i}]")
-    return errors
 
 
 def cross_checks(spec):

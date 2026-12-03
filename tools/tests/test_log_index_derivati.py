@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 RADICE = Path(__file__).resolve().parents[2]
 TOOLS = RADICE / "tools"
 PY = sys.executable
@@ -34,15 +36,15 @@ derivati = _carica("check_dati_derivati_t", TOOLS / "lint" / "check_dati_derivat
 def _wiki(tmp_path: Path, log: str | None = None, index: str | None = None) -> Path:
     (tmp_path / "wiki").mkdir(exist_ok=True)
     if log is not None:
-        (tmp_path / "wiki" / "log.md").write_text(log)
+        (tmp_path / "wiki" / "log.md").write_text(log, encoding="utf-8")
     if index is not None:
-        (tmp_path / "wiki" / "index.md").write_text(index)
+        (tmp_path / "wiki" / "index.md").write_text(index, encoding="utf-8")
     return tmp_path
 
 
 def _cli(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([PY, str(TOOLS / "lint" / "check_dati_derivati.py"), *args, str(root)],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def test_4bf_log_in_ordine_non_segnala(tmp_path):
@@ -140,6 +142,10 @@ def test_json_riporta_entrambi_i_check(tmp_path):
 def test_4bg_sul_repository_reale_e_in_sola_lettura():
     """Il check gira sui file reali senza modificarli e produce solo finding ben formati."""
     index = RADICE / "wiki" / "index.md"
+    if not index.is_file():
+        # una derivata puo' non avere l'indice: il check torna None, non c'e' niente da leggere
+        assert derivati.check_contatore_sources(RADICE) is None
+        return
     prima = index.read_bytes()
     f = derivati.check_contatore_sources(RADICE)
     assert f is None or {"dichiarato", "reale", "scarto"} <= set(f)
@@ -152,3 +158,81 @@ def test_registrato_nel_runner_deterministico():
     assert len(voci) == 1 and voci[0][0] == ("4bf", "4bg")
     assert (TOOLS / "lint" / voci[0][2]).is_file()
     assert "{root}" in voci[0][3]
+
+
+# --- esenzioni per voce del 4bf ---------------------------------------------------------------
+
+def _esenzioni(root: Path, righe: str) -> None:
+    (root / "tools" / "lint").mkdir(parents=True, exist_ok=True)
+    (root / "tools" / "lint" / "log-ordine-esenzioni.txt").write_text(righe, encoding="utf-8")
+
+
+def _impronta(root: Path, data: str) -> str:
+    out = _cli(root, "--impronte").stdout.splitlines()
+    return next(r.split()[1] for r in out if r.startswith(data))
+
+
+def test_4bf_voce_esentata_non_segnalata_e_non_sposta_la_massima(tmp_path):
+    log = TESTA_LOG + voce("2026-11-20", "fuori ordine in avanti") + voce("2026-11-02", "normale")
+    root = _wiki(tmp_path, log)
+    # senza esenzione: la voce del 02/11 e' 18 giorni dietro quella del 20/11
+    assert len(derivati.check_ordine_log(root, 7)[0]) == 1
+    # la voce anomala qui e' quella del 20/11 (avanti): se la esento, il 02/11 torna in ordine
+    impr = derivati._voci((root / "wiki" / "log.md").read_text(encoding="utf-8"))[1][2]
+    _esenzioni(root, f"2026-11-20 {impr} voce datata in avanti per errore\n")
+    stato = {}
+    findings, _ = derivati.check_ordine_log(root, 7, stato)
+    assert findings == [] and len(stato["esentate"]) == 1 and stato["avvisi"] == []
+    out = _cli(root, "--strict")
+    assert out.returncode == 0 and "1 voci esentate" in out.stdout
+
+
+def test_4bf_esenzione_copre_solo_quella_voce(tmp_path):
+    log = (TESTA_LOG + voce("2026-11-20", "recente") + voce("2026-10-01", "vecchia A")
+           + voce("2026-10-01", "vecchia B"))
+    root = _wiki(tmp_path, log)
+    _esenzioni(root, f"2026-10-01 {_impronta(root, '2026-10-01')} solo la prima\n")
+    findings, _ = derivati.check_ordine_log(root, 7)
+    assert len(findings) == 1 and findings[0]["data"] == "2026-10-01"
+
+
+def test_4bf_impronta_indipendente_dal_numero_di_riga(tmp_path):
+    corpo = voce("2026-11-20", "recente") + voce("2026-10-01", "vecchia")
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    a = _wiki(tmp_path / "a", TESTA_LOG + corpo)
+    b = _wiki(tmp_path / "b", TESTA_LOG + "\nriga in piu'\n\naltra riga\n" + corpo)
+    assert _impronta(a, "2026-10-01") == _impronta(b, "2026-10-01")
+
+
+def test_4bf_esenzione_orfana_e_senza_motivo_sono_warning(tmp_path):
+    root = _wiki(tmp_path, TESTA_LOG + voce("2026-11-02", "b"))
+    _esenzioni(root, "# commento\n2026-01-01 0123456789ab voce che non esiste piu'\n"
+                     "2026-11-02 abcdefabcdef\n")
+    stato = {}
+    findings, _ = derivati.check_ordine_log(root, 7, stato)
+    codici = sorted(a["codice"] for a in stato["avvisi"])
+    assert findings == [] and codici == ["esenzione-orfana", "esenzione-senza-motivo"]
+    out = _cli(root, "--strict")
+    assert out.returncode == 1 and "[WARNING][esenzione-orfana][4bf]" in out.stdout
+    assert "[WARNING][esenzione-senza-motivo][4bf]" in out.stdout and "[ERROR]" not in out.stdout
+
+
+def test_4bf_repository_reale_a_zero_con_le_esenzioni_dichiarate():
+    if not (RADICE / "meta-prompts" / "README.md").is_file():
+        pytest.skip("solo nel meta-framework: il log e le esenzioni di una derivata sono suoi")
+    out = _cli(RADICE, "--json")
+    d = json.loads(out.stdout)
+    assert [f for f in d["findings"] if f.get("check") == "4bf"] == []
+
+
+def test_4bf_esenzioni_del_master_non_arrivano_in_una_factory_nuova(tmp_path):
+    sys.path.insert(0, str(TOOLS))
+    import factory_scope as fs
+    assert fs.is_meta_only("tools/lint/log-ordine-esenzioni.txt")
+    # una derivata senza il file di esenzioni: nessun finding ne' avviso, anche con un log fuori ordine
+    root = _wiki(tmp_path, TESTA_LOG + voce("2026-11-02", "b"))
+    stato = {}
+    findings, esenzioni = derivati.check_ordine_log(root, 7, stato)
+    assert [f for f in findings if f.get("codice") == "esenzione-orfana"] == []
+    assert stato.get("avvisi", []) == []

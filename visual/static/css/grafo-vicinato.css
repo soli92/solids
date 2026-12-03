@@ -1,0 +1,25 @@
+/* Vicinato del grafo (telefono): la pagina scelta al centro, i vicini diretti attorno. */
+.vic-tela { position: relative; height: 18.5rem; border: 1px solid var(--bordo); border-radius: .5rem;
+            background: var(--fondo); margin: .4rem 0; overflow: visible; }
+.vic-linee { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vic-linee .vo { stroke: var(--testo); stroke-width: 2; }
+.vic-linee .vi { stroke: var(--testo); stroke-width: 2; stroke-dasharray: 6 4; }
+.vic-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+              display: flex; flex-direction: column; align-items: center; justify-content: center;
+              min-width: var(--sd-layout-touch-target-min); min-height: var(--sd-layout-touch-target-min); max-width: min(7.5rem, 42%); padding: .2rem .5rem;
+              border: 4px solid var(--testo); border-radius: .6rem; background: var(--pannello); text-align: center; }
+.vic-c-t { font-weight: 700; font-size: .78rem; line-height: 1.15; overflow-wrap: break-word; }
+.vic-c-s { font-size: .7rem; color: var(--tenue); overflow-wrap: break-word; }
+/* i nomi vanno a capo e non si troncano mai; si spezza solo una parola piu' larga del bottone:
+   `anywhere` abbassava la larghezza minima e spezzava parole che entravano («Access ibility») */
+.vic-n { position: absolute; transform: translate(-50%, -50%); z-index: 3; height: auto;
+         min-width: var(--sd-layout-touch-target-min); min-height: var(--sd-layout-touch-target-min); max-width: min(8rem, 40%); padding: .2rem .4rem;
+         font-size: .76rem; gap: .25rem; justify-content: flex-start; align-items: center; }
+.vic-n .nm { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word;
+             min-width: 0; line-height: 1.15; text-align: left; }
+.vic-n .d { font-weight: 800; }
+.vic-pg { font-size: .8rem; color: var(--tenue); }
+.vic-nav { gap: .3rem; align-items: center; }
+.vic-nav button { padding: .2rem .6rem; }
+.vic-stato { margin: .4rem 0; color: var(--tenue); }
+.vic-stato[data-stato="non osservabile"] { color: var(--assente); }

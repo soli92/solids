@@ -1,0 +1,198 @@
+{
+ "oracolo": "regress",
+ "bersaglio": "baseline",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "REG-tabindex",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-overflowX",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-annunci",
+   "esito": "pass",
+   "celle": 2,
+   "pass": 2,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-cassetto-axe",
+   "esito": "fail",
+   "celle": 1,
+   "pass": 0,
+   "fail": 1,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-cassetto-tocco",
+   "esito": "fail",
+   "celle": 1,
+   "pass": 0,
+   "fail": 1,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-cassetto-voce",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-cassetto-shifttab",
+   "esito": "fail",
+   "celle": 1,
+   "pass": 0,
+   "fail": 1,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "REG-raggruppa",
+   "esito": "fail",
+   "celle": 1,
+   "pass": 0,
+   "fail": 1,
+   "non_applicabile": 0,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "REG-tabindex",
+   "cella": "tutte",
+   "esito": "pass",
+   "valori": {
+    "pannelli_tabindex": 0,
+    "con_controlli_o_non_scorrevoli": [],
+    "soste_quasi_inutili": []
+   },
+   "soglia": {
+    "con_controlli_o_non_scorrevoli": 0
+   }
+  },
+  {
+   "id": "REG-overflowX",
+   "cella": "tutte",
+   "esito": "pass",
+   "valori": {
+    "celle": 60,
+    "overflowX": [],
+    "pageerrors": []
+   },
+   "soglia": {
+    "overflowX": 0,
+    "pageerrors": 0
+   }
+  },
+  {
+   "id": "REG-annunci",
+   "cella": "riposo",
+   "esito": "pass",
+   "valori": {
+    "cambi_live": [],
+    "fuoco_dopo_25s": "cmd-q"
+   },
+   "soglia": {
+    "cambi_live": 0
+   }
+  },
+  {
+   "id": "REG-annunci",
+   "cella": "worst",
+   "esito": "pass",
+   "valori": {
+    "cambi_live": [],
+    "fuoco_dopo_25s": "cmd-q"
+   },
+   "soglia": {
+    "cambi_live": 0
+   }
+  },
+  {
+   "id": "REG-cassetto-axe",
+   "cella": "375x812",
+   "esito": "fail",
+   "valori": {
+    "violazioni": [
+     "landmark-unique:2"
+    ]
+   },
+   "soglia": {
+    "violazioni": 0
+   }
+  },
+  {
+   "id": "REG-cassetto-tocco",
+   "cella": "375x812",
+   "esito": "fail",
+   "valori": {
+    "exp": "false",
+    "ae": ""
+   },
+   "soglia": {
+    "exp": "false",
+    "fuoco": "nav-btn"
+   }
+  },
+  {
+   "id": "REG-cassetto-voce",
+   "cella": "375x812",
+   "esito": "pass",
+   "valori": {
+    "ov": "visible",
+    "inert": 0,
+    "scrimHidden": null,
+    "ae": "h-reparti"
+   },
+   "soglia": {
+    "overflow": "visible",
+    "inert": 0,
+    "velo": "nascosto"
+   }
+  },
+  {
+   "id": "REG-cassetto-shifttab",
+   "cella": "375x812",
+   "esito": "fail",
+   "valori": {
+    "shiftTab_dal_primo": "fuori"
+   },
+   "soglia": {
+    "fuoco": "dentro"
+   }
+  },
+  {
+   "id": "REG-raggruppa",
+   "cella": "1280x800",
+   "esito": "fail",
+   "valori": {
+    "tag": "BODY",
+    "testo": "\nVai al compartiment",
+    "pressed": null
+   },
+   "soglia": {
+    "fuoco": "sul pulsante premuto, aria-pressed=true"
+   }
+  }
+ ]
+}

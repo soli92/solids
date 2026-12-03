@@ -126,6 +126,12 @@ $PY tools/db/db_access.py query    <env> <target> --sql "<SQL>" [--schema S] [--
 
 ## Fase 3 — Presentazione
 
+- **Segreti mascherati dal tool** (EP-108 US-421): ogni output di `db_access.py` (righe, errori,
+  `check`, `targets`, file di output) passa per `log_mask.mask_secrets`, lo stesso insieme di pattern di
+  `log_access` (chiavi private, JWT, `Bearer`/`Basic`, `password=`/chiavi in chiaro, password negli URI
+  come `postgresql://utente:password@host`, token opachi). Il JSON lo dichiara nel campo
+  `mascheramento` in testa. Non si toglie: non c'e' un `--no-mask` per i segreti. Il file pendente del
+  dry-run di scrittura resta grezzo (il token di commit dipende dall'SQL esatto) e non va mostrato.
 - Tabella markdown compatibile con il terminale, al massimo circa 30 righe. Per il resto
   indica conteggi e `truncated`.
 - Dati personali (email, codici fiscali, nominativi, telefoni): mostra solo ciò che serve
@@ -239,7 +245,8 @@ su ambiente, scopo e righe attese) e fermati.
   modello. Una query «che sembra una lettura» passa comunque dal percorso di lettura.
 - **DB-2**: nessuna scrittura senza `write.enabled: true`, dry-run e gate umano esplicito sulla stessa
   invocazione. Un subagente non esegue mai `--commit` (R.14).
-- **DB-3**: nessun segreto in output, argomenti di comando, file versionati o log.
+- **DB-3**: nessun segreto in output, argomenti di comando, file versionati o log. Nell'output lo
+  garantisce il mascheramento del tool solo per i formati che i pattern conoscono (Fase 3).
 - **DB-4**: il registro dichiara endpoint, non privilegi. Ciò che l'utenza può fare lo
   dice `check`, e il server ha l'ultima parola.
 - **DB-5**: gli ambienti in `read_only_envs` non si scrivono mai, nemmeno in dry-run e nemmeno

@@ -48,7 +48,8 @@ caricamento. Ricalcolo:
 | `/code-search` | CAP | INT se l'indice e' per `code_paths` multipli (§13) | §33 |
 | `/prototype`, `/prototype-status` | CAP | INT per `backend-resolver` (§15) | §26-§27 |
 | `/cypress-gen` | INT | — | VCS (§15) per il commit nel repo di test, §23.9 `ai_policy`; skill `cypress-generation-protocol` |
-| `/query`, `/promote`, `/heal`, `/premortem`, `/onboarding`, `/help`, `/a11y`, `/analytics`, `/estimate`, `/functional-oracle`, `/ux-ui-design`, `/ux-ui-review`, `/harvest-tokens`, `/token-ledger`, `/cost-alert`, `/sprint-progress`, `/velocity`, `/kanban-status`, `/release-artifact`, `/migration-verify`, `/coordinamento`, `/doc-tecnica`, `/doc-funzionale`, `/digest-settimanale`, `/ste-lite`, `/log`, `/db`, `/promemoria` | — | `/heal` via `wiki-keeper`: come la riga dell'agente | solo IDX: §2, §3, §5, §7, §10 |
+| `/review-vocale` | — | — | nessuna ancora PATTERN: skill `review-vocale-verbale` (direttive conferma, riclassifica, scarta; ADR-EP117-001) |
+| `/query`, `/promote`, `/wiki-correct`, `/heal`, `/premortem`, `/onboarding`, `/help`, `/a11y`, `/analytics`, `/estimate`, `/functional-oracle`, `/ux-ui-design`, `/ux-ui-review`, `/harvest-tokens`, `/token-ledger`, `/cost-alert`, `/sprint-progress`, `/velocity`, `/kanban-status`, `/release-artifact`, `/migration-verify`, `/coordinamento`, `/doc-tecnica`, `/doc-funzionale`, `/digest-settimanale`, `/ste-lite`, `/log`, `/db`, `/storage`, `/minio`, `/promemoria`, `/security-scan`, `/test` | — | `/heal` via `wiki-keeper`: come la riga dell'agente | solo IDX: §2, §3, §5, §7, §10 |
 
 ## Agenti
 
@@ -70,7 +71,7 @@ caricamento. Ricalcolo:
 | `fleet-doctor`, `tavola-rotonda-moderatore`, `voice-channel-installer` | CAP | — | §36, §28, §30 |
 | `prototype-generator` | CAP | INT per `backend-resolver` (§15) | §26-§27 |
 | `tutor` | — | CAP se `wiki_search.enabled` (§31) | |
-| `product-manager`, `kanban-coordinator`, `wiki-query`, `artifact-release-manager`, `pattern-b-testbed`, `code-cartographer`, `migration-verifier`, `pm-report-coordinator`, `log-operator`, `db-operator` | — | RUN per `product-manager` se `scheduler.enabled` (§18, `depends_on`) | solo IDX |
+| `product-manager`, `kanban-coordinator`, `security-interpreter`, `wiki-query`, `artifact-release-manager`, `pattern-b-testbed`, `code-cartographer`, `migration-verifier`, `pm-report-coordinator`, `test-runner`, `log-operator`, `db-operator`, `storage-operator` | — | RUN per `product-manager` se `scheduler.enabled` (§18, `depends_on`) | solo IDX |
 
 ## Manutenzione
 

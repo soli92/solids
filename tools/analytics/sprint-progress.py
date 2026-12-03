@@ -99,7 +99,7 @@ def load_config(project_dir: pathlib.Path) -> Dict[str, Any]:
     # Trying PyYAML
     try:
         import yaml  # type: ignore
-        data = yaml.safe_load(text)
+        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
         if isinstance(data, dict):
             analytics = data.get("analytics") or {}
             sp = analytics.get("sprint_progress") or {}
@@ -707,4 +707,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

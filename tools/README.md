@@ -15,7 +15,8 @@ Accessible from any adapter and runnable manually.
 | `adapters/` | Registry check (`check-adapter-lag.py`) vs `adapters/capability-matrix.yaml` |
 | `analytics/` | Session analytics, cost estimation, Monte Carlo, PERT, token ledger; `team-velocity.py` + `kanban_history.py` (`/velocity`, EP-078) |
 | `coordinamento/` | Deterministic PM report (EP-070); `pianifica.py` ranks open TSK and proposes an owner (EP-078) |
-| `docs/` | Documentation generated from the wiki (EP-075); `verify_verbatim.py` checks verbatim quotes (EP-078) |
+| `docs/` | Documentation generated from the wiki (EP-075); `verify_verbatim.py` checks verbatim quotes (EP-078); `build_functional_docs.py --file` Word: repeated table headers, identifier cells without wrap, figures with automatic captions and list of figures (EP-113) |
+| `env/` | Local environment: `init_check.py` (`/init-check`); `wsl_proxy.py` + `winproxy.py`, Windows-side proxy to reach VPN-only hosts from WSL (EP-113), guide in [`README-wsl-vpn.md`](README-wsl-vpn.md) |
 | `kanban/` | Kanban tooling; `date_lavoro_check.py` = work dates on TSK, Check 4be (EP-079) |
 | `lint/` | Config/notes consistency checks; `check-log-append-guard.py` (4bb), `check-gap-closures.py` (4bc), `check-gaps-append-guard.py` (4bd), `check-date-lavoro.py` (4be) |
 | `pocock/` | Engineering practices, opt-in (EP-077): `verify_vendor.py`, `kpi_pilota.py`, `bilancio_n1.py` |

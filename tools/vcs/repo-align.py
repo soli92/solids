@@ -112,6 +112,7 @@ def _parse_code_paths(text: str) -> list[dict]:
     in_ba = False
     items: list[dict] = []
     current: Optional[dict] = None
+    base = 4  # indentazione dei campi dell'item: trattino + 2 (`  - ` -> 4, `- ` -> 2)
 
     for line in lines:
         raw = line.rstrip()
@@ -150,6 +151,7 @@ def _parse_code_paths(text: str) -> list[dict]:
             }
             in_vcs = False
             in_ba = False
+            base = leading + 2
             # Inline `  - name: foo`
             m = re.match(r'^\s*-\s+(\w[\w_-]*):\s*(.*)', raw)
             if m:
@@ -161,11 +163,11 @@ def _parse_code_paths(text: str) -> list[dict]:
         if current is None:
             continue
 
-        # Campi a 4 spazi (item-level)
-        if leading == 4:
+        # Campi dell'item (4 spazi con `  - `, 2 con `- ` come scrive PyYAML)
+        if leading == base:
             in_vcs = False
             in_ba = False
-            m = re.match(r'^\s{4}(\w[\w_-]*):\s*(.*)', raw)
+            m = re.match(r'^(\w[\w_-]*):\s*(.*)', stripped)
             if not m:
                 continue
             k, v = m.group(1), m.group(2).strip().strip("\"'").split("#")[0].strip()
@@ -180,15 +182,15 @@ def _parse_code_paths(text: str) -> list[dict]:
         # base_branch dentro branch_awareness: fuori dallo schema PATTERN §15, che lo
         # vuole fratello del blocco. Nessun consumatore EP-034 lo legge li': lo si
         # registra per nominarlo, non per usarlo.
-        if leading == 8 and in_ba:
-            m = re.match(r'^\s{8}base_branch:\s*(.*)', raw)
+        if leading == base + 4 and in_ba:
+            m = re.match(r'^base_branch:\s*(.*)', stripped)
             if m:
                 current["misplaced_base_branch"] = m.group(1).strip().strip("\"'").split("#")[0].strip()
             continue
 
-        # Sotto-campi vcs a 6 spazi
-        if leading == 6 and in_vcs:
-            m = re.match(r'^\s{6}(\w[\w_-]*):\s*(.*)', raw)
+        # Sotto-campi vcs (campi dell'item + 2)
+        if leading == base + 2 and in_vcs:
+            m = re.match(r'^(\w[\w_-]*):\s*(.*)', stripped)
             if not m:
                 continue
             k, v = m.group(1), m.group(2).strip().strip("\"'").split("#")[0].strip()
@@ -343,7 +345,7 @@ def _ls_remote(repo_path: str, branch: str, auth_env: Optional[dict] = None) -> 
             capture_output=True,
             text=True,
             timeout=30,
-            env=env,
+            env=env, encoding="utf-8", errors="replace"
         )
     except FileNotFoundError:
         return None, "not_a_git_repo"
@@ -376,7 +378,7 @@ def _current_head(repo_path: str) -> tuple[Optional[str], str]:
     try:
         r = subprocess.run(
             ["git", "-C", repo_path, "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
     except FileNotFoundError:
         return None, "not_a_git_repo"
@@ -395,7 +397,7 @@ def _current_branch(repo_path: str) -> Optional[str]:
     try:
         r = subprocess.run(
             ["git", "-C", repo_path, "rev-parse", "--abbrev-ref", "HEAD"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
         if r.returncode == 0:
             b = r.stdout.strip()
@@ -410,7 +412,7 @@ def _has_remote(repo_path: str) -> bool:
     try:
         r = subprocess.run(
             ["git", "-C", repo_path, "remote"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
         return "origin" in r.stdout.split()
     except Exception:
@@ -446,7 +448,7 @@ def _determine_direction(
     try:
         r1 = subprocess.run(
             ["git", "-C", repo_path, "rev-list", "--count", f"{remote_sha}..{local_sha}"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
         ahead = int(r1.stdout.strip()) if r1.returncode == 0 else 0
     except Exception:
@@ -456,7 +458,7 @@ def _determine_direction(
     try:
         r2 = subprocess.run(
             ["git", "-C", repo_path, "rev-list", "--count", f"{local_sha}..{remote_sha}"],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
         behind = int(r2.stdout.strip()) if r2.returncode == 0 else 0
     except Exception:
@@ -548,7 +550,7 @@ def _is_archived_submodule(factory_root: str, submodule_path: str) -> bool:
         r = subprocess.run(
             ["git", "config", "-f", gitmodules, "--get-regexp",
              r"submodule\..*\.path"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace"
         )
     except Exception:
         return False
@@ -566,7 +568,7 @@ def _is_archived_submodule(factory_root: str, submodule_path: str) -> bool:
         ra = subprocess.run(
             ["git", "config", "-f", gitmodules, "--get",
              f"submodule.{section_name}.archived"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace"
         )
     except Exception:
         return False
@@ -611,7 +613,7 @@ def _check_submodule(
     try:
         r = subprocess.run(
             ["git", "-C", factory_root, "ls-files", "-s", submod_rel],
-            capture_output=True, text=True, timeout=10,
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace"
         )
     except FileNotFoundError:
         result["verdict"] = "unverified"

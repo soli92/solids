@@ -121,10 +121,10 @@
           "path": { "type": "string", "description": "Path relative to factory repo or absolute" },
           "layers": {
             "type": "array",
-            "description": "TSK layers that point to this entry",
+            "description": "TSK layers that point to this entry. Core: be, fe, db, qa, infra, docs; una derivata puo' dichiarare layer di progetto (es. map, sprite, narrative) serviti da propri agenti",
             "items": {
               "type": "string",
-              "enum": ["be", "fe", "db", "qa", "infra", "docs"]
+              "pattern": "^[a-z][a-z0-9_]*$"
             }
           },
           "tags": {
@@ -439,6 +439,15 @@
       }
     },
 
+    "grafo_conoscenza": {
+      "type": "object",
+      "description": "Grafo della conoscenza (EP-106, opt-in): classificazione degli archi fra wiki, kanban e raw (tools/graph/build_graph.py). Il comando esplicito gira anche a flag spento; il flag governa le superfici che lo consumano.",
+      "default": {},
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "Default false; acceso solo per decisione del maintainer" }
+      }
+    },
+
     "engineering_practices": {
       "type": "object",
       "description": "Pratiche di ingegneria (EP-077, opt-in R.P3): skill pocock-* adattate da mattpocock/skills @49dd158. A flag spento nessun aggancio si attiva.",
@@ -649,6 +658,14 @@
             "agent":      { "type": "boolean" },
             "rules_file": { "type": "string" },
             "alerts_dir": { "type": "string" }
+          }
+        },
+        "reconcile": {
+          "type": "object",
+          "description": "Riconciliazione dello store con i transcript dell'operatore (cost_alert.py reconcile)",
+          "properties": {
+            "underestimate_threshold": { "type": "number", "minimum": 0, "maximum": 1, "description": "Quota di sottostima dello store oltre la quale l'etichetta e' 'sottostima' (default 0.05, da confermare dopo due settimane di misura)" },
+            "worktree_aliases":        { "type": "array", "items": { "type": "string" }, "description": "Espressioni regolari sui nomi delle cartelle dei transcript da attribuire alla factory (default vuoto)" }
           }
         },
         "sprint_progress": {
@@ -1202,7 +1219,8 @@
             "samples_dir":     { "type": "string" },
             "listen_chunk_ms": { "type": "integer", "minimum": 1 },
             "min_detections":  { "type": "integer", "minimum": 1 },
-            "filter_threshold":{ "type": "integer", "minimum": 0 }
+            "filter_threshold":{ "type": "integer", "minimum": 0 },
+            "soglia_dtw":      { "type": ["number", "null"], "minimum": 0, "maximum": 2 }
           }
         },
         "capture": {
@@ -1210,6 +1228,19 @@
           "properties": {
             "onset_timeout_s": { "type": "number", "minimum": 0 },
             "max_duration_s":  { "type": "number", "minimum": 0 }
+          }
+        },
+        "review": {
+          "type": "object",
+          "description": "Modalita' review: ascolto continuo + estrazione dei rilievi a blocchi",
+          "properties": {
+            "enabled":         { "type": "boolean" },
+            "transcript_dir":  { "type": "string" },
+            "claude_bin":      { "type": "string" },
+            "modello":         { "type": "string" },
+            "consent_phrase":  { "type": "string" },
+            "blocco_minuti":   { "type": "number", "exclusiveMinimum": 0, "default": 5, "description": "Minuti tra due giri dell'estrattore (N)" },
+            "pausa_blocco_s":  { "type": "number", "exclusiveMinimum": 0, "default": 30, "description": "Secondi di silenzio dopo i quali l'estrattore parte senza attendere N (M)" }
           }
         }
       }
@@ -1305,7 +1336,8 @@
         },
         "mcp_spec_version": {
           "type": "string",
-          "description": "ISO date della spec MCP in uso. ADR-MCP-004: non modificare senza upgrade gate umano."
+          "deprecated": true,
+          "description": "Deprecata, nessun lettore: la versione di protocollo la negozia l'SDK e le versioni supportate sono in adapters/mcp/manifest.yaml (mcp_protocol_versions). Vedi ADR-MCP-005. Il valore e' la versione piu' recente supportata dall'SDK al momento del bump."
         }
       },
       "additionalProperties": false
@@ -1373,6 +1405,15 @@
     "updated": {
       "type": "string",
       "description": "Metadata: last update date of factory.config.yaml (YYYY-MM-DD, non-normative)"
+    },
+
+    "ai_attribution_policy": {
+      "type": "object",
+      "description": "AI Attribution Policy — Layer-1 preventivo (v2.36, EP-053, PATTERN-governance §23.9, opt-in). Con suppress_ai_traces: true i commit nei code_path del cliente passano da tools/vcs/sm_commit.py (o dallo shim sm-commit.sh), mai nei commit del framework.",
+      "properties": {
+        "suppress_ai_traces": { "type": "boolean", "default": false, "description": "Opt-in (default false). true: niente attribution AI ne' ID kanban della factory nei commit e nei testi dei code_path del cliente; installa gli hook §ai_policy nei submodule." },
+        "commit_tool":        { "type": "string", "default": "tools/vcs/sm-commit.sh", "description": "Strumento di commit per i code_path marcati (documentato nell'esempio della config; sm_commit.py e' l'implementazione, sm-commit.sh lo shim)." }
+      }
     },
 
     "ai_policy_check": {
@@ -1449,7 +1490,7 @@
 
     "visual_channel": {
       "type": "object",
-      "description": "Visual Channel / Plancia — canale visivo factory (v2.45+, EP-067, opt-in). Non e' uno scrittore; non arbitra la concorrenza.",
+      "description": "Visual Channel / Plancia — canale visivo factory (v2.45+, EP-067, opt-in). Scrive solo nel perimetro di ADR-EP121-001; non arbitra la concorrenza.",
       "properties": {
         "enabled":                    { "type": "boolean", "default": false },
         "host":                       { "type": "string", "description": "Solo loopback (127.0.0.1). Esporre su 0.0.0.0 e' una scelta esplicita." },
@@ -1741,6 +1782,44 @@
         "required_from": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Data di adozione AAAA-MM-GG: conta la data del commit del cambio di stato."}
       }
     },
+    "ingest_agent_tools": {
+      "type": ["object", "null"],
+      "description": "Agenti che leggono contenuto non fidato con Bash nei tools (Check 4bk, WARNING). Il gruppo e' dato dalle capability raw-sync o *-extraction piu' `agenti`; le eccezioni hanno motivo e scadenza. Dalla data required_from il finding e' ERROR.",
+      "properties": {
+        "agenti": {"type": "array", "items": {"type": "string"}, "description": "Agenti del gruppo oltre a quelli ricavati dalle capability."},
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["agente", "motivo", "scade"],
+            "properties": {
+              "agente": {"type": "string"},
+              "motivo": {"type": "string"},
+              "scade": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+            }
+          }
+        },
+        "required_from": {"type": ["string", "null"], "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "description": "Data AAAA-MM-GG da cui il Check 4bk e' ERROR; assente, null o vuota = solo WARNING."}
+      }
+    },
+    "settings_paths_check": {
+      "type": "object",
+      "description": "Path assoluti o fuori repo in .claude/settings.json (Check 4bl, WARNING). Dalla data required_from il finding diventa ERROR; a chiave assente resta WARNING. Non legge settings.local.json.",
+      "properties": {
+        "required_from": {"type": ["string", "null"], "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "description": "Data AAAA-MM-GG da cui il Check 4bl e' ERROR; assente, null o vuota = solo WARNING."}
+      }
+    },
+    "design_traceability": {
+      "type": "object",
+      "description": "Tracciabilita' decisione -> requisito -> task (EP-097, Check 4bi, WARNING, solo forma): satisfies sugli ADR, decision_refs sui TSK, AC citati nella tabella ## Chiusura dei TSK done. Vale per gli artefatti creati da required_from; no-op senza report W1 valido e con required_from non successivo alla sua data; sospeso oltre soglia_spegnimento.",
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "required_from": {"type": "string", "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$", "default": "", "description": "Data di adozione AAAA-MM-GG, successiva alla date del report W1; vuota = check spento."},
+        "report_w1": {"type": "string", "default": "wiki/lint/*-w1-design.md", "description": "Glob del report di tools/analytics/design_w1_misure.py (frontmatter date, n, ok_chat_rate)."},
+        "soglia_spegnimento": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.10, "description": "Quota di finding sugli artefatti nel perimetro oltre cui il check si sospende e lo dichiara."},
+        "premortem_pre_tpm": {"type": "boolean", "default": false, "description": "Con true il lead-architect esegue premortem-protocol sull'ADR prima del passaggio al TPM e registra `premortem:` nel frontmatter; il Check 4bi segnala gli ADR accepted senza."}
+      }
+    },
     "ste_lite": {
       "type": "object",
       "description": "STE-lite (EP-076, opt-in): regole strutturali di ASD-STE100 sugli output rivolti alle persone. Verdetto di tools/lint/ste_lite.py; a enabled false --targets esce con 0, l'invocazione esplicita su file funziona.",
@@ -1833,6 +1912,11 @@
       "description": "Accesso PostgreSQL con catalogo DDL e mappa funzionalita'-tabella (EP-087, /db, db-operator). Opt-in; scrittura spenta (write.enabled).",
       "properties": { "enabled": { "type": "boolean" } }
     },
+    "object_storage_access": {
+      "type": "object",
+      "description": "Accesso agli oggetti dei bucket S3-compatibili (EP-105, /storage con alias /minio, storage-operator). Opt-in; scrittura spenta (write.enabled).",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
     "cypress_pipeline": {
       "type": "object",
       "description": "Pipeline di generazione dei test Cypress (EP-088, /cypress-gen). Opt-in; repos[] registro dei repo di test.",
@@ -1843,6 +1927,51 @@
       "description": "Promemoria fra operatori su un ramo condiviso (EP-089, /promemoria). Opt-in; ogni push passa da un gate di conferma.",
       "properties": { "enabled": { "type": "boolean" } }
     },
+    "secrets_guard": {
+      "type": "object",
+      "description": "Guardia dei segreti (gitleaks come oracolo). Previene nel percorso cooperativo, rileva negli altri: --no-verify e core.hooksPath la aggirano. Senza gitleaks l'esito e' NON_VERIFICABILE.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "true: il hook pre-commit controlla i file staged con tools/security/secrets_guard.py" },
+        "required_from": { "type": ["string", "null"], "default": null, "description": "Data AAAA-MM-GG da cui un finding e' ERROR e blocca il commit; prima o se null e' WARN" },
+        "deroghe": { "type": "string", "default": "security/secrets-guard-deroghe.json", "description": "File JSON dei record di deroga per NON_VERIFICABILE (motivo, scadenza, approvato_da, riferimento_gate), letto dal merge-base con ref_protetto (EP-108 US-423)" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD decide quali deroghe valgono: una deroga solo sul branch non vale" }
+      }
+    },
+
+    "security_scan": {
+      "type": "object",
+      "description": "Oracoli di analisi statica (EP-109 US-427): sast_guard.py (semgrep) e iac_guard.py (trivy config). Ruleset e config della factory letti al merge-base con ref_protetto; null = NON_VERIFICABILE. /security-scan li esegue insieme (EP-109 US-429).",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "Opt-in di /security-scan (tools/security/security_scan.py), letto dall'ancora origin/main; a false il runner risponde con un messaggio esplicito ed esce 3 senza eseguire oracoli" },
+        "semgrep_ruleset": { "type": ["string", "null"], "default": null, "description": "File di regole semgrep nel repo della factory, passato con --config" },
+        "trivy_config": { "type": ["string", "null"], "default": null, "description": "trivy.yaml nel repo della factory, passato con --config" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base decide ruleset (factory) e albero PRIMA (code_path)" },
+        "osv_db_dir": { "type": ["string", "null"], "default": null, "description": "DB offline di osv-scanner (OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY), assoluto o relativo alla factory; identita' = sha256 di ogni <ecosistema>/all.zip" },
+        "trivy_cache_dir": { "type": ["string", "null"], "default": null, "description": "--cache-dir di trivy; identita' = sha256 di db/trivy.db + UpdatedAt di db/metadata.json" },
+        "sca_baseline": { "type": "string", "default": "security/sca-baseline.json", "description": "Lista di record del debito accettato {id, accettato_da, riferimento_gate, accettato_il, scadenza (max 90 giorni), purl?, motivo?}, letta dal merge-base con l'ancora; assente = NON_VERIFICABILE, record scaduto o non valido = assente" },
+        "fix_max_iterations": { "type": "integer", "minimum": 1, "default": 3, "description": "Giri del fix di sicurezza con gate (security-fix-protocol.md, tools/security/fix_gate.py); a fine budget loop_exhausted e gate umano" },
+        "sca_required_from": { "type": ["string", "null"], "default": null, "description": "AAAA-MM-GG da cui un FAIL dell'oracolo SCA blocca (exit 1); prima WARN, segnalato ma non bloccante" }
+      }
+    },
+
+    "suppression_check": {
+      "type": "object",
+      "description": "Diff-check sulle soppressioni degli scanner (tools/security/suppression_check.py, EP-109 US-428 AC3): ogni soppressione aggiunta fra il merge-base con ref_protetto e HEAD e' FAIL, salvo record di accettazione al merge-base.",
+      "properties": {
+        "accettazioni": { "type": "string", "default": "security/suppression-accettazioni.json", "description": "Lista JSON di record {path, tipo, testo, motivo, scadenza, accettato_da, riferimento_gate}, letta dal merge-base con ref_protetto, mai dal working tree" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD delimita il diff e decide quali accettazioni valgono" }
+      }
+    },
+
+    "scanner_identity": {
+      "type": "object",
+      "description": "Identita' degli scanner di sicurezza (tools/security/scanner_identity.py, EP-109 US-424, decisione D7): percorso assoluto fissato piu' sha256 e versione. Con un pin presente il PATH non si consulta; senza pin valido l'esito e' NON_VERIFICABILE, mai IDENTIFICATO.",
+      "properties": {
+        "pins": { "type": "string", "default": "security/scanner-pins.json", "description": "File JSON {scanner: [{path, sha256, version, nota}]} letto dal merge-base con ref_protetto, mai dal working tree" },
+        "ref_protetto": { "type": "string", "default": "origin/main", "description": "Ref il cui merge-base con HEAD decide quali pin valgono: un pin cambiato solo sul branch non vale" }
+      }
+    },
+
     "onboarding_day0": {
       "type": "object",
       "description": "Onboarding Day 0 per ruolo (EP-089, /onboarding v1.1). Opt-in; spento: /onboarding resta v1.0.",

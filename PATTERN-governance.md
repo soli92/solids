@@ -192,6 +192,13 @@ Pattern parallelo a Rust `#[deprecated]` e al deprecation lifecycle delle Python
 
 *Le prime entries saranno aggiunte in US-063 (TSK-126 — primo round rimozioni v2.19).*
 
+### Skill `oracle-precheck` (`.claude/skills/oracle-precheck.md`)
+- Deprecata da: v2.49 (prossima release dopo v2.48.0; TSK-1191, EP-120, 2026-11-25)
+- Rimozione attesa: v2.51 (`sunset_date`: N=3 release dalla deprecazione, §23.8; rimozione con TSK-1194, `consumer: human`)
+- Motivazione: verifica la presenza di un oracolo, non la sua esecuzione; la condizione (a) e' sempre vera; 0 riferimenti in EP-117/EP-118
+- Sostituita da: contratto di misura (TSK-1180, `.claude/skills/references/contratto-di-misura.md`)
+- Migration: nessuna — rimozione netta
+
 ### §23.3 — Governance
 
 | Ruolo | Responsabilità |
@@ -320,6 +327,12 @@ e' stato introdotto come opt-in stabile (non experimental).
 `soli-multi-agents-factory`) ha il flag di abilitazione del layer impostato a `true`
 in `factory.config.yaml` e ha almeno un TSK `done` che usa la capability.
 
+**Dove si misura** (EP-099, 2026-11-16). Un gate di non-adozione o di kill si valuta dove la
+sua precondizione puo' verificarsi: una capability per team multi-utente non si giudica sul
+master, che ha un solo autore. Un oracolo che risponde «nessuna informazione» non motiva un
+kill: il gate si rinvia alla release successiva con la misura sulla flotta. Un kill non rimuove
+mai nulla da solo: apre il processo di deprecazione qui sotto, che finisce con un TSK umano.
+
 #### Formato `sunset_date`
 
 Quando un layer raggiunge la soglia, il campo `sunset_date` viene aggiunto in due
@@ -367,10 +380,14 @@ Un layer e' **esentato** dalla sunset policy se:
 - ha una dipendenza esplicita attiva su ≥1 factory derivata **pubblica** (repo
   pubblico o documentato nel registry adapters), **oppure**
 - e' referenziato come `depends_on` da un altro layer non in sunset, **oppure**
-- e' dichiarato `required: true` in `factory.config.yaml` del meta-framework.
+- e' dichiarato `required: true` in `factory.config.yaml` del meta-framework, **oppure**
+- e' **abilitato** (`enabled: true`) nel `factory.config.yaml` del meta-framework **e in uso**
+  nel meta-framework, con l'epica che lo usa citata nell'annotazione (quarto criterio,
+  decisione del maintainer 2026-11-16, EP-099 / US-264 AC3). Spento il blocco, l'esenzione cade.
 
 L'esenzione e' auto-applicata: non richiede TSK, ma il manutentore puo' annotarla
-con un commento `# EXEMPT: <motivo>` nel blocco config per chiarezza.
+con un commento `# SUNSET-EXEMPT: §23.8 criterio <n> — <motivo>` nel blocco config per chiarezza.
+Un'annotazione che invoca un motivo non elencato qui non e' un'esenzione.
 
 #### Cross-link
 

@@ -1,5 +1,6 @@
 ---
 name: code-reviewer
+reparto: qualita
 description: Code Quality Reviewer (PATTERN §2 + §19, v2.12) — valuta idiomaticità, design e robustezza del codice prodotto da Develop tramite 3 passate specializzate stack-aware. Produce report + task_package per dev-agent; loop bounded da max_iterations.
 model: claude-opus-5-5
 tools: [Read, Write, Edit, Glob, Bash]
@@ -44,7 +45,8 @@ Distinto e complementare al QA funzionale di `qa-dev` (correttezza): CQRL copre
     `review_report:` + `updated:` (mai del corpo)
   - **opzionale (modalità evolutiva, gate umano)**: bozze in
     `code_quality/rules/emergent/<rule_id>.md` con `status: candidate` (mai `active`;
-    promozione è scope umano)
+    promozione è scope umano; la fase 0 carica solo regole `status: active`, quindi una
+    candidata non influenza le review finché un umano non la promuove)
 - **Non scrive MAI in**:
   - `<code_path>/**` (auto-modifica codice vietata — §19.6 R.Q2)
   - `code_quality/rules/canonical/**` e `code_quality/rules/team-specific/**` (write-restricted,
@@ -148,9 +150,16 @@ Se Graphify non disponibile (provider `none` o `enabled: false` o
 - **Mai sovrapporre con `qa-dev`**: se un finding implica un test mancante, segnalalo
   come `severity: medium`, `rule_id: qa.*` (regole `qa.testing.*`) e lascia al
   `qa-dev` il completamento. Mai scrivere test direttamente.
-- **Mai security**: se durante la review emergono secret in chiaro o CVE noti, apri
-  `wiki/incidents/YYYY-MM-DD-security-<slug>.md` (vedi §19.6 R.Q7) e STOP la review
-  con verdict `reject`. Non mascherare problemi di sicurezza come quality finding.
+- **Mai security** (R.Q7, EP-109 US-430): la sicurezza la valuta `/security-scan`, non CQRL. Il report
+  porta il campo `security_scan`: il path dell'ultimo report di `/security-scan` sul code_path
+  (`security/reports/<nome>-*.json`) se esiste, altrimenti `assente`. Lo **leggi**, non lo produci e non
+  ne cambi l'esito. Due soli casi:
+  - **secret in chiaro nel diff** → apri `wiki/incidents/YYYY-MM-DD-security-<slug>.md` e STOP con
+    verdict `reject` (invariato);
+  - **CVE o altro problema di sicurezza** → nessun finding CQRL e nessun `reject`: una riga di rimando nel
+    digest («vedi /security-scan»), con il path del report o `assente`. Un CVE gia' accettato nel baseline
+    SCA non fa scattare `reject`: l'accettazione e' un record umano, CQRL non la riapre.
+  Mai mascherare un problema di sicurezza come quality finding.
 
 ## Output schema (riepilogo)
 

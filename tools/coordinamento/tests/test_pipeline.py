@@ -35,12 +35,15 @@ sono generalizzati e non sono copie. Il contratto e' quello dei casi sopra (vedi
 import ast
 import glob
 import hashlib
+import io
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(QUI, '..'))  # tools/coordinamento/
@@ -177,9 +180,49 @@ def config_slug(root, path):
     json.dump(cfg, open(path, 'w', encoding='utf-8'))
 
 
+class _Esito:
+    """Stessa forma di subprocess.CompletedProcess per quello che i casi leggono."""
+
+    def __init__(self, returncode, stdout, stderr):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
 def run(script, *args, check=True):
-    """Esegue uno script del motore come sottoprocesso."""
-    return sh(PY, os.path.join(ROOT, script), *args, check=check)
+    """Esegue uno script del motore come `python script args`, ma nello stesso interprete.
+
+    Stesso punto d'ingresso (`__main__` dello script via runpy), stessi argv, codice di uscita e
+    flussi catturati; si evita solo l'avvio di un interprete per ogni chiamata (150 per giro).
+    Gli script sono pensati per girare come processi separati: argv, flussi e sys.path vengono
+    ripristinati a ogni chiamata, cosi' nulla passa da una all'altra.
+    """
+    path = os.path.join(ROOT, script)
+    out = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', errors='replace', newline='')
+    err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', errors='replace', newline='')
+    salvati = (sys.argv, sys.stdout, sys.stderr, list(sys.path), os.getcwd())
+    sys.argv, sys.stdout, sys.stderr = [path, *map(str, args)], out, err
+    sys.path.insert(0, ROOT)
+    try:
+        try:
+            runpy.run_path(path, run_name='__main__')
+            codice = 0
+        except SystemExit as e:
+            codice = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+            if isinstance(e.code, str):
+                err.write(e.code + '\n')
+        except BaseException:
+            traceback.print_exc(file=err)
+            codice = 1
+        out.flush()
+        err.flush()
+        stdout = out.buffer.getvalue().decode('utf-8', 'replace')
+        stderr = err.buffer.getvalue().decode('utf-8', 'replace')
+    finally:
+        sys.argv, sys.stdout, sys.stderr = salvati[:3]
+        sys.path[:] = salvati[3]
+        os.chdir(salvati[4])
+    if check and codice != 0:
+        raise RuntimeError('%s: %s %s' % (' '.join([PY, path, *map(str, args)]), stdout, stderr))
+    return _Esito(codice, stdout, stderr)
 
 
 def verifica_indipendenza_l0_statica():

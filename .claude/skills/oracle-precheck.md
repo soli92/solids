@@ -8,6 +8,10 @@ description: >-
 ---
 # Skill — Oracle Pre-Check
 
+> **DEPRECATA** (PATTERN-governance §23.2, TSK-1191). Sostituita da `references/contratto-di-misura.md` (TSK-1180).
+> Verifica la presenza di un oracolo, non la sua esecuzione. Non rimossa: la rimozione e' TSK-1194 (human).
+> # SUNSET: v2.51
+
 Riferimenti: ADR-010 §Decisione (euristica 4 segnali per la condizione (d), schema output,
 logging), ADR-012 §C (skill path) + §A (frontmatter `interaction_test_spec` / `visual_reference`)
 + §E (config block `fe_correctness`), EP-006 US-023 (Orchestrator Oracle Gate).

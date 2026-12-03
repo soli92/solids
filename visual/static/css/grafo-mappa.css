@@ -1,0 +1,144 @@
+/* Compartimento «Grafo della wiki»: mappa SVG, barra della vista, legenda, stati. */
+
+/* Colore dedicato degli archi di base e dei punti: sul fondo, a 1,5 px e DPR 1, sta sopra il 3:1
+   (1.4.11) in entrambi i temi. */
+:root { --grafo-arco: var(--sd-color-gray-500); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --grafo-arco: var(--sd-color-gray-400); } }
+[data-theme="dark"] { --grafo-arco: var(--sd-color-gray-400); }
+
+.mappa-wrap { display: block; }
+.w-barra { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0; }
+.w-barra button { min-width: var(--sd-layout-touch-target-min); justify-content: center; }
+.w-figura { margin: .3rem 0; }
+#w-area { border-radius: .4rem; }
+
+.wsvg { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 620; max-height: calc(100dvh - 20rem);
+        background: var(--fondo); border: 1px solid var(--bordo); border-radius: .4rem;
+        touch-action: none; -webkit-user-select: none; user-select: none; }
+.wsvg .w-base { fill: none; stroke: var(--grafo-arco); stroke-width: 1.5; stroke-opacity: 1;
+                vector-effect: non-scaling-stroke; }
+.wsvg .wn { fill: var(--grafo-arco); stroke: var(--fondo); stroke-width: .6; cursor: pointer; }
+/* Con una pagina in evidenza il resto si attenua di proposito: e' una scelta di lettura, non
+   un colore che debba restare sopra il 3:1. */
+.wsvg.foc .w-base { stroke-opacity: .18; }
+.wsvg.foc .wn { fill-opacity: .25; }
+.wsvg.foc .wn.adj { fill: var(--testo); fill-opacity: 1; }
+.wsvg.foc .wn.sel { fill: var(--testo); fill-opacity: 1; stroke: var(--focus); stroke-width: 3; }
+.wsvg .ho, .wsvg .hi { stroke: var(--testo); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+.wsvg .hi { stroke-dasharray: 5 3; stroke-width: 1.5; }
+.wsvg .wl { fill: var(--testo); font: 11px system-ui, sans-serif; paint-order: stroke; stroke: var(--fondo);
+            stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.wsvg .wl.fcs { font-weight: 700; }
+.wsvg .w-lead { stroke: var(--tenue); stroke-width: .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+.conta { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .88rem; margin: .4rem 0; }
+.nota { color: var(--tenue); font-size: .85rem; }
+
+/* Stati diversi dal grafo disegnato: spento e' una scelta (neutro), non osservabile e' una
+   lettura mancata. Entrambi dicono la ragione. */
+.w-stato { border: 1px solid var(--bordo); border-inline-start: 6px solid var(--bordo-forte);
+           border-radius: .4rem; padding: .5rem .75rem; margin: .4rem 0; background: var(--pannello); }
+.w-stato.spento { border-style: dashed; border-inline-start-style: solid; }
+.w-stato.non-osservabile { border-inline-start-color: var(--stantio); }
+
+.legenda { border: 1px solid var(--bordo); border-radius: .4rem; background: var(--fondo); margin: .5rem 0; padding: 0 .6rem; }
+.legenda[open] { padding-bottom: .4rem; }
+.legenda summary { min-height: var(--sd-layout-touch-target-min); display: flex; align-items: center; cursor: pointer; color: var(--testo); }
+.g-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .85rem; color: var(--testo); }
+.g-leg li { display: flex; align-items: center; gap: .5rem; }
+.g-leg svg { flex: none; width: 2.6rem; height: 1.2rem; overflow: visible; }
+.lg-n { fill: var(--grafo-arco); }
+.lg-e { stroke: var(--grafo-arco); stroke-width: 1.5; }
+.lg-o { stroke: var(--testo); stroke-width: 1.8; }
+.lg-i { stroke: var(--testo); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.w-flussi { border-top: 1px dashed var(--bordo-forte); padding-top: .35rem; }
+
+.w-cerca { margin: .6rem 0; }
+.w-cerca label { display: block; font-size: .85rem; color: var(--tenue); }
+.w-cerca input[type="search"] { min-height: var(--sd-layout-touch-target-min); width: min(100%, 24rem); padding: .5rem .75rem; font: inherit;
+  color: var(--testo); background: var(--fondo); border: 1px solid var(--bordo-forte); border-radius: .4rem; }
+.w-righe { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .3rem;
+           max-height: 14rem; overflow-y: auto; }
+.w-righe li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
+.w-righe button { justify-content: flex-start; text-align: left; max-width: 100%; }
+
+/* La forma la sceglie la fascia di viewport (attributo di <html>), mai lo spazio del pannello. */
+html[data-wmodo="vicinato"] #w-fig,
+html[data-wmodo="vicinato"] .w-barra,
+html[data-wmodo="vicinato"] .solo-mappa { display: none; }
+html[data-wmodo="mappa"] #w-vic { display: none; }
+
+@media (forced-colors: active) {
+  .wsvg .wn { fill: CanvasText; }
+  .wsvg .w-base { stroke: GrayText; stroke-opacity: 1; }
+  .lg-n { fill: CanvasText; } .lg-e { stroke: GrayText; }
+}
+
+/* TSK-1119 — pannello «Pagina»: liste «Cosa cita» e «Chi la cita». Nessun tetto d'altezza: le righe
+   sono tutte, e la pagina scorre. */
+[data-p="pag"] h4 { margin: .8rem 0 .3rem; }
+[data-p="pag"] .l-n { font-size: .75rem; font-weight: 700; padding: .05rem .4rem; border: 1px solid currentColor;
+                      border-radius: .25rem; color: var(--tenue); }
+.l-righe { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.l-righe:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.l-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; border: 1px solid var(--bordo);
+          border-radius: .35rem; padding: .2rem .5rem; background: var(--fondo); }
+.l-riga button { justify-content: flex-start; text-align: left; max-width: 100%; }
+.l-nome { overflow-wrap: anywhere; }
+.l-piu { margin: .4rem 0; }
+.l-fonte { margin-top: .8rem; }
+
+/* TSK-1118: schermo intero (dialog modale) e tocco sulla mappa */
+.w-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: .5rem 1rem;
+         border: 0; background: var(--fondo); color: var(--testo); overflow: auto; box-sizing: border-box; }
+.w-dlg::backdrop { background: var(--sd-color-black); }
+.w-dlg-testa { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.w-dlg-testa h2 { margin: 0; font-size: 1rem; }
+.w-dlg-testa button { min-width: var(--sd-layout-touch-target-min); min-height: var(--sd-layout-touch-target-min); }
+.w-dlg .wsvg { max-height: calc(100dvh - 11rem); width: 100%; }
+#w-fs-btn[aria-pressed="true"] { border-color: var(--focus); }
+
+.w-cand { margin: .4rem 0; padding: .4rem .6rem; border: 2px solid var(--focus); border-radius: .4rem; background: var(--fondo); }
+.w-cand[hidden] { display: none; }
+.w-cand button { min-width: var(--sd-layout-touch-target-min); min-height: var(--sd-layout-touch-target-min); }
+
+/* TSK-1120 — pannello «Flussi» e punti accesi dalla riproduzione. Il colore di ogni flusso lo
+   assegna la vista; numero e forma lo ripetono, il colore non e' mai l'unico segno. Il testo della
+   legenda usa sempre il colore del testo (contrasto del tema), il colore sta solo nei segni. */
+/* Primitive di soli-ds (TSK-1258), cinque tinte distinte; tutte sopra 3:1 sul fondo e sul pannello. */
+:root { --f1: var(--sd-color-blue-700); --f2: var(--sd-color-violet-700); --f3: var(--sd-color-red-700);
+        --f4: var(--sd-color-amber-700); --f5: var(--sd-color-green-700); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --f1: var(--sd-color-blue-400); --f2: var(--sd-color-violet-400); --f3: var(--sd-color-red-400);
+                            --f4: var(--sd-color-amber-400); --f5: var(--sd-color-green-400); }
+}
+[data-theme="dark"] { --f1: var(--sd-color-blue-400); --f2: var(--sd-color-violet-400); --f3: var(--sd-color-red-400);
+                      --f4: var(--sd-color-amber-400); --f5: var(--sd-color-green-400); }
+.f1 { --c: var(--f1); } .f2 { --c: var(--f2); } .f3 { --c: var(--f3); } .f4 { --c: var(--f4); } .f5 { --c: var(--f5); }
+.w-fonte { margin: .3rem 0; color: var(--testo); }
+.w-comandi { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.w-comandi button { min-width: var(--sd-layout-touch-target-min); min-height: var(--sd-layout-touch-target-min); }
+.w-fl-elenco { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .4rem; }
+.w-fl-elenco li { display: flex; gap: .6rem; align-items: center; border: 2px solid var(--c, var(--bordo-forte));
+                  border-radius: .4rem; padding: .3rem .55rem; background: var(--fondo); color: var(--testo);
+                  font-size: .86rem; min-width: 0; }
+.w-fl-elenco svg { flex: none; width: 4rem; height: 1.5rem; overflow: visible; }
+.w-fl-elenco svg .le { stroke: var(--c); stroke-width: 2.4; fill: none; }
+/* TSK-1254: tratteggi piu' distanti, perche' al tratto spesso quelli di prima si confondevano: f2 lunghi,
+   f3 puntini tondi, f4 tratto e punto, f5 corti. Con il numero e la forma del marcatore, l'identita' del flusso
+   non dipende dalla tinta. Le lunghezze sono geometria del segno dentro l'SVG, non stile: nessun token. */
+.w-fl-elenco li.f2 svg .le { stroke-dasharray: 16 6; }
+.w-fl-elenco li.f3 svg .le { stroke-dasharray: 2 6; stroke-linecap: round; }
+.w-fl-elenco li.f4 svg .le { stroke-dasharray: 12 4 2 4; } .w-fl-elenco li.f5 svg .le { stroke-dasharray: 6 4; }
+.w-fl-testo { min-width: 0; overflow-wrap: anywhere; }
+.w-fl-elenco .meta { display: block; color: var(--tenue); }
+.w-fl-piu button { min-height: var(--sd-layout-touch-target-min); }
+.ls { fill: color-mix(in srgb, var(--c) 20%, var(--fondo)); stroke: var(--c); stroke-width: 2.4; }
+.lnum { fill: var(--testo); font: 700 9px system-ui, sans-serif; pointer-events: none; stroke: none; }
+.w-fl-elenco svg .lnum { font-size: 11px; }
+.wsvg .ln { pointer-events: none; }
+.wsvg .ln[data-lv="3"] .ls { stroke-width: 3.6; } .wsvg .ln[data-lv="1"] .ls { stroke-width: 1.8; }
+@media (forced-colors: active) {
+  .ls { fill: Canvas; stroke: CanvasText; } .w-fl-elenco svg .le { stroke: CanvasText; }
+  .w-fl-elenco li { border-color: CanvasText; }
+}

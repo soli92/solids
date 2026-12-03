@@ -17,6 +17,9 @@ Check ordinati per funzione: verifica citazioni → audit → heal eligibility �
 
 ## Check 2 — Claim senza fonte
 
+> **Resta all'LLM**: il riconoscimento dei claim senza fonte (`unsourced-claim`) richiede il giudizio su cosa sia un claim
+> (US-408). Lo script `check-citation-audit.py` copre solo l'audit delle citazioni esistenti (sezione seguente).
+
 Vedi `citation-rules` per la definizione canonica di "claim che richiede
 citazione" (≥ 20 parole, esenzioni, ecc).
 
@@ -28,6 +31,12 @@ Procedura:
 - Assenza → **WARNING unsourced-claim**.
 
 ## Citation audit (periodico)
+
+> **Eseguito da script, solo questa meta'** (dal 2026-11-25): `python3 tools/lint/check-citation-audit.py` verifica che
+> ogni `[^src: <path> §<sez>]` in `wiki/**` punti a un file esistente (ERROR `citation-path-missing`) e, per i `.md`, a un
+> header che corrisponda (WARNING `citation-section-mismatch`, non ERROR: il match e' euristico). Il report separato
+> `wiki/lint/YYYY-MM-DD-citation-audit.md` si compone dalle righe dello script. Differenze dichiarate e perimetro nella
+> docstring dello script. Le citazioni segnaposto o in prosa sono contate come non analizzabili, non come violazioni.
 
 Per ogni `[^src: <path> §<sez>]` in `wiki/**`:
 - Verifica che `<path>` esista.
@@ -44,6 +53,9 @@ Per ogni ERROR, marca `heal-eligible: true` SOLO se rientra nella whitelist
 - `broken-wikilink` → eligible iff esiste slug `Y` con `fuzzy(X, Y) ≥ 0.90`.
 - `missing-frontmatter-field` → eligible iff il campo è deducibile dal path
   (`type` da `wiki/<kind>/`, `id` da `EP-XXX|US-YYY|TSK-ZZZ`).
+  **Esenzione**: `wiki/gaps.md` (`type: gap`) e' append-only e senza fonti proprie; `sources` e
+  `tags` non sono richiesti e la loro assenza non produce finding (vedi `scrivi-wiki-page`
+  §Frontmatter minimo).
 - `citation-section-mismatch` → eligible iff esiste header `H` nel file citato
   con `edit_distance(<sez>, H) ≤ 3`.
 - `id-duplicate` → **mai** eligible (rischio di rompere riferimenti esterni).

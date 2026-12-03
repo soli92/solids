@@ -163,7 +163,7 @@ COSA QUESTA LETTURA NON PUO' DIRE
   - il lavoro non committato non esiste nella storia git e non entra nelle tre grandezze;
   - la forma centrale della riallocazione non tracciata (scambio informale fra due attori
     presenti) non lascia traccia in alcun file: nessuno strumento della factory la vede;
-  - `memory/active-sessions.yaml` con `sessions: []` non significa «nessuna sessione
+  - registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) con `sessions: []` non significa «nessuna sessione
     attiva»: significa nessun claim registrato (0 claim in 7 settimane su 10 unita' cablate).
 ```
 

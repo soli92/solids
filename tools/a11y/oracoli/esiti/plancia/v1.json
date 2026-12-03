@@ -1,0 +1,90 @@
+{
+ "oracolo": "v1",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V1",
+   "esito": "non_applicabile",
+   "celle": 3,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 3,
+   "informativo": 0
+  },
+  {
+   "id": "V1-regress",
+   "esito": "non_applicabile",
+   "celle": 2,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 2,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V1",
+   "cella": "320x568|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "navBtn (#nav-btn)",
+     "navLista (#nav-ul)"
+    ]
+   },
+   "soglia": null,
+   "nota": "cassetto assente"
+  },
+  {
+   "id": "V1",
+   "cella": "375x812|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "navBtn (#nav-btn)",
+     "navLista (#nav-ul)"
+    ]
+   },
+   "soglia": null,
+   "nota": "cassetto assente"
+  },
+  {
+   "id": "V1",
+   "cella": "844x390|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "navBtn (#nav-btn)",
+     "navLista (#nav-ul)"
+    ]
+   },
+   "soglia": null,
+   "nota": "cassetto assente"
+  },
+  {
+   "id": "V1-regress",
+   "cella": "1100x500",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "navBtn (#nav-btn)",
+     "navLista (#nav-ul)"
+    ]
+   },
+   "soglia": null
+  },
+  {
+   "id": "V1-regress",
+   "cella": "1024x768",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "navBtn (#nav-btn)",
+     "navLista (#nav-ul)"
+    ]
+   },
+   "soglia": null
+  }
+ ]
+}

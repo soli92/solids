@@ -1,0 +1,63 @@
+/* TSK-1254 (EP-122, variante A) — il segno di stato della plancia, uno solo per tutti i settori (DECISIONI I5).
+   Cinque stati dei dati (`visual/stato_dati.py`). Il segno porta tre cose:
+   - la parola, che e' il segnale portante e sta nel markup;
+   - un simbolo (✓ ▲ ✕ ○ ↻), via `::before` con testo alternativo vuoto, cosi' il lettore di schermo legge solo
+     la parola;
+   - una forma del bordo (pieno, tratteggiato, doppio, puntinato, incavato), che e' un segnale debole e non
+     basta da sola.
+   Il colore rinforza, non porta l'informazione. Campitura solo per i tre stati con un esito (leggibile,
+   stantia, non osservabile): spenta e in lettura non sono guasti e restano tenui.
+   Uso: `<span class="segno-stato" data-stato="stantia">stantia</span>`. TSK-1247 e TSK-1250 lo adottano;
+   le righe attuali di «Stato dei dati» lo prendono qui sotto dal loro `data-stato`, senza markup nuovo.
+   Spessori sui token di soli-ds 3.4.0 (`--sd-border-width-*`), colori dalla mappa di style.css. */
+.segno-stato,
+.stato-riga[data-stato] .stato-parola {
+  display: inline-flex; align-items: center; gap: var(--sd-measurement-space50);
+  padding: 0 var(--sd-measurement-space100);
+  border: var(--sd-border-width-thin) solid var(--bordo-forte);
+  border-radius: var(--sd-corner-small);
+  font-weight: 700; line-height: 1.6; white-space: nowrap;
+  color: var(--tenue);
+}
+.segno-stato::before,
+.stato-riga[data-stato] .stato-parola::before { line-height: 1; }
+/* Nella riga il segno sta sempre a destra, anche quando a 375 px va a capo sotto il titolo: stessa posizione in
+   tutta la lista (visual oracle TSK-1254 iter 1). */
+.stato-riga[data-stato] .stato-parola { margin-inline-start: auto; }
+
+.segno-stato[data-stato="letta"],
+.stato-riga[data-stato="letta"] .stato-parola {
+  color: var(--ok); background: var(--ok-fondo); border-color: var(--ok); border-style: solid;
+}
+.segno-stato[data-stato="letta"]::before,
+.stato-riga[data-stato="letta"] .stato-parola::before { content: "✓" / ""; }
+
+.segno-stato[data-stato="stantia"],
+.stato-riga[data-stato="stantia"] .stato-parola {
+  color: var(--stantio); background: var(--stantio-fondo); border-color: var(--stantio); border-style: dashed;
+}
+.segno-stato[data-stato="stantia"]::before,
+.stato-riga[data-stato="stantia"] .stato-parola::before { content: "▲" / ""; }
+
+.segno-stato[data-stato="guasta"],
+.stato-riga[data-stato="guasta"] .stato-parola {
+  color: var(--assente); background: var(--assente-fondo); border-color: var(--assente);
+  border-style: double; border-width: var(--sd-border-width-thick);
+}
+.segno-stato[data-stato="guasta"]::before,
+.stato-riga[data-stato="guasta"] .stato-parola::before { content: "✕" / ""; }
+
+.segno-stato[data-stato="spenta"],
+.stato-riga[data-stato="spenta"] .stato-parola { border-style: dotted; border-width: var(--sd-border-width-medium); }
+.segno-stato[data-stato="spenta"]::before,
+.stato-riga[data-stato="spenta"] .stato-parola::before { content: "○" / ""; }
+
+.segno-stato[data-stato="in_lettura"],
+.stato-riga[data-stato="in_lettura"] .stato-parola { border-style: groove; border-width: var(--sd-border-width-thick); }
+.segno-stato[data-stato="in_lettura"]::before,
+.stato-riga[data-stato="in_lettura"] .stato-parola::before { content: "↻" / ""; }
+
+/* Contrasto forzato: il sistema ridipinge colori e campiture; restano parola, simbolo e forma. */
+@media (forced-colors: active) {
+  .segno-stato, .stato-riga[data-stato] .stato-parola { border-color: CanvasText; }
+}
