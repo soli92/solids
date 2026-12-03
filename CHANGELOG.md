@@ -1,3 +1,16 @@
+# [4.1.0](https://github.com/soli92/solids/compare/v4.0.0...v4.1.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **brand:** correzioni G6 su deprecati, LogoLoader e pagina linee guida ([76245ba](https://github.com/soli92/solids/commit/76245baea2da50183e04b73ddbcde98a47fe8c7c)), closes [#0B0F14](https://github.com/soli92/solids/issues/0B0F14) [#0B0F14](https://github.com/soli92/solids/issues/0B0F14)
+* **brand:** minor G6 — small native, reduced motion, sfondi Fantasy, docs mobile ([fcaeeb6](https://github.com/soli92/solids/commit/fcaeeb6398d7df33fe7eb7dcfa0760511ab9853f)), closes [#F0E6D2](https://github.com/soli92/solids/issues/F0E6D2) [#E4D5BC](https://github.com/soli92/solids/issues/E4D5BC) [#FAF6EE](https://github.com/soli92/solids/issues/FAF6EE)
+
+
+### Features
+
+* **brand:** marchio Soli v1 — Logo, LogoMark, LogoWordmark e asset soli-logo ([a82ac96](https://github.com/soli92/solids/commit/a82ac968366d303c13f0512573467f6117c43a40))
+
 # [4.0.0](https://github.com/soli92/solids/compare/v3.4.0...v4.0.0) (2026-12-02)
 
 
