@@ -79,11 +79,21 @@ progetto.
 **Aperta (GAP-023).** Le direzioni F2 confrontano «soli», «Soli» e «SOLI». La scelta si fa a G2, verificando
 in ogni caso la distinzione fra l, i e 1.
 
+### Origine del nome
+
+«soli» è la **crasi di nome e cognome dell'autore**: **S** + **oli**. Il nome è una firma, non una
+parola italiana: i significati «soli» = plurale di sole e di solo sono associazioni da tenere sotto controllo
+(`research/misreading.md` §2), non contenuti da esprimere. È coerente con «personale» come attributo di
+accento e con il marchio non descrittivo.
+
 ### Monogramma
 
 **Origine aperta.** F2 esplora due strade, con almeno una direzione per ciascuna:
 
-- (a) **da una lettera o coppia di «soli»**: s, li, la i con il punto;
+- (a) **dalle lettere di «soli»**, con una sotto-strada prioritaria offerta dalla crasi:
+  - le iniziali **S·O**;
+  - la giunzione fra **S** e **oli**;
+  - oppure s, li, la i con il punto.
 - (b) **da un'idea non letterale**, a cui poi il wordmark si adatta.
 
 Vincolo comune: una lettera singola è debole come marchio. Serve una stilizzazione propria, che non dipenda
