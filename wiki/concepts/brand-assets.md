@@ -122,3 +122,7 @@ Conoscenza di riferimento per il rifacimento: [[logo-indice]]. Lacuna aperta: GA
 ### Decisione di ambito e contrasto dell'oro (2026-12-03)
 
 [[da-008-marchio-personale-soli-tre-forme]]: il logo è il marchio personale «soli», in tre forme. Contrasto misurato dell'oro attuale `#a77b00` (formula WCAG): 3,83:1 su `#ffffff`, 5,01:1 su `#0b0f14`, 5,48:1 su `#000000`.[^src: raw/2026-12-03-logo-decisioni-brand.md §Protocollo adottato] Su bianco è sotto 4,5:1: precisa il «da verificare contro token e contrasto» del punto «Da salvare».
+
+### Grafia del marchio (2026-12-03, successivo)
+
+Il marchio si scrive «Soli» (monogramma «S»); il nome tecnico del pacchetto `@soli92/solids` resta minuscolo. Dove sopra compare «soli» come nome del marchio, vale la grafia «Soli». Gli asset attuali non sono stati rifatti (GAP-019).[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]

@@ -67,3 +67,5 @@ Master in tracciati (SVG/PDF), sorgente con il font a parte **[I]**. OFL: uso ne
 ## Aggiornamenti (v2026-12-03)
 
 La domanda «simbolo sì o no» (§2) è decisa per SoliDS da [[da-008-marchio-personale-soli-tre-forme]]: wordmark, lockup simbolo + wordmark e monogramma, «tutte e tre» (interpretazione «simbolo = monogramma» da confermare). Carattere di partenza e grafia «soli»/«Soli» restano aperti (GAP-023).[^src: raw/2026-12-03-logo-decisioni-brand.md §Decisione D2 — Struttura]
+
+**Aggiornamento (2026-12-03, successivo)**: GAP-023 e' RISOLTO. Grafia decisa: «Soli» (monogramma «S»; il nome del pacchetto resta minuscolo). Carattere di partenza: lettere ridisegnate su unita' propria (u = 1/24 del monogramma); DM Sans e Archivo (OFL) solo come riferimento di proporzione; conferma al G3 formale. Il punto precedente «restano aperti» e' superato. Il report non indicava il carattere (§6): la scelta e' ora una decisione di progetto, non di fonte. Vedi [[da-008-marchio-personale-soli-tre-forme]].[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]

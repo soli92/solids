@@ -36,3 +36,7 @@ Tutto in [[concepts/logo-logotipo-tipografia]] (pagina concept omonima); licenze
 ## Pagine correlate
 
 [[logo-indice]], [[concepts/logo-logotipo-tipografia]], [[foundations/typography]], `wiki/gaps.md` (GAP-023, GAP-025).
+
+## Aggiornamenti (v2026-12-03)
+
+GAP-023 è RISOLTO: grafia «Soli»; carattere di partenza: lettere ridisegnate su unità propria, DM Sans e Archivo (OFL) solo come riferimento, conferma al G3 formale. Il «vedi GAP-023» sopra è superato; il report resta privo di indicazione sul carattere.[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]

@@ -414,7 +414,9 @@ Il report tipografia consiglia di partire da un carattere del design system o in
 
 **Azione raccomandata**: decisione del maintainer su carattere di partenza e grafia; poi archiviare la licenza del font scelto.
 
-**Stato**: APERTO
+**Stato**: RISOLTO (2026-12-03)
+
+**Risolto (2026-12-03)**: l'autore ha deciso la grafia **«Soli»** (maiuscola iniziale; monogramma «S»; il nome tecnico del pacchetto `@soli92/solids` resta minuscolo). Carattere di partenza: nei master le lettere sono ridisegnate su un'unità propria (u = 1/24 del monogramma); DM Sans (A) e Archivo (B), entrambi OFL, sono solo riferimento di proporzione. La conferma che nessun tracciato di font resti nei master si fa al G3 formale. Rischio accettato: omonimia con Google Project Soli (C13), da verificare in F4. Vedi [[da-008-marchio-personale-soli-tre-forme]].[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
 
 ---
 
@@ -457,6 +459,8 @@ Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; 
 **Azione raccomandata**: decisioni del maintainer nel protocollo di creazione del logo; registrarle come ADR in `wiki/decisions/`.
 
 **Risolto in parte (2026-12-03)**: [[da-008-marchio-personale-soli-tre-forme]] decide **ambito** (marchio personale «soli», sempre e ovunque, distintivo) e **struttura** (wordmark, lockup simbolo + wordmark, monogramma: «tutte e tre»), cioe' la voce «simbolo vs wordmark vs monogramma» (C3 chiuso per SoliDS). L'interpretazione «simbolo = monogramma» e' inferenza da confermare. Fonte: `raw/2026-12-03-logo-decisioni-brand.md`. La grafia «soli»/«Soli» resta aperta in GAP-023.
+
+**Aggiornamento (2026-12-03)**: la grafia e' stata decisa («Soli») e GAP-023 e' RISOLTO; vedi la chiusura sopra.[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
 
 **Ancora aperte** in questo gap: astratto vs figurativo; descrittivita' del segno (C1); numero di proposte e schizzi al decisore; valori numerici di dimensione minima, overshoot e zona sicura; variante per tema (`currentColor` vs disegno `inverse`); regola di contrasto interna (dato misurato dell'oro `#a77b00` ora in DA-008); scelta del modello di marchio/licenza. Il protocollo `.claude/skills/logo-creation-protocol.md` (draft) le assegna alle sue fasi.
 

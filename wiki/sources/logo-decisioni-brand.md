@@ -35,3 +35,7 @@ Tutto. Distribuzione: decisione in [[da-008-marchio-personale-soli-tre-forme]]; 
 ## Pagine correlate
 
 [[da-008-marchio-personale-soli-tre-forme]], [[logo-indice]], [[sources/logo-audit-logo-attuale]], `wiki/gaps.md` (GAP-023, GAP-026).
+
+## Aggiornamenti (v2026-12-03)
+
+Il raw ha una sezione finale «Aggiornamenti (v2026-12-03)»: grafia decisa «Soli» (monogramma «S»; nome del pacchetto minuscolo); carattere di partenza: lettere ridisegnate su unità propria, DM Sans e Archivo (OFL) solo come riferimento, conferma al G3 formale. **GAP-023 è RISOLTO**: il punto «Aperto: grafia» sopra è superato.[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]

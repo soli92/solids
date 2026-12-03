@@ -201,3 +201,12 @@ updated: 2026-07-17
 - **pagine wiki aggiornate**: `syntheses/logo-indice.md` (Aggiornamenti: C3 chiuso per SoliDS, protocollo esistente, correzione §7), `concepts/logo-sistema-fisso-vs-flessibile.md` e `concepts/logo-logotipo-tipografia.md` (rimando breve a DA-008), `concepts/brand-assets.md` (contrasto dell'oro), `index.md`, `gaps.md`
 - **gap**: GAP-026 PARZIALMENTE RISOLTO (ambito e struttura da DA-008; restano astratto/figurativo, descrittivita', numero di proposte, valori numerici, variante per tema, regola di contrasto, modello di licenza); GAP-023 (grafia «soli»/«Soli») resta APERTO
 - **note**: citazioni dell'autore trascritte alla lettera. Il file della skill non e' stato riletto, citato solo come riassunto nel raw. Nessuna modifica a `raw/`, `src/`, `registry/`, `.claude/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-03 14:18] ingest | raw/2026-12-03-logo-decisioni-brand.md (grafia «Soli», chiude GAP-023)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest incrementale della sezione «Aggiornamenti (v2026-12-03)» (grafia «Soli», decisa dall'autore)
+- **sources**: `raw/2026-12-03-logo-decisioni-brand.md` §Aggiornamenti (v2026-12-03)
+- **pagine wiki aggiornate**: `gaps.md` (GAP-023 RISOLTO; nota in GAP-026), `decisions/da-008-marchio-personale-soli-tre-forme.md`, `concepts/logo-logotipo-tipografia.md`, `concepts/brand-assets.md` (sezioni Aggiornamenti, non distruttive)
+- **gap**: GAP-023 RISOLTO (grafia «Soli»; carattere: lettere ridisegnate, DM Sans/Archivo OFL solo riferimento, conferma al G3 formale); rischio omonimia Google Project Soli (C13) da verificare in F4
+- **note**: allineate anche `sources/logo-decisioni-brand.md`, `sources/logo-logotipo-tipografia.md` e `syntheses/logo-indice.md` (sezioni Aggiornamenti). Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`.

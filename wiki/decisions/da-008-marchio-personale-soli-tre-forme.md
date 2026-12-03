@@ -56,3 +56,7 @@ Su bianco il valore è sotto 4,5:1 e sopra 3:1. Il logo è esente da WCAG, ma la
 ## Collegamenti
 
 [[logo-indice]], [[logo-sistema-fisso-vs-flessibile]], [[concepts/logo-logotipo-tipografia]], [[sources/logo-decisioni-brand]], GAP-026 e GAP-023 in `wiki/gaps.md`.
+
+## Aggiornamenti (v2026-12-03)
+
+**Grafia decisa: «Soli».** Supera il punto «la grafia resta aperta» di *Conseguenze*; GAP-023 e' RISOLTO. Il marchio si scrive «Soli» (maiuscola iniziale) in wordmark, lockup e testi di brand; il monogramma e' la «S»; il nome tecnico del pacchetto (`@soli92/solids`) resta minuscolo. Motivo: i due candidati rimasti (A2-piega, B V3 «Spina») costruiscono il monogramma sulla S maiuscola. Rischio accettato: omonimia con Google Project Soli (C13), da verificare in F4. Carattere di partenza: lettere ridisegnate su unita' propria (u = 1/24 del monogramma); DM Sans e Archivo (OFL) solo come riferimento di proporzione; conferma al G3 formale.[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)] Nelle pagine precedenti «soli» indica il nome del marchio nella grafia allora in uso.
