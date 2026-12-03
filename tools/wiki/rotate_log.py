@@ -19,7 +19,7 @@ eredita quella della precedente. Entry datate dopo il giorno di rotazione, e que
 di esse, restano in wiki/log.md nell'ordine di scrittura.
 
 Il wiki-keeper non ha Bash: lo script lo esegue il coordinatore, con un claim su wiki/log.md
-se la factory usa i claim (memory/active-sessions.yaml).
+se la factory usa i claim (registro sessioni sulla git common dir, `registry_path()` di tools/session/active_sessions.py).
 
 Uso:
   python3 tools/wiki/rotate_log.py                     # dry-run: dimensione, soglia, cosa sposterebbe

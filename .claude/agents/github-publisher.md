@@ -1,5 +1,6 @@
 ---
 name: github-publisher
+reparto: rilascio
 description: >-
   Sub-agent Publisher per GitHub (PATTERN §2 + §17, v2.10). Pubblica EP/US/TSK/sprint su GitHub
   Issues/Milestones come mirror push-only. Provider-agnostic: invoca publisher-protocol +

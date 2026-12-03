@@ -6,7 +6,7 @@ description: Template per un task TSK-ZZZ.md atomico, contractuale.
 
 Riferimenti: `citation-rules` (cascade: il task cita US/ADR/design).
 
-Identificativo libero: `python3 tools/kanban/next-id.py tsk` (factory master, namespace unico). Se `kanban_namespaces.enabled: true`, usa `--namespace <PREFIX>` e prenota il range nel registro prima di creare i file — vedi `tools/kanban/README-namespaces.md`.
+Identificativo libero: `python3 tools/kanban/next-id.py tsk` (factory master, namespace unico). **Prima di creare EP/US/TSK nuovi si prenota**: `python3 tools/kanban/next-id.py tsk <quanti> --reserve --epic EP-xxx` (ripeti per `us` e `ep`; `--dry-run` per provare). Il comando pubblica la voce nel registro su `main` senza toccare il tuo branch, e stampa gli ID: usa **quelli**. Con `kanban_namespaces.enabled: true` anche nelle derivate con prefisso: `--namespace <PREFIX>` e prenotazione nel registro prima di creare i file — vedi `tools/kanban/README-namespaces.md`.
 
 ## Path
 
@@ -22,7 +22,7 @@ layer: be | fe | db | qa | infra | docs  # v2.43: valori = chiavi di routing: in
 consumer: agent | human
 priority: P0 | P1 | P2
 estimate: XS | S | M | L
-status: todo | in-progress | done
+status: todo | in-progress | blocked | done | superseded | cancelled  # terminali: done, superseded, cancelled
 depends_on: []           # v2.11: lista TSK prerequisiti (es. [TSK-007, TSK-012]) — hard block
 blocked_by: []           # v2.11: lista Q_NNN hard aperte che bloccano il TSK
 code_path: []            # v2.11: lista path/glob L5 toccati (es. ["src/auth/**", "src/api/v1/login.py"])
@@ -46,6 +46,8 @@ failure_classification:   # opzionale — omettere se non applicabile
 # Date di lavoro: le scrive chi cambia lo stato, con la data del lavoro (Check 4be, ERROR da kanban_dates.required_from)
 started_at:              # obbligatorio al passaggio a in-progress (YYYY-MM-DD); vuoto in un TSK nuovo
 closed_at:               # obbligatorio al passaggio a done (YYYY-MM-DD, >= started_at); vuoto finche' non e' chiuso
+# EP-097: ADR da cui dipende il TSK; obbligatorio da design_traceability.required_from (Check 4bi)
+decision_refs: []        # es. [ADR-071, ADR-EP065-002]; vuoto se il TSK non dipende da alcun ADR
 # Deriva del codice citato (EP-090 / US-370) — opzionale; assenza = nulla cambia
 base_commit:             # SHA corto (7-40 hex) del repo del code_path su cui il TSK e' stato scritto; solo se cita file:riga o estratti
 # Pratiche di ingegneria (EP-077, solo con engineering_practices.enabled; assenza = invariato)
@@ -64,6 +66,7 @@ Note:
 - `assignee:` — single-writer: il TPM (vedi sezione dedicata).
 - `base_commit:` — scrivilo (`git -C <code_path> rev-parse --short HEAD`) solo se il TSK cita righe o estratti di codice esistente (`file:riga`); altrimenti omettilo. Con `code_path` esterno e' lo SHA di quel repo, non della factory. Il dev-agent lo usa per fermarsi sulla deriva (`dev-protocol` Fase 0, step 5); se riscrivi un passo fermato, aggiorna lo SHA.
 - `depends_on`/`blocked_by`/`code_path` — input per il parallel scheduler (PATTERN §18).
+- `target:` — in multi-repo (`code_paths` non vuoto) obbligatorio sui TSK `docs` e su quelli verso un repo con `suppress_ai_traces`; `target: factory` per il lavoro interno alla factory, `target: <nome-entry>` per un repo cliente (fase-0-gate-steps Caso B, Check 4j).
 
 Se aggiungi `risk_classification:`, vedi PATTERN §5 per lo schema completo (opt-in v2.16).
 
@@ -92,6 +95,9 @@ Se aggiungi `risk_classification:`, vedi PATTERN §5 per lo schema completo (opt
 - [ ] Test integrazione passa
 - [ ] Documentazione aggiornata
 - [ ] Code review approvata
+
+## Chiusura
+<!-- a lavoro finito: tabella AC `| AC | Esito | Evidenza |`, una riga per AC `US-NNN ACn`; template in dev-handoff §Semantica di `done` -->
 
 ## Dependencies
 <!-- v2.11: lista derivata dal frontmatter `depends_on:` + `blocked_by:`.

@@ -80,7 +80,7 @@ StepTrace:
 | `type` | `selector`, `value` (string) | cancella il campo e digita il valore (equivale a `fill` in Playwright) |
 | `set_input_files` | `selector`, `files` (array di path) | carica uno o più file tramite un `<input type="file">` (usato per le fixture — vedi §Gestione fixture) |
 | `wait_for` | `selector`, `state` (`visible`\|`hidden`\|`attached`\|`detached`), `timeout_ms` (opzionale) | attende che l'elemento raggiunga lo stato atteso entro il timeout (default 30 000 ms) |
-| `wait_ms` | `value` (number) | pausa fissa in millisecondi — usare con parsimonia (preferire `wait_for`) |
+| `wait_ms` | `value` (number) | pausa fissa in millisecondi. Nell'**oracolo funzionale** un `wait_ms` non preceduto da un `wait_for` (segnale) in `scenario` si segnala come **warning**: un'attesa fissa non e' una condizione (`contratto-di-misura.md` §5) |
 | `keyboard` | `key` (string) | pressione di un tasto speciale, es. `"Enter"`, `"Tab"`, `"Escape"`, `"ArrowDown"` |
 
 Il vocabolario è **chiuso**: nessuna azione al di fuori di queste 6 è supportata.

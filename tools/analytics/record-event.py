@@ -134,7 +134,8 @@ class _FileLock:
                 except FileExistsError:
                     # Rimuovi lock stale (più vecchio di 2× timeout)
                     try:
-                        if time.monotonic() - spin_file.stat().st_mtime > self._timeout * 2:
+                        # time.time(): st_mtime e' tempo di sistema, monotonic ha un'origine arbitraria.
+                        if time.time() - spin_file.stat().st_mtime > self._timeout * 2:
                             spin_file.unlink(missing_ok=True)
                             continue
                     except OSError:
@@ -268,6 +269,7 @@ _ALLOWED_KEYS = {
     "extras", "wave_id", "wave_size", "wave_elapsed_ms", "success_count",
     "failure_count", "candidates", "aborted_reason", "blocked_reason",
     "blocking_artifacts", "hash", "dispatch_ts", "completion_ts",
+    "cc_version", "schema_degraded",  # affidabilita' del consuntivo token (versione e schema del transcript)
 }
 _TEXT_FIELDS = ("aborted_reason", "blocked_reason")
 _BLOCKED_PATTERNS = [
@@ -291,6 +293,14 @@ def _check_pii(event: dict) -> str | None:
     for key in event.keys():
         if key not in _ALLOWED_KEYS:
             return f"key '{key}' not in allowlist (ADR-040 §A)"
+
+    # Tipo dei campi di affidabilita': cc_version stringa non vuota, schema_degraded booleano
+    if "cc_version" in event:
+        cv = event["cc_version"]
+        if not isinstance(cv, str) or not cv.strip() or len(cv) > 64:
+            return "field 'cc_version' must be a non-empty string (max 64 char)"
+    if "schema_degraded" in event and not isinstance(event["schema_degraded"], bool):
+        return "field 'schema_degraded' must be a boolean"
 
     # 4.9 Free-text >200 char
     for field in _TEXT_FIELDS:
@@ -375,7 +385,12 @@ def _dispatch_jsonl(
     with lock:
         # --- Idempotency check pre-write (sotto lock, ADR-039 §C) ---
         try:
-            if target.exists() and f'"hash":"{hash_val}"' in target.read_text(encoding="utf-8", errors="replace"):
+            # Indipendente dal formato: nello store possono esserci righe con `"hash": "..."`
+            # (spaziato, scritte da altri writer) oltre a quelle compatte di questo script.
+            if target.exists() and re.search(
+                r'"hash"\s*:\s*"' + re.escape(hash_val) + '"',
+                target.read_text(encoding="utf-8", errors="replace"),
+            ):
                 print(
                     f"record_task_event: evento {hash_val} già presente "
                     "(idempotent, no-op, ADR-039 §C).",

@@ -32,12 +32,15 @@ quando funziona (es. CLI, terminale nativo). Questo comando e' il ripiego manual
 ### Step 1 — Individua il transcript
 
 La directory dei transcript viene derivata dalla `$CLAUDE_PROJECT_DIR` (o `$PWD` come
-fallback) con il medesimo path-mangling usato da `show-session-tokens.py` e
-`harvest-session-tokens.py`: ogni `/` e ogni `.` diventano `-`.
+fallback) con il medesimo path-mangling usato da `show-session-tokens.py`,
+`harvest-session-tokens.py` e `cost_alert.py` (funzione `transcripts_dir()` di
+`harvest-session-tokens.py`): ogni carattere non alfanumerico del percorso diventa `-`
+(spazi, `_`, `&`, `.`, lettere accentate; su Windows i `\` sono prima portati a `/`).
 
 ```bash
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
-MANGLED=$(echo "$PROJECT_DIR" | sed 's|[/.]|-|g')
+# stessa espressione di transcripts_dir(): in Python per contare i caratteri, non i byte
+MANGLED=$(python3 -c 'import re,sys; print(re.sub(r"[^A-Za-z0-9]", "-", sys.argv[1].replace(chr(92), "/")))' "$PROJECT_DIR")
 TRANSCRIPTS_DIR="$HOME/.claude/projects/$MANGLED"
 
 # Se --session-id=<uuid> e' stato fornito, usa quel file; altrimenti il piu' recente

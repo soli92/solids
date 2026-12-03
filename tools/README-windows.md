@@ -80,6 +80,10 @@ Funzionano sia l'invocazione diretta Python (`python3 tools/temporal/utc-now.py`
 sia gli shim `.sh` (`bash tools/temporal/utc-now.sh`).
 In WSL il disco C: e' montato in `/mnt/c/`.
 
+Con la VPN aziendale attiva, gli host interni possono rispondere a Windows ma non a WSL:
+per raggiungerli da WSL (Playwright, curl, npm) c'e' il proxy lato Windows di
+`tools/env/wsl_proxy.py`, spiegato in [`README-wsl-vpn.md`](README-wsl-vpn.md).
+
 ---
 
 ## Dettaglio per script
@@ -160,3 +164,24 @@ Su Git Bash / WSL funzionano come su Linux.
 
 I riferimenti storici in kanban, skill e ADR che citano il percorso `.sh`
 continuano a funzionare invariati su tutti gli ambienti bash.
+
+---
+
+## Hook della factory e lettura UTF-8 su Windows
+
+Gli hook `pre-commit` e `pre-push` sono script bash eseguiti da Git Bash.
+
+- **Fine riga LF.** `tools/vcs/install_factory_hooks.py`, `install_submodule_hooks.py` e
+  `sm_doctor.py` scrivono gli hook in byte, sempre con fine riga LF. Con CRLF Git Bash non li
+  eseguirebbe (`set: pipefail: invalid option name`, interprete con `\r` finale) e i controlli
+  non partirebbero mai. Un hook identico a quello dell'installer ma con CRLF viene riscritto in
+  LF senza chiedere conferma; un hook diverso resta intatto e viene segnalato.
+- **Output di git e dei controlli in UTF-8.** Gli script che leggono l'output di git o di altri
+  controlli (`kanban_history`, `date_lavoro_check`, `close_collect`, `next-id`) dichiarano
+  `encoding="utf-8", errors="replace"`: con la codifica di sistema cp1252 un TSK con virgolette
+  tipografiche non fa piu' fallire la lettura. Non serve `PYTHONUTF8=1`.
+- **Console non UTF-8.** `conflict_markers_check.py` stampa in UTF-8 e, se lo stream non sa
+  codificare un carattere (per esempio «→» in cp1252), ripiega su ASCII: l'esito resta 1 quando
+  trova marcatori, non diventa 2.
+
+Verifica da Git Bash: `file .git/hooks/pre-commit` non deve riportare «with CRLF line terminators».

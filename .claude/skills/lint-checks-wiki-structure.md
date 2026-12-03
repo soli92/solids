@@ -9,7 +9,7 @@ description: "Check lint su struttura pagine wiki — check-family wiki-structur
 # Lint Checks — Wiki Structure
 
 > Parte del sistema modulare lint-checks. File principale: `.claude/skills/lint-checks.md`
-> Contiene: Check 1 (orphan + broken-link), Check 4 base (coerenza wiki ↔ kanban), Check 4ag (staleness, always-on), Check 4af (embedding similarity, INFO/opt-in), Check 4bf/4bg (ordine del log, contatore Sources)
+> Contiene: Check 1 (orphan + broken-link), Check 4 base (coerenza wiki ↔ kanban), Check 4ag (staleness, always-on), Check 4af (embedding similarity, INFO/opt-in), Check 4bf/4bg (ordine del log, contatore Sources), Check 4bn (marcatori di conflitto)
 
 Check ordinati per severità: ERROR → WARNING → INFO.
 
@@ -71,6 +71,8 @@ Check 4ag e 4af sono complementari, non alternativi:
 - **4af** (embedding/LLM-judge) → segnale semantico, opt-in, rileva contenuto obsoleto anche se recentemente modificato.
 
 ## Check 4af — Embedding Similarity Wiki vs PATTERN (INFO only, sperimentale — EP-031 research)
+
+> **Resta all'esecutore LLM** (EP-101, TSK-1001, 2026-11-25): la similarità richiede gli embedding di `wiki/` e di `PATTERN.md`, non un'analisi del testo; uno script senza modello di embedding darebbe un'approssimazione, non lo stesso check.
 
 **Trigger**: `wiki_lint.semantic_check.enabled: true` (default: false → skip totale)
 **Severità**: INFO — mai WARNING, mai ERROR. Non blocca pipeline. Non è criterio di gate.
@@ -158,3 +160,13 @@ log piu' vecchia di oltre 7 giorni della piu' recente che la precede. 4bg (WARNI
 `wiki/index.md` diverso dal numero reale di voci `- [[...]]`; no-op se la sezione manca. Dettaglio:
 `references/lint-checks-wiki-structure/check-4bf.md`, `check-4bg.md`.
 
+
+## Check 4bn — marcatori di conflitto nei file in coda (WARNING, detective, always-on)
+
+`python3 tools/lint/check_marcatori_conflitto.py [--json] [--rev REF] [--strict] .` (dentro
+`run-deterministic.py`, lo script esegue `tools/wiki/conflict_markers_check.py --rev HEAD`). Cerca righe
+`<<<<<<< `, `=======`, `>>>>>>> ` in `wiki/log*.md`, `wiki/gaps.md`, `wiki/index.md`,
+`raw/.extraction-manifest.json` (anche JSON non valido), `management/kanban/sprint.md` (il registro sessioni non e' tracciato: non si controlla); un `=======` dentro un blocco di codice `.md` non conta. Un file illeggibile
+o git in errore e' exit 2 (controllo non eseguito), mai «pulito». Il blocco preventivo sta nei hook
+`pre-commit` e `pre-push` (`tools/vcs/install_factory_hooks.py`); il check trova cio' che e' entrato da un
+clone senza hook. Dettaglio: `references/lint-checks-wiki-structure/check-4bn.md`.

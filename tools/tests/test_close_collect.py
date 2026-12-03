@@ -50,27 +50,36 @@ def _git(root: Path, *args: str) -> None:
     subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, timeout=30)
 
 
-@pytest.fixture
-def root(tmp_path, monkeypatch):
-    """Factory temporanea: repo git pulito, config con session_close attivo, tool copiati."""
-    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", SESSION_UUID)
-    _git(tmp_path, "init", "-q")
-    _git(tmp_path, "config", "user.name", "tester")
-    _git(tmp_path, "config", "user.email", "tester@example.invalid")
-    (tmp_path / "factory.config.yaml").write_text("session_close:\n  enabled: true\n", encoding="utf-8")
-    (tmp_path / "wiki").mkdir()
-    (tmp_path / "management").mkdir()
-    (tmp_path / "wiki" / ".keep").write_text("", encoding="utf-8")
-    (tmp_path / "management" / ".keep").write_text("", encoding="utf-8")
-    shutil.copytree(REPO / "tools" / "session", tmp_path / "tools" / "session",
+@pytest.fixture(scope="module")
+def _root_template(tmp_path_factory):
+    """Factory temporanea costruita una sola volta: repo git pulito, config con session_close
+    attivo, tool copiati, commit iniziale. Ogni test ne riceve una copia (vedi `root`)."""
+    base = tmp_path_factory.mktemp("close_collect_template")
+    _git(base, "init", "-q")
+    _git(base, "config", "user.name", "tester")
+    _git(base, "config", "user.email", "tester@example.invalid")
+    (base / "factory.config.yaml").write_text("session_close:\n  enabled: true\n", encoding="utf-8")
+    (base / "wiki").mkdir()
+    (base / "management").mkdir()
+    (base / "wiki" / ".keep").write_text("", encoding="utf-8")
+    (base / "management" / ".keep").write_text("", encoding="utf-8")
+    shutil.copytree(REPO / "tools" / "session", base / "tools" / "session",
                     ignore=shutil.ignore_patterns("__pycache__"))
-    stub = tmp_path / "tools" / "analytics"
+    stub = base / "tools" / "analytics"
     stub.mkdir(parents=True)
     (stub / "cost_alert.py").write_text(
         "import json\nprint(json.dumps({'enabled': False, 'results': [], 'escalations': []}))\n",
         encoding="utf-8")
-    _git(tmp_path, "add", "-A")
-    _git(tmp_path, "commit", "-q", "-m", "init")
+    _git(base, "add", "-A")
+    _git(base, "commit", "-q", "-m", "init")
+    return base
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch, _root_template):
+    """Copia privata della factory temporanea: ogni test parte da uno stato pulito e identico."""
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", SESSION_UUID)
+    shutil.copytree(_root_template, tmp_path, symlinks=True, dirs_exist_ok=True)
     return tmp_path
 
 
@@ -78,7 +87,7 @@ def _collect(root: Path, *extra: str, timeout: float = 120):
     cp = subprocess.run([sys.executable, str(REPO / "tools/session/close_collect.py"),
                          "--root", str(root), *extra],
                         capture_output=True, text=True, timeout=timeout, cwd=str(root),
-                        env=os.environ.copy())
+                        env=os.environ.copy(), encoding="utf-8", errors="replace")
     env = json.loads(cp.stdout) if cp.stdout.strip() else None
     return cp, env
 
@@ -86,7 +95,7 @@ def _collect(root: Path, *extra: str, timeout: float = 120):
 def _lock(root: Path, *args: str):
     cp = subprocess.run([sys.executable, str(root / "tools/session/close_lock.py"), *args,
                          "--root", str(root)],
-                        capture_output=True, text=True, timeout=60, cwd=str(root))
+                        capture_output=True, text=True, timeout=60, cwd=str(root), encoding="utf-8", errors="replace")
     return cp
 
 
@@ -97,7 +106,7 @@ def _lock_json(cp) -> dict:
 def _sessions(root: Path, *args: str):
     return subprocess.run([sys.executable, str(root / "tools/session/active_sessions.py"), *args,
                            "--root", str(root), "--json"],
-                          capture_output=True, text=True, timeout=60, cwd=str(root))
+                          capture_output=True, text=True, timeout=60, cwd=str(root), encoding="utf-8", errors="replace")
 
 
 def _iso(dt: datetime) -> str:
@@ -218,7 +227,7 @@ def test_exit_incomplete_when_not_a_git_repo(tmp_path, monkeypatch):
 def test_exit_2_on_invalid_arguments(root):
     for args in (["--timeout", "0"], ["--timeout", "-3"], ["--timeout", "abc"], ["--nope"]):
         cp = subprocess.run([sys.executable, str(REPO / "tools/session/close_collect.py"),
-                             "--root", str(root), *args], capture_output=True, text=True, timeout=60)
+                             "--root", str(root), *args], capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
         assert cp.returncode == 2, args
         assert cp.stdout == ""
 
@@ -252,13 +261,18 @@ def test_timeout_of_required_source_is_incomplete_and_nonzero(root):
     assert "lock" in env["incomplete_sources"]
 
 
-def test_timeout_of_advisory_source_is_unavailable(root):
+def test_timeout_of_advisory_source_is_unavailable(root, monkeypatch):
+    # Il timeout dipende dalla sorgente finta, non dal carico (TSK-1313): solo cost_alert scende a
+    # 1 s e dorme 30; le altre fonti tengono i loro default (15-60 s), con `--timeout 1` globale
+    # sotto carico andava in timeout anche `conflicts`, che e' richiesta.
     (root / "tools" / "analytics" / "cost_alert.py").write_text(
         "import time\ntime.sleep(30)\n", encoding="utf-8")
-    cp, env = _collect(root, "--timeout", "1", timeout=25)
-    assert cp.returncode == 0
+    monkeypatch.setitem(cc.DEFAULT_TIMEOUT, "cost_alert", 1)
+    env = cc.build(root, skip_dirty=False, timeout=None)
     assert env["sources"]["cost_alert"]["status"] == "timeout"
+    assert env["sources"]["cost_alert"]["timeout_s"] == 1
     assert env["unavailable"] == ["cost_alert"]
+    assert env["complete"] is True and env["incomplete_sources"] == []
 
 
 def test_run_maps_timeout_without_blocking(tmp_path):
@@ -311,7 +325,7 @@ def test_double_claim_same_session_does_not_duplicate(root):
     assert first.returncode == 0 and second.returncode == 0
     assert json.loads(first.stdout)["action"] == "aggiunto"
     assert json.loads(second.stdout)["action"] == "rinnovato"
-    text = (root / "memory" / "active-sessions.yaml").read_text(encoding="utf-8")
+    text = (root / ".git" / "active-sessions.yaml").read_text(encoding="utf-8")  # registro sulla git common dir
     assert len(re.findall(rf"uuid:\s*{SESSION_UUID[:8]}", text)) == 1
 
 

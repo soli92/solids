@@ -41,7 +41,7 @@ def _factory(base: Path, *, measurement=True, estimation=True, events=True, extr
     dst.mkdir(parents=True)
     for name in SCRIPTS:
         shutil.copy2(ANALYTICS / f"{name}.py", dst / f"{name}.py")
-    for extra_file in ("analytics_cli.py", "run-monte-carlo.py"):
+    for extra_file in ("analytics_cli.py", "run-monte-carlo.py", "record_inprocess.py"):
         shutil.copy2(ANALYTICS / extra_file, dst / extra_file)
     shutil.copytree(ROOT / "tools" / "temporal", base / "tools" / "temporal",
                     ignore=shutil.ignore_patterns("__pycache__"))
@@ -50,7 +50,7 @@ def _factory(base: Path, *, measurement=True, estimation=True, events=True, extr
 
 def _run(root: Path, name: str, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(root / "tools" / "analytics" / f"{name}.py"), *args],
-                          cwd=root, capture_output=True, text=True, timeout=300)
+                          cwd=root, capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
 
 
 def _json(cp: subprocess.CompletedProcess):
@@ -62,7 +62,7 @@ def _json(cp: subprocess.CompletedProcess):
 @pytest.mark.parametrize("name", SCRIPTS)
 def test_help_exit_zero(name):
     cp = subprocess.run([sys.executable, str(ANALYTICS / f"{name}.py"), "--help"],
-                        capture_output=True, text=True, timeout=60)
+                        capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace")
     assert cp.returncode == 0, cp.stderr
     assert "usage" in cp.stdout.lower()
 
@@ -199,6 +199,20 @@ def test_record_event_writes_once_and_is_idempotent(tmp_path):
     assert json.loads(lines[0])["hash"]
 
 
+def test_record_event_idempotent_against_spaced_hash(tmp_path):
+    """Una riga gia' nello store con `"hash": "..."` (spaziato, altro writer) blocca il doppione."""
+    root = _factory(tmp_path, events=False)
+    first = _run(root, "record-event", "--event", EVENT_OK)
+    assert first.returncode == 0
+    store = root / "analytics" / "events" / "2026-09.jsonl"
+    spaced = json.dumps(json.loads(store.read_text(encoding="utf-8").splitlines()[0]))
+    assert '"hash": "' in spaced
+    store.write_text(spaced + "\n", encoding="utf-8")
+    second = _run(root, "record-event", "--event", EVENT_OK)
+    assert second.returncode == 0
+    assert len(store.read_text(encoding="utf-8").splitlines()) == 1
+
+
 @pytest.mark.parametrize("payload,needle", [
     (EVENT_OK[:-1] + ', "email": "a@b.it"}', "PII boundary violation"),
     (EVENT_OK.replace('"finished"', '"volato"'), "state"),
@@ -236,7 +250,7 @@ def test_sh_redirect_forwards_args_and_exit(rel):
     name = Path(rel).stem
     assert len(text) < 1500 and f"{name}.py" in text and "exec " in text, "non e' un rimando"
     cp = subprocess.run(["bash", str(ROOT / rel), "--nope"], capture_output=True, text=True,
-                        timeout=120)
+                        timeout=120, encoding="utf-8", errors="replace")
     assert cp.returncode == 1
     assert json.loads(cp.stdout) == {"status": "error", "error": "unknown argument: --nope"}
 

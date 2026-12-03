@@ -33,7 +33,7 @@ def test_flag_false_ferma_run_senza_scrivere():
         json.dump({'factory_root': '.'}, fh)
     uscite = os.path.join(root, 'uscite')
     r = subprocess.run([sys.executable, RUN_PY, '--config', config, '--uscite', uscite],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stderr
     assert 'pm_report.enabled' in r.stdout and 'STOP' in r.stdout
     assert not os.path.exists(uscite)

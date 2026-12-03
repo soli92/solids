@@ -144,6 +144,13 @@ resta umana o di un reviewer separato (INV-4). Prima di procedere leggi obbligat
 Con `backend: auto` la catena si restringe a `html` (unico backend con selettore) prima della
 Fase 0. Con `variants: 1` la foglia non si legge e nulla cambia.
 
+**Destinazione committente (invariante 13 di `wiki/guides/protocollo-analisi-funzionale.md`).**
+Con `destination: committente` (revisione o presentazione; `--per-committente` di `/prototype`)
+il protocollo impone due minimi: lo stato `peggiore` (il caso peggiore, non solo lo stato felice)
+e `variants` >= 2. Con `variants` assente o 1 il valore effettivo sale a 2; un `variants: 1`
+esplicito con destinazione committente e' un rifiuto, non un adeguamento silenzioso. Per gli
+altri usi il default resta 1 e nulla cambia.
+
 ---
 
 ## Fase 3 — Self-contain check
@@ -161,6 +168,16 @@ PROTOTYPE_GENERATED: <output_ref>
 ```
 Il marker `PROTOTYPE_GENERATED` è l'unico emesso — mai se anche un solo check è fallito.
 
+### Export `contratto-misura.md`
+
+Il prototipo esporta accanto a se' un `contratto-misura.md`: i selettori, i segnali di pronto
+(`html[data-pronto]`, `data-pronto-<regione>`) e gli stati (incluso `peggiore`) che la build
+dovra' rispettare. Il contratto di misura ereditato dal prototipo ha prodotto circa meta' dei
+NO falsi del 23/11 (selettori del solo prototipo, `window.WD` che esiste solo li'): ogni
+selettore e segnale va quindi dichiarato qui, e nulla che esista solo nel prototipo va dato per
+misurabile sulla build. Attesa e identita' seguono `.claude/skills/references/contratto-di-misura.md`
+§5 (segnale, non tempo) e §6 (identita' e visibilita'). Assente il file, la Fase 3 non e' superata.
+
 **Criteri di uscita Fase 3**: `PROTOTYPE_GENERATED` emesso; tutti i check superati; INV-4.
 
 ---
@@ -176,6 +193,13 @@ Scrivi log entry in `wiki/log.md` (o `prototyping_config.log_path`). Template co
 `.claude/skills/references/prototype-generation-protocol/fase4-handoff-steps.md §Step 4.1`.
 Se la foglia manca: usa formato minimo `[prototype-generation-protocol] TSK-<id>` —
 **NON saltare l'entry**. Log scritto sempre, indipendentemente da `oracle_handoff`.
+
+### Passo 4.5 — Salva la versione «prima»
+
+Prima di **ogni** correzione del prototipo (invariante 17) salva la versione corrente
+(es. `<output_path>/<nome>.prima.html`) e annotane il percorso nel log del Passo 4.1. E' il
+controllo su cui un oracolo dimostra di non essere cieco: senza «prima» salvato la correzione
+non parte.
 
 ### Step 4.2 — Notifica status TSK/US
 

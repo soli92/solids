@@ -1,6 +1,6 @@
 ---
 description: >-
-  Esegue una premortem strutturata (prospective hindsight) su un piano o artefatto. 3 input shape: artefatto kanban / pagina wiki / descrizione libera. Invoca premortem-protocol. Opt-in totale: output mai auto-applicato.
+  Esegue una premortem strutturata (prospective hindsight) su un piano o artefatto. 3 input shape: artefatto kanban / pagina wiki / descrizione libera. Invoca premortem-protocol. Capability core, sempre disponibile su invocazione esplicita: output mai auto-applicato.
 argument-hint: <descrizione | EP-XXX | US-YYY | TSK-ZZZ | wiki-page-path> [--timeframe=Nw|Nmo|Ny]
 ---
 
@@ -8,8 +8,8 @@ argument-hint: <descrizione | EP-XXX | US-YYY | TSK-ZZZ | wiki-page-path> [--tim
 
 Argomenti utente: `$ARGUMENTS`
 
-Comando opzionale **opt-in** introdotto in v2.16 (PATTERN §3 operazione
-opzionale, non parte del cascade L1→L5). Entry-point unico per invocare la
+Capability **core**, sempre disponibile senza flag, introdotta in v2.16 (PATTERN §3:
+operazione su invocazione esplicita, non parte del cascade L1→L5). Entry-point unico per invocare la
 skill `premortem-protocol` (vedi [.claude/skills/premortem-protocol.md]) su
 un target alto-impatto.
 

@@ -17,9 +17,14 @@ Check ordinati per severità: ERROR → WARNING → INFO.
 
 ### 4c — Coerenza topology ↔ filesystem ↔ routing (v2.7, PATTERN §7 r.13)
 
+> **Eseguito da script**: `python3 tools/lint/check-config-topologia.py` dentro `run-deterministic.py`;
+> l'esecutore riporta le righe dello script e non rifa' il check. Test di parita':
+> `tests/test_check_config_topologia.py` (un caso per regola). Differenza dichiarata: il layer del TSK per
+> `tsk-consumer-no-agent` e' quello del frontmatter `layer:`; un TSK senza `layer:` e' saltato.
+
 Solo se `factory.config.yaml` esiste:
 
-- Leggi `factory.config.yaml`: estrai `topology`, `routing`, `code_path`.
+- Leggi `factory.config.yaml`: estrai `topology`, `routing`, `code_path`, `code_paths`.
 - Per ogni `routing.X: agent` in `{be, fe, db, qa}`: verifica esistenza
   `.claude/agents/<X>-dev.md`. Assenza → **ERROR routing-missing-agent**.
 - Per ogni `<X>-dev.md` presente: verifica `routing.X: agent`. Mismatch →
@@ -27,12 +32,22 @@ Solo se `factory.config.yaml` esiste:
 - `topology:` ∈ `{knowledge-only, plan-only, full-stack-agents, hybrid-be-agents, hybrid-fe-agents, custom}`.
   Altrimenti → **ERROR invalid-topology**.
 - Se topologia ∈ {`full-stack-agents`, `hybrid-*`, `custom` con almeno un dev}
-  ma `code_path:` è stringa vuota → **WARNING dev-agents-without-code-path**.
+  ma nessun percorso di codice e' configurato → **WARNING dev-agents-without-code-path**.
+  Il percorso e' configurato se `code_path` e' non vuoto **oppure** `code_paths` (multi-repo)
+  ha almeno una entry che lista il layer del dev-agent; `code_path: ""` con `code_paths`
+  valorizzato non e' un finding.
 - Per ogni TSK con `consumer: agent`: verifica esista l'agente `<layer>-dev.md`
   corrispondente. Assenza → **WARNING tsk-consumer-no-agent** (è valido, ma
   l'utente dovrà esplicitamente forzare via `/dev`).
 
 ### 4d — Coerenza VCS (v2.8, PATTERN §7 r.14, §15)
+
+> **Eseguito da script**: `python3 tools/lint/check-config-vcs.py` dentro `run-deterministic.py`; l'esecutore
+> riporta le righe dello script. Test di parita': `tests/test_check_config_vcs.py`. Differenze dichiarate:
+> le voci `develop` del log sono intestazioni `## [data] develop | ...` e si leggono per intestazione
+> (`parse_blocks` di `log_tail_check.py` e' per blocchi `chiave: valore` e non si applica); il finding
+> `develop-without-vcs-info` e' uno solo, con l'elenco delle voci; `branch_strategy` e `commit_coupling`
+> assenti sono il default e non danno finding.
 
 Solo se `factory.config.yaml` esiste con `vcs.mode` valorizzato:
 
@@ -53,11 +68,19 @@ Solo se `factory.config.yaml` esiste con `vcs.mode` valorizzato:
 - Se `commit_coupling: pin` → file `.factory-lock` esiste al root (anche vuoto,
   almeno header). Assenza → **WARNING `missing-factory-lock`** (suggerisce di
   crearlo o cambiare a `float`).
-- `wiki/log.md` ultime 10 entry `develop`: il campo `**VCS mode:**` è presente.
-  Assenza in ≥ 1 entry → **WARNING `develop-without-vcs-info`** (entry pre-v2.8,
-  retrocompat OK).
+- Solo con `vcs.mode` diverso da `monorepo` e `none` (factory con più repo): nelle ultime 10 entry
+  `develop` di `wiki/log.md` il campo `**VCS mode:**` è presente. Assenza in ≥ 1 entry → **WARNING
+  `develop-without-vcs-info`** (entry pre-v2.8, retrocompat OK). Con un solo repo il valore è unico e sta
+  già in `factory.config.yaml`: il campo non si chiede (decisione del maintainer, 2026-11-25).
 
 ### 4e — Coerenza manifest ↔ raw filesystem (v2.9, PATTERN §16)
+
+> **Eseguito da script**: `python3 tools/lint/check-config-manifest.py` dentro `run-deterministic.py`;
+> l'esecutore riporta le righe dello script. Test di parita': `tests/test_check_config_manifest.py`.
+> Differenze dichiarate: i `source` diversi da `pdf` e `figma` (`md`, `session`, `notion`, ...) hanno solo
+> il controllo di esistenza di primary e secondary (la specifica non ne fissa la forma); un file di `raw/`
+> e' coperto se una entry lo ha come chiave o come `primary_artifact`; `raw/images/` non si scandisce.
+> Il manifest e' in sola lettura.
 
 Solo se `raw/.extraction-manifest.json` esiste:
 
@@ -81,6 +104,12 @@ Solo se `raw/.extraction-manifest.json` esiste:
 
 ### 4f — Coerenza Publisher (v2.10, PATTERN §17)
 
+> **Eseguito da script**: `python3 tools/lint/check-publisher.py --root .`. Differenze dichiarate: `mode` e le quattro chiavi di
+> `mapping` assenti sono fuori dominio (ERROR); `batch_limit` assente non e' un finding (default 10), presente e non valido e'
+> WARNING; il prefisso di `external_id` e' la parte prima del primo `:`, quindi `github-milestone:N` e' un formato invalido e
+> `github:milestone/N` e' valido; `external_id: null` conta come assente; senza voci `publish` nel log non c'e' nulla da
+> verificare. Non verifica la raggiungibilita' di `target`/`auth_env` ne' che `external_id` punti a issue reali.
+
 Solo se `factory.config.yaml.kanban_publish` esiste:
 
 - Read `factory.config.yaml.kanban_publish`. Estrai `provider`, `target`, `auth_env`, `mode`, `batch_limit`, `mapping`.
@@ -103,6 +132,11 @@ Solo se `factory.config.yaml.kanban_publish` esiste:
 - `wiki/log.md` ultime 10 entry `publish`: presenza di `provider:` + `created=N`, `updated=M`. Assenza → **WARNING `publish-without-summary`**.
 
 ## Check 4ah — Branch Awareness config coherence (WARNING, opt-in — EP-034)
+
+> **Eseguito da script** (dal 2026-11-25): `python3 tools/lint/check-config-coherence.py` (insieme a 4ak). Differenze
+> dichiarate: `enabled` assente vale `false`; il `vcs.mode` e' quello del `vcs:` che contiene il blocco; un booleano
+> non riconosciuto e' un finding (`invalid-branch-awareness-bool`); senza `code_paths` l'unico target valido del
+> manifest e' `default`. L'esecutore riporta le righe dello script.
 
 **Trigger**: solo se `factory.config.yaml` contiene un blocco `vcs.branch_awareness` (a qualunque
 livello: top-level `vcs:` o entry `code_paths[i].vcs`). A blocco assente → skip silenzioso (R.B10).
@@ -130,6 +164,10 @@ livello: top-level `vcs:` o entry `code_paths[i].vcs`). A blocco assente → ski
 - **Skip a blocco assente**: factory senza `branch_awareness` non vedono questo check (R.B10).
 
 ## Check 4ak — content_share config integrity (WARNING, opt-in — EP-048)
+
+> **Eseguito da script** (dal 2026-11-25): `python3 tools/lint/check-config-coherence.py` (insieme a 4ah), un solo
+> finding `content-share-config-incomplete` per config con l'elenco dei campi mancanti. Non verifica che le variabili
+> d'ambiente nominate esistano: lo fa il Pre-flight di /share.
 
 **Trigger**: solo se `factory.config.yaml` contiene `content_share.enabled: true`. A flag assente o
 `false` → skip silenzioso (R.CS2, backward compat totale).
@@ -244,11 +282,11 @@ causa dell'incidente) + `.claude/commands/release.md` (artefatti prodotti).
 
 ---
 
-## Check 4ax — `ignore = dirty` sui submodule (WARNING, heal-eligible)
+## Check 4ax — `ignore = dirty` sui submodule (WARNING, non heal-eligible)
 
 `python3 tools/lint/check-submodule-ignore.py` (dentro `run-deterministic.py`): ogni sezione di
 `.gitmodules` dichiara `ignore = dirty`, altrimenti ogni `git status` sul padre apre un processo
-per submodule. Heal: `git config -f .gitmodules submodule.<nome>.ignore dirty`.
+per submodule. Riparazione (la esegue l'umano, o `vcs-handoff`; mai un agente, PATTERN-integration.md, «Mai modificare `.gitmodules`»): `git config -f .gitmodules submodule.<nome>.ignore dirty`.
 
 > **[TRIGGER VINCOLANTE]** Misure, cosa resta visibile, output e cross-link:
 > `.claude/skills/references/lint-checks-config/check-4ax.md`. Leggila prima di eseguire il check.

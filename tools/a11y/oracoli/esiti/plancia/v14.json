@@ -1,0 +1,31 @@
+{
+ "oracolo": "v14",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V14",
+   "esito": "non_applicabile",
+   "celle": 1,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 1,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V14",
+   "cella": "1280x800",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "mappaPlay (#w-play)",
+     "mappaConta (#w-conta)",
+     "mappaLive (#w-live)"
+    ]
+   },
+   "soglia": null
+  }
+ ]
+}

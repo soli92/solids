@@ -79,7 +79,7 @@ def test_empty_config_no_undeclared(tmp_path):
 def test_schema_absent_all_config_keys_are_undeclared(tmp_path):
     root = tmp_path / "nf"
     root.mkdir()
-    (root / "factory.config.yaml").write_text("pattern_version: '2.43'\n")
+    (root / "factory.config.yaml").write_text("pattern_version: '2.43'\n", encoding="utf-8")
     # nessun schemas/
     result = csc.run(root)
     # schema_keys e' vuoto → config_key pattern_version e' undeclared
@@ -121,7 +121,7 @@ def test_json_output(tmp_path):
     )
     r = subprocess.run(
         [sys.executable, str(_SCRIPT), "--root", str(root), "--json"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
     data = json.loads(r.stdout)
     assert "extra_key" in data["undeclared"]
@@ -137,7 +137,7 @@ def test_exit_0_when_no_undeclared(tmp_path):
     )
     r = subprocess.run(
         [sys.executable, str(_SCRIPT), "--root", str(root)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
     assert r.returncode == 0
     assert "OK" in r.stdout
@@ -163,9 +163,10 @@ def test_chiavi_locali_dichiarate_sono_info(tmp_path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     (tmp_path / "schemas").mkdir()
-    (tmp_path / "schemas" / "factory.config.schema.json").write_text('{"properties": {"a": {}, "schema_local_keys": {}}}')
+    (tmp_path / "schemas" / "factory.config.schema.json").write_text('{"properties": {"a": {}, "schema_local_keys": {}}}', encoding="utf-8")
     for testo in ("a: 1\nmia: 2\naltra: 3\nschema_local_keys: [mia]\n",
-                  "a: 1\nmia: 2\naltra: 3\nschema_local_keys:\n  - mia   # verticale\n"):
-        (tmp_path / "factory.config.yaml").write_text(testo)
+                  "a: 1\nmia: 2\naltra: 3\nschema_local_keys:\n  - mia   # verticale\n",
+                  "a: 1\nmia: 2\naltra: 3\nschema_local_keys:\n- mia\n"):  # yaml.dump, colonna 0
+        (tmp_path / "factory.config.yaml").write_text(testo, encoding="utf-8")
         r = mod.run(tmp_path)
         assert r["declared_local"] == ["mia"] and r["undeclared"] == ["altra"]

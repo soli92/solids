@@ -22,7 +22,7 @@ command: /cost-alert
 | Pezzo | Ruolo | Scrive |
 |---|---|---|
 | `analytics/alert-rules.yaml` | regole: `period`, `threshold_usd`, `action`, `notes`, `operator` (regola personale); `plans` (abbonamenti) e `subscriptions` (operatore → piano) | — (solo umano via PR) |
-| `tools/analytics/cost_alert.py` | misura il costo, valuta le regole, gestisce i record | `analytics/alerts/` solo con `check --record` e `ack` |
+| `tools/analytics/cost_alert.py` | misura il costo, valuta le regole, gestisce i record, riconcilia lo store con l'operatore (`reconcile`) | `analytics/alerts/` solo con `check --record` e `ack` |
 | skill `cost-alert-protocol` (questa) | procedura e punti di integrazione | niente |
 | comando `/cost-alert` | controllo on-demand, pendenti, presa in carico | `analytics/alerts/` solo con `--ack` |
 | agente `cost-alert` | path `escalate`: analisi breve + record | `analytics/alerts/` (via `check --record`) |
@@ -46,8 +46,31 @@ Interruttori in `factory.config.yaml → analytics.cost_alert`: `enabled` (maste
   addebito sul centro di costo: quota fissa mensile (`license_usd_month` −
   `central_funding_usd_month`) ed eccedenza sulla quota (`excess_usd`). Precedenza per periodo:
   regola personale > piano > regola generale. Chi non è censito resta sulle regole generali.
-- L'event store `analytics/events/` non entra nel calcolo: si popola solo con un harvest
-  esplicito e resta la fonte dei report di `analytics-reporter`.
+- L'event store `analytics/events/` non entra nel calcolo delle regole: si popola solo con un
+  harvest esplicito e resta la fonte dei report di `analytics-reporter`. Entra solo in
+  `reconcile` (sotto).
+
+## Riconciliazione e affidabilita' (`reconcile`)
+
+`cost_alert.py reconcile [--period session|daily|weekly|monthly] [--transcripts-root <dir>] [--json]`
+confronta lo store (somma delle differenze dei totali cumulati per `task_id`) con i transcript
+dell'operatore sotto la radice (default `~/.claude/projects`, tutte le cartelle), con e senza le
+letture dalla cache. La scrittura in cache si prezza come (`cache_write` - `cache_write_1h`) a 5m
+piu' `cache_write_1h` a 1h. Le cartelle attribuite alla factory sono quelle del progetto, dei
+suoi checkout e dei worktree, piu' quelle che corrispondono a `analytics.reconcile.worktree_aliases`
+(regex, default vuoto).
+
+Etichetta, decisa sul confronto a listino pieno (omogeneo con lo store):
+
+| Etichetta | Quando |
+|---|---|
+| `affidabile` | lo store sta sotto l'operatore di non piu' di `analytics.reconcile.underestimate_threshold` (default 5%, **da confermare dopo due settimane di misura**) |
+| `sottostima` | lo store sta sotto l'operatore di piu' della soglia |
+| `non verificabile` | nessun transcript leggibile, listino non caricato, versione di Claude Code non verificata, o nessun consumo attribuito alla factory |
+
+`check` (non compatto) e `breakdown` riportano la stessa etichetta, quando calcolabile, senza
+cambiare gli exit code. Riportala sempre accanto a un consuntivo: un costo `sottostima` e'
+un minimo, non un totale. Lettura completa: `tools/analytics/MODELLO.md`.
 
 ## Procedura
 
@@ -116,7 +139,8 @@ processo che lo ospita.
   nota esplicita.
 - **Record per operatore e locali**: `analytics/alerts/` è gitignored; ogni record porta
   `operator` e viene mostrato solo a chi lo ha generato.
-- **Fail-open**: exit 0 sempre (2 solo per argomenti non validi).
+- **Fail-open**: exit 0 sempre (2 per argomenti non validi o listino presente ma non
+  caricato; 1 da `reconcile` se le letture sono incomplete).
 
 ## Limiti
 
@@ -127,6 +151,10 @@ processo che lo ospita.
 - Su versioni di Claude Code non verificate da `harvest-session-tokens.py` l'output dei
   subagenti può risultare sottostimato: il verdetto lo segnala in nota.
 - I costi sono equivalenti a listino API, non la fattura di un abbonamento.
+- **Non rileva l'uso di chiavi fuori dalla macchina.** Il costo viene dai transcript locali: una
+  chiave API o una credenziale cloud rubata e usata altrove (LLMjacking, GTIG 16/11/2026) non
+  compare mai nel conteggio, e nessuna soglia locale la vede. La protezione vera sta lato
+  provider: budget, alert di fatturazione, quote e rotazione delle chiavi (EP-111, TSK-1062).
 - **Cursor non è misurato.** Le sessioni dell'adapter Cursor non scrivono transcript in
   `~/.claude/projects/`: il tool vede solo il lavoro fatto con Claude Code (CLI, VS Code,
   desktop) su quella macchina. In Cursor la riga di `/run` riporta quindi il costo Claude Code

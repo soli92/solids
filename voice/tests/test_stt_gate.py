@@ -12,6 +12,7 @@ Nessun hardware audio, nessun modello STT reale — segmenti mock via SimpleName
 """
 import logging
 import pathlib
+import re
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -155,10 +156,17 @@ def test_tc5_override_soglie_custom():
 # ---------------------------------------------------------------------------
 
 def test_tc6_commento_calibrazione_in_config():
-    """Il sorgente voice/config.py deve contenere 'NON calibrato' vicino a compression_ratio_threshold."""
+    """Il commento sopra compression_ratio_threshold documenta la calibrazione.
+
+    Fino al 2026-07-10 doveva dire «NON calibrato» (C6 ADR-EP046-001); il commit
+    5eab42e7 ha calibrato la soglia e sostituito l'avviso con l'esito misurato.
+    Ora si verifica che l'esito ci sia: data e campione, non un avviso generico.
+    """
     config_path = pathlib.Path(__file__).parent.parent / "config.py"
-    content = config_path.read_text(encoding="utf-8")
-    assert "NON calibrato" in content, (
-        "Il commento di calibrazione obbligatorio manca in voice/config.py "
-        "(C6 ADR-EP046-001)"
+    righe = config_path.read_text(encoding="utf-8").splitlines()
+    i = next(n for n, r in enumerate(righe) if r.strip().startswith("compression_ratio_threshold: float"))
+    commento = "\n".join(r for r in righe[max(0, i - 8):i] if r.strip().startswith("#"))
+    assert re.search(r"Calibra\w* \d{4}-\d{2}-\d{2}", commento) and "sample" in commento, (
+        "Il commento di calibrazione (data e campione) manca sopra "
+        "compression_ratio_threshold in voice/config.py (C6 ADR-EP046-001)"
     )

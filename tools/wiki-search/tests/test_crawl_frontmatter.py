@@ -51,10 +51,10 @@ def test_una_data_fra_i_tag_non_uccide_il_crawl(tmp_path):
     wiki = tmp_path / "wiki"
     (wiki / "concepts").mkdir(parents=True)
     (wiki / "concepts" / "sana.md").write_text(
-        "---\ntitle: Sana\ntype: concept\nstatus: approved\ntags: [alfa, beta]\n---\n\n# Sana\n\nCorpo.\n")
+        "---\ntitle: Sana\ntype: concept\nstatus: approved\ntags: [alfa, beta]\n---\n\n# Sana\n\nCorpo.\n", encoding="utf-8")
     (wiki / "concepts" / "con-data.md").write_text(
         "---\ntitle: Con data\ntype: concept\nstatus: approved\n"
-        "tags: [snapshot, 2026-05-28, 2, true]\n---\n\n# Con data\n\nCorpo.\n")
+        "tags: [snapshot, 2026-05-28, 2, true]\n---\n\n# Con data\n\nCorpo.\n", encoding="utf-8")
 
     pagine = {p["path"]: p for p in crawl_wiki(wiki)}
     assert len(pagine) == 2, "una pagina difettosa non deve portarsi via le altre"

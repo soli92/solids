@@ -1,5 +1,6 @@
 ---
 name: product-manager
+reparto: prodotto
 description: Trasforma wiki/ in epiche e storie in management/kanban/. Non scrive mai in wiki/.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Grep, TodoWrite]

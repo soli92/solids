@@ -1,0 +1,14 @@
+{
+  "nota": "Frasi recuperate dal verbale della revisione del 20/11 (prove di navigazione vocale 13:38-13:57). Non esistono trascrizioni conservate: ci sono solo le citazioni verbatim dei rilievi e le due trascrizioni errate di «inizia». I comandi di navigazione detti nelle prove (4/4 della terza prova, 1 su 5 della quarta) NON sono citati nel verbale e non sono recuperabili: il corpus e' parziale.",
+  "segmenti": [
+    {"id": "K4", "prova": "13:46", "segmento": "S008", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:686", "frase": "l'impossibilità di navigare tramite canale vocale allo stato attuale va fatta una fix"},
+    {"id": "K5", "prova": "13:46", "segmento": "S015-S016", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:687", "frase": "la grafica non è responsive infatti l'altezza dei pannelli interni della sezione plancia rimane all'altezza di quando è aperto"},
+    {"id": "K6", "prova": "13:46", "segmento": "S017", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:688", "frase": "il grafo che vedo non è il grafo stile obsidian che avevamo visto sul prototipo"},
+    {"id": "K7", "prova": "13:46", "segmento": "S021", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:689", "frase": "non abbiamo mappato il comando l'azione per cliccare sul bottone"},
+    {"id": "K8", "prova": "13:46", "segmento": "S025", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:690", "frase": "questa parte graficamente lascia un po' a desiderare vanno un po' rivisti"},
+    {"id": "K9", "prova": "13:54", "segmento": "S027", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:700", "frase": "l'interfaccia grafica è stata sistemata dal punto di vista di responsiveness"},
+    {"id": "K10", "prova": "13:54", "segmento": "S035-S036", "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:701", "frase": "non ha contesto delle azioni che possono essere fatte sulla pagina. abbiamo bisogno invece di un sistema che sappia navigare in maniera libera all'interno dei prototipi"},
+    {"id": "T2a", "prova": "13:43", "segmento": null, "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:679", "frase": "io smontai"},
+    {"id": "T2b", "prova": "13:43", "segmento": null, "fonte": "deliverables/plancia-redesign/08-sessione-revisione.md:679", "frase": "spingi il"}
+  ]
+}

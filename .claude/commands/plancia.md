@@ -5,8 +5,9 @@ description: >-
   sprint, avanzamento delle attività (report PM di EP-070, aggiornato a runtime), sessioni attive
   e costo, ciascuno con la propria fonte e la propria età; permette di
   avviare lavoro, rispondere ai gate umani e accendere il canale vocale, che legge la stessa
-  sequenza di eventi dello schermo. Non è uno scrittore: ogni azione è una
-  FactoryRuntime.submit(), lo scrittore resta la sessione. Non arbitra la concorrenza. Opt-in via
+  sequenza di eventi dello schermo. Scrive solo nel perimetro di ADR-EP121-001: esegue le azioni
+  deterministiche (direttive dei Rilievi) da un punto unico che rifiuta i conflitti; le azioni col
+  modello sono una FactoryRuntime.submit() in coda. Non arbitra la concorrenza. Opt-in via
   visual_channel.enabled.
 ---
 # /plancia
@@ -15,12 +16,26 @@ Canale visivo della factory: l'implementazione del canale che il contratto
 `FactoryRuntime` dichiara e che finora era «stdout strutturato in MVP»
 (`voice-channel-factory` §Interfaccia FactoryRuntime).
 
-**La plancia non è uno scrittore.** Non modifica `wiki/`, non modifica
-`management/kanban/`, non cambia nessun `status:`, non scrive in `analytics/`. Le azioni
-esistono — avviare lavoro, rispondere a un gate — ma ognuna è una
-`FactoryRuntime.submit()`: **lo scrittore resta la sessione**, che resta singola. È il
-vincolo che rende sicuro lo stadio di scrittura, non una precauzione (US-288), ed è
-verificato sull'AST da un test, non affidato a questa frase.
+**La plancia scrive solo nel perimetro di ADR-EP121-001** (nel master
+`wiki/decisions/ADR-EP121-001-la-plancia-scrive.md`; revoca di US-288,
+2026-11-26): esegue le azioni deterministiche, oggi le direttive dei Rilievi (riga di R2 del
+verbale della sessione, stato dei candidati, cancellazione della trascrizione a rilievi decisi).
+Ogni scrittura passa da un solo punto, che rifiuta un file cambiato dopo la lettura e non lo
+sovrascrive mai. Non modifica `wiki/`, non modifica `management/kanban/`, non cambia nessun
+`status:`: quelle azioni passano ancora dalla sessione.
+
+> **Unica eccezione, dichiarata.** Con `visual_channel.registro_accessi.enabled: true` — opt-in,
+> **spento per impostazione** — la plancia scrive `analytics/plancia-accessi-AAAAMMGG.jsonl`:
+> solo orario, metodo e rotta normalizzata, mai contenuti, mai percorsi, mai IP. Non è stato
+> della factory ed è fuori dai file versionati, ma è una scrittura: va nominata qui, perché un
+> contratto che la tace mentre il codice la esegue è un difetto. A flag spento non viene creato
+> alcun file.
+
+Le azioni che richiedono un modello — avviare lavoro, rispondere a un gate — restano una
+`FactoryRuntime.submit()`, in coda: il clic torna subito e ognuna ha il proprio stato. Il
+perimetro di scrittura è verificato da un test (US-288 riscritto, TSK-1242), non affidato a
+questa frase. Gli scrittori sono due o più (plancia, sessione, altre chat): è il rischio che
+US-288 copriva, ora **dichiarato** e mitigato dal controllo d'impronta, non eliminato.
 
 Runtime irraggiungibile ⇒ i comandi si disabilitano dichiarando la ragione e le viste
 continuano a funzionare: **fail-closed in scrittura, fail-open in lettura**.
@@ -47,10 +62,27 @@ python3 -m visual --force              # avvia anche a gate spento
 
 ## Azioni
 
-Le azioni offerte sono **derivate dalle capability dichiarate** in
-`factory.config.yaml`, non da un elenco scritto a mano: accendere una capability la fa
-comparire senza toccare la plancia. Ogni azione difficile da annullare richiede una
-conferma che **descrive la conseguenza** — non chiede «sei sicuro».
+Le azioni offerte sono **derivate dalle capability dichiarate**, non da un elenco scritto a
+mano, in due passi (`visual/catalogo.py`, `visual/submit.py`):
+
+1. **Quali comandi esistono**: il catalogo si costruisce da `CAPABILITIES.md` (famiglie =
+   intestazioni `## Quando ...`) e da `.claude/commands/`. Un comando citato in
+   `CAPABILITIES.md` senza file non entra nel catalogo; un file senza riga entra in «Altri
+   comandi». Se `CAPABILITIES.md` o la cartella dei comandi non si leggono, le azioni sono zero
+   e la ragione e' dichiarata: mai un elenco di ripiego.
+2. **Quali si possono lanciare**: lo stato (`acceso`, `spento`, `non verificabile`) si legge
+   dal **gate che il comando dichiara in `CAPABILITIES.md`**, colonna «Sempre attiva?»
+   (`gate_dichiarati()` in `visual/submit.py`), confrontato con `enabled:` in
+   `factory.config.yaml`; non esiste piu' una mappa scritta a mano. Un comando senza gate
+   dichiarato, o con un gate che non e' una chiave `enabled` leggibile, e' «non verificabile»; lo
+   e' anche uno spento che dichiara di girare anche a flag spento. Ogni stato porta la sua
+   ragione. Il pannello «Tutti i comandi» mostra l'intero catalogo con i tre stati e una ricerca
+   senza tetto di risultati (`vista/pannelli/comandi.js`); l'elenco delle azioni di default
+   offre solo le accese (`Submitter.azioni(tutte=False)`).
+
+Ogni azione difficile da annullare richiede una conferma che **descrive la conseguenza** — non
+chiede «sei sicuro». Un comando che la plancia non sa classificare non parte mai senza
+conferma, con una conseguenza di default che lo dice.
 
 Un turno alla volta: due turni paralleli dalla stessa superficie sarebbero due richieste
 concorrenti alla stessa sessione. Le direttive inviate sono tracciate **in memoria** con
@@ -67,7 +99,10 @@ nessuno stato su disco — dopo un `kill -9` il riavvio immediato riesce.
 | `events` | `analytics/events/*.jsonl` |
 | `sprint` | `management/kanban/` |
 | `coordinamento` | `tools/coordinamento/run.py` (report PM, EP-070) |
-| `sessions` | `memory/active-sessions.yaml` |
+| `sessione` | transcript del runtime (`~/.claude/projects/<progetto>/*.jsonl`) |
+| `flusso` | `analytics/events/*.jsonl` (nodi e archi dai soli `parent_id` dichiarati) |
+| `reparti` | `.claude/agents/*.md` (campo `reparto:`) + `analytics/events/*.jsonl` |
+| `sessions` | registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) |
 | `tokens` | `tools/analytics/statusline-ledger.py --json` |
 | `cost_alert` | `tools/analytics/cost_alert.py check --json` (soglie, alert pendenti, note) |
 
@@ -89,6 +124,11 @@ obiettivo ed epica, avvisi dalle regole, provenienza e qualità del dato, e un l
   la plancia ricontrolla l'impronta di ciò che il motore legge (HEAD, file del kanban,
   config, store, data) e la rilancia solo se è cambiata. Con `fonte: worktree` un
   `status:` modificato compare entro ~20 s, senza commit.
+- **Limite noto in sviluppo, non corretto, dichiarato.** L'impronta comprende HEAD, i file del
+  kanban, la config, lo store, `factory.config.yaml` e la data, ma **non** i file di
+  `tools/coordinamento/`: se cambia solo il motore (o il formato del suo RIEPILOGO) mentre la
+  plancia gira, la pagina continua a mostrare l'esito precedente finche' l'impronta non cambia
+  per altro. Si riavvia la plancia dopo ogni modifica al motore.
 - **Non vede il lavoro degli altri prima del push**: la visibilità resta al ciclo di push,
   quindi minuti.
 - **Non scrive nella factory.** Le uscite del motore (snapshot, misura, HTML) vanno in una
@@ -96,6 +136,108 @@ obiettivo ed epica, avvisi dalle regole, provenienza e qualità del dato, e un l
 - Richiede `pm_report.enabled: true` e una config operatore
   (`analytics/coordinamento/config-<git user.name>.json`, o quella indicata in
   `visual_channel.coordinamento.config`). In mancanza, il riquadro dice cosa manca.
+
+### Dipendenze di un nodo (opt-in `grafo_conoscenza.enabled`)
+
+A capability accesa compare il pannello **Dipendenze**: dato un nodo della wiki o del kanban mostra
+«chi dipende da questo nodo» e «cosa cita», a 1 o 2 passi, con provenienza (`declared`, `derived`) e
+risoluzione in testo. Il grafo lo costruisce `tools/graph/build_graph.py` come libreria e resta **in
+memoria** (ricostruito oltre 120 s o con `aggiorna=1`): nessun file scritto. Endpoint di sola lettura
+`GET /api/grafo/nodo?id=<id>&hop=1|2` e `GET /api/grafo/cerca?q=<testo>`; a flag spento rispondono 404 e la
+pagina servita e' quella di sempre. Se la costruzione fallisce il pannello dice «non osservabile» col motivo.
+«fonte trovata» significa che il file esiste, non che la pagina dica cio' che la fonte dice. Collegamento
+diretto: `/#grafo=<id>&hop=2`.
+
+## Come e' fatta la pagina e come si aggiorna
+
+> **Stato di questo testo: 2026-11-23, su `main` a fine giornata di attuazione di EP-118
+> (plancia a pannelli).** Descrive cio' che il codice fa oggi; i limiti ancora aperti sono
+> dichiarati dove compaiono.
+
+**Compartimenti.** La navigazione laterale ha cinque voci (`visual/static/index.html`,
+`vista/guscio.js`): Plancia, Grafo della wiki, Flusso degli agenti, Stato dei dati, Reparti.
+La scelta e' nel frammento dell'indirizzo (`#plancia`, `#grafo-wiki`, `#flusso-agenti`,
+`#stato-dati`, `#reparti`); sotto i 64 rem la navigazione e' un cassetto modale. Il caricatore
+`vista/pannelli.js` legge l'elenco dei moduli da `GET /api/vista/pannelli`: un pannello e' un
+file `vista/pannelli/*.js`. Moduli presenti oggi: `plancia` (il **Resoconto**: i fatti dei
+collettori con gravita', fonte ed eta', disposti dal compositore `visual/composizione.py`, con
+il verificatore del confine `vista/verificatore.js` che confronta il DOM con `/api/fatti`),
+`gate` («Serve qualcuno?»), `comandi` («Tutti i comandi»), `grafo` (mappa del corpus della wiki,
+vicinato su telefono, liste «Cosa cita» e «Chi la cita») e `preferenze`.
+Anche i compartimenti **Flusso degli agenti** (`vista/pannelli/flusso.js`: nodi e archi
+dell'event store, un arco solo dove un evento porta `parent_id`), **Stato dei dati**
+(`vista/pannelli/stato.js`, da `/api/stato-dati`: una riga per fonte, guasti e spenti contati
+a parte) e **Reparti** (`vista/pannelli/reparti.js`: elenco dei reparti, dettaglio nella forma
+del reparto con le quattro letture lente di `collectors/reparti_letture.py` — soglia, esiti,
+gate, documenti — che all'inizio arrivano «in lettura») hanno ora un modulo. Il segnaposto
+«non mostra ancora dati» in `index.html` resta nel sorgente ma si nasconde da solo quando il
+compartimento ha contenuto (`css/guscio.css`, `css/stato.css`).
+
+**Aggiornamento.** Il percorso normale e' il **canale SSE**: il client (`vista/canale.js`,
+`EventSource` su `GET /api/eventi`) riceve i messaggi `stato` (alla connessione), `pannello`
+(una fonte riletta), `contorno` (turno, scrittura, concorrenza, voce), `battito` (ogni 5 s) e
+`chiusura` (`visual/api/eventi.py`, solo stdlib). Un chip dice lo stato del canale
+(`connesso`, `riconnessione`, `caduto`, in parole e con un'icona); a canale non connesso i
+fatti portano l'avvertenza «stantio: canale ... da N s» e i comandi sono disattivati
+(`permetteInvio()`: nessuna richiesta POST parte). Il **polling di `GET /api/state` ogni 5 s
+(`INTERVALLO_MS`) e' il ripiego dichiarato**: parte solo mentre il canale non e' connesso
+(`static/app.js`). Il pulsante «Aggiorna adesso» forza una lettura. Le fonti si rileggono
+quando cambia il file da cui leggono (`visual/invalidazione.py`, polling di `stat()`, non
+eventi del sistema operativo) e solo mentre c'e' almeno un client collegato.
+Al ridisegno la pagina **conserva** cio' che la persona stava facendo: l'elemento col fuoco,
+il valore dei campi, i gruppi aperti, lo scorrimento (`vista/conserva.js`; gli elementi si
+riconoscono per chiave, uno senza chiave non si conserva). Gli annunci dello **stato delle
+fonti** sono un flusso: il primo esce subito, quelli che arrivano entro 15 s si raccolgono e
+escono insieme in un solo messaggio (`vista/annunci.js`, `FINESTRA_ANNUNCI_MS`); chi agisce
+(esito di un comando, cambio di compartimento) parla subito. **Limite dichiarato:** la prova
+«25 s fermi» dell'assestamento delle fonti sulla radice sintetica non e' verde in modo stabile;
+il TSK che la riguarda e' stato chiuso con una **deroga del maintainer**, non per verifica, e
+la causa e' tracciata a parte.
+
+**Latenza (misura, non garanzia).** Sul canale SSE, con `tools/a11y/latenza-sse.mjs`, su una
+radice sintetica temporanea, in locale (loopback), a macchina carica: eventi nuovi nel DOM al
+massimo in 131-154 ms su tre serie da 20; token e costo a regime in 203-230 ms. Non misurati:
+rete non locale e agenti attivi. Sul «prima» (polling a 5 s) la stessa misura dava ~11 s.
+Il limite dell'osservatore di file resta quello di `visual/invalidazione.py`: il kanban entro
+~2 s piu' la lettura.
+
+Una fonte **spenta** non oscilla: l'esito piu' recente di un collettore vince, anche dopo un
+guasto, e un collettore spento (es. `cost_alert`) non lancia lo strumento
+(`visual/plancia.py`, `_noto`).
+
+Un `git` che non risponde entro 10 s nel collettore `coordinamento` e' una fonte **non
+osservabile** con la ragione («git non ha risposto entro 10 s»), non un riquadro vuoto
+(`visual/collectors/coordinamento.py`, `GuastoDiLettura`).
+
+Altre rotte di sola lettura: `/api/identity`, `/api/stato-dati` (una riga per fonte, con stati
+`letta`, `stantia`, `guasta`, `spenta`, `in_lettura`), `/api/fatti` (fatti del Resoconto),
+`/api/grafo/mappa`, `/api/grafo/ricerca`, `/api/grafo/citazioni`. **Spento non e' guasto**: una
+fonte spenta da configurazione porta la ragione e non conta fra i guasti.
+
+### Regole provvisorie (da confermare dal committente)
+
+Due regole sono scelte non ancora decise e sono marcate come tali nel codice e in pagina:
+
+- **Dato dominante di un reparto**: la lettura **piu' grave**; a parita', la **piu' recente**
+  (`visual/collectors/reparti.py`, `REGOLA_DOMINANTE`). Un reparto senza lettura lo dice
+  («Nessuna lettura per questo reparto nelle fonti lette»), non mostra uno zero.
+- **Gravita' `info` per default**: per le letture che non sono di coordinamento la gravita' e'
+  `info`, assegnata dal collettore che dichiara la lettura (o dal livello che la lettura
+  stessa porta in `detail.gravita`), mai dalla composizione (`REGOLA_GRAVITA` in
+  `visual/collectors/reparti.py` e in `visual/fatti.py`). Per `coordinamento.qualita_livelli`
+  vale la scala del motore `ERRORE/AVVISO/INFO`. Una fonte illeggibile e' `non_osservabile`,
+  fuori scala, mai `info`.
+
+### Preferenze nella navigazione
+
+Il **canale vocale** e la **mascotte** stanno in una voce compatta «Preferenze» della
+navigazione laterale (`index.html`: `#preferenze-btn`, `#preferenze-pannello`; logica di
+apertura in `vista/pannelli/preferenze.js`): il pulsante apre un piccolo pannello con i due
+interruttori (`#voce-toggle`, `#mascotte-toggle`) e la nota `#voce-stato`. Gli interruttori
+hanno la logica di sempre (`vista/eventi.js`, `vista/comandi.js`); il modulo governa solo
+l'apertura. Esc, e il Tab che uscirebbe dal pannello, riportano il fuoco al pulsante; il
+pannello sta dentro la navigazione, quindi sotto i 64 rem resta nel ciclo del fuoco del
+cassetto. La mascotte resta nascosta alle tecnologie assistive.
 
 ## Configurazione
 
@@ -124,7 +266,7 @@ Il canale audio non è un secondo sistema: è **lo stesso flusso di eventi** let
 secondo consumatore, agganciato al `Tee` costruito per la parità (US-295). Voce e schermo
 non hanno due verità da riconciliare — hanno una sequenza e due rese.
 
-Si accende dalla plancia, sezione **Canali**, oppure:
+Si accende dalla plancia, dalle **Preferenze** nella navigazione, oppure:
 
 ```bash
 curl -X POST -H 'Content-Type: application/json' -d '{"attiva":true}' \
@@ -170,16 +312,17 @@ non riproducibili dai propri sorgenti — non entri qui.
 
 ## Accessibilità
 
-WCAG 2.2 AA è nella definizione di fatto, non in una revisione a valle (US-282):
-contrasto AAA in entrambi i temi, navigazione completa da tastiera, bersagli ≥44 px,
-regione live per ogni transizione di stato senza spostare il focus, nessuna
-informazione veicolata dal solo colore. Verificato: **axe 0 critical / 0 major / 0 minor**, più **17 check deterministici**
+**La plancia non dichiara di essere accessibile ne' conforme a WCAG 2.2 AA.** E' progettata
+sui criteri WCAG 2.2 AA (US-282): contrasto AAA in entrambi i temi, navigazione da tastiera,
+bersagli di almeno 44 px, regione live per le transizioni di stato senza spostare il focus,
+nessuna informazione veicolata dal solo colore. Su questi criteri gli strumenti automatici non
+rilevano violazioni: **axe 0 critical / 0 major / 0 minor**, piu' **17 check deterministici**
 (`tools/a11y/target-checks.mjs`) sui cinque criteri che axe restituisce come manuali.
 
 **Il verde non dice «accessibile».** Dice «nessuna violazione rilevata su N criteri».
-Restano fuori la comprensibilità del linguaggio — non si misura in un browser — e
-l'esperienza reale con una tecnologia assistiva: **US-287, bloccata su
-[Q-007](../../management/questions.md)**, perché serve una persona.
+Restano fuori la comprensibilita' del linguaggio — non si misura in un browser — e
+l'esperienza reale con una tecnologia assistiva: **US-287 e' fuori scope** ([Q-007](../../management/questions.md),
+esito (b)): nessuna persona ha validato la plancia, e la plancia non dichiara di essere accessibile.
 
 ## Le tre età
 

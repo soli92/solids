@@ -458,7 +458,7 @@ def git_out(args, cwd=None, default=""):
     result = subprocess.run(
         ["git", *args],
         cwd=str(cwd) if cwd is not None else None,
-        text=True, capture_output=True,
+        text=True, capture_output=True, encoding="utf-8", errors="replace"
     )
     if result.returncode != 0:
         return default

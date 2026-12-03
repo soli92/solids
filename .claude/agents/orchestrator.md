@@ -1,5 +1,6 @@
 ---
 name: orchestrator
+reparto: prodotto
 description: Direttore. Dashboard di stato, suggerimento next-step, episodic memory, parallel scheduler v2.11. Esegue /promote e /run (con dispatch parallelo opt-in via factory.config.yaml.scheduler).
 model: claude-haiku-5-5
 tools: [Read, Edit, Glob, Write]
@@ -61,8 +62,8 @@ Senza Bash non scrivi il registro: il claim lo prende (e rilascia) chi ti lancia
 - **Niente menu**, niente deleghe automatiche su operazioni non-scheduler.
   Per il next-step "umano-singolo" resta un solo suggerimento.
 - Il corpo del contenuto wiki è proprietà esclusiva di `wiki-keeper`:
-  `/promote` modifica solo `status:` e `updated:` nel frontmatter.
-- **Gate scheduler** (R.S4): wave ≥ `parallel_gate_threshold` sub-agent (default 3) →
+  `/promote` modifica solo `status:` e `updated:` nel frontmatter (a `approved` anche `approved_at:`).
+- **Gate scheduler** (R.S4): fan-out effettivo `F = Σ (1 + M_i)` ≥ `parallel_gate_threshold` (default 3; `/premortem`: M = 8) →
   STOP, mostrare wave plan, attendere conferma esplicita.
 - **Single-committer su `wiki/log.md`** (R.S1): le entry sono appese serialmente
   dall'orchestrator; i dev-agent ritornano la propria line-entry.

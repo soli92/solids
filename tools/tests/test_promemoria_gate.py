@@ -44,7 +44,7 @@ onboarding_day0:
 
 
 def _git(cwd: Path, *args: str) -> str:
-    proc = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True, encoding="utf-8", errors="replace")
     return proc.stdout.strip()
 
 

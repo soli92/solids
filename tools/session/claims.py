@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-claims.py — lettura di `memory/active-sessions.yaml` (cooperative locking, EP-053).
+claims.py — lettura del registro sessioni (sulla git common dir, si trova con `registry_path()` di
+active_sessions.py; fuori da git sta in `memory/active-sessions.yaml`) (cooperative locking, EP-053).
 
 Modulo PURO: nessuna scrittura su disco. Lo usano sia la CLI che scrive
 (`tools/session/active_sessions.py`) sia i lettori che non devono poter scrivere

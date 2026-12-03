@@ -287,7 +287,7 @@ def main() -> None:
             [sys.executable, str(analyze_script), "--filter", filter_str, "--config", config_path],
             capture_output=True,
             text=True,
-            timeout=900,
+            timeout=900, encoding="utf-8", errors="replace"
         )
         stdout = result.stdout.strip()
         if stdout:

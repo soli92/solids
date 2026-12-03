@@ -82,14 +82,15 @@ def azioni_da(percorso: Path, radice: Path, da: float = 0.0) -> list[dict]:
             if not isinstance(blocco, dict) or blocco.get("type") != "tool_use":
                 continue
             ingresso = blocco.get("input") or {}
-            bersaglio = (ingresso.get("file_path") or ingresso.get("description")
+            # `description` e' l'azione («Check PR ...»), non un percorso: non e' un bersaglio.
+            bersaglio = (ingresso.get("file_path")
                          or ingresso.get("pattern") or ingresso.get("command")
                          or ingresso.get("path") or ingresso.get("prompt") or "")
             if isinstance(bersaglio, str) and bersaglio.startswith(str(radice)):
                 bersaglio = bersaglio[len(str(radice)) + 1:]
             fuori.append({
                 "strumento": blocco.get("name", "?"),
-                "su": " ".join(str(bersaglio).split())[:70],
+                "su": accorcia(" ".join(str(bersaglio).split()), 70),
                 "a": istante,
             })
     return fuori
@@ -127,11 +128,31 @@ def transcript_del_turno(radice: Path, avviato_a: float) -> list[Path]:
                   key=lambda f: f.stat().st_mtime)
 
 
+def accorcia(testo: str, limite: int) -> str:
+    """Accorcia un percorso o un testo senza tagliare una parola a meta'.
+
+    Un percorso lungo perde i livelli iniziali (`…/cartella/file.md`): la fine e' la
+    parte che dice di quale file si tratta. Un testo qualunque si ferma all'ultimo spazio.
+    """
+    if len(testo) <= limite:
+        return testo
+    if "/" in testo:
+        pezzi = testo.split("/")
+        resto = pezzi[-1]
+        for pezzo in reversed(pezzi[:-1]):
+            if len(resto) + len(pezzo) + 2 > limite:
+                break
+            resto = f"{pezzo}/{resto}"
+        return f"…/{resto}" if len(resto) < len(testo) else testo
+    taglio = testo[: limite - 1].rsplit(" ", 1)[0] or testo[: limite - 1]
+    return f"{taglio}…"
+
+
 class SessioneCollector(Collector):
     key = "sessione"
     source = "~/.claude/projects/<progetto>/*.jsonl"
     titolo = "Sessione in corso"
-    descrizione = "Cosa sta facendo l'agente adesso, dal transcript del runtime."
+    descrizione = "Cosa sta facendo l'agente adesso, dal registro di lavoro della sessione."
     deadline_seconds = 2.0
     refresh_seconds = 4.0     # il transcript cresce di continuo: rileggerlo costa
 
@@ -140,19 +161,22 @@ class SessioneCollector(Collector):
         if not cartella.is_dir():
             return [Reading.unavailable(
                 self.key, self.source,
-                "nessun transcript per questo progetto: il runtime non li scrive qui, "
-                "oppure la plancia osserva una radice diversa da quella della sessione",
+                "nessun registro di lavoro per questo progetto: la sessione non lo scrive qui, "
+                "oppure la plancia osserva una cartella diversa da quella della sessione",
                 label="Sessione in corso")]
 
         trascritti = sorted(cartella.glob("*.jsonl"), key=lambda p: p.stat().st_mtime,
                             reverse=True)
         if not trascritti:
             return [Reading.unavailable(self.key, self.source,
-                                        "cartella presente ma nessun transcript dentro",
+                                        "cartella presente ma nessun registro di lavoro dentro",
                                         label="Sessione in corso")]
 
         vivo = trascritti[0]
         adesso = time.time()
+        # Nessun canale dice quale sessione ha lanciato la plancia: si mostra la piu'
+        # recente e lo si dichiara, insieme a quante altre scrivono nella finestra.
+        altre = sum(1 for p in trascritti[1:] if adesso - p.stat().st_mtime < FINESTRA_S)
         # Un transcript fermo da un'ora non e' «la sessione in corso»: e' l'ultima che c'e'
         # stata, e dirlo e' diverso da mostrarla come se fosse viva.
         eta_file = adesso - vivo.stat().st_mtime
@@ -192,12 +216,12 @@ class SessioneCollector(Collector):
                 strumenti[nome] += 1
                 ingresso = blocco.get("input") or {}
                 bersaglio = (ingresso.get("file_path") or ingresso.get("path")
-                             or ingresso.get("pattern") or ingresso.get("description") or "")
+                             or ingresso.get("pattern") or "")
                 if isinstance(bersaglio, str) and bersaglio.startswith(str(self.root)):
                     bersaglio = bersaglio[len(str(self.root)) + 1:]
                 if bersaglio:
-                    file_toccati[str(bersaglio)[:70]] += 1
-                recenti.append({"strumento": nome, "su": str(bersaglio)[:54]})
+                    file_toccati[accorcia(str(bersaglio), 70)] += 1
+                recenti.append({"strumento": nome, "su": accorcia(str(bersaglio), 54)})
 
         # `data_at` e' il momento dell'ULTIMA attivita', non della lettura: e' la
         # distinzione che mancava e per cui un event store fermo da due giorni compariva
@@ -206,7 +230,18 @@ class SessioneCollector(Collector):
         stato = ("attiva" if eta_file < 120 else
                  "in pausa" if eta_file < FINESTRA_S else "conclusa")
 
+        # «Attiva» per lo stato vuol dire scritta negli ultimi 120 s; qui si contano le
+        # sessioni scritte nella finestra, e lo si dice con parole diverse.
+        scelta = f"{vivo.stem[:8]} (la più recente)"
+        scelta += (f" · altre {altre} scritte nell'ultima ora" if altre
+                   else " · nessun'altra nell'ultima ora")
+        scelta += " · non è l'elenco di «Chi sta lavorando», che legge le prenotazioni"
         return [
+            Reading.ok("sessione.scelta", scelta, self.source, label="Sessione mostrata",
+                       data_at=datato, sessione=vivo.stem[:8], altre_attive=altre,
+                       criterio="la più recente",
+                       fonte="registro di lavoro della sessione, non le prenotazioni "
+                             "di «Chi sta lavorando»: sono due fonti diverse"),
             Reading.ok("sessione.stato", stato, self.source, label="Stato",
                        data_at=datato, file=vivo.name[:8]),
             Reading.ok("sessione.strumenti", dict(strumenti.most_common(6)), self.source,
@@ -215,7 +250,7 @@ class SessioneCollector(Collector):
             Reading.ok("sessione.chiamate", sum(strumenti.values()), self.source,
                        unit="chiamate", label="Chiamate a strumenti", data_at=datato),
             Reading.ok("sessione.file", dict(file_toccati.most_common(8)), self.source,
-                       label="Oggetti piu' toccati", data_at=datato,
+                       label="File toccati più spesso", data_at=datato,
                        vuoto="nessun file nella finestra"),
             Reading.ok("sessione.recenti", recenti[-10:][::-1], self.source,
                        unit="azioni", label="Ultime azioni", data_at=datato,

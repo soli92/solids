@@ -50,6 +50,8 @@ PRIVATE_KEY_RE = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?
 PERSON_KEYS = (r"signer\w*|(?:note_?)?author|first_?name|last_?name|full_?name|"
                r"display_?name|user_?name|name_user|surname|nome|cognome")
 SURNAME_RE = re.compile(r"\bsurname\b", re.IGNORECASE)
+# Password nella parte utente di un URI: schema://utente:password@host (connection string di DB, broker, ecc.).
+URI_PASSWORD_RE = re.compile(r"(\b[A-Za-z][A-Za-z0-9+.-]*://[^:/\s@]*:)[^@\s/]+(@)")
 SECRET_RE = re.compile(r"\b(password|passwd|pwd|secret|client_secret|api[_-]?key|access_token|refresh_token)"
                        r"([\"']?\s*[:=]\s*[\"']?)[^\s\"',;&}]+", re.IGNORECASE)
 
@@ -85,6 +87,7 @@ def valid_piva(digits: str) -> bool:
 def mask_secrets(text: str) -> str:
     """Segreti e credenziali: sempre mascherati, anche con il mascheramento dei dati personali spento."""
     text = PRIVATE_KEY_RE.sub("<CHIAVE-PRIVATA>", text)
+    text = URI_PASSWORD_RE.sub(r"\1<SECRET>\2", text)
     text = JWT_RE.sub("<JWT>", text)
     text = AUTH_HEADER_RE.sub(lambda m: f"{m.group(1)} <TOKEN>", text)
     text = SECRET_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}<SECRET>", text)

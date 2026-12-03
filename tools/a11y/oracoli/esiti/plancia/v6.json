@@ -1,0 +1,42 @@
+{
+ "oracolo": "v6",
+ "bersaglio": "plancia",
+ "url": "http://127.0.0.1:18841/",
+ "esiti": [
+  {
+   "id": "V6",
+   "esito": "non_applicabile",
+   "celle": 2,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 2,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V6",
+   "cella": "1280x800|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "verificatore verify()/F (var VLAB=)"
+    ]
+   },
+   "soglia": null,
+   "nota": "verificatore assente"
+  },
+  {
+   "id": "V6",
+   "cella": "375x812|radice",
+   "esito": "non_applicabile",
+   "valori": {
+    "selettori_mancanti": [
+     "verificatore verify()/F (var VLAB=)"
+    ]
+   },
+   "soglia": null,
+   "nota": "verificatore assente"
+  }
+ ]
+}

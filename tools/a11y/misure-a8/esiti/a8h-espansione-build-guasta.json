@@ -1,0 +1,185 @@
+{
+ "url": "http://127.0.0.1:8964/",
+ "stato": "guasta",
+ "mut": null,
+ "celle": [
+  {
+   "vp": "1280x800",
+   "comp": "flusso-agenti",
+   "misura": "pannello piu' alto",
+   "soglia": 2000,
+   "prima": 681,
+   "dopo": 681,
+   "margine": 1319,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": null,
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      681,
+      681
+     ],
+     "pagina": 800
+    },
+    "dopo": {
+     "pannelli": [
+      681,
+      681
+     ],
+     "pagina": 800
+    }
+   }
+  },
+  {
+   "vp": "1280x800",
+   "comp": "stato-dati",
+   "misura": "pannello piu' alto",
+   "soglia": 2000,
+   "prima": 1437,
+   "dopo": 1437,
+   "margine": 563,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": null,
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      681,
+      1437
+     ],
+     "pagina": 800
+    },
+    "dopo": {
+     "pannelli": [
+      681,
+      1437
+     ],
+     "pagina": 800
+    }
+   }
+  },
+  {
+   "vp": "1280x800",
+   "comp": "reparti",
+   "misura": "pannello piu' alto",
+   "soglia": 2000,
+   "prima": 934,
+   "dopo": 934,
+   "margine": 1066,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": {
+    "scelti": 9
+   },
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      681,
+      934
+     ],
+     "pagina": 800
+    },
+    "dopo": {
+     "pannelli": [
+      681,
+      934
+     ],
+     "pagina": 800
+    }
+   }
+  },
+  {
+   "vp": "375x812",
+   "comp": "flusso-agenti",
+   "misura": "pagina",
+   "soglia": 3000,
+   "prima": 813,
+   "dopo": 813,
+   "margine": 2187,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": null,
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      111,
+      510
+     ],
+     "pagina": 813
+    },
+    "dopo": {
+     "pannelli": [
+      111,
+      510
+     ],
+     "pagina": 813
+    }
+   }
+  },
+  {
+   "vp": "375x812",
+   "comp": "stato-dati",
+   "misura": "pagina",
+   "soglia": 3000,
+   "prima": 2048,
+   "dopo": 2048,
+   "margine": 952,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": null,
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      143,
+      1714
+     ],
+     "pagina": 2048
+    },
+    "dopo": {
+     "pannelli": [
+      143,
+      1714
+     ],
+     "pagina": 2048
+    }
+   }
+  },
+  {
+   "vp": "375x812",
+   "comp": "reparti",
+   "misura": "pagina",
+   "soglia": 3000,
+   "prima": 2033,
+   "dopo": 2033,
+   "margine": 967,
+   "esito": "pass",
+   "premuti": 0,
+   "reparti": {
+    "scelti": 9
+   },
+   "fermoIniz": true,
+   "grezzi": {
+    "prima": {
+     "pannelli": [
+      555,
+      1287
+     ],
+     "pagina": 2033
+    },
+    "dopo": {
+     "pannelli": [
+      555,
+      1287
+     ],
+     "pagina": 2033
+    }
+   }
+  }
+ ]
+}

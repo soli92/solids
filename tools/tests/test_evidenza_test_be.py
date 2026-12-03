@@ -36,7 +36,7 @@ def _tsk(root: Path, tid: str, corpo: str = "", **fm) -> None:
     d.mkdir(parents=True, exist_ok=True)
     fm.setdefault("priority", "P1")
     righe = "".join(f"{k}: {v}\n" for k, v in fm.items())
-    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n\n# {tid}\n\n{corpo}")
+    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n\n# {tid}\n\n{corpo}", encoding="utf-8")
 
 
 def _be(root, tid="XX-TSK-001", **extra):
@@ -53,13 +53,13 @@ def _qa(root, tid="XX-TSK-002", dep="XX-TSK-001", corpo=ESITO_OK, **extra):
 
 def _run(root: Path, *args: str):
     r = subprocess.run([sys.executable, str(LINT / "check_evidenza_test_be.py"), "--root", str(root),
-                        "--json", *args], capture_output=True, text=True)
+                        "--json", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode in (0, 1), r.stderr
     return json.loads(r.stdout)
 
 
 def _root(tmp_path, cfg=CFG):
-    (tmp_path / "factory.config.yaml").write_text(cfg)
+    (tmp_path / "factory.config.yaml").write_text(cfg, encoding="utf-8")
     return tmp_path
 
 
@@ -147,7 +147,7 @@ def test_tsk_umano_esente_di_default_e_soggetto_se_configurato(tmp_path):
     root = _root(tmp_path)
     _be(root, consumer="human")
     assert _run(root)["findings"] == []
-    (root / "factory.config.yaml").write_text(CFG.replace("[agent]", "[agent, human]"))
+    (root / "factory.config.yaml").write_text(CFG.replace("[agent]", "[agent, human]"), encoding="utf-8")
     assert [f["codice"] for f in _run(root)["findings"]] == ["be-senza-tsk-qa"]
 
 
@@ -156,7 +156,7 @@ def test_severita_error_e_strict(tmp_path):
     _be(root)
     assert _run(root)["findings"][0]["sev"] == "ERROR"
     r = subprocess.run([sys.executable, str(LINT / "check_evidenza_test_be.py"), "--root", str(root),
-                        "--strict"], capture_output=True, text=True)
+                        "--strict"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 1
 
 

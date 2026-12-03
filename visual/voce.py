@@ -72,13 +72,13 @@ class CanaleVocale:
         try:
             from voice.config import load_config
             from voice.tts.piper_tts import PiperTTS
-        except ImportError as mancante:
-            self._ragione = f"dipendenza vocale assente: {mancante.name}"
+        except ImportError:
+            self._ragione = "manca il programma che legge ad alta voce"
             return False
         try:
             configurazione = load_config()
             if not getattr(configurazione, "enabled", False):
-                self._ragione = "voice_channel.enabled e' false in factory.config.yaml"
+                self._ragione = "il canale vocale è spento nella configurazione della factory"
                 return False
             cartella = configurazione.tts.model_dir or os.environ.get("PIPER_MODEL_DIR", "")
             # `~` va espansa: il modello sta sotto la home e il costruttore non la espande
@@ -105,14 +105,14 @@ class CanaleVocale:
         try:
             import piper  # noqa: F401
             from voice.config import load_config
-        except ImportError as mancante:
-            return False, f"dipendenza vocale assente: {mancante.name}"
+        except ImportError:
+            return False, "manca il programma che legge ad alta voce"
         try:
             configurazione = load_config()
         except Exception as problema:  # noqa: BLE001
             return False, f"configurazione vocale illeggibile: {problema}"
         if not getattr(configurazione, "enabled", False):
-            return False, "voice_channel.enabled e' false in factory.config.yaml"
+            return False, "il canale vocale è spento nella configurazione della factory"
         cartella = os.path.expanduser(configurazione.tts.model_dir or ".")
         modello = os.path.join(cartella, f"{configurazione.tts.voice}.onnx")
         if not os.path.isfile(modello):

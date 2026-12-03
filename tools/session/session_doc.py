@@ -31,11 +31,24 @@ Cross-platform: nessun ':' in nomi file generati.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import textwrap
 from pathlib import Path
 from typing import Any
+
+
+def _carica_serializza():
+    """Importa serializza() dal driver di merge del manifest: unica fonte del formato."""
+    driver = Path(__file__).resolve().parent.parent / "wiki" / "manifest_union_driver.py"
+    spec = importlib.util.spec_from_file_location("_manifest_union_driver", driver)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.serializza
+
+
+serializza = _carica_serializza()
 
 # ---------------------------------------------------------------------------
 # Secret scan
@@ -127,7 +140,7 @@ def update_manifest(path: str | Path, key: str, entry: dict) -> None:
     manifest = load_manifest(p)
     manifest[key] = entry
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    p.write_text(serializza(manifest), encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -242,7 +255,7 @@ def check_duplicate(manifest: dict, sessions_dir: str | Path, session_label: str
 
 
 # ---------------------------------------------------------------------------
-# CLI (sola diagnostica, non fa scritture)
+# CLI (diagnostica + update-manifest, unica scrittura ammessa)
 # ---------------------------------------------------------------------------
 
 def _main() -> None:
@@ -264,6 +277,16 @@ def _main() -> None:
     manifest_p = sub.add_parser("manifest", help="Mostra il manifest")
     manifest_p.add_argument("path", help="Percorso del manifest JSON")
 
+    upd_p = sub.add_parser(
+        "update-manifest",
+        help="Aggiunge/aggiorna una entry nel manifest nel formato canonico",
+    )
+    upd_p.add_argument("path", help="Percorso del manifest JSON")
+    upd_p.add_argument("key", help="Chiave della entry")
+    grp = upd_p.add_mutually_exclusive_group(required=True)
+    grp.add_argument("--entry-json", help="Entry come stringa JSON (oggetto)")
+    grp.add_argument("--entry-file", help="File contenente la entry in JSON")
+
     args = parser.parse_args()
 
     if args.cmd == "scan":
@@ -284,7 +307,19 @@ def _main() -> None:
             sys.exit(1)
     elif args.cmd == "manifest":
         m = load_manifest(args.path)
-        print(json.dumps(m, indent=2, ensure_ascii=False))
+        print(serializza(m), end="")
+    elif args.cmd == "update-manifest":
+        try:
+            raw = args.entry_json if args.entry_json is not None else Path(args.entry_file).read_text(encoding="utf-8")
+            entry = json.loads(raw)
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"FAIL — entry non valida: {e}", file=sys.stderr)
+            sys.exit(1)
+        if not isinstance(entry, dict):
+            print("FAIL — l'entry deve essere un oggetto JSON.", file=sys.stderr)
+            sys.exit(1)
+        update_manifest(args.path, args.key, entry)
+        print(f"OK — manifest aggiornato: {args.key}")
     else:
         parser.print_help()
         sys.exit(1)

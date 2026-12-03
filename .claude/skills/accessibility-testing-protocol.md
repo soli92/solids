@@ -63,6 +63,7 @@ else:
 
 **Azione**: invoca il tool `run_a11y_scan` (US-025) con
 `{target, standard: "wcag22aa", include_interactive}`.
+Il set di regole axe (tag WCAG + `best-practice`) e' dichiarato in `factory.config.yaml` blocco `a11y:`; non si ridefinisce qui.
 
 - **Fail-loud se il tool non è disponibile** (messaggio verbatim):
 

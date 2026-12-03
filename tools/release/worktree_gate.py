@@ -24,6 +24,7 @@ Uso:
 Exit 0  = tutti i comandi PASS
 Exit 1  = almeno un comando FAIL (con output del comando fallito)
 """
+from __future__ import annotations
 
 import argparse
 import atexit
@@ -69,7 +70,7 @@ def run(cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
         cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        text=True,
+        text=True, encoding="utf-8", errors="replace"
     )
 
 
@@ -124,7 +125,7 @@ def run_gates(wt_path: str, commands: list[str], workdir: str) -> int:
             cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            text=True,
+            text=True, encoding="utf-8", errors="replace"
         )
         # Mostra output sempre (non solo su errore) per trasparenza
         if result.stdout:

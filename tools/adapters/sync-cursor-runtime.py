@@ -76,6 +76,28 @@ def ensure_cursor_adapter(factory_path: Path, dry_run: bool) -> bool:
     return True
 
 
+def _routing(factory_path: Path) -> dict:
+    """`routing:` della derivata ({layer: agent|human}); vuoto se la config manca o non si legge."""
+    cfg = factory_path / "factory.config.yaml"
+    if not cfg.is_file():
+        return {}
+    text = cfg.read_text(encoding="utf-8")
+    try:
+        import yaml
+        return dict((yaml.safe_load(text) or {}).get("routing") or {})
+    except Exception:
+        m = re.search(r"^routing:[ \t]*\n((?:[ \t]+\w+:[^\n]*\n?)*)", text, re.M)
+        return dict(re.findall(r"^[ \t]+(\w+):[ \t]*(\w+)", m.group(1), re.M)) if m else {}
+
+
+def _dev_agent_fuori_routing(rel: Path, routing: dict) -> bool:
+    """Regola unica di tools/factory_scope.py: un `<layer>-dev.mdc` nuovo si crea solo se
+    `routing.<layer>: agent` (Check 4c, orphan-dev-agent; EP-119 TSK-1177)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from factory_scope import dev_agent_fuori_routing
+    return dev_agent_fuori_routing(".cursor/" + rel.as_posix(), routing)
+
+
 def sync_cursor_runtime(
     factory_path: Path,
     meta_source: Path,
@@ -92,7 +114,10 @@ def sync_cursor_runtime(
         "conflict_paths": [],
         "copy_paths": [],
         "overwrite_paths": [],
+        "skip_routing": 0,
+        "skip_routing_paths": [],
     }
+    routing = _routing(factory_path)
 
     backup_dir: Path | None = None
     if overwrite_changed and not dry_run:
@@ -104,6 +129,10 @@ def sync_cursor_runtime(
         dest = cursor_root / rel
         if dest.exists() and _files_identical(src, dest):
             stats["skip_identical"] += 1
+            continue
+        if not dest.exists() and _dev_agent_fuori_routing(rel, routing):
+            stats["skip_routing"] += 1
+            stats["skip_routing_paths"].append(str(rel))
             continue
         if not dest.exists():
             stats["copy"] += 1
@@ -164,6 +193,8 @@ def main() -> None:
         f"COPY {stats['copy']}  OVERWRITE {stats['overwrite']}  "
         f"SKIP(identical) {stats['skip_identical']}  CONFLICT {stats['conflict']}"
     )
+    if stats["skip_routing_paths"]:
+        print("SKIP (routing non agent, Check 4c):", *stats["skip_routing_paths"], sep="\n  ")
     if stats["copy_paths"]:
         print("COPY:", *stats["copy_paths"][:20], sep="\n  ")
         if len(stats["copy_paths"]) > 20:

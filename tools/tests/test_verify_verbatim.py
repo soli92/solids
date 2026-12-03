@@ -67,7 +67,7 @@ class Citazioni(Base):
         os.makedirs(repo)
         git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t"]
         subprocess.run(["git", "-C", repo, "init", "-q"], check=True)
-        with open(os.path.join(repo, "f.js"), "w") as fh:
+        with open(os.path.join(repo, "f.js"), "w", encoding="utf-8") as fh:
             fh.write("a\nb\n")
         subprocess.run(git + ["add", "f.js"], check=True)
         subprocess.run(git + ["commit", "-q", "-m", "m"], check=True)

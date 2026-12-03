@@ -75,6 +75,13 @@ Append-only su `wiki/log.md` quando un dev-agent completa un TSK
 - **Coerenza con `dev-protocol`**: l'entry si scrive SOLO se `status: done` o
   `status: in-progress (partial)`. Mai per TSK in fase di gate.
 
+## Fix di sicurezza (EP-109 US-431)
+
+Un TSK che corregge un finding di `/security-scan` segue `.claude/skills/security-fix-protocol.md`: nel primo ciclo
+(decisione D4 = a) **solo manifest e lockfile**, ogni giro passa da `tools/security/fix_gate.py`, loop bounded da
+`security_scan.fix_max_iterations`, al massimo una PR sul branch dedicato e **mai** push sul default ne' merge. Il
+gate PASS e' evidenza per l'AC, non approvazione: il merge resta umano (r.14, r.16).
+
 ## Protocollo di chiusura — verifiche obbligatorie
 
 Le verifiche seguenti si applicano *prima* di scrivere l'entry in `wiki/log.md` e *prima*
@@ -156,6 +163,19 @@ per ogni AC del task:
 un task con AC non verificabili — e' renderlo impossibile **in silenzio**. La deroga viene
 registrata nel corpo del file TSK (sezione `## Esito` o nota esplicita) e specifica: quale
 AC e' derogato, il motivo tecnico, e l'eventuale autorizzazione di gate umano.
+
+**Template della `## Chiusura`** (fonte unica; `scrivi-task` rimanda qui). Una riga per AC della US; senza `ACn` il Check 4bi segnala `chiusura-senza-ac`:
+
+```markdown
+## Chiusura
+
+| AC | Esito | Evidenza |
+|---|---|---|
+| US-NNN AC1 | SI | `<comando>` → <esito> |
+| US-NNN AC2 | n/a | deroga: <motivo> |
+```
+
+Esito = `SI` | `NO` | `n/a` (deroga con motivo). Evidenza = comando + esito. Righe libere (File, note) sotto la tabella.
 
 Un agente puo' essere onesto nella tabella degli AC e incoerente nello status. Il board
 mostra solo lo status — che e' l'unica cosa che un lettore successivo vede. Questa regola

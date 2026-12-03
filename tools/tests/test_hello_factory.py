@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(not ESEMPIO.is_dir(), reason="examples/hello-fac
 
 def _lint(radice: Path) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(RUNNER), "--root", str(radice), "--strict",
-                           "--solo", "1,3,4au"], capture_output=True, text=True)
+                           "--solo", "1,3,4au"], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def test_esempio_verde():

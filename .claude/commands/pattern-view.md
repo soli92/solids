@@ -1,5 +1,6 @@
 ---
 description: Viste filtrate in sola lettura del PATTERN per profilo di adozione (minimal/standard/full).
+argument-hint: "[minimal|standard|full|list|historical]"
 ---
 
 # /pattern-view — Viste filtrate del PATTERN per profilo di adozione

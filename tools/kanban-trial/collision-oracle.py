@@ -262,9 +262,16 @@ def is_bot(email, nome, bot_patterns=BOT_PATTERNS):
 
 
 def _parse_ts(iso):
-    """ISO-8601 con offset -> datetime aware; None se illeggibile."""
+    """ISO-8601 con offset -> datetime aware; None se illeggibile.
+
+    git (`%aI`) scrive la data di un commit con fuso +0000 nella forma `…Z`, che
+    `datetime.fromisoformat` accetta solo da Python 3.11: prima quei commit venivano
+    scartati e la misura li perdeva (EP-100 TSK-980). La `Z` si traduce in `+00:00`."""
     try:
-        return datetime.fromisoformat(iso.strip())
+        s = iso.strip()
+        if s.endswith(("Z", "z")):
+            s = s[:-1] + "+00:00"
+        return datetime.fromisoformat(s)
     except (ValueError, AttributeError):
         return None
 
@@ -294,6 +301,7 @@ def raccogli_commit(repo, percorsi, since=None, until=None):
 
     commit = []
     malformati = 0
+    ts_illeggibili = 0   # sottoinsieme di `malformati`: record integro, data non leggibile
     for blocco in grezzo.split(_REC_SEP):
         if not blocco.strip():
             continue
@@ -306,6 +314,7 @@ def raccogli_commit(repo, percorsi, since=None, until=None):
         ts = _parse_ts(iso)
         if ts is None:
             malformati += 1
+            ts_illeggibili += 1
             continue
         files = sorted({r.strip() for r in righe[1:] if r.strip()})
         commit.append(
@@ -330,6 +339,7 @@ def raccogli_commit(repo, percorsi, since=None, until=None):
     diagnostica = {
         "commit_letti": len(commit),
         "commit_malformati_saltati": malformati,
+        "timestamp_illeggibili": ts_illeggibili,
         "comando": "git -C <repo> " + " ".join(argv_leggibile),
     }
     return commit, diagnostica
@@ -399,7 +409,85 @@ def grandezza_b_finestre_overlap(commit, window_seconds=DEFAULT_WINDOW_SECONDS):
     }
 
 
-def grandezza_c_collisioni(commit, collision_seconds=DEFAULT_COLLISION_SECONDS):
+# ── Driver di merge da .gitattributes ─────────────────────────────────────────
+# Una collisione temporale su un file coperto da un driver di merge non e' un
+# conflitto: il driver la fonde. Il file resta COMUNQUE contato come collisione;
+# il driver e' solo un'etichetta per leggere il totale. Non fondono: `-merge`,
+# `merge=binary` e `merge=text` (comportamento standard di git).
+
+_MERGE_NON_FONDENTI = ("binary", "text")
+
+
+def leggi_regole_gitattributes(repo, rev="HEAD"):
+    """Legge `.gitattributes` di `repo` al commit `rev` e restituisce la lista
+    ordinata `[(pattern, driver_o_None)]` delle sole righe che toccano `merge`.
+
+    `driver` e' il nome del driver se la riga dice `merge=<nome>` con un driver
+    che fonde; `None` se la riga disattiva la fusione (`-merge`, `!merge`,
+    `merge=binary`, `merge=text`). File assente o illeggibile -> lista vuota.
+    """
+    try:
+        testo = _git(repo, ["show", f"{rev}:.gitattributes"])
+    except GitUnavailable:
+        return []
+    return parse_gitattributes(testo)
+
+
+def parse_gitattributes(testo):
+    regole = []
+    for riga in testo.splitlines():
+        riga = riga.strip()
+        if not riga or riga.startswith("#"):
+            continue
+        parti = riga.split()
+        pattern, attributi = parti[0], parti[1:]
+        for attr in attributi:
+            if attr in ("-merge", "!merge", "merge"):
+                regole.append((pattern, None))
+            elif attr.startswith("merge="):
+                nome = attr.split("=", 1)[1]
+                regole.append(
+                    (pattern, None if nome in _MERGE_NON_FONDENTI or not nome else nome)
+                )
+    return regole
+
+
+def _pattern_a_regex(pattern):
+    ancorato = "/" in pattern.rstrip("/")
+    pattern = pattern.lstrip("/")
+    out = []
+    i = 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+            continue
+        if ch == "*":
+            out.append("[^/]*")
+        elif ch == "?":
+            out.append("[^/]")
+        else:
+            out.append(re.escape(ch))
+        i += 1
+    corpo = "".join(out)
+    prefisso = "" if ancorato else "(?:.*/)?"
+    return re.compile("^" + prefisso + corpo + "$")
+
+
+def driver_di_merge(percorso, regole):
+    """Driver di merge che copre `percorso`, o None. Come in git, l'ultima riga
+    che corrisponde vince."""
+    esito = None
+    for pattern, driver in regole or ():
+        if _pattern_a_regex(pattern).match(percorso):
+            esito = driver
+    return esito
+
+
+def grandezza_c_collisioni(
+    commit, collision_seconds=DEFAULT_COLLISION_SECONDS, regole_attributi=None
+):
     """(c) collisioni: stesso file, autori diversi, delta < `collision_seconds`.
 
     Dettaglio per file, come richiesto da AC1.c.
@@ -437,12 +525,20 @@ def grandezza_c_collisioni(commit, collision_seconds=DEFAULT_COLLISION_SECONDS):
         if coppie:
             coppie_totali += len(coppie)
             per_file.append(
-                {"file": percorso, "collisioni": len(coppie), "coppie": coppie}
+                {
+                    "file": percorso,
+                    "collisioni": len(coppie),
+                    "driver_di_merge": driver_di_merge(percorso, regole_attributi),
+                    "coppie": coppie,
+                }
             )
 
     per_file.sort(key=lambda v: (-v["collisioni"], v["file"]))
+    su_driver = sum(v["collisioni"] for v in per_file if v["driver_di_merge"])
     return {
         "conteggio": coppie_totali,
+        "su_file_con_driver": su_driver,
+        "su_file_senza_driver": coppie_totali - su_driver,
         "collision_seconds": collision_seconds,
         "file_coinvolti": len(per_file),
         "file_tracciati": len(tocchi),
@@ -518,6 +614,7 @@ def misura(
         window_seconds=window_seconds,
         collision_seconds=collision_seconds,
         latent_min_windows=latent_min_windows,
+        regole_attributi=leggi_regole_gitattributes(repo),
         degradazione=degradazione,
         diagnostica=diagnostica,
     )
@@ -534,6 +631,7 @@ def componi_risultato(
     latent_min_windows=DEFAULT_LATENT_MIN_WINDOWS,
     degradazione=None,
     diagnostica=None,
+    regole_attributi=None,
 ):
     """Calcola le tre grandezze e il verdetto da una lista di commit.
 
@@ -563,7 +661,9 @@ def componi_risultato(
 
     a = grandezza_a_autori_umani(commit)
     b = grandezza_b_finestre_overlap(commit, window_seconds=window_seconds)
-    c = grandezza_c_collisioni(commit, collision_seconds=collision_seconds)
+    c = grandezza_c_collisioni(
+        commit, collision_seconds=collision_seconds, regole_attributi=regole_attributi
+    )
 
     esito, nota = verdetto(
         c["conteggio"],
@@ -571,6 +671,13 @@ def componi_risultato(
         dati_disponibili=dati_disponibili,
         latent_min_windows=latent_min_windows,
     )
+    if c["conteggio"] >= 1 and dati_disponibili:
+        nota += (
+            f" Di {c['conteggio']} collisioni, {c['su_file_con_driver']} cadono su "
+            "file coperti da un driver di merge: sono contesa fusa dal driver, "
+            f"non conflitto; {c['su_file_senza_driver']} cadono su file senza "
+            "driver. Nessuna collisione e' tolta dal conteggio totale."
+        )
 
     primo = non_bot[0]["iso"] if non_bot else None
     ultimo = non_bot[-1]["iso"] if non_bot else None
@@ -681,6 +788,8 @@ def render_testo(risultato, max_detail=20):
     out.append(_riga("bot esclusi (lista esplicita)", ", ".join(p["bot_esclusi"])))
     if p["commit_malformati_saltati"]:
         out.append(_riga("record git saltati (malformati)", p["commit_malformati_saltati"]))
+    if p.get("timestamp_illeggibili"):
+        out.append(_riga("  di cui con data non leggibile", p["timestamp_illeggibili"]))
     out.append(_riga("comando eseguito", p["comando"] or "n/d"))
     for nota in p["degradazione"]:
         out.append(f"  [degradazione] {nota}")
@@ -742,10 +851,26 @@ def render_testo(risultato, max_detail=20):
             c["file_coinvolti"] if disponibili else "n/d",
         )
     )
+    out.append(
+        _riga(
+            "    di cui su file con driver di merge (contesa fusa)",
+            c["su_file_con_driver"] if disponibili else "n/d",
+        )
+    )
+    out.append(
+        _riga(
+            "    di cui su file senza driver",
+            c["su_file_senza_driver"] if disponibili else "n/d",
+        )
+    )
     if c["dettaglio_per_file"]:
         out.append("      dettaglio per file:")
         for voce in c["dettaglio_per_file"][: max_detail or None]:
-            out.append(f"      - {voce['file']} — {voce['collisioni']} collisioni")
+            driver = voce["driver_di_merge"]
+            etichetta = f" [driver: {driver}]" if driver else ""
+            out.append(
+                f"      - {voce['file']} — {voce['collisioni']} collisioni{etichetta}"
+            )
             for coppia in voce["coppie"][:3]:
                 out.append(
                     f"          {coppia['autore_a']} ({coppia['sha_a']}) x "

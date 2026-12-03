@@ -61,7 +61,7 @@ def load_wiki_search_config(root: Path) -> dict:
     try:
         import yaml  # type: ignore
 
-        data = yaml.safe_load(cfg_file.read_text(encoding="utf-8")) or {}
+        data = yaml.load(cfg_file.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
         block = data.get("wiki_search", {})
         return block if isinstance(block, dict) else {}
     except Exception:
@@ -101,7 +101,7 @@ def _parse_frontmatter(text: str) -> Tuple[dict, str]:
     try:
         import yaml  # type: ignore
 
-        loaded = yaml.safe_load(raw)
+        loaded = yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
         if isinstance(loaded, dict):
             fm = loaded
     except Exception:
@@ -141,8 +141,12 @@ def split_h2(body: str) -> List[Tuple[str, str]]:
     return out
 
 
-def read_pages(wiki_dir: Path) -> Dict[str, dict]:
-    """Ritorna {percorso relativo a root: {hash, mtime, title, status, section, chunks}}."""
+def read_pages(wiki_dir: Path, known: Optional[Dict[str, str]] = None) -> Dict[str, dict]:
+    """Ritorna {percorso relativo a root: {hash, mtime, title, status, section, chunks}}.
+
+    Se `known` ({percorso: hash} dell'indice) contiene la pagina con lo stesso hash, la pagina
+    non e' cambiata: non si interpreta il frontmatter e `chunks` resta vuoto (il chiamante la salta).
+    """
     pages: Dict[str, dict] = {}
     root = wiki_dir.parent
     for md in sorted(wiki_dir.rglob("*.md")):
@@ -151,14 +155,19 @@ def read_pages(wiki_dir: Path) -> Dict[str, dict]:
             text = data.decode("utf-8", errors="replace")
         except OSError:
             continue
-        fm, body = _parse_frontmatter(text)
         rel = md.relative_to(root).as_posix()
+        digest = hashlib.sha256(data).hexdigest()
+        if known and known.get(rel) == digest:
+            pages[rel] = {"hash": digest, "mtime": md.stat().st_mtime, "title": "", "status": "",
+                          "section": "", "chunks": []}
+            continue
+        fm, body = _parse_frontmatter(text)
         parts = md.relative_to(wiki_dir).parts
         section = parts[0] if len(parts) > 1 else "_root"
         title = str(fm.get("title") or md.stem.replace("-", " ").title())
         status = str(fm.get("status") or "unknown")
         pages[rel] = {
-            "hash": hashlib.sha256(data).hexdigest(),
+            "hash": digest,
             "mtime": md.stat().st_mtime,
             "title": title,
             "status": status,
@@ -204,7 +213,6 @@ def build(root: Path, full: bool = False, db: Optional[Path] = None) -> dict:
         raise FileNotFoundError(f"cartella wiki non trovata: {wiki_dir}")
     db = db or db_path_for(root)
     t0 = time.perf_counter()
-    pages = read_pages(wiki_dir)
     conn = _connect(db)
     try:
         if not full:
@@ -220,6 +228,7 @@ def build(root: Path, full: bool = False, db: Optional[Path] = None) -> dict:
         conn.executescript(_DDL)
         conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('schema', ?)", (SCHEMA_VERSION,))
         known = {r["path"]: r["hash"] for r in conn.execute("SELECT path, hash FROM pages")}
+        pages = read_pages(wiki_dir, known)
         added = changed = unchanged = 0
         for rel, pg in pages.items():
             if rel in known and known[rel] == pg["hash"]:
@@ -253,6 +262,10 @@ def build(root: Path, full: bool = False, db: Optional[Path] = None) -> dict:
             "INSERT OR REPLACE INTO meta(key, value) VALUES('max_mtime', ?)",
             (repr(max((pg["mtime"] for pg in pages.values()), default=0.0)),),
         )
+        conn.execute(
+            "INSERT OR REPLACE INTO meta(key, value) VALUES('paths_hash', ?)",
+            (_paths_hash(pages),),
+        )
         conn.commit()
         chunks = conn.execute("SELECT count(*) FROM fts").fetchone()[0]
     finally:
@@ -282,6 +295,20 @@ def wiki_max_mtime(wiki_dir: Path) -> float:
     return best
 
 
+def _paths_hash(rel_paths) -> str:
+    """Impronta dell'insieme dei path (ordine irrilevante): rileva le pagine cancellate."""
+    h = hashlib.sha256()
+    for rel in sorted(rel_paths):
+        h.update(rel.encode("utf-8"))
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def wiki_paths_hash(wiki_dir: Path) -> str:
+    root = wiki_dir.parent
+    return _paths_hash(md.relative_to(root).as_posix() for md in wiki_dir.rglob("*.md"))
+
+
 def is_stale(root: Path, db: Path) -> bool:
     """True se una pagina della wiki e' piu' recente dell'ultima costruzione dell'indice."""
     wiki_dir = root / "wiki"
@@ -291,6 +318,7 @@ def is_stale(root: Path, db: Path) -> bool:
         conn = _connect(db)
         try:
             row = conn.execute("SELECT value FROM meta WHERE key='max_mtime'").fetchone()
+            prow = conn.execute("SELECT value FROM meta WHERE key='paths_hash'").fetchone()
         finally:
             conn.close()
     except sqlite3.Error:
@@ -301,6 +329,8 @@ def is_stale(root: Path, db: Path) -> bool:
         saved = float(row["value"])
     except ValueError:
         return True
+    if prow is None or prow["value"] != wiki_paths_hash(wiki_dir):
+        return True  # pagina aggiunta o cancellata (o indice senza impronta dei path)
     return wiki_max_mtime(wiki_dir) > saved
 
 
@@ -323,12 +353,19 @@ def search(
     status: Optional[str] = None,
     db: Optional[Path] = None,
     refresh: bool = False,
+    read_only: bool = False,
 ) -> dict:
-    """Ricerca. Se l'indice manca lo costruisce. Ritorna {results, mode, built}."""
+    """Ricerca. Se l'indice manca lo costruisce. Ritorna {results, mode, built}.
+
+    Con `read_only` non scrive mai: niente ricostruzione, ne' dell'indice stantio ne' di
+    quello assente (FileNotFoundError). Una query non scrive l'indice.
+    """
     db = db or db_path_for(root)
     built = None
+    if read_only and not db.is_file():
+        raise FileNotFoundError(db)
     # aggiornamento incrementale automatico: l'indice e' piu' vecchio di una pagina della wiki
-    if not db.is_file() or refresh or is_stale(root, db):
+    if not read_only and (not db.is_file() or refresh or is_stale(root, db)):
         built = build(root, full=False, db=db)
     terms = normalize_terms(query)
     if not terms:
@@ -423,6 +460,8 @@ def _main(argv: Optional[List[str]] = None) -> int:
     ps.add_argument("--status", help="stato del frontmatter (es. approved)")
     ps.add_argument("--json", action="store_true")
     ps.add_argument("--refresh", action="store_true", help="aggiorna l'indice prima di cercare")
+    ps.add_argument("--read-only", action="store_true",
+                    help="non scrive l'indice: nessuna ricostruzione, anche se stantio o assente")
     sub.add_parser("status", help="stato dell'indice")
     args = ap.parse_args(argv)
 
@@ -443,7 +482,8 @@ def _main(argv: Optional[List[str]] = None) -> int:
             )
             print("db: %s" % info["db"])
         elif args.cmd == "search":
-            out = search(root, args.query, args.top, args.section, args.status, refresh=args.refresh)
+            out = search(root, args.query, args.top, args.section, args.status, refresh=args.refresh,
+                         read_only=args.read_only)
             if args.json:
                 print(json.dumps(out, ensure_ascii=False, indent=2))
             else:

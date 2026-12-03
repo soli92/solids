@@ -15,7 +15,7 @@ VS Code a ogni refresh.
 Legge .gitmodules come testo: non lancia git, quindi costa zero anche dove ogni processo
 costa centinaia di millisecondi.
 
-Heal: `git config -f .gitmodules submodule.<nome>.ignore dirty`.
+Riparazione per l'umano (non heal-eligible): `git config -f .gitmodules submodule.<nome>.ignore dirty`.
 Uso:
     python3 tools/lint/check-submodule-ignore.py [--json] [--strict] [<root>]
 Exit code: 0 anche con finding (WARNING non blocca run-deterministic.py); con --strict
@@ -81,12 +81,12 @@ def main() -> int:
     elif not findings:
         print("[4ax] OK — tutti i submodule di .gitmodules hanno `ignore = dirty`")
     else:
-        print("## WARNING (prestazioni, heal-eligible)")
+        print("## WARNING (prestazioni)")
         for f in findings:
             current = f"`ignore = {f['ignore']}`" if f["ignore"] else "nessun `ignore`"
             print(f"- [WARNING][submodule-ignore-missing][4ax] .gitmodules: submodule "
                   f"\"{f['submodule']}\" con {current}: ogni `git status` sul padre apre un "
-                  f"processo dentro questo submodule. Heal: "
+                  f"processo dentro questo submodule. Da eseguire a cura dell'umano: "
                   f"git config -f .gitmodules submodule.{f['submodule']}.ignore dirty")
         print(f"\nTotale: {len(findings)} submodule senza `ignore = dirty`")
 
@@ -94,4 +94,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

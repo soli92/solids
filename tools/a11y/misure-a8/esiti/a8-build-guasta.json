@@ -1,0 +1,2755 @@
+{
+ "bersaglio": "build",
+ "url": "http://127.0.0.1:8964/",
+ "stato": "guasta",
+ "statoDaUrl": false,
+ "raw": {
+  "rd|320x568|plancia|fine": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 10467,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 1101,
+   "paneH": [
+    872,
+    7864,
+    1472
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 12,
+   "small": [
+    "SUMMARY. 276x35"
+   ],
+   "nsmall": 1,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|grafo-wiki|fine": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 1583,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 193,
+   "paneH": [
+    928,
+    141,
+    256
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|flusso-agenti|fine": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 862,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 143,
+   "paneH": [
+    111,
+    510
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|stato-dati|fine": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 2519,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    169,
+    2111
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|reparti|fine": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 2193,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    555,
+    1398
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|plancia|fine": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 9278,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 1082,
+   "paneH": [
+    853,
+    6879,
+    1336
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 12,
+   "small": [
+    "SUMMARY. 331x35"
+   ],
+   "nsmall": 1,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|grafo-wiki|fine": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 1365,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 193,
+   "paneH": [
+    784,
+    141,
+    230
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|flusso-agenti|fine": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 813,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 143,
+   "paneH": [
+    111,
+    510
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|stato-dati|fine": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 2048,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    143,
+    1714
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|reparti|fine": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 2033,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    555,
+    1287
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|plancia|fine": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 6299,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 231,
+   "paneH": [
+    880,
+    6094,
+    1434
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 12,
+   "small": [
+    "SUMMARY. 411x35"
+   ],
+   "nsmall": 1,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|grafo-wiki|fine": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1116,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 192,
+   "paneH": [
+    677,
+    127,
+    217
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|flusso-agenti|fine": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 723,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 163,
+   "paneH": [
+    119,
+    518
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|stato-dati|fine": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1727,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 131,
+   "paneH": [
+    177,
+    1522
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|reparti|fine": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1701,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 131,
+   "paneH": [
+    563,
+    915
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|768x1024|plancia|fine": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 6588,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 230,
+   "paneH": [
+    929,
+    6384,
+    1526
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 12,
+   "small": [
+    "SUMMARY. 368x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|grafo-wiki|fine": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1383,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 212,
+   "paneH": [
+    924,
+    149,
+    238
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 13,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|flusso-agenti|fine": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1024,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 162,
+   "paneH": [
+    119,
+    566
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|stato-dati|fine": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1726,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 130,
+   "paneH": [
+    177,
+    1522
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|reparti|fine": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1699,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 130,
+   "paneH": [
+    563,
+    915
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|plancia|fine": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    880,
+    6128,
+    1457
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [
+    "SUMMARY. 406x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|grafo-wiki|fine": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 201,
+   "paneH": [
+    500,
+    244,
+    244
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|flusso-agenti|fine": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    649,
+    649
+   ],
+   "paneScroll": false,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|stato-dati|fine": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    649,
+    1522
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|reparti|fine": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    649,
+    1018
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|plancia|fine": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    813,
+    5473,
+    1298
+   ],
+   "paneScroll": true,
+   "union": 0.812,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [
+    "SUMMARY. 506x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|grafo-wiki|fine": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 149,
+   "paneH": [
+    500,
+    256,
+    256
+   ],
+   "paneScroll": true,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|flusso-agenti|fine": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    681,
+    681
+   ],
+   "paneScroll": false,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|stato-dati|fine": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    681,
+    1437
+   ],
+   "paneScroll": true,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|reparti|fine": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    681,
+    934
+   ],
+   "paneScroll": true,
+   "union": 0.812,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|plancia|fine": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    813,
+    4708,
+    1207
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [
+    "SUMMARY. 506x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|grafo-wiki|fine": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 149,
+   "paneH": [
+    500,
+    294,
+    294
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|flusso-agenti|fine": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    781,
+    781
+   ],
+   "paneScroll": false,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|stato-dati|fine": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    781,
+    1394
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|reparti|fine": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    781,
+    892
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|plancia|fine": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    961,
+    4622,
+    1184
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 3,
+   "repCols": 0,
+   "tt": 17,
+   "small": [
+    "SUMMARY. 506x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|grafo-wiki|fine": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 144,
+   "paneH": [
+    1111,
+    473,
+    473
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|flusso-agenti|fine": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    961,
+    961
+   ],
+   "paneScroll": false,
+   "union": 0.862,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|stato-dati|fine": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    961,
+    1352
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|reparti|fine": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    961,
+    961
+   ],
+   "paneScroll": false,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 16,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|plancia|fine": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    1321,
+    4048,
+    1321
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 3,
+   "repCols": 0,
+   "tt": 17,
+   "small": [
+    "SUMMARY. 506x35"
+   ],
+   "nsmall": 1,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|grafo-wiki|fine": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 144,
+   "paneH": [
+    1376,
+    653,
+    653
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|flusso-agenti|fine": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    1321,
+    1321
+   ],
+   "paneScroll": false,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|stato-dati|fine": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    1321,
+    1330
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|reparti|fine": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    1321,
+    1321
+   ],
+   "paneScroll": false,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 16,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|320x568|plancia|coarse": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 10475,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 1101,
+   "paneH": [
+    872,
+    7873,
+    1472
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|grafo-wiki|coarse": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 1583,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 193,
+   "paneH": [
+    928,
+    141,
+    256
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|flusso-agenti|coarse": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 862,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 143,
+   "paneH": [
+    111,
+    510
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|stato-dati|coarse": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 2519,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    169,
+    2111
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|320x568|reparti|coarse": {
+   "sw": 320,
+   "iw": 320,
+   "bsw": 320,
+   "sh": 2193,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    555,
+    1398
+   ],
+   "paneScroll": false,
+   "union": 0.95,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|plancia|coarse": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 9287,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 1082,
+   "paneH": [
+    853,
+    6888,
+    1336
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|grafo-wiki|coarse": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 1365,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 193,
+   "paneH": [
+    784,
+    141,
+    230
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|flusso-agenti|coarse": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 813,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 143,
+   "paneH": [
+    111,
+    510
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|stato-dati|coarse": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 2048,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    143,
+    1714
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|375x812|reparti|coarse": {
+   "sw": 375,
+   "iw": 375,
+   "bsw": 375,
+   "sh": 2033,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 111,
+   "paneH": [
+    555,
+    1287
+   ],
+   "paneScroll": false,
+   "union": 0.957,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|plancia|coarse": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 6336,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 231,
+   "paneH": [
+    880,
+    6131,
+    1434
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|grafo-wiki|coarse": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1116,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 192,
+   "paneH": [
+    677,
+    127,
+    217
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 11,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|flusso-agenti|coarse": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 723,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 163,
+   "paneH": [
+    119,
+    518
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|stato-dati|coarse": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1727,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 131,
+   "paneH": [
+    177,
+    1522
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|844x390|reparti|coarse": {
+   "sw": 844,
+   "iw": 844,
+   "bsw": 844,
+   "sh": 1701,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 131,
+   "paneH": [
+    563,
+    915
+   ],
+   "paneScroll": false,
+   "union": 0.943,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "vicinato"
+  },
+  "rd|768x1024|plancia|coarse": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 6569,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 230,
+   "paneH": [
+    929,
+    6365,
+    1526
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|grafo-wiki|coarse": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1383,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 212,
+   "paneH": [
+    924,
+    149,
+    238
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 13,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|flusso-agenti|coarse": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1024,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 162,
+   "paneH": [
+    119,
+    566
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|stato-dati|coarse": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1726,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 130,
+   "paneH": [
+    177,
+    1522
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 2,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|768x1024|reparti|coarse": {
+   "sw": 768,
+   "iw": 768,
+   "bsw": 768,
+   "sh": 1699,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 51,
+   "chromeEls": [
+    "barra"
+   ],
+   "primoTop": 130,
+   "paneH": [
+    563,
+    915
+   ],
+   "paneScroll": false,
+   "union": 0.94,
+   "cols": 1,
+   "repCols": 1,
+   "tt": 12,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|plancia|coarse": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    880,
+    6164,
+    1457
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|grafo-wiki|coarse": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 201,
+   "paneH": [
+    500,
+    244,
+    244
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|flusso-agenti|coarse": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    649,
+    649
+   ],
+   "paneScroll": false,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|stato-dati|coarse": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    649,
+    1522
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1024x768|reparti|coarse": {
+   "sw": 1024,
+   "iw": 1024,
+   "bsw": 1024,
+   "sh": 768,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    649,
+    1018
+   ],
+   "paneScroll": true,
+   "union": 0.766,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|plancia|coarse": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    813,
+    5482,
+    1298
+   ],
+   "paneScroll": true,
+   "union": 0.812,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|grafo-wiki|coarse": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 149,
+   "paneH": [
+    500,
+    256,
+    256
+   ],
+   "paneScroll": true,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|flusso-agenti|coarse": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    681,
+    681
+   ],
+   "paneScroll": false,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|stato-dati|coarse": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    681,
+    1437
+   ],
+   "paneScroll": true,
+   "union": 0.813,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1280x800|reparti|coarse": {
+   "sw": 1280,
+   "iw": 1280,
+   "bsw": 1280,
+   "sh": 800,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    681,
+    934
+   ],
+   "paneScroll": true,
+   "union": 0.812,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|plancia|coarse": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    813,
+    4717,
+    1207
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|grafo-wiki|coarse": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 149,
+   "paneH": [
+    500,
+    294,
+    294
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|flusso-agenti|coarse": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    781,
+    781
+   ],
+   "paneScroll": false,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|stato-dati|coarse": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    781,
+    1394
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1440x900|reparti|coarse": {
+   "sw": 1440,
+   "iw": 1440,
+   "bsw": 1440,
+   "sh": 900,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    781,
+    892
+   ],
+   "paneScroll": true,
+   "union": 0.833,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|plancia|coarse": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    961,
+    4631,
+    1184
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 3,
+   "repCols": 0,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|grafo-wiki|coarse": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 144,
+   "paneH": [
+    1111,
+    473,
+    473
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|flusso-agenti|coarse": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    961,
+    961
+   ],
+   "paneScroll": false,
+   "union": 0.862,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|stato-dati|coarse": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    961,
+    1352
+   ],
+   "paneScroll": true,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|1920x1080|reparti|coarse": {
+   "sw": 1920,
+   "iw": 1920,
+   "bsw": 1920,
+   "sh": 1080,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    961,
+    961
+   ],
+   "paneScroll": false,
+   "union": 0.863,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 16,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|plancia|coarse": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 162,
+   "paneH": [
+    1321,
+    4057,
+    1321
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 3,
+   "repCols": 0,
+   "tt": 17,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|grafo-wiki|coarse": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 144,
+   "paneH": [
+    1376,
+    653,
+    653
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 18,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|flusso-agenti|coarse": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 94,
+   "paneH": [
+    1321,
+    1321
+   ],
+   "paneScroll": false,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 7,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|stato-dati|coarse": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    1321,
+    1330
+   ],
+   "paneScroll": true,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 0,
+   "tt": 8,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  },
+  "rd|2560x1440|reparti|coarse": {
+   "sw": 2560,
+   "iw": 2560,
+   "bsw": 2560,
+   "sh": 1440,
+   "scrollers": [],
+   "nscroll": 0,
+   "clip": [],
+   "nclip": 0,
+   "chrome": 0,
+   "chromeEls": [],
+   "primoTop": 62,
+   "paneH": [
+    1321,
+    1321
+   ],
+   "paneScroll": false,
+   "union": 0.897,
+   "cols": 2,
+   "repCols": 1,
+   "tt": 16,
+   "small": [],
+   "nsmall": 0,
+   "modoW": "mappa"
+  }
+ },
+ "A": {
+  "A8e": {
+   "d": {
+    "375": {
+     "paragrafi": 3,
+     "mediana": 45,
+     "min": 3,
+     "max": 62
+    },
+    "768": {
+     "paragrafi": 3,
+     "mediana": 51,
+     "min": 19,
+     "max": 72
+    },
+    "1280": {
+     "paragrafi": 3,
+     "mediana": 71,
+     "min": 41,
+     "max": 106
+    },
+    "1920": {
+     "paragrafi": 3,
+     "mediana": 71,
+     "min": 41,
+     "max": 106
+    },
+    "2560": {
+     "paragrafi": 3,
+     "mediana": 71,
+     "min": 41,
+     "max": 106
+    }
+   }
+  },
+  "A8i": {
+   "d": {
+    "320x568": {
+     "info": {
+      "modo": "vicinato",
+      "mappaVisibile": false,
+      "vicinatoVisibile": true,
+      "top": 193,
+      "h": 554,
+      "vis": 375,
+      "vh": 568
+     },
+     "tap": {
+      "tipo": "vicinato",
+      "ok": false,
+      "nome": "Bootstrap record — 2026-05-14",
+      "centro": "Wiki Index",
+      "dimBottone": [
+       114,
+       50
+      ]
+     }
+    },
+    "375x812": {
+     "info": {
+      "modo": "vicinato",
+      "mappaVisibile": false,
+      "vicinatoVisibile": true,
+      "top": 193,
+      "h": 484,
+      "vis": 484,
+      "vh": 812
+     },
+     "tap": {
+      "tipo": "vicinato",
+      "ok": true,
+      "nome": "Bootstrap record — 2026-05-14",
+      "centro": "Bootstrap record — 2026-05-14",
+      "dimBottone": [
+       128,
+       50
+      ]
+     }
+    },
+    "844x390": {
+     "info": {
+      "modo": "vicinato",
+      "mappaVisibile": false,
+      "vicinatoVisibile": true,
+      "top": 192,
+      "h": 484,
+      "vis": 198,
+      "vh": 390
+     },
+     "tap": {
+      "tipo": "vicinato",
+      "ok": true,
+      "nome": "Bootstrap record — 2026-05-14",
+      "centro": "Bootstrap record — 2026-05-14",
+      "dimBottone": [
+       128,
+       50
+      ]
+     }
+    },
+    "768x1024": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 212,
+      "h": 475,
+      "vis": 475,
+      "vh": 1024
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 2,
+      "viaElencoCandidati": 23,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    },
+    "1024x768": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 201,
+      "h": 283,
+      "vis": 283,
+      "vh": 768
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 0,
+      "viaElencoCandidati": 25,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    },
+    "1280x800": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 149,
+      "h": 302,
+      "vis": 302,
+      "vh": 800
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 1,
+      "viaElencoCandidati": 24,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    },
+    "1440x900": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 149,
+      "h": 342,
+      "vis": 342,
+      "vh": 900
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 1,
+      "viaElencoCandidati": 24,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    },
+    "1920x1080": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 144,
+      "h": 685,
+      "vis": 685,
+      "vh": 1080
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 9,
+      "viaElencoCandidati": 16,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    },
+    "2560x1440": {
+     "info": {
+      "modo": "mappa",
+      "mappaVisibile": true,
+      "vicinatoVisibile": false,
+      "top": 144,
+      "h": 950,
+      "vis": 950,
+      "vh": 1440
+     },
+     "tap": {
+      "tipo": "mappa",
+      "nodiProvati": 25,
+      "selezioneDiretta": 21,
+      "viaElencoCandidati": 4,
+      "nonRaggiunti": 0,
+      "ok": true
+     }
+    }
+   }
+  },
+  "A8j": {
+   "d": {
+    "200%": {
+     "rows": [
+      {
+       "comp": "plancia",
+       "hscroll": false,
+       "sw": 640,
+       "iw": 640,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "grafo-wiki",
+       "hscroll": false,
+       "sw": 640,
+       "iw": 640,
+       "primo": 2,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "flusso-agenti",
+       "hscroll": false,
+       "sw": 640,
+       "iw": 640,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "stato-dati",
+       "hscroll": false,
+       "sw": 640,
+       "iw": 640,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "reparti",
+       "hscroll": false,
+       "sw": 640,
+       "iw": 640,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      }
+     ],
+     "fuocoTab": {
+      "soste": 28,
+      "coperte": 0,
+      "dettagli": []
+     }
+    },
+    "400%": {
+     "rows": [
+      {
+       "comp": "plancia",
+       "hscroll": false,
+       "sw": 320,
+       "iw": 320,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "grafo-wiki",
+       "hscroll": false,
+       "sw": 320,
+       "iw": 320,
+       "primo": 2,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "flusso-agenti",
+       "hscroll": false,
+       "sw": 320,
+       "iw": 320,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "stato-dati",
+       "hscroll": false,
+       "sw": 320,
+       "iw": 320,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      },
+      {
+       "comp": "reparti",
+       "hscroll": false,
+       "sw": 320,
+       "iw": 320,
+       "primo": 1,
+       "clip": 0,
+       "navLink": true
+      }
+     ],
+     "fuocoTab": {
+      "soste": 28,
+      "coperte": 0,
+      "dettagli": []
+     }
+    },
+    "testo200%@375": {
+     "rows": [
+      {
+       "comp": "plancia",
+       "hscroll": false,
+       "sw": 375,
+       "iw": 375
+      },
+      {
+       "comp": "grafo-wiki",
+       "hscroll": false,
+       "sw": 375,
+       "iw": 375
+      },
+      {
+       "comp": "flusso-agenti",
+       "hscroll": false,
+       "sw": 375,
+       "iw": 375
+      },
+      {
+       "comp": "stato-dati",
+       "hscroll": false,
+       "sw": 375,
+       "iw": 375
+      },
+      {
+       "comp": "reparti",
+       "hscroll": false,
+       "sw": 375,
+       "iw": 375
+      }
+     ]
+    }
+   }
+  }
+ }
+}

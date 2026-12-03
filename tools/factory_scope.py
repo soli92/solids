@@ -12,7 +12,9 @@ Qui stanno:
   - is_meta_only()    la regola di esclusione;
   - stacca_link_pendenti()      link markdown verso file assenti -> testo semplice;
   - capabilities_per_derivata() CAPABILITIES.md del master senza le righe dei comandi del
-                                meta-framework e senza link pendenti.
+                                meta-framework e senza link pendenti;
+  - dev_agent_fuori_routing()   `<layer>-dev.md` (e references) di un layer senza
+                                `routing.<layer>: agent`: non va nella derivata (Check 4c).
 
 Usato da `installers/v2.45/factory_install.py` e da `tools/factory-upgrade-apply.py`. Solo stdlib.
 """
@@ -22,8 +24,9 @@ import re
 from pathlib import Path
 from typing import Callable
 
-# Comandi che vivono nel meta-framework: creano, aggiornano o rilasciano factory.
-EXCLUDE_COMMANDS = {"factory-bootstrap.md", "factory-upgrade.md", "release.md"}
+# Comandi che vivono nel meta-framework: creano, aggiornano o rilasciano factory, o lanciano la sua suite
+# di test per capability (EP-126: il registro tests/capabilities.yaml esiste solo nel master).
+EXCLUDE_COMMANDS = {"factory-bootstrap.md", "factory-upgrade.md", "release.md", "test.md"}
 
 # Cartelle e file del framework che una derivata riceve (add-only in upgrade).
 SYNC_PATHS = [
@@ -38,6 +41,9 @@ SYNC_PATHS = [
     "vendor",   # copie fedeli MIT (EP-077, EP-090): le skill adattate vi rimandano e la licenza
                 # chiede che copyright e permesso accompagnino ogni copia
     "schemas",  # factory.config.schema.json: validazione della config
+    "code_quality/rules/canonical",  # regole CQRL del framework: senza, /review va in ABORT
+                                     # «Regole vuote per stack» (EP-119 US-460). emergent/ e
+                                     # team-specific/ sono della derivata e restano fuori
     "adapters/cursor/templates",
     # file di framework in analytics/ (seed v2-45 §2 «Framework»); i dati restano della derivata
     "analytics/pricing.yaml",
@@ -55,8 +61,36 @@ META_ONLY_PATHS = (
     "tools/tests/test_installer.py",          # installa dal meta-framework
     ".claude/agents/pattern-b-testbed.md",
     ".claude/agents/references/pattern-b-testbed/",
+    "tools/lint/log-ordine-esenzioni.txt",    # impronte di voci del log del master: dato, non strumento
+    ".claude/agents/test-runner.md",          # suite di test per capability del master (EP-125, EP-126)
+    ".claude/skills/test-suite-protocol.md",
+    "tools/tests/suite.py",
+    "tools/tests/test_suite_capability.py",
 ) + tuple(f".claude/commands/{c}" for c in sorted(EXCLUDE_COMMANDS)) \
   + tuple(f".claude/commands/references/{c[:-3]}/" for c in sorted(EXCLUDE_COMMANDS))
+
+
+# Dev-agent per layer (PATTERN §13): `.claude/agents/<layer>-dev.md` (e la regola Cursor), presente solo se
+# `routing.<layer>: agent`, altrimenti il Check 4c da' ERROR `orphan-dev-agent` (EP-119 US-460).
+DEV_AGENT_LAYERS = ("be", "fe", "db", "qa", "docs")
+_LAYERS_RE = "|".join(DEV_AGENT_LAYERS)
+# Stessa regola per l'adapter Cursor: `.cursor/rules/<layer>-dev.mdc` nella derivata e il suo template
+# `adapters/cursor/templates/rules/<layer>-dev.mdc`, che l'upgrade copia e sync-cursor-runtime porta in .cursor/.
+_DEV_AGENT_RE = re.compile(
+    r"^(?:\.claude/agents/(?:references/)?(" + _LAYERS_RE + r")-dev(?:\.md|/.*)?"
+    r"|(?:\.cursor|adapters/cursor/templates)/rules/(" + _LAYERS_RE + r")-dev\.mdc)$")
+
+
+def dev_agent_layer(rel: str) -> str | None:
+    """Layer del dev-agent di cui `rel` e' il file o una reference; None per ogni altro path."""
+    m = _DEV_AGENT_RE.match(rel)
+    return (m.group(1) or m.group(2)) if m else None
+
+
+def dev_agent_fuori_routing(rel: str, routing: dict) -> bool:
+    """True se `rel` e' un dev-agent (o una sua reference) di un layer con routing diverso da agent."""
+    layer = dev_agent_layer(rel)
+    return layer is not None and routing.get(layer) != "agent"
 
 
 def is_meta_only(rel: str) -> bool:

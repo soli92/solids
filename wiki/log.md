@@ -182,6 +182,28 @@ updated: 2026-07-17
 - **pagine wiki**: aggiornate `gaps.md` (GAP-017 voce 8 risolta, le altre invariate) e `decisions/da-006-rilascio-4-0-0-cambi-di-default.md` (riga «Conseguenze» sulla guida, ora con rimando)
 - **gap**: GAP-017 resta APERTO (voci 1-7 ancora aperte)
 
+## [2026-12-03] upgrade | factory 2.46 → 2.50
+
+- **entry_type**: upgrade
+- **trigger**: richiesta del maintainer (coordinata dalla sessione del master): aggiornare solids alla v2.50.0
+- **sources**: `tools/factory-upgrade-apply.py --apply` dal master al tag `v2.50.0` (6caa07c0); delta cumulativi 2.47, 2.48, 2.49, 2.50; backup `.factory-upgrade-backup/2.46-to-2.50-20261203-1241/` (ignorato)
+- **files touched**: COPY 456 (agenti security-interpreter e storage-operator, comandi security-scan, storage, minio, wiki-correct, review-vocale, check 4bi/4bn-4bq, strumenti di lint, test, plancia), STALE 323 sostituiti dal master (mai toccati dalla factory), REPLACE `PATTERN.md`, `PATTERN-runtime.md`, `PATTERN-governance.md`; `factory.config.yaml` (blocchi nuovi tutti spenti: grafo_conoscenza, design_traceability, object_storage_access, secrets_guard, scanner_identity, security_scan, suppression_check, ingest_agent_tools, settings_paths_check; chiavi annidate nuove in a11y, ux_ui, analytics, voice_channel, visual_channel), `.gitignore` (+51 voci, fra cui `security/reports/`)
+- **note**: CONFLICT 0. ENTRAMBI 1 (`tools/tests/test_factory_scope.py`): il file della factory era identico alla base, presa la versione del master (uguale alla proposta di merge-file). Righe locali del PATTERN: PATTERN.md e PATTERN-runtime.md identici a v2.46.0 (nessuna nota propria); le 2 di PATTERN-governance.md (link resi testo) coincidono col testo v2.50. Indice: i file di `code_quality/reports/_adhoc/uxui-review-2026-12-02-14-32-solids-m3-storybook-iter2/` restano tracciati (il `.gitignore` del master li ignora; `git rm --cached` non eseguito, decisione del maintainer). Lint kanban `--strict`: 4 ERROR preesistenti, identici su origin/main prima dell'upgrade (layer qa in TSK-013/017, campi mancanti in EP-001/US-001). Coerenza versioni OK, lettori del registro sessioni OK. Il CHANGELOG npm (release-please) non e' toccato.
+
+## [2026-12-03] lint | kanban: 4 ERROR di check-kanban-integrity corretti
+
+- **entry_type**: lint
+- **trigger**: richiesta del maintainer dopo l'upgrade a 2.50 (4 ERROR preesistenti di `check-kanban-integrity.py --strict`)
+- **files touched**: TSK-013 e TSK-017 `layer: qa` → `fe` (come gli altri TSK di test, TSK-018 e TSK-021; `routing:` dichiara solo docs e fe); EP-001 `priority: P1`, `confidence: medium`; US-001 `role`, `priority: P1`, `wiki_page: wiki/design/ep019-critic-report-solids.md`
+- **note**: lint `--strict` 0 ERROR, 0 WARNING (restano 5 INFO sui chiusi senza campi). Stato di EP-001/US-001 (`in-progress`) non toccato.
+
+## [2026-12-03] promote | EP-001 e US-001 chiuse
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-03)
+- **files touched**: `EP-001.md`, `US-001.md`: `status: in-progress` → `done`, `started_at`/`closed_at: 2026-06-15`
+- **note**: stato derivato dai TSK: TSK-001..TSK-007 tutti `done`, US-001 senza tabella AC. Date di lavoro dalle righe del 2026-06-15 di questo log, non dalla data di registrazione. Lint `--strict` 0 ERROR, Check 4be OK.
+
 ## [2026-12-03 10:27] ingest | 12 report di ricerca sul logo (raw/2026-12-03-logo-*.md)
 
 - **entry_type**: ingest

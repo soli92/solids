@@ -23,6 +23,10 @@ bounded + gate bulk), natura opposta:
 sweep-reviews è l'unico che fa inferenza semantica → gate più stretto di heal (mostra
 `confidence` per item) e **opt-in totale** (default off, R.P3).
 
+> **Fatto superato in piu' pagine** (EP-127): non e' una `terminology-drift`. Lo sweep lo segnala nel report e
+> propone `/wiki-correct` (skill `wiki-correct-protocol`) con superato, nuovo, autorevole e fonte; non lo
+> risolve pagina per pagina.
+
 ## Chi può eseguirla
 
 **Solo il `wiki-keeper`** (Accordo Round 2: nessun agente separato), su invocazione via

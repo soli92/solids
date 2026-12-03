@@ -309,7 +309,7 @@ def _call_claude(bin_path, model, system, user, timeout, max_budget_usd, output_
         try:
             proc = subprocess.run(
                 cmd, input=user, capture_output=True, text=True,
-                timeout=timeout, cwd=cwd, env=_child_env(output_cap),
+                timeout=timeout, cwd=cwd, env=_child_env(output_cap), encoding="utf-8", errors="replace"
             )
         except subprocess.TimeoutExpired:
             return None, f"timeout dopo {timeout}s"

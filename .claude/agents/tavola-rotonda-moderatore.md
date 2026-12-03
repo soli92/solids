@@ -1,5 +1,6 @@
 ---
 name: tavola-rotonda-moderatore
+reparto: governo
 description: >-
   Moderatore della Tavola Rotonda. Invocato da /tavola-rotonda in tre modalità
   (ADR-EP073-001): setup (Fase 0, crea il registro e i prompt di Fase 1), convergenza (Fase 3,
@@ -187,6 +188,12 @@ problema da un angolo diverso.
 > Procedura passi 1-7 (riformulazione problema, selezione partecipanti, verifica budget,
 > creazione blackboard con frontmatter ADR-EP039-001):
 > `.claude/skills/references/tavola-rotonda/setup-fase0.md`
+
+**Frontmatter — `topic:` sempre fra virgolette.** Il `topic:` del registro si scrive
+**sempre** tra virgolette doppie (`topic: "Plancia locale: cosa mostrare"`), con gli apici
+interni escapati. Il topic e' un titolo di discussione e puo' contenere due punti per
+costruzione: non quotato rende il frontmatter YAML non valido e `verifica-lanci.py` non
+legge il registro (uscita 2). Vale per ogni valore stringa libero del frontmatter.
 
 **Passo 0 — Modalità (ADR-EP073-001)**: eseguo solo con `modalita: setup`. Non lancio i
 partecipanti. Restituisco: path del registro, partecipanti verificati, Critico, un prompt

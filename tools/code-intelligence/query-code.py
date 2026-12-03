@@ -76,7 +76,7 @@ def show_status(db_path: str) -> None:
         import yaml
         cfg_path = Path("factory.config.yaml")
         if cfg_path.exists():
-            with open(cfg_path) as f:
+            with open(cfg_path, encoding="utf-8") as f:
                 cfg = yaml.safe_load(f) or {}
             model_name = (
                 cfg.get("code_intelligence", {})

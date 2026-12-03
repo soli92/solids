@@ -1,0 +1,333 @@
+{
+ "oracolo": "v4b",
+ "bersaglio": "prototipo",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V4b",
+   "esito": "pass",
+   "celle": 8,
+   "pass": 8,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V4b",
+   "cella": "1024x768|chiaro|plancia|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "lat",
+     "res",
+     "com"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "lat": {
+      "scorre": true,
+      "scorrimento_px": 333,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 1
+     },
+     "res": {
+      "scorre": true,
+      "scorrimento_px": 547,
+      "basso_inizio": 66,
+      "alto_inizio": 2,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     },
+     "com": {
+      "scorre": true,
+      "scorrimento_px": 1409,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 1
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1024x768|chiaro|grafo-wiki|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "map",
+     "pag",
+     "flu"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "map": {
+      "scorre": true,
+      "scorrimento_px": 384,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 1
+     },
+     "pag": {
+      "scorre": true,
+      "scorrimento_px": 870,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     },
+     "flu": {
+      "scorre": true,
+      "scorrimento_px": 622,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 1
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1024x768|chiaro|flusso-agenti|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "flis"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "fdia": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "flis": {
+      "scorre": true,
+      "scorrimento_px": 908,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1024x768|chiaro|stato-dati|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "slett"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "sfonti": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "slett": {
+      "scorre": true,
+      "scorrimento_px": 716,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1920x1080|chiaro|plancia|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "res",
+     "com"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "lat": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "res": {
+      "scorre": true,
+      "scorrimento_px": 235,
+      "basso_inizio": 66,
+      "alto_inizio": 2,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     },
+     "com": {
+      "scorre": true,
+      "scorrimento_px": 96,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 1
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1920x1080|chiaro|grafo-wiki|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "map": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "pag": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "flu": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1920x1080|chiaro|flusso-agenti|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [
+     "flis:7px"
+    ],
+    "pannelli": {
+     "fdia": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "flis": {
+      "scorre": true,
+      "scorrimento_px": 7,
+      "basso_inizio": 5,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 2,
+      "basso_fine": 2
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  },
+  {
+   "id": "V4b",
+   "cella": "1920x1080|chiaro|stato-dati|worst",
+   "esito": "pass",
+   "valori": {
+    "ok": true,
+    "scorrevoli": [
+     "slett"
+    ],
+    "senza_ombra": [],
+    "ombra_su_non_scorrevoli": [],
+    "esclusi": [],
+    "pannelli": {
+     "sfonti": {
+      "scorre": false,
+      "scorrimento_px": 0,
+      "basso_inizio": 1,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": null,
+      "basso_fine": null
+     },
+     "slett": {
+      "scorre": true,
+      "scorrimento_px": 185,
+      "basso_inizio": 66,
+      "alto_inizio": 1,
+      "alto_dopo_scroll": 68,
+      "basso_fine": 2
+     }
+    }
+   },
+   "soglia": {
+    "scarto_canale": "> 12"
+   }
+  }
+ ]
+}

@@ -29,6 +29,11 @@ tags: [...]
 ---
 ```
 
+**Esenzione `type: gap` / `wiki/gaps.md`**: il registro dei gap e' append-only e non ha fonti
+proprie (ogni riga cita il suo contesto). Per `wiki/gaps.md` il frontmatter minimo e'
+`type`, `status`, `created`, `updated`: `sources` e `tags` non sono richiesti e la loro
+assenza non e' un finding (vedi `lint-checks-citation` §missing-frontmatter-field).
+
 ## Struttura corpo
 
 ```markdown

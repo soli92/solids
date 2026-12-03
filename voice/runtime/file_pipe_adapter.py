@@ -111,7 +111,10 @@ class FilePipeAdapter(FactoryRuntime):
         )
         if not CONSUMER_ALIVE.exists():
             return False
-        age = time.monotonic() - CONSUMER_ALIVE.stat().st_mtime
+        # time.time(), non time.monotonic(): st_mtime e' tempo di sistema. Con monotonic
+        # (origine arbitraria) l'eta' veniva enormemente negativa, sempre <= TTL, e un
+        # consumer morto risultava vivo finche' il file esisteva.
+        age = time.time() - CONSUMER_ALIVE.stat().st_mtime
         return age <= consumer_alive_ttl_s
 
     # ------------------------------------------------------------------

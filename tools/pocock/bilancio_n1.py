@@ -25,7 +25,7 @@ from _config import ROOT, settings  # noqa: E402
 
 
 def git(repo, *a):
-    return subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True)
+    return subprocess.run(["git", *a], cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def tracked(path):
@@ -77,4 +77,10 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

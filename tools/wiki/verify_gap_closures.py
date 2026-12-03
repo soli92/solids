@@ -6,7 +6,12 @@ Un gap e' chiuso se ha la checkbox `[x]`, una riga di chiusura (`**Risolto:**`, 
 `**Risolto (data, contesto):**` e `**Superato:**`), una riga `[CLOSED]` che lo nomina o `~~CHIUSO~~`
 nel titolo. La chiusura e' **verificata** se il testo di chiusura rimanda (wikilink `[[pagina]]`
 o path `wiki/...md`) ad almeno una pagina della wiki che esiste e cita una fonte `[^src: raw/...]`
-presente in raw/, oppure se rimanda (`gaps.md:<riga>` o ID) a un altro gap la cui chiusura e'
+presente in raw/ (motivo «fonte: raw»), oppure a un ADR esistente in design_&_architecture/decisions/
+con `status: accepted` nel frontmatter (link markdown, path o `[[ADR-...]]`; motivo «fonte: ADR
+accepted»; un ADR proposed o inesistente non basta), oppure a una sezione che esiste davvero di un
+PATTERN*.md (`PATTERN.md §3`, `PATTERN-runtime.md §18.5`, `PATTERN §18`: un heading con `§N` o
+numerato `## N.`; con il nome del file la sezione si cerca in quel file, senza in tutti; motivo
+«fonte: PATTERN §N»). Riferimenti a codice, config o kanban NON bastano. Oppure se rimanda (`gaps.md:<riga>` o ID) a un altro gap la cui chiusura e'
 verificata: un duplicato chiuso altrove eredita la verifica, non la sostituisce. Una chiusura non verificata conta come gap aperto: prima di un'intervista sulle
 decisioni (.claude/skills/pocock-grilling.md) i gap del tema si leggono da qui, non dalle checkbox.
 
@@ -47,6 +52,9 @@ CLOSED_ITEM = re.compile(r"^\s*- \[CLOSED\]\s*(.*)")
 CODE_SPAN = re.compile(r"`[^`]*`")
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]")
 WIKIPATH = re.compile(r"wiki/[\w./-]+\.md")
+ADR_REF = re.compile(r"\bADR-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")
+PATTERN_REF = re.compile(r"\b(PATTERN(?:-[a-z]+)?(?:\.md)?)\s*§\s*(\d+(?:\.\d+)*)")
+HEADING_SEC = re.compile(r"^#{1,6}\s.*?§(\d+(?:\.\d+)*)|^#{1,6}\s+(\d+(?:\.\d+)*)\.?\s")
 SRC_RAW = re.compile(r"\[\^src:\s*(raw/[^\s\]§]+)")
 
 
@@ -75,6 +83,35 @@ def cites_existing_raw(page):
         if (ROOT / src.rstrip("`.,;)")).exists():
             return True
     return False
+
+
+def adr_accepted(text_id):
+    """None se l'ADR non esiste, altrimenti (path, accepted?)."""
+    adr_dir = ROOT / "design_&_architecture" / "decisions"
+    stems = sorted(adr_dir.glob(text_id + "*.md")) if adr_dir.is_dir() else []
+    for p in stems:
+        if p.stem == text_id or p.stem.startswith(text_id + "-"):
+            head = p.read_text(encoding="utf-8", errors="replace").split("---")
+            fm = head[1] if len(head) > 2 and not head[0].strip() else ""
+            m = re.search(r"^status:\s*[\"']?([A-Za-z-]+)", fm, re.M)
+            return p, bool(m) and m.group(1).lower() == "accepted"
+    return None
+
+
+def pattern_has_section(name, sec):
+    """Il PATTERN indicato (o tutti, se il nome non e' qualificato) ha l'heading di quella sezione?"""
+    if name == "PATTERN":
+        files = sorted(ROOT.glob("PATTERN*.md"))
+    else:
+        files = [ROOT / (name if name.endswith(".md") else name + ".md")]
+    for f in files:
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = HEADING_SEC.match(line)
+            if m and (m.group(1) or m.group(2)) == sec:
+                return f
+    return None
 
 
 def parse():
@@ -137,29 +174,54 @@ def parse():
 
 
 def verify(g, idx):
-    """('verificata'|motivo, [pagine valide])"""
+    """(esito, [pagine/file valide], [fonti]): fonti in «raw», «ADR accepted», «PATTERN §N»."""
     if not g.closed:
-        return "aperto", []
+        return "aperto", [], []
     if not g.evidence:
-        return "solo checkbox, nessun testo di chiusura", []
+        return "solo checkbox, nessun testo di chiusura", [], []
+    text = "\n".join(t for _, t in g.evidence)
     links = []
-    for _, text in g.evidence:
-        links += [l.strip() for l in WIKILINK.findall(text)]
-        links += [p[len("wiki/"):-3] for p in WIKIPATH.findall(text)]
-    links = [l for l in links if l and l != "gaps"]
-    if not links:
-        return "chiusura senza pagina della wiki", []
-    pages = [idx[l] for l in links if l in idx]
-    if not pages:
-        return "pagina indicata assente", []
-    good = [p for p in pages if cites_existing_raw(p)]
-    if not good:
-        return "pagina senza fonte in raw/", []
-    return "verificata", good
+    for _, t in g.evidence:
+        links += [l.strip() for l in WIKILINK.findall(t)]
+        links += [p[len("wiki/"):-3] for p in WIKIPATH.findall(t)]
+    links = [l for l in links if l and l != "gaps" and not l.startswith("ADR-")]
+    adrs = list(dict.fromkeys(ADR_REF.findall(text)))
+    secs = list(dict.fromkeys(PATTERN_REF.findall(text)))
+    if not (links or adrs or secs):
+        return "chiusura senza pagina della wiki", [], []
+    pages, fonti, motivi = [], [], []
+    wiki = [idx[l] for l in links if l in idx]
+    good = [p for p in wiki if cites_existing_raw(p)]
+    if links and not wiki:
+        motivi.append("pagina indicata assente")
+    elif links and not good:
+        motivi.append("pagina senza fonte in raw/")
+    if good:
+        pages += good
+        fonti.append("raw")
+    for a in adrs:
+        r = adr_accepted(a)
+        if r is None:
+            motivi.append("ADR indicato assente")
+        elif not r[1]:
+            motivi.append("ADR non accepted")
+        else:
+            pages.append(r[0])
+            fonti.append("ADR accepted")
+    for name, sec in secs:
+        f = pattern_has_section(name, sec)
+        if f is None:
+            motivi.append("sezione PATTERN assente")
+        else:
+            pages.append(f)
+            fonti.append(f"PATTERN §{sec}")
+    if fonti:
+        return "verificata", pages, list(dict.fromkeys(fonti))
+    return motivi[0], [], []
 
 
 def verify_all(gaps, idx):
-    """{key: (esito, pagine, via)}: verify() di ogni gap, piu' i rimandi.
+    """{key: (esito, pagine, via, fonti)}: verify() di ogni gap, piu' i rimandi.
 
     Una chiusura non verificata che cita `gaps.md:<riga>` o l'ID di un altro gap la cui chiusura e'
     verificata da pagina diventa verificata `via` quel gap. Un solo passo, senza catene: un rimando
@@ -169,7 +231,7 @@ def verify_all(gaps, idx):
     by_key = {g.key: g for g in gaps}
     out = {}
     for g in gaps:
-        esito, pages = base[g.key]
+        esito, pages, fonti = base[g.key]
         via = None
         if esito not in ("verificata", "aperto"):
             for _, text in g.evidence:
@@ -178,9 +240,9 @@ def verify_all(gaps, idx):
                 r = next((r for r in refs if r is not None and r.key != g.key
                           and base[r.key][0] == "verificata"), None)
                 if r is not None:
-                    esito, pages, via = "verificata", base[r.key][1], r.key
+                    esito, pages, fonti, via = "verificata", base[r.key][1], base[r.key][2], r.key
                     break
-        out[g.key] = (esito, pages, via)
+        out[g.key] = (esito, pages, via, fonti)
     return out
 
 
@@ -201,9 +263,9 @@ def main(argv=None):
 
     rows = []
     for g in gaps:
-        esito, pages, via = esiti[g.key]
+        esito, pages, via, fonti = esiti[g.key]
         stato = "aperto" if esito == "aperto" else ("chiuso" if esito == "verificata" else "chiuso-non-verificato")
-        rows.append({"gap": g.key, "riga": g.line, "stato": stato, "esito": esito, "via": via,
+        rows.append({"gap": g.key, "riga": g.line, "stato": stato, "esito": esito, "via": via, "fonti": fonti,
                      "pagine": [str(p.relative_to(ROOT)) for p in pages], "testo": g.text[:160]})
 
     count = {k: sum(r["stato"] == k for r in rows) for k in ("aperto", "chiuso", "chiuso-non-verificato")}
@@ -218,6 +280,14 @@ def main(argv=None):
                 motivi[r["esito"]] = motivi.get(r["esito"], 0) + 1
         for k, v in sorted(motivi.items(), key=lambda kv: -kv[1]):
             print(f"  non verificati — {k}: {v}")
+        basi = {}
+        for r in rows:
+            if r["stato"] == "chiuso":
+                for f in (r["fonti"] or ["via altro gap"]):
+                    k = f if f == "via altro gap" else "fonte: " + f
+                    basi[k] = basi.get(k, 0) + 1
+        for k, v in sorted(basi.items()):
+            print(f"  verificati su — {k}: {v}")
         print(f"gap da trattare come aperti (aperti + chiusi non verificati): "
               f"{count['aperto'] + count['chiuso-non-verificato']}")
         if a.elenco:

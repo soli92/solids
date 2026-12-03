@@ -21,7 +21,7 @@ def _stato(norm):
 def _repo():
     root = tempfile.mkdtemp(prefix='coord-rollup-')
     os.makedirs(os.path.join(root, 'management', 'kanban'))
-    open(os.path.join(root, 'management', 'kanban', 'README.md'), 'w').write('x\n')
+    open(os.path.join(root, 'management', 'kanban', 'README.md'), 'w', encoding="utf-8").write('x\n')
     for args in (['init', '-q'], ['add', '-A'],
                  ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init']):
         subprocess.run(['git', '-C', root] + args, check=True, capture_output=True)

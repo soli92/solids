@@ -13,7 +13,7 @@ E2 = b'## 2026-10-02 10:00 \xe2\x80\x94 seconda\n\ntesto due\n\n'
 
 
 def run(cwd, *a):
-    return subprocess.run(list(a), cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(list(a), cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def test_4bb_segnala_riga_tolta_ma_non_blocca():
@@ -44,9 +44,9 @@ def test_4bc_chiusura_a_parole_e_ok_con_fonte():
     try:
         os.makedirs(os.path.join(r, 'wiki'))
         os.makedirs(os.path.join(r, 'raw'))
-        open(os.path.join(r, 'raw', 'f.md'), 'w').write('f\n')
-        open(os.path.join(r, 'wiki', 'p.md'), 'w').write('testo [^src: raw/f.md]\n')
-        open(os.path.join(r, 'wiki', 'gaps.md'), 'w').write(
+        open(os.path.join(r, 'raw', 'f.md'), 'w', encoding="utf-8").write('f\n')
+        open(os.path.join(r, 'wiki', 'p.md'), 'w', encoding="utf-8").write('testo [^src: raw/f.md]\n')
+        open(os.path.join(r, 'wiki', 'gaps.md'), 'w', encoding="utf-8").write(
             "- [x] **G-A-1** chiuso\n  **Risolto:** 2026-10-15 — [[p]]\n"
             "- [x] **G-A-2** chiuso a parole\n  **Risolto:** 2026-10-15 — fatto\n")
         script = os.path.join(LINT, 'check-gap-closures.py')

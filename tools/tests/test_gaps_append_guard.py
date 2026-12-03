@@ -65,5 +65,5 @@ def test_log_guard_invariato_su_testa():
 
 
 def test_cli_exit_zero_e_strict():
-    r = subprocess.run([sys.executable, SCRIPT, '--storia', '5'], cwd=TOOLS, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, SCRIPT, '--storia', '5'], cwd=TOOLS, capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0 and 'commit esaminati' in r.stdout

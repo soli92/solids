@@ -1,5 +1,6 @@
 ---
 description: Pubblica il kanban (EP/US/TSK/sprint) su un tool esterno di project tracking come mirror push-only. Provider-agnostic, configurato in factory.config.yaml.kanban_publish (PATTERN §17, v2.10).
+argument-hint: "[run [<filter>] | show | set <provider>]"
 ---
 
 Sintassi:

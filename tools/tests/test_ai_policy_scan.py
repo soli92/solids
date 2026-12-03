@@ -27,7 +27,7 @@ def _make_repo(path: Path, message: str) -> Path:
     _git("init", "-q", cwd=path)
     _git("config", "user.email", "t@example.com", cwd=path)
     _git("config", "user.name", "t", cwd=path)
-    (path / "f.txt").write_text(message)
+    (path / "f.txt").write_text(message, encoding="utf-8")
     _git("add", ".", cwd=path)
     _git("commit", "-q", "-m", message, cwd=path)
     return path
@@ -36,7 +36,7 @@ def _make_repo(path: Path, message: str) -> Path:
 def _scan(*args: str, cwd: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(_SCRIPT), *args],
-        cwd=str(cwd), capture_output=True, text=True,
+        cwd=str(cwd), capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
 
 
@@ -152,7 +152,7 @@ def factory_with_worktree(tmp_path):
 def test_worktree_scans_client_repo_of_main_checkout(factory_with_worktree, script):
     _main, wt = factory_with_worktree
     r = subprocess.run([sys.executable, str(wt / script)], cwd=str(wt),
-                       capture_output=True, text=True, timeout=120)
+                       capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
     assert r.returncode == 0
     assert "XX-TSK-123" in r.stdout          # commit del repo cliente
     assert "XX-TSK-999" not in r.stdout      # mai i commit della factory

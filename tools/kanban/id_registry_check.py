@@ -24,6 +24,9 @@ Verifica tre invarianti per ogni namespace dichiarato in
      e' passata una collisione reale su una derivata (registry allineato, un solo file).
      `us_range:` non si espande: e' una sintesi che puo' sovra-dichiarare.
 
+Namespace del master: una prenotazione con `prefix: ""` (o assente) vale per gli ID senza prefisso;
+per esso il controllo 2 (stale) non si applica, valgono il 3 e il 5.
+
 Forma degli ID e delle cartelle (con o senza prefisso, con o senza slug): da
 `tools/coordinamento/kanban_ids.py`, come gli altri strumenti del kanban.
 
@@ -207,18 +210,22 @@ def analyze(reg: dict, index: Dict[Tuple[str, str, int], List[Path]],
     from collections import defaultdict as _dd
     max_to_by_ns: Dict[Tuple[str, str], int] = {}
     for res in reservations:
-        prefix = res.get("prefix", "")
+        prefix = (res.get("prefix") or "")
         kind = res.get("kind", "").upper()
         key = (prefix, kind)
         max_to_by_ns[key] = max(max_to_by_ns.get(key, 0), int(res.get("to", 0)))
 
     stale: List[dict] = []
+    # Il namespace del master (prefix "") non e' soggetto a «stale»: gli ID storici non sono prenotati,
+    # valgono solo range sovrapposti e prenotazioni in conflitto.
     for (prefix, kind), dichiarato in sorted(allocati.items()):
         # forma a mappa: `last_allocated` deve coprire il massimo reale
         if fs_max.get((prefix, kind), 0) > dichiarato and (prefix, kind) not in max_to_by_ns:
             stale.append({"namespace": f"{prefix}-{kind}", "declared_to": dichiarato,
                           "filesystem_max": fs_max[(prefix, kind)]})
     for (prefix, kind), max_to in max_to_by_ns.items():
+        if not prefix:
+            continue
         actual_max = fs_max.get((prefix, kind), 0)
         if actual_max > max_to:
             stale.append({
@@ -231,7 +238,7 @@ def analyze(reg: dict, index: Dict[Tuple[str, str, int], List[Path]],
     overlapping: List[dict] = []
     by_ns: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
     for res in reservations:
-        by_ns[(res.get("prefix", ""), res.get("kind", "").upper())].append(res)
+        by_ns[((res.get("prefix") or ""), res.get("kind", "").upper())].append(res)
     for (prefix, kind), ress in by_ns.items():
         ress_sorted = sorted(ress, key=lambda r: int(r.get("from", 0)))
         for i in range(len(ress_sorted) - 1):

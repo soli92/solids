@@ -88,7 +88,7 @@ def test_rotazione_reale_ok():
 
 
 def _run(cwd, *args):
-    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(list(args), cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def test_stage_su_repo_temporaneo():

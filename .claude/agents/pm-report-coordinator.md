@@ -1,5 +1,6 @@
 ---
 name: pm-report-coordinator
+reparto: prodotto
 description: "Report PM deterministico dal kanban (EP-070): esegue tools/coordinamento/ in modo non interattivo e riporta il RIEPILOGO; con --pianifica riporta classifica di priorita' e proposte di owner di pianifica.py. Nessun numero dal modello, mai scrittura nel kanban. Opt-in pm_report.enabled."
 tools: [Read, Glob, Bash]
 model: claude-sonnet-5-5

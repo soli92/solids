@@ -1,0 +1,826 @@
+{
+ "fonte": "review demo 2026-11-24, 45 segmenti; metriche per parte di segmento; testo solo per le allucinazioni",
+ "segmenti": [
+  {
+   "id": "S001",
+   "durata_audio_s": 15.47,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.2,
+     "avg_logprob": -0.327,
+     "compression_ratio": 1.308,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.2,
+     "avg_logprob": -0.327,
+     "compression_ratio": 1.308,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.2,
+     "avg_logprob": -0.327,
+     "compression_ratio": 1.308,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S002",
+   "durata_audio_s": 1.23,
+   "etichetta": "vero",
+   "parti": []
+  },
+  {
+   "id": "S003",
+   "durata_audio_s": 4.18,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.083,
+     "avg_logprob": -0.46,
+     "compression_ratio": 0.917,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S004",
+   "durata_audio_s": 15.92,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.254,
+     "avg_logprob": -0.407,
+     "compression_ratio": 0.793,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S005",
+   "durata_audio_s": 12.53,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.105,
+     "avg_logprob": -0.137,
+     "compression_ratio": 1.09,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S006",
+   "durata_audio_s": 25.04,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.098,
+     "avg_logprob": -0.283,
+     "compression_ratio": 1.268,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S007",
+   "durata_audio_s": 10.35,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.016,
+     "avg_logprob": -0.361,
+     "compression_ratio": 1.06,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S008",
+   "durata_audio_s": 11.89,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.184,
+     "avg_logprob": -0.507,
+     "compression_ratio": 0.854,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S009",
+   "durata_audio_s": 6.67,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.242,
+     "avg_logprob": -0.616,
+     "compression_ratio": 0.704,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S010",
+   "durata_audio_s": 12.78,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.205,
+     "avg_logprob": -0.47,
+     "compression_ratio": 1.233,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.205,
+     "avg_logprob": -0.47,
+     "compression_ratio": 1.233,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.702,
+     "avg_logprob": -0.741,
+     "compression_ratio": 0.784,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S011",
+   "durata_audio_s": 8.66,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.377,
+     "avg_logprob": -0.393,
+     "compression_ratio": 0.964,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S012",
+   "durata_audio_s": 0.88,
+   "etichetta": "vero",
+   "parti": []
+  },
+  {
+   "id": "S013",
+   "durata_audio_s": 2.26,
+   "etichetta": "allucinazione",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.86,
+     "avg_logprob": -0.614,
+     "compression_ratio": 0.765,
+     "etichetta": "allucinazione",
+     "testo": "Sottotitoli a cura di QTSS"
+    }
+   ]
+  },
+  {
+   "id": "S014",
+   "durata_audio_s": 6.29,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.337,
+     "avg_logprob": -0.357,
+     "compression_ratio": 0.842,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S015",
+   "durata_audio_s": 14.61,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.422,
+     "avg_logprob": -0.548,
+     "compression_ratio": 1.299,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.422,
+     "avg_logprob": -0.548,
+     "compression_ratio": 1.299,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.422,
+     "avg_logprob": -0.548,
+     "compression_ratio": 1.299,
+     "etichetta": "vero"
+    },
+    {
+     "n": 4,
+     "no_speech_prob": 0.422,
+     "avg_logprob": -0.548,
+     "compression_ratio": 1.299,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S016",
+   "durata_audio_s": 11.98,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.229,
+     "avg_logprob": -0.381,
+     "compression_ratio": 1.192,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.229,
+     "avg_logprob": -0.381,
+     "compression_ratio": 1.192,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.229,
+     "avg_logprob": -0.381,
+     "compression_ratio": 1.192,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S017",
+   "durata_audio_s": 2.58,
+   "etichetta": "allucinazione",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.856,
+     "avg_logprob": -0.643,
+     "compression_ratio": 0.765,
+     "etichetta": "allucinazione",
+     "testo": "Sottotitoli a cura di QTSS"
+    }
+   ]
+  },
+  {
+   "id": "S018",
+   "durata_audio_s": 18.7,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.448,
+     "avg_logprob": -0.417,
+     "compression_ratio": 1.525,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.448,
+     "avg_logprob": -0.417,
+     "compression_ratio": 1.525,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.448,
+     "avg_logprob": -0.417,
+     "compression_ratio": 1.525,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S019",
+   "durata_audio_s": 21.52,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.09,
+     "avg_logprob": -0.343,
+     "compression_ratio": 0.98,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S020",
+   "durata_audio_s": 19.82,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.199,
+     "avg_logprob": -0.445,
+     "compression_ratio": 1.344,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.199,
+     "avg_logprob": -0.445,
+     "compression_ratio": 1.344,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.199,
+     "avg_logprob": -0.445,
+     "compression_ratio": 1.344,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S021",
+   "durata_audio_s": 3.66,
+   "etichetta": "allucinazione",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.842,
+     "avg_logprob": -0.689,
+     "compression_ratio": 0.765,
+     "etichetta": "allucinazione",
+     "testo": "Sottotitoli a cura di QTSS"
+    }
+   ]
+  },
+  {
+   "id": "S022",
+   "durata_audio_s": 9.55,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.642,
+     "avg_logprob": -0.663,
+     "compression_ratio": 1.193,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.642,
+     "avg_logprob": -0.663,
+     "compression_ratio": 1.193,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S023",
+   "durata_audio_s": 2.32,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.496,
+     "avg_logprob": -0.324,
+     "compression_ratio": 0.68,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S024",
+   "durata_audio_s": 4.05,
+   "etichetta": "allucinazione",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.855,
+     "avg_logprob": -0.356,
+     "compression_ratio": 0.846,
+     "etichetta": "allucinazione",
+     "testo": "Sottotitoli creati dalla comunità Amara.org"
+    }
+   ]
+  },
+  {
+   "id": "S025",
+   "durata_audio_s": 9.87,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.39,
+     "avg_logprob": -0.828,
+     "compression_ratio": 0.667,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S026",
+   "durata_audio_s": 7.18,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.499,
+     "avg_logprob": -1.103,
+     "compression_ratio": 0.652,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S027",
+   "durata_audio_s": 9.26,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.445,
+     "avg_logprob": -0.585,
+     "compression_ratio": 0.771,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S028",
+   "durata_audio_s": 12.72,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.577,
+     "avg_logprob": -0.67,
+     "compression_ratio": 1.221,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.577,
+     "avg_logprob": -0.67,
+     "compression_ratio": 1.221,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.577,
+     "avg_logprob": -0.67,
+     "compression_ratio": 1.221,
+     "etichetta": "vero"
+    },
+    {
+     "n": 4,
+     "no_speech_prob": 0.577,
+     "avg_logprob": -0.67,
+     "compression_ratio": 1.221,
+     "etichetta": "vero"
+    },
+    {
+     "n": 5,
+     "no_speech_prob": 0.577,
+     "avg_logprob": -0.67,
+     "compression_ratio": 1.221,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S029",
+   "durata_audio_s": 20.53,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 4,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 5,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 6,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    },
+    {
+     "n": 7,
+     "no_speech_prob": 0.558,
+     "avg_logprob": -0.608,
+     "compression_ratio": 1.348,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S030",
+   "durata_audio_s": 3.34,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.696,
+     "avg_logprob": -0.868,
+     "compression_ratio": 0.704,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S031",
+   "durata_audio_s": 5.78,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.194,
+     "avg_logprob": -0.338,
+     "compression_ratio": 0.765,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S032",
+   "durata_audio_s": 12.05,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.506,
+     "avg_logprob": -0.402,
+     "compression_ratio": 0.778,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S033",
+   "durata_audio_s": 3.25,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.443,
+     "avg_logprob": -0.579,
+     "compression_ratio": 0.765,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S034",
+   "durata_audio_s": 3.57,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.206,
+     "avg_logprob": -0.43,
+     "compression_ratio": 0.778,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S035",
+   "durata_audio_s": 3.28,
+   "etichetta": "allucinazione",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.817,
+     "avg_logprob": -0.67,
+     "compression_ratio": 0.765,
+     "etichetta": "allucinazione",
+     "testo": "Sottotitoli a cura di QTSS"
+    }
+   ]
+  },
+  {
+   "id": "S036",
+   "durata_audio_s": 13.87,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.195,
+     "avg_logprob": -0.551,
+     "compression_ratio": 1.052,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S037",
+   "durata_audio_s": 4.43,
+   "etichetta": "vero",
+   "parti": []
+  },
+  {
+   "id": "S038",
+   "durata_audio_s": 25.35,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.529,
+     "avg_logprob": -0.717,
+     "compression_ratio": 0.758,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S039",
+   "durata_audio_s": 25.1,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.271,
+     "avg_logprob": -0.627,
+     "compression_ratio": 1.053,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.271,
+     "avg_logprob": -0.627,
+     "compression_ratio": 1.053,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S040",
+   "durata_audio_s": 13.1,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.839,
+     "avg_logprob": -0.877,
+     "compression_ratio": 1.029,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.839,
+     "avg_logprob": -0.877,
+     "compression_ratio": 1.029,
+     "etichetta": "vero"
+    },
+    {
+     "n": 3,
+     "no_speech_prob": 0.839,
+     "avg_logprob": -0.877,
+     "compression_ratio": 1.029,
+     "etichetta": "vero"
+    },
+    {
+     "n": 4,
+     "no_speech_prob": 0.839,
+     "avg_logprob": -0.877,
+     "compression_ratio": 1.029,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S041",
+   "durata_audio_s": 3.82,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.388,
+     "avg_logprob": -0.742,
+     "compression_ratio": 0.68,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S042",
+   "durata_audio_s": 13.42,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.321,
+     "avg_logprob": -0.43,
+     "compression_ratio": 0.837,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S043",
+   "durata_audio_s": 22.08,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.376,
+     "avg_logprob": -0.531,
+     "compression_ratio": 0.943,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.826,
+     "avg_logprob": -0.378,
+     "compression_ratio": 0.943,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S044",
+   "durata_audio_s": 25.37,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.312,
+     "avg_logprob": -0.389,
+     "compression_ratio": 1.06,
+     "etichetta": "vero"
+    },
+    {
+     "n": 2,
+     "no_speech_prob": 0.834,
+     "avg_logprob": -0.695,
+     "compression_ratio": 0.843,
+     "etichetta": "vero"
+    }
+   ]
+  },
+  {
+   "id": "S045",
+   "durata_audio_s": 17.14,
+   "etichetta": "vero",
+   "parti": [
+    {
+     "n": 1,
+     "no_speech_prob": 0.387,
+     "avg_logprob": -0.395,
+     "compression_ratio": 1.098,
+     "etichetta": "vero"
+    }
+   ]
+  }
+ ]
+}

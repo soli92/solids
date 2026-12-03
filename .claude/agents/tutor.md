@@ -1,5 +1,6 @@
 ---
 name: tutor
+reparto: conoscenza
 description: Tutor adattivo EP-045 — risponde a domande pedagogiche con tag epistemici L1/L2/L3, retrieval citato e scaffolding adattivo. Attivato via capability_formativa.enabled.
 model: claude-sonnet-5-5
 tools: [Read, Glob, Grep, TodoWrite]

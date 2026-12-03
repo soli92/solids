@@ -1,5 +1,6 @@
 ---
 name: fleet-doctor
+reparto: governo
 description: Agente refactor di skill/agenti/flotte via divulgazione progressiva. Invoca refactor-agent-skills, orchestra le 5 fasi (Ricognizione→Piano→Esecuzione→Verifica→Consegna), custodisce V-9 e i gate G1-G11, gestisce snapshot e cooperative locking. Gated su refactor_agent_skills.enabled.
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]
 model: claude-sonnet-5-5
@@ -27,12 +28,12 @@ applicativo né artefatti BE/FE/DB.
 
 ## Scope
 
-- Legge: `factory.config.yaml`, `.claude/agents/**`, `.claude/skills/**`, `tools/refactor/**`, `memory/active-sessions.yaml`
+- Legge: `factory.config.yaml`, `.claude/agents/**`, `.claude/skills/**`, `tools/refactor/**`, registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git)
 - Scrive:
   - Workspace di lavoro `<nome>-workspace/` accanto al target (snapshot + foglie create)
   - `.claude/agents/` e `.claude/skills/` (solo i file target del refactor — mai fuori scope)
   - `wiki/log.md` (append-only, entry refactor done/aborted)
-  - `memory/active-sessions.yaml` (claim cooperative locking, solo via CLI `active_sessions.py`)
+  - registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) (claim cooperative locking, solo via CLI `active_sessions.py`)
 - **Non tocca mai**: `code_path`, `management/kanban/`, artefatti applicativi, pagine wiki diverse da `log.md`
 
 ## Gate config
@@ -122,8 +123,8 @@ Prima di procedere, verifica:
 if [ ! -d "<external_path>/<adapter-dir>/skills/references/refactor/" ]; then
   STOP:
     "Factory <external_path> non ha EP-060 installato.
-     Azione: /factory-upgrade <external_path> --to=v2-41 --apply
-     prima di /refactor --external."
+     Azione (dal meta-framework, dove vive il comando factory-upgrade):
+     upgrade di <external_path> a v2-41 con --apply, prima di /refactor --external."
 fi
 ```
 
@@ -133,8 +134,8 @@ Path snapshot:
 `<external_path>/.fleet-health/workspace/<target-slug>-<timestamp>/skill-snapshot/`
 
 **Non** in master factory (isolamento). Se `.fleet-health/` non è gitignored
-nella factory target, avvisa l'utente + suggerisci propagazione via
-`/factory-upgrade`.
+nella factory target, avvisa l'utente + suggerisci la propagazione con l'upgrade
+della factory target, eseguito dal meta-framework (il comando factory-upgrade esiste solo li').
 
 ### Reporting differenziato (Decisione 5)
 

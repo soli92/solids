@@ -8,9 +8,16 @@ vive in tmp_path. Compatibile con Python 3.9+.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
+import shutil
+import socket
+import ssl
+import subprocess
 import sys
+import threading
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -364,11 +371,155 @@ def test_client_http_error_is_exit_5_and_basic_auth_skips_console_proxy():
     proxy = client_mod.Client({"base_url": "https://x.local"}, session, 1, 1, None)
     with pytest.raises(client_mod.ClientError) as err:
         proxy.query("idx*", "_search", {})
-    assert err.value.code == 5 and "/api/console/proxy?path=idx%2A%2F_search&method=POST" in session.urls[0]
+    assert err.value.code == 5 and "/api/console/proxy?path=idx%2A%2F_search%3Frequest_cache%3Dfalse&method=POST" in session.urls[0]
     direct = client_mod.Client({"base_url": "https://x.local", "auth": "basic"}, session, 1, 1, None)
     with pytest.raises(client_mod.ClientError):
         direct.query("idx*", "_search", {})
-    assert session.urls[1] == "https://x.local/idx*/_search"
+    assert session.urls[1] == "https://x.local/idx*/_search?request_cache=false"
+
+
+class _Resp:
+    def __init__(self, status, text=""):
+        self.status_code, self.text = status, text
+
+    def json(self):
+        return {}
+
+
+class _RecordingSession:
+    def __init__(self, status=200):
+        self.status, self.calls = status, []
+
+    def post(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return _Resp(self.status, "denied")
+
+
+def test_search_always_sends_request_cache_false():
+    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    session = _RecordingSession()
+    proxy = client_mod.Client({"base_url": "https://x.local"}, session, 1, 1, None)
+    proxy.query("idx*", "_search", {})
+    proxy.query("idx*", "_search", {}, "size=0")
+    assert "request_cache%3Dfalse" in session.calls[0][0] and "size%3D0%26request_cache%3Dfalse" in session.calls[1][0]
+    direct = client_mod.Client({"base_url": "https://x.local", "auth": "basic"}, session, 1, 1, None)
+    direct.query("idx*", "_search", {})
+    direct.query("idx*", "_count", {})
+    assert session.calls[2][0] == "https://x.local/idx*/_search?request_cache=false"
+    assert session.calls[3][0] == "https://x.local/idx*/_count"          # solo _search porta il parametro
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_login_rejected_is_distinct_and_says_not_to_retry(status):
+    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(status), 1, 1, None)
+    with pytest.raises(client_mod.ClientError) as err:
+        client.login("user", "pwd")
+    assert err.value.code == 2 and err.value.payload["error"] == "login"
+    assert f"HTTP {status}" in err.value.payload["message"] and "non ripetere" in err.value.payload["hint"]
+
+
+def test_login_other_failure_has_no_retry_hint():
+    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(500), 1, 1, None)
+    with pytest.raises(client_mod.ClientError) as err:
+        client.login("user", "pwd")
+    assert err.value.payload["error"] == "login" and "hint" not in err.value.payload
+
+
+def test_search_403_is_forbidden_not_login_error():
+    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(403), 1, 1, None)
+    with pytest.raises(client_mod.ClientError) as err:
+        client.query("idx*", "_search", {})
+    assert err.value.code == 5 and err.value.payload["error"] == "forbidden"
+    assert "ruolo" in err.value.payload["hint"]
+
+
+def _make_cert(tmp_path, name):
+    openssl = shutil.which("openssl")
+    if not openssl:
+        pytest.skip("openssl non disponibile")
+    cert, key = tmp_path / f"{name}.pem", tmp_path / f"{name}.key"
+    subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key), "-out", str(cert),
+                    "-days", "2", "-subj", "/CN=localhost"], check=True, capture_output=True)
+    return cert, key
+
+
+def _serve_tls(cert, key):
+    """Server TLS locale in un thread: risponde 200 a ogni richiesta. Ritorna (porta, server socket)."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(str(cert), str(key))
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(5)
+
+    def loop():
+        while True:
+            try:
+                raw, _ = server.accept()
+            except OSError:
+                return
+            try:
+                with context.wrap_socket(raw, server_side=True) as tls:
+                    tls.recv(4096)
+                    tls.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+            except (OSError, ssl.SSLError):
+                pass
+
+    threading.Thread(target=loop, daemon=True).start()
+    return server.getsockname()[1], server
+
+
+def _post_with_adapter(adapter, port):
+    import requests
+
+    session = requests.Session()
+    session.trust_env = False
+    session.mount("https://", adapter)
+    return session.post(f"https://127.0.0.1:{port}/", data="{}", timeout=5)
+
+
+def test_pin_without_partial_chain_uses_fingerprint_and_rejects_other_cert(tmp_path):
+    pytest.importorskip("requests")
+    good, key = _make_cert(tmp_path, "good")
+    other, _ = _make_cert(tmp_path, "other")
+    port, server = _serve_tls(good, key)
+    try:
+        no_flag = SimpleNamespace(create_default_context=ssl.create_default_context)     # nessun VERIFY_X509_PARTIAL_CHAIN
+        adapter = client_mod._pinned_adapter(good, ssl_module=no_flag)
+        assert adapter.pin_mode == "fingerprint"
+        assert _post_with_adapter(adapter, port).status_code == 200
+        import requests
+        wrong = client_mod._pinned_adapter(other, ssl_module=no_flag)
+        with pytest.raises(requests.exceptions.SSLError):
+            _post_with_adapter(wrong, port)
+    finally:
+        server.close()
+
+
+def test_pin_with_partial_chain_keeps_the_trust_anchor_context(tmp_path):
+    pytest.importorskip("requests")
+    cert, _ = _make_cert(tmp_path, "anchor")
+    seen = {}
+
+    class Context:
+        verify_flags = 0
+
+    def create_default_context(cafile=None):
+        seen["cafile"] = cafile
+        return Context()
+
+    fake_ssl = SimpleNamespace(VERIFY_X509_PARTIAL_CHAIN=0x80000, create_default_context=create_default_context)
+    adapter = client_mod._pinned_adapter(cert, ssl_module=fake_ssl)
+    assert adapter.pin_mode == "partial-chain" and seen["cafile"] == str(cert)
+    assert adapter.poolmanager.connection_pool_kw["ssl_context"].verify_flags == 0x80000
+
+
+def test_cert_fingerprint_is_sha256_of_der(tmp_path):
+    cert, _ = _make_cert(tmp_path, "fp")
+    expected = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text(encoding="utf-8"))).hexdigest()
+    assert client_mod.cert_fingerprint(cert) == expected and len(expected) == 64
 
 
 def test_open_client_missing_cert_is_actionable(tmp_path):
@@ -464,6 +615,22 @@ def test_check_reports_last_event_and_warns_on_empty_namespace(run):
     empty = {"hits": {"total": {"value": 0}}, "aggregations": {"last": {"value": None}, "last_hour": {"doc_count": 0}}}
     _, out, _ = run(["check", "prod", "alpha"], [empty])
     assert "warning" in json.loads(out) and json.loads(out)["last_event"] is None
+
+
+def test_check_warning_mentions_the_user_role_on_empty_namespace(run):
+    empty = {"hits": {"total": {"value": 0}}, "aggregations": {"last": {"value": None}, "last_hour": {"doc_count": 0}}}
+    _, out, _ = run(["check", "prod", "alpha"], [empty])
+    assert "ruolo" in json.loads(out)["warning"]
+
+
+def test_count_by_falls_back_to_keyword_variant(run):
+    caps = {"fields": {"kubernetes.namespace_name": {"text": {"aggregatable": False}},
+                       "kubernetes.namespace_name.keyword": {"keyword": {"aggregatable": True}}}}
+    agg = {"hits": {"total": {"value": 1}, "hits": []},
+           "aggregations": {"by": {"buckets": [{"key": "ns", "doc_count": 1}], "sum_other_doc_count": 0}}}
+    code, _, fake = run(["count", "prod", "alpha", "--by", "kubernetes.namespace_name"], [caps, agg])
+    assert code == 0 and "kubernetes.namespace_name.keyword" in fake.calls[0][3]
+    assert fake.calls[1][2]["aggs"]["by"]["terms"]["field"] == "kubernetes.namespace_name.keyword"
 
 
 def test_namespaces_marks_registered_and_queries_each_cluster_index_once(run):
@@ -906,6 +1073,7 @@ def test_out_into_raw_or_wiki_is_refused_for_protected_env_before_any_connection
         assert not target.exists()
 
 
+@pytest.mark.richiede_symlink
 def test_out_refusal_resists_dotdot_symlink_and_relative_paths(run, tmp_path, monkeypatch):
     root = tmp_path / "factory"
     (root / "wiki").mkdir(parents=True)

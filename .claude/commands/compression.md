@@ -1,5 +1,6 @@
 ---
 description: Configura e ispeziona il Compression Layer (PATTERN §20, v2.14). Output compression via caveman skill. Sub-comandi show/set/policy/dry-run. Asse context (Graphify) → v2.15.
+argument-hint: "[show | set <key> <value> | policy <profile> | dry-run --payload=\"<t>\"]"
 ---
 
 Sintassi:

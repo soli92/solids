@@ -18,7 +18,9 @@ try:
 except (OSError, ValueError):
     manifest = {}          # manifest assente: tutto risulta non ingestato, dichiaralo
 
-ingested = set(manifest) | {
+# le chiavi del manifest portano l'estensione (`nome.md`, `raw/sessions/<label>`):
+# si confrontano per stem, come i file
+ingested = {Path(k).stem for k in manifest} | {
     Path(v["primary_artifact"]).stem
     for v in manifest.values()
     if isinstance(v, dict) and v.get("primary_artifact")

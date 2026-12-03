@@ -44,6 +44,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -67,8 +68,14 @@ def conteggi(tsk):
     return c
 
 
+
+def chiave_id(ident):
+    """Ordine numerico degli ID (TSK-999 prima di TSK-1000), anche con il prefisso di namespace (XX-TSK-268)."""
+    m = re.search(r'^(.*?)(\d+)$', ident or '')
+    return (m.group(1), int(m.group(2))) if m else (ident or '', -1)
+
 def elenchi(tsk):
-    return {cat: sorted(({'id': t['id'], 'stato': t['stato_dichiarato']} for t in tsk if t['categoria'] == cat), key=lambda x: x['id'])
+    return {cat: sorted(({'id': t['id'], 'stato': t['stato_dichiarato']} for t in tsk if t['categoria'] == cat), key=lambda x: chiave_id(x['id']))
             for cat in CAT_ELENCO}
 
 
@@ -171,7 +178,7 @@ def partenza(tt, indice, sez_di, sezione):
     possono partire subito; gli altri attendono. Nessuna data: i TSK non ne hanno, e quella della sezione del prerequisito
     non vale per il singolo TSK."""
     subito, attesa = [], []
-    for t in sorted((t for t in tt if t['categoria'] in APERTE), key=lambda t: t['id']):
+    for t in sorted((t for t in tt if t['categoria'] in APERTE), key=lambda t: chiave_id(t['id'])):
         pre = []
         for d in t['depends_on']:
             if not TSK_RE.match(d):

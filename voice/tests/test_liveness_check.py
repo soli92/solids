@@ -114,6 +114,40 @@ def test_consumer_alive_fresh_file(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# TC2b — Consumer with stale alive-file → is_consumer_alive() == False (AC2)
+# ---------------------------------------------------------------------------
+
+def test_consumer_alive_stale_file(tmp_path, monkeypatch):
+    """AC2, il caso che mancava: heartbeat vecchio oltre il TTL → False.
+
+    Senza questo test l'eta' si calcolava come time.monotonic() - st_mtime: due
+    orologi diversi (monotonic parte da un'origine arbitraria, mtime e' tempo di
+    sistema), eta' enormemente negativa, sempre <= TTL. Un consumer morto da ore
+    risultava vivo finche' il file esisteva. TC2 col file fresco non lo vedeva.
+    """
+    import os
+    import time
+
+    alive_file = tmp_path / "voice-consumer.alive"
+    alive_file.touch()
+    un_ora_fa = time.time() - 3600
+    os.utime(alive_file, (un_ora_fa, un_ora_fa))
+
+    monkeypatch.setattr(sc_mod, "CONSUMER_ALIVE", alive_file)
+    monkeypatch.setattr(fp_mod, "CONSUMER_ALIVE", alive_file)
+    _redirect_pipe_paths(monkeypatch, tmp_path)
+
+    adapter = FilePipeAdapter(_make_config(liveness_check=True, consumer_alive_ttl_s=10))
+
+    result = adapter.is_consumer_alive()
+
+    assert result is False, (
+        f"is_consumer_alive() deve restituire False con CONSUMER_ALIVE vecchio di 1 h "
+        f"e TTL 10 s, ha restituito: {result!r}"
+    )
+
+
+# ---------------------------------------------------------------------------
 # TC3 — Payload inbox contiene schema_version='1' (AC3)
 # ---------------------------------------------------------------------------
 

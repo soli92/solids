@@ -53,7 +53,7 @@ def frontmatter(testo):
     if yaml is None:
         return None, 'PyYAML non disponibile'
     try:
-        dati = yaml.safe_load(blocco) or {}
+        dati = yaml.load(blocco, Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader)) or {}
     except Exception as exc:  # noqa: BLE001 - il messaggio va nel finding
         return None, 'YAML non valido: %s' % str(exc).splitlines()[0][:120]
     if not isinstance(dati, dict):

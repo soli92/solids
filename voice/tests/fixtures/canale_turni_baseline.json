@@ -1,0 +1,231 @@
+[
+ [
+  "tts",
+  "Sono in ascolto."
+ ],
+ [
+  "beep",
+  22050
+ ],
+ [
+  "log",
+  "FSM: IDLE → CATTURA (trigger: conversazione_continua)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "CATTURA",
+   "trigger": "conversazione_continua"
+  }
+ ],
+ [
+  "capture",
+  "start"
+ ],
+ [
+  "log",
+  "FSM: cattura in corso (VAD endpointing)..."
+ ],
+ [
+  "log",
+  "FSM: fine-turno VAD rilevato"
+ ],
+ [
+  "capture",
+  "stop"
+ ],
+ [
+  "tts",
+  "Ok, elaboro."
+ ],
+ [
+  "beep",
+  22050
+ ],
+ [
+  "log",
+  "FSM: CATTURA → TRASCRIZIONE (trigger: VAD_endpoint)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "TRASCRIZIONE",
+   "trigger": "VAD_endpoint"
+  }
+ ],
+ [
+  "stt",
+  "vorrei lo stato del progetto"
+ ],
+ [
+  "log",
+  "FSM: testo trascritto → 'vorrei lo stato del progetto'"
+ ],
+ [
+  "file",
+  "voice-in.json",
+  {
+   "text": "vorrei lo stato del progetto",
+   "schema_version": "1"
+  }
+ ],
+ [
+  "log",
+  "FSM: TRASCRIZIONE → ELABORAZIONE (trigger: testo_pronto)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "ELABORAZIONE",
+   "trigger": "testo_pronto"
+  }
+ ],
+ [
+  "submit",
+  "vorrei lo stato del progetto"
+ ],
+ [
+  "route",
+  "Acknowledgment",
+  "ci lavoro"
+ ],
+ [
+  "route",
+  "SpokenSummary",
+  "Tre task aperti."
+ ],
+ [
+  "route",
+  "Done",
+  null
+ ],
+ [
+  "log",
+  "FSM: ELABORAZIONE → PARLATO (trigger: elaborazione_completata)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "PARLATO",
+   "trigger": "elaborazione_completata"
+  }
+ ],
+ [
+  "tts",
+  "Tre task aperti."
+ ],
+ [
+  "playback"
+ ],
+ [
+  "log",
+  "FSM: PARLATO → IDLE (trigger: turno_completato)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "IDLE",
+   "trigger": "turno_completato"
+  }
+ ],
+ [
+  "tts",
+  "Sono in ascolto."
+ ],
+ [
+  "beep",
+  22050
+ ],
+ [
+  "log",
+  "FSM: IDLE → CATTURA (trigger: conversazione_continua)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "CATTURA",
+   "trigger": "conversazione_continua"
+  }
+ ],
+ [
+  "capture",
+  "start"
+ ],
+ [
+  "log",
+  "FSM: cattura in corso (VAD endpointing)..."
+ ],
+ [
+  "log",
+  "FSM: fine-turno VAD rilevato"
+ ],
+ [
+  "capture",
+  "stop"
+ ],
+ [
+  "tts",
+  "Ok, elaboro."
+ ],
+ [
+  "beep",
+  22050
+ ],
+ [
+  "log",
+  "FSM: CATTURA → TRASCRIZIONE (trigger: VAD_endpoint)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "TRASCRIZIONE",
+   "trigger": "VAD_endpoint"
+  }
+ ],
+ [
+  "stt",
+  "attiva handsfree"
+ ],
+ [
+  "log",
+  "FSM: testo trascritto → 'attiva handsfree'"
+ ],
+ [
+  "file",
+  "voice-in.json",
+  {
+   "text": "attiva handsfree",
+   "schema_version": "1"
+  }
+ ],
+ [
+  "log",
+  "FSM: handsfree_mode attivata"
+ ],
+ [
+  "tts",
+  "Modalità handsfree attivata, posso ascoltarti senza bisogno di dire Prometeus."
+ ],
+ [
+  "playback"
+ ],
+ [
+  "log",
+  "FSM: TRASCRIZIONE → IDLE (trigger: voice_command)"
+ ],
+ [
+  "file",
+  "voice-state.json",
+  {
+   "state": "IDLE",
+   "trigger": "voice_command"
+  }
+ ]
+]

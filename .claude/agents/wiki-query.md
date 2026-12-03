@@ -1,5 +1,6 @@
 ---
 name: wiki-query
+reparto: conoscenza
 description: Risponde a domande NL leggendo solo wiki/. Persistenza di default; flag --ephemeral per skip.
 model: claude-sonnet-5-5
 tools: [Read, Write, Glob, Grep]

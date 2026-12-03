@@ -831,7 +831,7 @@ class ConfigAlTs:
     def _git(self, *args):
         try:
             p = subprocess.run(("git", "-C", str(self.radice)) + args,
-                               capture_output=True, text=True, timeout=30)
+                               capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
         except (OSError, subprocess.SubprocessError) as exc:
             self.errore = str(exc)
             return None
@@ -987,7 +987,7 @@ def cartella_progetto(radice_repo):
 def radice_repo_corrente():
     try:
         p = subprocess.run(("git", "-C", str(HERE), "rev-parse", "--show-toplevel"),
-                           capture_output=True, text=True, timeout=20)
+                           capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace")
         if p.returncode == 0 and p.stdout.strip():
             return pathlib.Path(p.stdout.strip())
     except (OSError, subprocess.SubprocessError):
@@ -1442,7 +1442,7 @@ def righe_a_commit(radice_repo, sha, path_rel):
     """`git show <sha>:<path> | wc -l`. None se non recuperabile (read-only)."""
     try:
         p = subprocess.run(("git", "-C", str(radice_repo), "show", "%s:%s" % (sha, path_rel)),
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
     except (OSError, subprocess.SubprocessError):
         return None
     if p.returncode != 0:
@@ -2500,6 +2500,10 @@ def _file_di_testo(radice_repo, cartelle, file_singoli=()):
             yield f
 
 
+_RX_TOKEN = re.compile(r"[\w-]+")
+_RX_TOKEN_INTERO = re.compile(r"[\w-]+")
+
+
 def _conta_archi(radice_repo, slugs, cartelle, file_singoli=()):
     """Archi entranti per unita', in un solo passaggio con la regex alternata.
 
@@ -2521,7 +2525,21 @@ def _conta_archi(radice_repo, slugs, cartelle, file_singoli=()):
         return {}, {}
     per_unita = {u: 0 for u in slugs}
     esempi = {u: [] for u in slugs}
-    regex, mappa = _alternanza(slugs, "menzione")
+    # Tokenizzazione + dizionario: O(L) invece di O(L*K) della regex alternata.
+    # Equivale alla regex `(?<![\w-])/?(slug)(?![\w-])` SOLO se lo slug e' un
+    # token intero di `[\w-]+` (e gia' minuscolo): per gli slug che non lo sono
+    # si ripiega sulla regex alternata, cosi' l'equivalenza e' verificata e non
+    # presunta.
+    mappa = collections.defaultdict(list)
+    speciali = {}
+    for unita, slug in slugs.items():
+        chiave = slug.lower()
+        if _RX_TOKEN_INTERO.fullmatch(chiave):
+            mappa[chiave].append(unita)
+        else:
+            speciali[unita] = slug
+    regex_speciali, mappa_speciali = (
+        _alternanza(speciali, "menzione") if speciali else ([], {}))
     for f in _file_di_testo(radice_repo, cartelle, file_singoli):
         rel = str(f.relative_to(radice_repo))
         info = risolvi_unita(rel, radice_repo)
@@ -2530,12 +2548,13 @@ def _conta_archi(radice_repo, slugs, cartelle, file_singoli=()):
             testo = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        visti = collections.Counter()
-        for rx in regex:
+        visti = collections.Counter(
+            tok for tok in _RX_TOKEN.findall(testo.lower()) if tok in mappa)
+        for rx in regex_speciali:
             for m in rx.finditer(testo):
                 visti[m.group(1).lower()] += 1
         for slug, n in visti.items():
-            for unita in mappa.get(slug, ()):
+            for unita in (*mappa.get(slug, ()), *mappa_speciali.get(slug, ())):
                 if unita == proprietaria:
                     continue  # se stessa (corpo o propria foglia)
                 per_unita[unita] += n

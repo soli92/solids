@@ -405,7 +405,7 @@ def render_index(pages_by_section, sections, stats: dict) -> str:
 def git_commit(root: Path) -> Optional[str]:
     try:
         r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(root), capture_output=True,
-                           text=True, timeout=10)
+                           text=True, timeout=10, encoding="utf-8", errors="replace")
         v = r.stdout.strip()
         return v if r.returncode == 0 and v else None
     except Exception:

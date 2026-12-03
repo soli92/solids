@@ -1,0 +1,395 @@
+{
+ "oracolo": "v6",
+ "bersaglio": "baseline",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V6",
+   "esito": "fail",
+   "celle": 6,
+   "pass": 0,
+   "fail": 4,
+   "non_applicabile": 2,
+   "informativo": 0
+  },
+  {
+   "id": "V6-limiti",
+   "esito": "informativo",
+   "celle": 4,
+   "pass": 0,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 4
+  }
+ ],
+ "celle": [
+  {
+   "id": "V6",
+   "cella": "1280x800|worst",
+   "esito": "fail",
+   "valori": {
+    "condizioni": {
+     "base_non_fallisce": true,
+     "neutra_non_fallisce": true,
+     "M6_rilevata": false,
+     "M8_rilevata": false,
+     "M12_rilevata": false,
+     "X1_rilevata": false,
+     "X2_rilevata": false,
+     "X3_rilevata": false
+    },
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M8_display_none_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M12_visibility_hidden": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X1_opacity_0_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X2_gr_display_none": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X3_gr_font_size_0": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X4_ft_colore_trasparente": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X5_chip_altezza0_overflow": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X6_chip_clip_path": {
+      "fallisce": [],
+      "tot": 7
+     }
+    }
+   },
+   "soglia": {
+    "mutazioni_rilevate": "6 su 6"
+   }
+  },
+  {
+   "id": "V6-limiti",
+   "cella": "1280x800|worst",
+   "esito": "informativo",
+   "valori": {
+    "X4": "non rilevata",
+    "X5": "non rilevata",
+    "X6": "non rilevata"
+   },
+   "soglia": null,
+   "nota": "limite noto: fuori dal perimetro di V6"
+  },
+  {
+   "id": "V6",
+   "cella": "375x812|worst",
+   "esito": "fail",
+   "valori": {
+    "condizioni": {
+     "base_non_fallisce": true,
+     "neutra_non_fallisce": true,
+     "M6_rilevata": false,
+     "M8_rilevata": false,
+     "M12_rilevata": false,
+     "X1_rilevata": false,
+     "X2_rilevata": false,
+     "X3_rilevata": false
+    },
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M8_display_none_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M12_visibility_hidden": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X1_opacity_0_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X2_gr_display_none": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X3_gr_font_size_0": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X4_ft_colore_trasparente": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X5_chip_altezza0_overflow": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X6_chip_clip_path": {
+      "fallisce": [],
+      "tot": 7
+     }
+    }
+   },
+   "soglia": {
+    "mutazioni_rilevate": "6 su 6"
+   }
+  },
+  {
+   "id": "V6-limiti",
+   "cella": "375x812|worst",
+   "esito": "informativo",
+   "valori": {
+    "X4": "non rilevata",
+    "X5": "non rilevata",
+    "X6": "non rilevata"
+   },
+   "soglia": null,
+   "nota": "limite noto: fuori dal perimetro di V6"
+  },
+  {
+   "id": "V6",
+   "cella": "1280x800|guasta",
+   "esito": "fail",
+   "valori": {
+    "condizioni": {
+     "base_non_fallisce": true,
+     "neutra_non_fallisce": true,
+     "M6_rilevata": false,
+     "M8_rilevata": false,
+     "M12_rilevata": false,
+     "X1_rilevata": false,
+     "X2_rilevata": false,
+     "X3_rilevata": false
+    },
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M8_display_none_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M12_visibility_hidden": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X1_opacity_0_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X2_gr_display_none": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X3_gr_font_size_0": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X4_ft_colore_trasparente": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X5_chip_altezza0_overflow": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X6_chip_clip_path": {
+      "fallisce": [],
+      "tot": 7
+     }
+    }
+   },
+   "soglia": {
+    "mutazioni_rilevate": "6 su 6"
+   }
+  },
+  {
+   "id": "V6-limiti",
+   "cella": "1280x800|guasta",
+   "esito": "informativo",
+   "valori": {
+    "X4": "non rilevata",
+    "X5": "non rilevata",
+    "X6": "non rilevata"
+   },
+   "soglia": null,
+   "nota": "limite noto: fuori dal perimetro di V6"
+  },
+  {
+   "id": "V6",
+   "cella": "375x812|guasta",
+   "esito": "fail",
+   "valori": {
+    "condizioni": {
+     "base_non_fallisce": true,
+     "neutra_non_fallisce": true,
+     "M6_rilevata": false,
+     "M8_rilevata": false,
+     "M12_rilevata": false,
+     "X1_rilevata": false,
+     "X2_rilevata": false,
+     "X3_rilevata": false
+    },
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M8_display_none_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M12_visibility_hidden": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X1_opacity_0_chip": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X2_gr_display_none": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X3_gr_font_size_0": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X4_ft_colore_trasparente": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X5_chip_altezza0_overflow": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "X6_chip_clip_path": {
+      "fallisce": [],
+      "tot": 7
+     }
+    }
+   },
+   "soglia": {
+    "mutazioni_rilevate": "6 su 6"
+   }
+  },
+  {
+   "id": "V6-limiti",
+   "cella": "375x812|guasta",
+   "esito": "informativo",
+   "valori": {
+    "X4": "non rilevata",
+    "X5": "non rilevata",
+    "X6": "non rilevata"
+   },
+   "soglia": null,
+   "nota": "limite noto: fuori dal perimetro di V6"
+  },
+  {
+   "id": "V6",
+   "cella": "1280x800|wave",
+   "esito": "non_applicabile",
+   "valori": {
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": "n/a:Cannot read properties of undefined (rea",
+     "M8_display_none_chip": "n/a:Cannot read properties of undefined (rea",
+     "M12_visibility_hidden": "n/a:Cannot read properties of undefined (rea",
+     "X1_opacity_0_chip": "n/a:Cannot read properties of undefined (rea",
+     "X2_gr_display_none": "n/a:Cannot read properties of undefined (rea",
+     "X3_gr_font_size_0": "n/a:Cannot read properties of undefined (rea",
+     "X4_ft_colore_trasparente": "n/a:Cannot read properties of undefined (rea",
+     "X5_chip_altezza0_overflow": "n/a:Cannot read properties of undefined (rea",
+     "X6_chip_clip_path": "n/a:Cannot read properties of undefined (rea"
+    }
+   },
+   "soglia": null,
+   "nota": "nessun chip d'errore nello stato: mutazioni non applicabili"
+  },
+  {
+   "id": "V6",
+   "cella": "375x812|wave",
+   "esito": "non_applicabile",
+   "valori": {
+    "mutazioni": {
+     "base": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "neutra_data_x": {
+      "fallisce": [],
+      "tot": 7
+     },
+     "M6_parola_visibile_errore_diventa_info": "n/a:Cannot read properties of undefined (rea",
+     "M8_display_none_chip": "n/a:Cannot read properties of undefined (rea",
+     "M12_visibility_hidden": "n/a:Cannot read properties of undefined (rea",
+     "X1_opacity_0_chip": "n/a:Cannot read properties of undefined (rea",
+     "X2_gr_display_none": "n/a:Cannot read properties of undefined (rea",
+     "X3_gr_font_size_0": "n/a:Cannot read properties of undefined (rea",
+     "X4_ft_colore_trasparente": "n/a:Cannot read properties of undefined (rea",
+     "X5_chip_altezza0_overflow": "n/a:Cannot read properties of undefined (rea",
+     "X6_chip_clip_path": "n/a:Cannot read properties of undefined (rea"
+    }
+   },
+   "soglia": null,
+   "nota": "nessun chip d'errore nello stato: mutazioni non applicabili"
+  }
+ ]
+}

@@ -122,6 +122,21 @@ Si usano `Intl.RelativeTimeFormat` e `Intl.DateTimeFormat`, non stringhe costrui
 | Nessun permesso | Azioni disabilitate: la riga ha lo stesso layout? |
 | L'utente corrente nella lista | Etichette «Tu», azioni che non valgono per sé stessi |
 
+## Stati nel tempo
+
+Non e' un valore ma una sequenza: si rompe fra due letture, non in una. Ogni riga richiede la guardia di
+precondizione (contratto §3: la caduta e' avvenuta davvero, i dati sono cambiati fra le due letture) e l'attesa
+per segnale (contratto §5), mai per tempo fisso.
+
+| Sequenza | Cosa rompe |
+|---|---|
+| Caduta del canale (SSE, socket, poll fermo) | Nessun avviso alla persona; lo stato mostrato resta quello vecchio come se fosse vivo |
+| Riconnessione | Il ritorno ridisegna da zero: perdono fuoco, `<details>` aperti e scorrimento; eventi doppi |
+| Fonte spenta (la funzione misurata non e' accesa) | Pannello vuoto che passa per «tutto bene»; l'esito corretto e' `non_applicabile` (contratto §4) |
+| Pagina a ondate (fatti a 3 s, altri a 8 s) | Una misura presa fra le ondate legge una pagina a meta'; un «contenuto fermo per 1 s» chiude in anticipo |
+| Fonte che torna con meno dati di prima | Elementi che sparivano e non tornano, chiavi riconciliate male |
+| Caduta durante una resa | Corpo rifatto con `replaceChildren`: la riconciliazione che valeva fra due rese buone non vale fra due stati diversi |
+
 ## Ambiente
 
 Non sono dati, ma si controllano allo stesso modo: si passa al caso peggiore, poi si cambia questo.

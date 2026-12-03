@@ -1,0 +1,93 @@
+{
+ "oracolo": "v13",
+ "bersaglio": "prototipo",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V13",
+   "esito": "pass",
+   "celle": 4,
+   "pass": 4,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V13-controllo",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V13",
+   "cella": "1024x768",
+   "esito": "pass",
+   "valori": {
+    "max": 77,
+    "el": "nota",
+    "nota": 445
+   },
+   "soglia": {
+    "caratteri_per_riga": "<= 80"
+   }
+  },
+  {
+   "id": "V13",
+   "cella": "1280x800",
+   "esito": "pass",
+   "valori": {
+    "max": 77,
+    "el": "nota",
+    "nota": 445
+   },
+   "soglia": {
+    "caratteri_per_riga": "<= 80"
+   }
+  },
+  {
+   "id": "V13",
+   "cella": "1920x1080",
+   "esito": "pass",
+   "valori": {
+    "max": 77,
+    "el": "nota",
+    "nota": 445
+   },
+   "soglia": {
+    "caratteri_per_riga": "<= 80"
+   }
+  },
+  {
+   "id": "V13",
+   "cella": "2560x1440",
+   "esito": "pass",
+   "valori": {
+    "max": 77,
+    "el": "nota",
+    "nota": 445
+   },
+   "soglia": {
+    "caratteri_per_riga": "<= 80"
+   }
+  },
+  {
+   "id": "V13-controllo",
+   "cella": "2560x1440",
+   "esito": "pass",
+   "valori": {
+    "max": 144,
+    "el": "nota",
+    "nota": 950
+   },
+   "soglia": {
+    "caratteri_per_riga": "> 80"
+   },
+   "nota": "limite tolto: l'oracolo vede la riga lunga"
+  }
+ ]
+}

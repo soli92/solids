@@ -1,0 +1,482 @@
+{
+ "oracolo": "v7v8v11g6",
+ "bersaglio": "prototipo",
+ "url": "http://127.0.0.1:18840/genui-v2/",
+ "esiti": [
+  {
+   "id": "V7",
+   "esito": "pass",
+   "celle": 4,
+   "pass": 4,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V7-no",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V7-caduto",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V8",
+   "esito": "pass",
+   "celle": 2,
+   "pass": 2,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V8-tocco",
+   "esito": "pass",
+   "celle": 2,
+   "pass": 2,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "V11",
+   "esito": "pass",
+   "celle": 1,
+   "pass": 1,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  },
+  {
+   "id": "G6",
+   "esito": "pass",
+   "celle": 4,
+   "pass": 4,
+   "fail": 0,
+   "non_applicabile": 0,
+   "informativo": 0
+  }
+ ],
+ "celle": [
+  {
+   "id": "V7",
+   "cella": "riposo",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "nessun_gate": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? Nessun gate in attesa tra i lavori avviati da quiFonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 0,
+     "disabled": 0,
+     "ae": "BODY#",
+     "live": null
+    }
+   },
+   "soglia": {
+    "pulsanti_dopo_risposta": 0,
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V7",
+   "cella": "wave",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "nessun_gate": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? Nessun gate in attesa tra i lavori avviati da quiFonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 0,
+     "disabled": 0,
+     "ae": "BODY#",
+     "live": null
+    }
+   },
+   "soglia": {
+    "pulsanti_dopo_risposta": 0,
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V7",
+   "cella": "worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "pulsanti_a_0": true,
+     "risposta_inviata": true,
+     "fuoco_su_esito": true,
+     "annuncio": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? 1 domanda in attesaDal lavoro avviato da qui: «Promuovo wiki/concepts/design-token.md a reviewed?»SìNoLa risposta è una submit(): la sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 2,
+     "disabled": 0,
+     "ae": "BODY#",
+     "live": null
+    },
+    "dopo_si": {
+     "txt": "Serve qualcuno? Risposta «Sì» inviataRisposta «Sì» inviata come submit(): la domanda non è più in attesa da questa plancia. La sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 0,
+     "disabled": 0,
+     "ae": "P#gate-esito",
+     "live": "Risposta «Sì» inviata come submit(): la domanda non è più in attesa da questa plancia."
+    },
+    "annunci": [
+     "live-gate: Risposta «Sì» inviata come submit(): la domanda non è più in attesa da questa plancia."
+    ]
+   },
+   "soglia": {
+    "pulsanti_dopo_risposta": 0,
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V7",
+   "cella": "guasta",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "non_osservabile": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? Non osservabileNon posso dire se un lavoro avviato da qui abbia una domanda in attesa: lo stato dei turni si legge dall'event store, che non è leggibile (analytics/events/2026-11.jsonl). Assunzione del prototipo, da confermare. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di",
+     "btn": 0,
+     "disabled": 0,
+     "ae": "BODY#",
+     "live": null
+    }
+   },
+   "soglia": {
+    "pulsanti_dopo_risposta": 0,
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V7-no",
+   "cella": "worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "pulsanti_a_0": true,
+     "risposta_inviata": true,
+     "fuoco_su_esito": true,
+     "annuncio": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? 1 domanda in attesaDal lavoro avviato da qui: «Promuovo wiki/concepts/design-token.md a reviewed?»SìNoLa risposta è una submit(): la sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 2,
+     "disabled": 0,
+     "ae": "BODY#",
+     "live": null
+    },
+    "dopo_no": {
+     "txt": "Serve qualcuno? Risposta «No» inviataRisposta «No» inviata come submit(): la domanda non è più in attesa da questa plancia. La sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 0,
+     "disabled": 0,
+     "ae": "P#gate-esito",
+     "live": "Risposta «No» inviata come submit(): la domanda non è più in attesa da questa plancia."
+    },
+    "annunci": [
+     "live-gate: Risposta «No» inviata come submit(): la domanda non è più in attesa da questa plancia."
+    ]
+   },
+   "soglia": {
+    "pulsanti_dopo_risposta": 0,
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V7-caduto",
+   "cella": "worst",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "pulsanti_presenti": true,
+     "tutti_disabilitati": true,
+     "click_non_invia": true
+    },
+    "prima_click": {
+     "txt": "Serve qualcuno? 1 domanda in attesaDal lavoro avviato da qui: «Promuovo wiki/concepts/design-token.md a reviewed?»SìNoLa risposta è una submit(): la sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 2,
+     "disabled": 2,
+     "ae": "BODY#",
+     "live": null
+    },
+    "dopo_click": {
+     "txt": "Serve qualcuno? 1 domanda in attesaDal lavoro avviato da qui: «Promuovo wiki/concepts/design-token.md a reviewed?»SìNoLa risposta è una submit(): la sessione scrive, la plancia no. Fonte: turno avviato da questa plancia · fixture.Limite: la plancia non vede i gate di una sessione indipendente: le domande compaiono nel terminale.",
+     "btn": 2,
+     "disabled": 2,
+     "ae": "BODY#",
+     "live": null
+    }
+   },
+   "soglia": {
+    "pulsanti_disabilitati": "tutti",
+    "invio": "nessuno"
+   }
+  },
+  {
+   "id": "V8",
+   "cella": "375x812",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "azioni_eseguite": true,
+     "fuoco_non_su_body": true,
+     "annunciate": true
+    },
+    "azioni": [
+     {
+      "nome": "avanti0",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti1",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti2",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti3",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "indietro0",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "indietro1",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "scelta_vicino",
+      "ok": 1,
+      "ae": "DIV#vic-centro",
+      "ann": 1
+     }
+    ],
+    "modo": "vicinato",
+    "errs": []
+   },
+   "soglia": {
+    "annunci_per_azione": ">= 1",
+    "fuoco_su_body": 0
+   }
+  },
+  {
+   "id": "V8",
+   "cella": "320x568",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "azioni_eseguite": true,
+     "fuoco_non_su_body": true,
+     "annunciate": true
+    },
+    "azioni": [
+     {
+      "nome": "avanti0",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti1",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti2",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "avanti3",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "indietro0",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "indietro1",
+      "ok": 1,
+      "ae": "BUTTON#",
+      "ann": 1
+     },
+     {
+      "nome": "scelta_vicino",
+      "ok": 1,
+      "ae": "DIV#vic-centro",
+      "ann": 1
+     }
+    ],
+    "modo": "vicinato",
+    "errs": []
+   },
+   "soglia": {
+    "annunci_per_azione": ">= 1",
+    "fuoco_su_body": 0
+   }
+  },
+  {
+   "id": "V8-tocco",
+   "cella": "375x812",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "al_centro": true,
+     "annunciato": true
+    },
+    "nome": "index",
+    "centro": "index",
+    "annunci": 1,
+    "dimBottone": [
+     62,
+     44
+    ]
+   },
+   "soglia": {
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V8-tocco",
+   "cella": "320x568",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "al_centro": true,
+     "annunciato": true
+    },
+    "nome": "index",
+    "centro": "index",
+    "annunci": 1,
+    "dimBottone": [
+     62,
+     44
+    ]
+   },
+   "soglia": {
+    "annunci": ">= 1"
+   }
+  },
+  {
+   "id": "V11",
+   "cella": "375x812",
+   "esito": "pass",
+   "valori": {
+    "condizioni": {
+     "nome_non_vuoto": true,
+     "contenuto_nel_testo_visibile": true,
+     "non_e_il_compartimento_corrente": true
+    },
+    "nome": "Compartimenti",
+    "descrizione": "Grafo della wiki",
+    "testoVisibile": "☰ Compartimenti Grafo della wiki",
+    "compartimentoCorrente": "Grafo della wiki"
+   },
+   "soglia": {
+    "regola": "nome accessibile = funzione del pulsante, contenuto nel testo visibile (2.5.3), diverso dal compartimento corrente"
+   }
+  },
+  {
+   "id": "G6",
+   "cella": "riposo",
+   "esito": "pass",
+   "valori": {
+    "fatti": [
+     "Agenti in corso: 0 event store: lanci − terminati · calcolato ora · fixture lanci meno terminati, letti dall'event store di questa factory (non osserva altre sessioni né i loro gate); il Flusso riproduce una registrazione e parte da zero, per questo i due numeri non coincidono"
+    ],
+    "perimetro": true,
+    "numero": true,
+    "non_osservabile": false
+   },
+   "soglia": {
+    "frase": "non osserva altre sessioni"
+   }
+  },
+  {
+   "id": "G6",
+   "cella": "wave",
+   "esito": "pass",
+   "valori": {
+    "fatti": [
+     "Agenti in corso: 5 event store: lanci − terminati · calcolato ora · fixture lanci meno terminati, letti dall'event store di questa factory (non osserva altre sessioni né i loro gate); il Flusso riproduce una registrazione e parte da zero, per questo i due numeri non coincidono"
+    ],
+    "perimetro": true,
+    "numero": true,
+    "non_osservabile": false
+   },
+   "soglia": {
+    "frase": "non osserva altre sessioni"
+   }
+  },
+  {
+   "id": "G6",
+   "cella": "worst",
+   "esito": "pass",
+   "valori": {
+    "fatti": [
+     "Agenti in corso: 12 event store: lanci − terminati · calcolato ora · fixture stantio: lettura di 6 min fa, riga 412 non leggibile · conteggio parziale lanci meno terminati, letti dall'event store di questa factory (non osserva altre sessioni né i loro gate); il Flusso riproduce una registrazione e parte da zero, per questo i due numeri non coincidono"
+    ],
+    "perimetro": true,
+    "numero": true,
+    "non_osservabile": false
+   },
+   "soglia": {
+    "frase": "non osserva altre sessioni"
+   }
+  },
+  {
+   "id": "G6",
+   "cella": "guasta",
+   "esito": "pass",
+   "valori": {
+    "fatti": [
+     "◆ fonte guasta Agenti in corso, segnalazioni e eventi recenti: non osservabili finché l'event store non è leggibile analytics/events/2026-11.jsonl · non calcolabili · fixture"
+    ],
+    "perimetro": false,
+    "numero": false,
+    "non_osservabile": true
+   },
+   "soglia": {
+    "frase": "non osserva altre sessioni"
+   }
+  }
+ ]
+}

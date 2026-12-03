@@ -270,7 +270,7 @@ def _rate_card_version(rates_path: Path) -> str:
         result = subprocess.run(
             ["git", "-C", str(REPO_ROOT), "log", "-1", "--format=%h", "--", str(rates_path)],
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             timeout=120,  # git sotto carico: lo .sh non ha timeout, un fallback silenzioso cambierebbe l'output
         )
         gh = result.stdout.strip()
@@ -922,4 +922,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

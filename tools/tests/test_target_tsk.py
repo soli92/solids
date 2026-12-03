@@ -44,8 +44,8 @@ GITMODULES = """[submodule "code_repos/app"]
 
 
 def _root(tmp_path, cfg=CFG):
-    (tmp_path / "factory.config.yaml").write_text(cfg)
-    (tmp_path / ".gitmodules").write_text(GITMODULES)
+    (tmp_path / "factory.config.yaml").write_text(cfg, encoding="utf-8")
+    (tmp_path / ".gitmodules").write_text(GITMODULES, encoding="utf-8")
     return tmp_path
 
 
@@ -55,12 +55,12 @@ def _tsk(root: Path, tid="XX-TSK-001", **fm) -> None:
     base = dict(layer="fe", consumer="agent", status="todo", priority="P1")
     base.update(fm)
     righe = "".join(f"{k}: {v}\n" for k, v in base.items())
-    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n\n# {tid}\n")
+    (d / f"{tid}.md").write_text(f"---\nid: {tid}\n{righe}---\n\n# {tid}\n", encoding="utf-8")
 
 
 def _run(root: Path, *args: str):
     r = subprocess.run([sys.executable, str(LINT / "check_target_tsk.py"), "--root", str(root), "--json", *args],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode in (0, 1), r.stderr
     return json.loads(r.stdout)
 
@@ -175,7 +175,7 @@ def test_strict_esce_1_con_error(tmp_path):
     root = _root(tmp_path, CFG.replace("tsk_target: warning", "tsk_target: error"))
     _tsk(root, layer="fe")
     r = subprocess.run([sys.executable, str(LINT / "check_target_tsk.py"), "--root", str(root), "--strict"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 1
 
 
@@ -184,3 +184,93 @@ def test_gitmodules_opzionale_per_default(tmp_path):
     root = _root(tmp_path, CFG.replace("    tsk_target_gitmodules: true\n", ""))
     _tsk(root, code_path="code_repos/inesistente", layer="be")
     assert _codici(root) == []
+
+
+# --- TSK-1155: nome riservato `factory`, niente auto-derive su docs / repo cliente riservato ---
+
+CFG_CLIENTE = """routing:
+  docs: agent
+  be: agent
+  fe: agent
+
+ai_attribution_policy:
+  suppress_ai_traces: true
+
+ai_policy_check:
+  enabled: false
+  scope:
+    - path: code_repos/cliente
+
+code_paths:
+  - name: cliente
+    path: code_repos/cliente
+    layers: [docs, be]
+  - name: ui
+    path: code_repos/ui
+    layers: [fe]
+
+lint:
+  kanban:
+    tsk_target: error
+"""
+
+
+def test_target_factory_accettato(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE)
+    _tsk(root, layer="docs", target="factory")
+    _tsk(root, "XX-TSK-002", layer="be", target="factory")
+    out = _run(root)
+    assert out["findings"] == []
+    assert out["stats"]["risolti"] == 2
+
+
+def test_docs_senza_target_con_una_sola_voce_e_obbligatorio(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE)
+    _tsk(root, layer="docs")
+    f = _run(root)["findings"]
+    assert [x["codice"] for x in f] == ["target-obbligatorio"]
+    assert f[0]["sev"] == "ERROR"
+
+
+def test_repo_cliente_sotto_suppress_senza_target_e_obbligatorio(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE)
+    _tsk(root, layer="be")
+    assert _codici(root) == ["target-obbligatorio"]
+
+
+def test_repo_non_riservato_si_auto_deriva_come_prima(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE)
+    _tsk(root, layer="fe")  # `ui` non e' in scope: auto-derive
+    assert _codici(root) == []
+
+
+def test_suppress_spento_be_si_auto_deriva_docs_no(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE.replace("suppress_ai_traces: true", "suppress_ai_traces: false"))
+    _tsk(root, layer="be")
+    _tsk(root, "XX-TSK-002", layer="docs")
+    assert _codici(root) == ["target-obbligatorio"]  # solo il docs
+
+
+def test_scope_commentato_non_conta(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE.replace("    - path: code_repos/cliente", "    #  - path: code_repos/cliente"))
+    _tsk(root, layer="be")
+    assert _codici(root) == []
+
+
+def test_target_esplicito_o_code_path_su_docs_risolve(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE)
+    _tsk(root, layer="docs", target="cliente")
+    _tsk(root, "XX-TSK-002", layer="docs", code_path=".")
+    assert _codici(root) == []
+
+
+def test_voce_chiamata_factory_e_error(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE.replace("name: ui", "name: factory"))
+    out = _run(root)
+    assert [x["codice"] for x in out["findings"]] == ["nome-riservato"]
+    assert out["findings"][0]["sev"] == "ERROR"
+
+
+def test_nome_riservato_con_regola_spenta_tace(tmp_path):
+    root = _root(tmp_path, CFG_CLIENTE.replace("tsk_target: error", "tsk_target: off").replace("name: ui", "name: factory"))
+    assert _run(root)["findings"] == []

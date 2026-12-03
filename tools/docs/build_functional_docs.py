@@ -28,6 +28,15 @@ Larghezze di colonna: un commento HTML su una riga propria, subito prima della t
     <!-- col-widths: 8.5,8.5 -->
 elenca le larghezze in cm (una per colonna). Senza commento le colonne restano di larghezza automatica;
 se il numero di valori non coincide con le colonne il commento e' ignorato con un avviso.
+Meccanica Word di --file (EP-113 US-442):
+- la riga d'intestazione di ogni tabella si ripete in cima a ogni pagina;
+- le celle che contengono un solo identificativo (es. REQ-UC02, RU.10_005, TSK-1074: nessuno spazio,
+  almeno una cifra e un separatore - _ .) non vanno mai a capo (noWrap);
+- un'immagine su una riga propria, ![titolo](percorso), diventa una figura centrata (larga al massimo
+  15 cm) con la didascalia "Figura N – titolo" a numerazione automatica (campo SEQ); il percorso e'
+  relativo al file markdown. Con almeno una figura il documento termina con l'Elenco delle figure e
+  chiede a Word di aggiornare i campi all'apertura. Un'immagine remota o mancante non blocca: resta
+  un segnaposto nel testo e un avviso su stderr.
 
 Codici di uscita: 0 ok, 1 errore (servizio, file o python-docx mancanti), 2 redazione fallita.
 """
@@ -336,6 +345,11 @@ def write_docx(fm: dict, body: str, name: str, dest: Path, today: str) -> bool:
 _RUNS = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|(?<![*\w])\*[^*\s](?:[^*]*[^*\s])?\*(?![*\w]))")
 _WIDTHS = re.compile(r"^\s*<!--\s*col-widths:\s*([0-9.,\s]+?)\s*-->\s*$")
 _COMMENT = re.compile(r"^\s*<!--.*-->\s*$")
+_IMG = re.compile(r'^\s*!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)\s*$')
+# un identificativo da non spezzare: un solo token, con almeno una cifra e un separatore
+_ID_CELL = re.compile(r"^(?=\S*\d)(?=\S*[-_.])[A-Za-z0-9][A-Za-z0-9._-]{2,31}$")
+FIGURE_LABEL = "Figura"
+FIGURE_MAX_CM = 15.0
 
 
 def _add_runs(par, text: str, bold: bool = False) -> None:
@@ -365,13 +379,14 @@ def _add_runs(par, text: str, bold: bool = False) -> None:
 
 def _parse_blocks(lines: List[str]) -> list:
     """Raggruppa le righe in blocchi: ('h', livello, testo), ('table', righe, larghezze), ('bullet', livello, testo),
-    ('num', n, testo), ('p', testo)."""
+    ('num', n, testo), ('img', titolo, percorso), ('code', righe), ('p', testo)."""
     blocks: list = []
     i = 0
     widths: Optional[List[float]] = None
 
     def is_start(ln: str) -> bool:
         return bool(ln.startswith("#") or ln.lstrip().startswith("|") or re.match(r"^\s*[-*+] ", ln)
+                    or _IMG.match(ln)
                     or re.match(r"^\d+[.)] ", ln) or ln.strip() in ("", "---") or _COMMENT.match(ln)
                     or re.match(r"^\s*(```|~~~)", ln))
 
@@ -401,6 +416,11 @@ def _parse_blocks(lines: List[str]) -> list:
                 i += 1
             blocks.append(("table", rows, widths))
             widths = None
+            continue
+        im = _IMG.match(ln)
+        if im:
+            blocks.append(("img", im.group(1).strip(), im.group(2)))
+            i += 1
             continue
         m = re.match(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$", ln)
         if m:
@@ -440,8 +460,98 @@ def _apply_widths(t, widths: List[float], ncol: int, name: str) -> None:
             cell.width = Cm(wcm)
 
 
-def write_docx_file(fm: dict, body: str, name: str, dest: Path, template: Optional[Path] = None) -> None:
-    """Word di un markdown qualsiasi (modalita' --file). Richiede python-docx (ImportError se manca)."""
+def _add_field(par, instr: str, placeholder: str) -> None:
+    """Campo Word complesso (begin / instrText / separate / risultato / end): Word lo ricalcola."""
+    from docx.oxml import OxmlElement  # type: ignore
+    from docx.oxml.ns import qn  # type: ignore
+
+    def fld(kind: str) -> None:
+        fc = OxmlElement("w:fldChar")
+        fc.set(qn("w:fldCharType"), kind)
+        par.add_run()._r.append(fc)
+
+    fld("begin")
+    it = OxmlElement("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = instr
+    par.add_run()._r.append(it)
+    fld("separate")
+    par.add_run(placeholder)
+    fld("end")
+
+
+def _repeat_header(row) -> None:
+    from docx.oxml import OxmlElement  # type: ignore
+    from docx.oxml.ns import qn  # type: ignore
+
+    trpr = row._tr.get_or_add_trPr()
+    if trpr.find(qn("w:tblHeader")) is None:
+        h = OxmlElement("w:tblHeader")
+        h.set(qn("w:val"), "true")
+        trpr.append(h)
+
+
+def _no_wrap(cell) -> None:
+    from docx.oxml import OxmlElement  # type: ignore
+    from docx.oxml.ns import qn  # type: ignore
+
+    tcpr = cell._tc.get_or_add_tcPr()
+    if tcpr.find(qn("w:noWrap")) is None:
+        tcpr.append(OxmlElement("w:noWrap"))
+
+
+def _set_update_fields(d) -> None:
+    from docx.oxml import OxmlElement  # type: ignore
+    from docx.oxml.ns import qn  # type: ignore
+
+    settings = d.settings.element
+    for old in settings.findall(qn("w:updateFields")):
+        settings.remove(old)
+    uf = OxmlElement("w:updateFields")
+    uf.set(qn("w:val"), "true")
+    settings.append(uf)
+
+
+def _add_figure(d, title: str, src: str, base_dir: Optional[Path], name: str) -> bool:
+    """Figura centrata con didascalia SEQ. False (segnaposto + avviso) se l'immagine non e' leggibile."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH  # type: ignore
+    from docx.shared import Cm  # type: ignore
+
+    remote = bool(re.match(r"^[a-z][a-z0-9+.-]*://", src, re.I))
+    path = Path(src) if Path(src).is_absolute() else (base_dir or Path.cwd()) / src
+    if remote or not path.is_file():
+        print("%s: immagine non inclusa (%s): remota o non trovata" % (name, src), file=sys.stderr)
+        d.add_paragraph("[immagine non inclusa: %s]" % src)
+        return False
+    p = d.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    try:
+        shape = p.add_run().add_picture(str(path))
+    except Exception as e:  # formato non riconosciuto da python-docx
+        p._p.getparent().remove(p._p)
+        print("%s: immagine non inclusa (%s): %s" % (name, src, e), file=sys.stderr)
+        d.add_paragraph("[immagine non inclusa: %s]" % src)
+        return False
+    if shape.width > Cm(FIGURE_MAX_CM):
+        ratio = Cm(FIGURE_MAX_CM) / shape.width
+        shape.height = int(shape.height * ratio)
+        shape.width = Cm(FIGURE_MAX_CM)
+    try:
+        cap = d.add_paragraph(style="Caption")
+    except KeyError:
+        cap = d.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cap.add_run(FIGURE_LABEL + " ")
+    _add_field(cap, " SEQ %s \\* ARABIC " % FIGURE_LABEL, "1")
+    if title:
+        cap.add_run(" \u2013 " + _plain(title))
+    return True
+
+
+def write_docx_file(fm: dict, body: str, name: str, dest: Path, template: Optional[Path] = None,
+                    base_dir: Optional[Path] = None) -> None:
+    """Word di un markdown qualsiasi (modalita' --file). Richiede python-docx (ImportError se manca).
+    base_dir: cartella da cui risolvere i percorsi relativi delle immagini (di norma quella del .md)."""
     import docx  # type: ignore
     from docx.shared import Pt, Cm  # type: ignore
 
@@ -453,6 +563,7 @@ def write_docx_file(fm: dict, body: str, name: str, dest: Path, template: Option
                 bodyel.remove(el)
     title = doc_title(fm, body, name)
     title_done = False
+    figures = 0
     for blk in _parse_blocks(body.replace("\r\n", "\n").split("\n")):
         kind = blk[0]
         if kind == "h":
@@ -477,7 +588,11 @@ def write_docx_file(fm: dict, body: str, name: str, dest: Path, template: Option
                 pass
             for ri, row in enumerate(rows):
                 for ci in range(ncol):
-                    _add_runs(t.cell(ri, ci).paragraphs[0], row[ci] if ci < len(row) else "", bold=(ri == 0))
+                    cell_text = row[ci] if ci < len(row) else ""
+                    _add_runs(t.cell(ri, ci).paragraphs[0], cell_text, bold=(ri == 0))
+                    if ri > 0 and _ID_CELL.match(_plain(cell_text)):
+                        _no_wrap(t.cell(ri, ci))
+            _repeat_header(t.rows[0])
             if blk[2]:
                 _apply_widths(t, blk[2], ncol, name)
         elif kind == "bullet":
@@ -488,12 +603,19 @@ def write_docx_file(fm: dict, body: str, name: str, dest: Path, template: Option
             p.paragraph_format.left_indent = Cm(0.63)
             p.paragraph_format.first_line_indent = Cm(-0.63)
             _add_runs(p, blk[1] + ". " + blk[2])
+        elif kind == "img":
+            figures += _add_figure(d, blk[1], blk[2], base_dir, name)
         elif kind == "code":
             for cl in blk[1]:
                 d.add_paragraph(cl)
         else:
             p = d.add_paragraph()
             _add_runs(p, blk[1])
+    if figures:
+        d.add_paragraph("Elenco delle figure", style="Heading 1")
+        _add_field(d.add_paragraph(), ' TOC \\h \\z \\c "%s" ' % FIGURE_LABEL,
+                   "Aggiornare i campi (F9) per l'elenco delle figure.")
+        _set_update_fields(d)
     d.core_properties.title = title
     d.save(str(dest))
 
@@ -531,7 +653,7 @@ def build_file(root: Path, cfg: dict, src: Path, out_dir: Optional[Path] = None,
     dest_dir = out_dir if out_dir is not None else src.parent
     dest_dir.mkdir(parents=True, exist_ok=True)
     (dest_dir / (src.stem + ".html")).write_text(h, encoding="utf-8")
-    write_docx_file(fm, body, src.stem, dest_dir / (src.stem + ".docx"), template)
+    write_docx_file(fm, body, src.stem, dest_dir / (src.stem + ".docx"), template, base_dir=src.parent)
     print("%s: html + docx in %s" % (src.name, dest_dir))
     return 0
 

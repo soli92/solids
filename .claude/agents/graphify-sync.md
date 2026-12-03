@@ -1,5 +1,6 @@
 ---
 name: graphify-sync
+reparto: conoscenza
 description: Estrae knowledge graph da un code_path target via Graphify CLI (PATTERN §16 + §20.10, v2.14 Fase 2). Sub-agent Sync per la sorgente "codebase as graph". Scrive in raw/ + side-channel .graphify-state/. Read-only verso code_path scansionato (§7 r.17).
 model: claude-haiku-5-5
 tools: [Read, Write, Edit, Glob, Bash]

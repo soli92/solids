@@ -84,7 +84,7 @@ Composizione con a11y Modalità 2 sicura senza contesa: `visual_status`, `ux_ui_
 ADR-019 §Rationale 7. Procedura operativa completa: `.claude/skills/parallel-scheduling.md`
 §Dominio `ux-ui-review` → «Procedura di dispatch condizionale».
 
-**Composizione N × M (premortem, v2.16)**: il dominio `premortem` introduce un **secondo livello** di parallelismo annidato. Lo scheduler dispatcha N invocazioni `/premortem` parallele (dominio sopra); ognuna **internamente** esegue la Fase 4 (Parallel Deep-Dives) con fan-out fino a `max_parallel: 8` sub-agent investigatori (cap **hardcoded** nella skill — ADR-001, distinto dal `scheduler.max_parallel`). Esempio peggiore con `scheduler.max_parallel: 4` e 3 `/premortem` attive: 3 × 8 = **24 sub-agent contemporanei**. R.S1 (single-committer, §7 r.12) è preservato automaticamente: i sub-agent della Fase 4 **non scrivono su filesystem**, ritornano solo al caller, che serializza ogni append. I due `max_parallel` (scheduler vs cap interno Fase 4) vivono a livelli diversi e non vanno confusi.
+**Composizione N × M (premortem, v2.16)**: il dominio `premortem` introduce un **secondo livello** di parallelismo annidato. Lo scheduler dispatcha N invocazioni `/premortem` parallele (dominio sopra); ognuna **internamente** esegue la Fase 4 (Parallel Deep-Dives) con fan-out fino a `max_parallel: 8` sub-agent investigatori (cap **hardcoded** nella skill — ADR-001, distinto dal `scheduler.max_parallel`). Esempio peggiore con `scheduler.max_parallel: 4` e 3 `/premortem` attive: 3 × 8 = **24 sub-agent contemporanei**. R.S1 (single-committer, §7 r.12) è preservato automaticamente: i sub-agent della Fase 4 **non scrivono su filesystem**, ritornano solo al caller, che serializza ogni append. I due `max_parallel` (scheduler vs cap interno Fase 4) vivono a livelli diversi e non vanno confusi. Il gate R.S4 invece li **somma**: conta `F = Σ (1 + M_i)`, cioe' 3 × (1 + 8) = 27 lanci nell'esempio, non 3.
 
 **Temporal Handoff Block inter-wave (v2.18, EP-011, opt-in, ADR-031 §A)**: quando `temporal.handoff_protocol.enabled: true`, ogni sub-agent che completa il proprio scope include nel payload di ritorno verso l'Orchestrator un blocco `temporal_handoff:` YAML (skill `dev-handoff.md` / `vcs-handoff.md`). Il blocco è **opzionale** a livello di scheduler (backward compat R.P3 — a flag spento il payload di ritorno non lo contiene, comportamento identico v2.17); se presente, l'Orchestrator lo consuma per aggiornare `session_context` (elapsed cumulativo, `completed_steps[]`). EP-011 **non introduce un nuovo dominio di parallelismo** (è trasversale, non un nuovo livello DAG). Canale payload: Sub-agent → Orchestrator (return) — vedi §20.2 tabella canali e la nota `to_agent` per `context_summary`.
 
@@ -106,9 +106,13 @@ Lo scheduler **deve** rispettare:
 - **R.S3 — Cap di fan-out**. `factory.config.yaml.scheduler.max_parallel` (default `4`) è il
   numero massimo di sub-agent lanciati nello stesso turno. Lo scheduler taglia il group più
   grosso in chunk se eccede il cap.
-- **R.S4 — Gate umano sopra `parallel_gate_threshold`** (default `3`). Se un group ha `≥ threshold`
-  sub-agent, l'Orchestrator stampa il piano (lista TSK + sub-agent + estimate aggregato) e
-  attende `y/N` prima di dispatchare. Analogo a §7 r.15 (publish) e `ingest-protocol` Fase 2.
+- **R.S4 — Gate umano sopra `parallel_gate_threshold`** (default `3`). Il gate conta il **fan-out
+  effettivo** del group, non i suoi nodi: `F = Σ (1 + M_i)`, dove `M_i` e' il numero massimo di
+  lanci interni che il protocollo del nodo `i` dichiara (premortem: 8, cap ADR-001; gli altri domini
+  oggi: 0). Se `F ≥ threshold`, l'Orchestrator stampa il piano (lista TSK + sub-agent + `F` +
+  estimate aggregato) e attende `y/N` prima di dispatchare. Un solo `/premortem` ha `F = 9`, quindi
+  e' sempre gated. Analogo a §7 r.15 (publish) e `ingest-protocol` Fase 2. Il fan-out effettivo
+  e' la regola della tavola rotonda 3f8a1c5e (A10): contare N da solo sottostimava il gate fino a 8 volte.
 - **R.S5 — Ciclo nelle dipendenze = ABORT**. Mai "rompere" un ciclo automaticamente: rapporto
   agli umani con la lista delle entry coinvolte.
 - **R.S6 — Re-scheduling è idempotente**. Lo scheduler ricostruisce il DAG da capo a ogni `/run`;
@@ -174,8 +178,8 @@ VCS hand-off accodato seriale dopo ogni wave.
 Procedo? [y/N]
 ```
 
-Se `len(Group) ≥ parallel_gate_threshold`, l'Orchestrator attende conferma esplicita
-(R.S4); altrimenti dispatcha. Il piano è loggato in `memory/episodic/` per audit.
+Se il fan-out effettivo del group (`F = Σ (1 + M_i)`, R.S4) è `≥ parallel_gate_threshold`,
+l'Orchestrator attende conferma esplicita (R.S4); altrimenti dispatcha. Il piano è loggato in `memory/episodic/` per audit.
 
 **Estensione wave plan temporal budget (v2.19, EP-014, gated `temporal.budget.enabled: true`)**:
 quando il governor è attivo, il wave plan acquista 3 campi gated (`token_budget`,

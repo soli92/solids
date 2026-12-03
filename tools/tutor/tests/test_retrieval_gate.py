@@ -31,7 +31,7 @@ TRE_FLAG = ("capability_formativa:\n  enabled: {cf}\n  wiki_search_integration: 
 
 
 def _radice(tmp_path, cf="true", ws="true", integr="true"):
-    (tmp_path / "factory.config.yaml").write_text(TRE_FLAG.format(cf=cf, ws=ws, integr=integr))
+    (tmp_path / "factory.config.yaml").write_text(TRE_FLAG.format(cf=cf, ws=ws, integr=integr), encoding="utf-8")
     return str(tmp_path)
 
 
@@ -61,7 +61,7 @@ def test_l_interruttore_dell_integrazione_governa_davvero(tmp_path):
 
 def test_flag_assente_e_flag_falso_dicono_cose_diverse(tmp_path):
     """«Non dichiarato» e «dichiarato spento» portano a rimedi diversi."""
-    (tmp_path / "factory.config.yaml").write_text("wiki_search:\n  enabled: true\n")
+    (tmp_path / "factory.config.yaml").write_text("wiki_search:\n  enabled: true\n", encoding="utf-8")
     _, assente = retrieval_gate(str(tmp_path))
     _, falso = retrieval_gate(_radice(tmp_path, integr="false"))
     assert "non e' dichiarato" in assente
@@ -78,7 +78,7 @@ def test_config_illeggibile_chiude_il_gate(tmp_path):
 
 def test_a_gate_chiuso_la_ragione_e_registrata(tmp_path):
     (tmp_path / "wiki").mkdir()
-    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\nparola-cercata qui.\n")
+    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\nparola-cercata qui.\n", encoding="utf-8")
     _DEGRADAZIONI.clear()
     search_wiki("parola-cercata", _radice(tmp_path, integr="false"))
     degrado = ultima_degradazione()
@@ -89,7 +89,7 @@ def test_a_gate_chiuso_la_ragione_e_registrata(tmp_path):
 def test_il_grep_risponde_comunque(tmp_path):
     """R.WS1: a gate chiuso il tutor risponde lo stesso, col comportamento di prima."""
     (tmp_path / "wiki").mkdir()
-    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\n## Sezione\n\nparola-cercata qui.\n")
+    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\n## Sezione\n\nparola-cercata qui.\n", encoding="utf-8")
     risultati = search_wiki("parola-cercata", _radice(tmp_path, integr="false"))
     assert risultati and risultati[0]["source"].endswith("nota.md")
 
@@ -98,12 +98,28 @@ def test_indice_assente_nomina_il_comando_che_lo_costruisce(tmp_path):
     """`wiki_search.enabled: true` non garantisce che l'indice esista. Un messaggio che
     non dice come rimediare costringe a cercare il rimedio."""
     (tmp_path / "wiki").mkdir()
-    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\nparola-cercata.\n")
+    (tmp_path / "wiki" / "nota.md").write_text("# Nota\n\nparola-cercata.\n", encoding="utf-8")
     _DEGRADAZIONI.clear()
     search_wiki("parola-cercata", _radice(tmp_path))   # gate aperto, nessun indice
     degrado = ultima_degradazione()
     assert degrado is not None, "gate aperto e indice assente: la ragione va registrata"
     assert degrado["tipo"] == "indice-non-utilizzabile"
+
+
+def test_indice_presente_risponde_senza_degradare(tmp_path):
+    """Gate aperto e indice fts5 costruito: le citazioni arrivano dall'indice. Prima il
+    tutor invocava un modulo `wiki_search` inesistente e degradava sempre al grep."""
+    import subprocess
+    (tmp_path / "wiki" / "concepts").mkdir(parents=True)
+    (tmp_path / "wiki" / "concepts" / "nota.md").write_text(
+        "---\ntitle: Nota\nstatus: draft\n---\n# Nota\n\n## Sezione\n\nparolarara presente.\n", encoding="utf-8")
+    radice = _radice(tmp_path)
+    subprocess.run([sys.executable, str(RADICE / "tools" / "wiki-search" / "fts_index.py"),
+                    "--root", radice, "build"], check=True, capture_output=True)
+    _DEGRADAZIONI.clear()
+    citazioni = search_wiki("parolarara", radice)
+    assert ultima_degradazione() is None
+    assert [c["source"] for c in citazioni] == ["wiki/concepts/nota.md"]
 
 
 # ── Invariante 3 — citazioni verificabili ───────────────────────────────────

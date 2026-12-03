@@ -148,6 +148,7 @@ class WakeWordConfig:
     listen_chunk_ms: int = 100         # audio chunk duration in continuous listen (ms)
     min_detections: int = 2            # consecutive positive chunks to confirm (debounce)
     filter_threshold: int = 3          # max Levenshtein distance for first-turn filter (US-156)
+    soglia_dtw: Optional[float] = None  # distanza DTW (TSK-1233); None = SOGLIA_DTW_PROVVISORIA
 
     @classmethod
     def from_dict(cls, d: dict) -> "WakeWordConfig":
@@ -159,6 +160,7 @@ class WakeWordConfig:
             listen_chunk_ms=int(d.get("listen_chunk_ms", 100)),
             min_detections=int(d.get("min_detections", 2)),
             filter_threshold=int(d.get("filter_threshold", 3)),
+            soglia_dtw=None if d.get("soglia_dtw") is None else float(d["soglia_dtw"]),
         )
 
 
@@ -173,6 +175,44 @@ class CaptureConfig:
         return cls(
             onset_timeout_s=int(d.get("onset_timeout_s", 5)),
             max_duration_s=int(d.get("max_duration_s", 30)),
+        )
+
+
+DEFAULT_REVIEW_TRANSCRIPT_DIR = "~/.local/share/soli-voice/review/"
+
+
+@dataclass
+class ReviewConfig:
+    """Review mode (continuous listening + local transcript). Off by default: turn channel unchanged."""
+    enabled: bool = False
+    transcript_dir: str = DEFAULT_REVIEW_TRANSCRIPT_DIR  # must live outside any git repo
+    claude_bin: str = ""  # percorso dell'eseguibile `claude`; vuoto = lo si cerca nel PATH
+    modello: str = ""  # modello di `claude -p` per estrattore e navigazione; vuoto = predefinito della CLI
+    consent_phrase: str = ""  # avviso pronunciato all'avvio; vuoto = FRASE_CONSENSO (TSK-1215)
+    blocco_minuti: float = 5  # minuti tra due giri dell'estrattore (N)
+    pausa_blocco_s: float = 30  # secondi di pausa dopo cui l'estrattore parte senza attendere N (M)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ReviewConfig":
+        enabled = d.get("enabled", False)
+        if not isinstance(enabled, bool):
+            raise TypeError(
+                f"voice_channel.review.enabled deve essere bool, ricevuto: {type(enabled).__name__!r}"
+            )
+        def positivo(chiave: str, default: float) -> float:
+            v = d.get(chiave, default)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+                raise ValueError(f"voice_channel.review.{chiave} deve essere un numero > 0, ricevuto: {v!r}")
+            return v
+
+        return cls(
+            enabled=enabled,
+            blocco_minuti=positivo("blocco_minuti", 5),
+            pausa_blocco_s=positivo("pausa_blocco_s", 30),
+            transcript_dir=str(d.get("transcript_dir") or DEFAULT_REVIEW_TRANSCRIPT_DIR),
+            claude_bin=str(d.get("claude_bin") or ""),
+            modello=str(d.get("modello") or ""),
+            consent_phrase=str(d.get("consent_phrase") or "").strip(),
         )
 
 
@@ -266,6 +306,7 @@ class VoiceConfig:
     runtime: RuntimeConfig = field(default_factory=RuntimeConfig)
     wake_word: WakeWordConfig = field(default_factory=WakeWordConfig)
     capture: CaptureConfig = field(default_factory=CaptureConfig)
+    review: ReviewConfig = field(default_factory=ReviewConfig)
     log_level: str = "INFO"
     # Optional PID file path (US-159 AC5).
     # None → DEFAULT_PID_PATH in voice/app.py (~/.local/share/soli-voice/voice.pid).
@@ -330,6 +371,7 @@ class VoiceConfig:
             runtime=RuntimeConfig.from_dict(vc.get("runtime") or {}),
             wake_word=WakeWordConfig.from_dict(vc.get("wake_word") or {}),
             capture=CaptureConfig.from_dict(vc.get("capture") or {}),
+            review=ReviewConfig.from_dict(vc.get("review") or {}),
             log_level=log_level,
             pid_file_path=vc.get("pid_file_path", None),
         )

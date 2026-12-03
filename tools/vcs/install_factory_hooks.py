@@ -13,14 +13,34 @@ mai toccare un working tree con modifiche non committate (niente --force).
 HOOK INSTALLATI:
   - post-merge     -> dopo pull/merge sul repo padre
   - post-checkout  -> dopo checkout/switch di branch (non su checkout di file)
-  - pre-commit     -> SOLO con `wiki_lint.log_append_guard.hook: true` in factory.config.yaml
-                      (default false): se wiki/log.md e' in stage lancia
-                      tools/wiki/log_append_guard.py e rifiuta il commit se una riga sparisce
-                      senza archivio wiki/log-*.md. Opt-in, perche' e' l'unico hook che blocca.
+  - pre-commit     -> 1. marcatori di conflitto (`<<<<<<<`, `=======`, `>>>>>>>`) nei file in coda e
+                         append-only (tools/wiki/conflict_markers_check.py --staged): BLOCCANTE;
+                         exit 2 (controllo incompleto) avvisa e lascia passare.
+                      2. con `wiki_lint.log_append_guard.hook: true` in factory.config.yaml
+                         (default false): se wiki/log.md e' in stage lancia
+                         tools/wiki/log_append_guard.py e rifiuta il commit se una riga sparisce
+                         senza archivio wiki/log-*.md. Opt-in.
+                      Catena di guardie: dopo il log, la guardia dei segreti sui blob dell'indice
+                      (tools/security/secrets_guard.py --hook --staged) se `secrets_guard.enabled: true`;
+                      blocca con severita' ERROR (FAIL, e NON_VERIFICABILE salvo un
+                      record di deroga sul ref protetto, EP-108 US-423). Previene nel percorso cooperativo, rileva
+                      negli altri (--no-verify e core.hooksPath la aggirano).
+                      Installato sempre (la guardia dei marcatori non ha flag).
+  - pre-push       -> 1. marcatori di conflitto nei file in coda dei commit da pubblicare
+                         (conflict_markers_check.py --pre-push): BLOCCANTE, ferma anche un commit
+                         fatto senza pre-commit (clone nuovo, hook mancante).
+                      2. voci nuove di wiki/log.md rovinate: chiavi ripetute nello stesso blocco o
+                         intestazione senza date/type/operator|agent (tools/wiki/log_tail_check.py
+                         --pre-push): BLOCCANTE; exit 2 (controllo incompleto) avvisa e lascia passare.
 
 MERGE DRIVER (git config locale, non versionata: va registrata in ogni clone):
   - factory-log-union -> wiki/log.md: voci aggiunte in coda da due branch si fondono senza
                          conflitto (tools/wiki/log_union_driver.py). Associato a .gitattributes.
+  - factory-events-union -> analytics/events/*.jsonl: righe aggiunte da due branch unite senza
+                         duplicati (tools/wiki/events_union_driver.py). Associato a .gitattributes.
+  - factory-manifest-union -> raw/.extraction-manifest.json: unione per chiave JSON; se la stessa
+                         chiave cambia in modo diverso nei due lati il merge resta in conflitto
+                         (tools/wiki/manifest_union_driver.py). Associato a .gitattributes.
   Senza driver registrato git ignora il nome del driver e usa il merge standard: nessun danno,
   solo i conflitti di prima. La cartella hook e' quella che git legge davvero
   (`git rev-parse --git-path hooks`), quindi l'installer funziona anche da un worktree.
@@ -41,6 +61,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import re
 import subprocess
 import sys
@@ -50,6 +71,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from smlib import color, factory_root
+from smlib.hookio import to_lf, write_hook
 
 # ---------------------------------------------------------------------------
 # Contenuto hook -- bash (Git for Windows li invoca via shebang).
@@ -84,24 +106,83 @@ POST_CHECKOUT_HOOK = (
     + _COMMON
 )
 
-# pre-commit: blocca (exit 1) solo se la guardia lo chiede. Senza python o senza lo script esce 0:
+# pre-commit: catena di guardie in sequenza; il fallimento di una blocca il commit (exit 1).
+# 1) guardia del log (solo se wiki/log.md e' in stage), 2) guardia dei segreti sui file staged:
+# l'oracolo con --hook non fa nulla se `secrets_guard.enabled` non e' true e blocca solo con
+# severita' ERROR. Senza python o senza gli script la guardia corrispondente e' saltata:
 # un ambiente incompleto non deve impedire i commit.
 PRE_COMMIT_HOOK = (
     "#!/usr/bin/env bash\n"
     "# pre-commit hook -- factory (auto-generato, install_factory_hooks.py)\n"
     "set -uo pipefail\n"
-    "# --- wiki/log.md append-only (log_append_guard) ---\n"
     'ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0\n'
     'PY="$(command -v python3 || command -v python || command -v py || true)"\n'
     '[ -z "$PY" ] && exit 0\n'
-    '[ -f "$ROOT/tools/wiki/log_append_guard.py" ] || exit 0\n'
-    'git diff --cached --name-only | grep -qx "wiki/log.md" || exit 0\n'
-    'exec "$PY" "$ROOT/tools/wiki/log_append_guard.py"\n'
+    "# --- 0. marcatori di conflitto nei file in coda (conflict_markers_check): blocca con exit 1 ---\n"
+    'if [ -f "$ROOT/tools/wiki/conflict_markers_check.py" ]; then\n'
+    '  "$PY" "$ROOT/tools/wiki/conflict_markers_check.py" --staged\n'
+    '  rc=$?\n'
+    '  [ "$rc" -eq 1 ] && exit 1\n'
+    '  [ "$rc" -ne 0 ] && echo "[pre-commit] avviso: controllo dei marcatori non eseguito (exit $rc)" >&2\n'
+    "fi\n"
+    "# --- 1. wiki/log.md append-only (log_append_guard) ---\n"
+    'if [ -f "$ROOT/tools/wiki/log_append_guard.py" ] \\\n'
+    '   && git diff --cached --name-only | grep -qx "wiki/log.md"; then\n'
+    '  "$PY" "$ROOT/tools/wiki/log_append_guard.py" || exit 1\n'
+    "fi\n"
+    "# --- 2. segreti nei blob dell'indice (secrets_guard, attiva solo con secrets_guard.enabled: true) ---\n"
+    "# Previene nel percorso cooperativo, rileva negli altri: --no-verify e core.hooksPath la aggirano.\n"
+    "# NON_VERIFICABILE a severita' ERROR blocca; deroga solo da record sul ref protetto (US-423).\n"
+    'if [ -f "$ROOT/tools/security/secrets_guard.py" ]; then\n'
+    '  "$PY" "$ROOT/tools/security/secrets_guard.py" --hook --staged --root "$ROOT" || {\n'
+    '    echo "[pre-commit] guardia segreti: commit bloccato (previene nel percorso cooperativo, rileva negli altri)." >&2\n'
+    "    exit 1\n"
+    "  }\n"
+    "fi\n"
+    "exit 0\n"
+)
+
+# pre-push: due controlli in fila sugli stessi dati di stdin (l'hook li riceve una volta sola).
+#   1. conflict_markers_check.py --pre-push: marcatori nei file in coda dei commit da pubblicare.
+#   2. log_tail_check.py --pre-push: voci nuove di wiki/log.md con chiavi ripetute o intestazione
+#      incompleta.
+# Exit 1 blocca; exit 2 (controllo incompleto) avvisa e lascia passare. Ogni script si cerca nel
+# worktree che pusha e, se manca (worktree nato prima), nel checkout principale: gli oggetti git
+# sono comuni. Senza Python o senza script non blocca.
+PRE_PUSH_HOOK = (
+    "#!/usr/bin/env bash\n"
+    "# pre-push hook -- factory (auto-generato, install_factory_hooks.py)\n"
+    "# 1. marcatori di conflitto nei file in coda (conflict_markers_check.py): blocca.\n"
+    "# 2. voci nuove di wiki/log.md con chiavi ripetute o intestazione incompleta (log_tail_check.py): blocca.\n"
+    "set -uo pipefail\n"
+    'PY="$(command -v python3 || command -v python || command -v py || true)"\n'
+    '[ -z "$PY" ] && exit 0\n'
+    'INPUT="$(cat)"\n'
+    'ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0\n'
+    'MAIN="$(cd "$(git rev-parse --git-common-dir 2>/dev/null)/.." 2>/dev/null && pwd)"\n'
+    'trova() {\n'
+    '  if [ -f "$ROOT/$1" ]; then printf \'%s\\n\' "$ROOT/$1"; return 0; fi\n'
+    '  if [ -n "$MAIN" ] && [ -f "$MAIN/$1" ]; then printf \'%s\\n\' "$MAIN/$1"; return 0; fi\n'
+    '  return 1\n'
+    '}\n'
+    'if C="$(trova tools/wiki/conflict_markers_check.py)"; then\n'
+    '  printf \'%s\\n\' "$INPUT" | "$PY" "$C" --pre-push\n'
+    '  rc=$?\n'
+    '  # 2 = controllo incompleto: avviso gia\' stampato, il push prosegue\n'
+    '  [ "$rc" -eq 1 ] && exit 1\n'
+    'fi\n'
+    'if L="$(trova tools/wiki/log_tail_check.py)"; then\n'
+    '  printf \'%s\\n\' "$INPUT" | "$PY" "$L" --pre-push\n'
+    '  rc=$?\n'
+    '  [ "$rc" -eq 1 ] && exit 1\n'
+    'fi\n'
+    'exit 0\n'
 )
 
 HOOKS = {
     "post-merge": POST_MERGE_HOOK,
     "post-checkout": POST_CHECKOUT_HOOK,
+    "pre-push": PRE_PUSH_HOOK,
 }
 
 
@@ -111,12 +192,24 @@ MERGE_DRIVERS = {
         "wiki/log.md: union delle voci aggiunte in coda",
         "python3 tools/wiki/log_union_driver.py %O %A %B",
     ),
+    "factory-events-union": (
+        "analytics/events/*.jsonl: unione per righe senza duplicati",
+        "python3 tools/wiki/events_union_driver.py %O %A %B",
+    ),
+    "factory-manifest-union": (
+        "raw/.extraction-manifest.json: unione per chiave JSON, conflitto se la stessa chiave diverge",
+        "python3 tools/wiki/manifest_union_driver.py %O %A %B",
+    ),
+    "factory-sprint-sections": (
+        "management/kanban/sprint.md: unione per sezioni, testo curato preservato, conflitto se la stessa sezione cambia dai due lati",
+        "python3 tools/kanban/sprint_sections_driver.py %O %A %B",
+    ),
 }
 
 
 def _git_config(root: Path, *args: str):
     return subprocess.run(["git", "-C", str(root), "config", "--local", *args],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def ensure_merge_drivers(root: Path, dry_run: bool = False, overwrite: bool = False,
@@ -180,13 +273,25 @@ def log_guard_enabled(root: Path) -> bool:
     return False
 
 
+def secrets_guard_enabled(root: Path) -> bool:
+    """`secrets_guard.enabled: true`: l'unico parser e' quello dell'oracolo (secrets_guard.enabled).
+    Se l'oracolo non e' presente nel repo il flag vale false (nessun hook da installare)."""
+    guardia = Path(__file__).resolve().parent.parent / "security" / "secrets_guard.py"
+    if not guardia.is_file():
+        return False
+    spec = importlib.util.spec_from_file_location("secrets_guard_oracolo", str(guardia))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return bool(mod.enabled(str(root)))
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
 def _prompt(msg: str) -> str:
     try:
-        with open("/dev/tty", "r") as tty:
+        with open("/dev/tty", "r", encoding="utf-8") as tty:
             sys.stdout.write(msg)
             sys.stdout.flush()
             return tty.readline().strip()
@@ -202,7 +307,7 @@ def _factory_hooks_dir(root: Path) -> Path:
     """
     try:
         r = subprocess.run(["git", "-C", str(root), "rev-parse", "--path-format=absolute",
-                            "--git-path", "hooks"], capture_output=True, text=True)
+                            "--git-path", "hooks"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError:
         r = None
     if r is not None and r.returncode == 0 and r.stdout.strip():
@@ -224,11 +329,16 @@ def _install(name: str, content: str, hooks_dir: Path,
     hook_path = hooks_dir / name
     expected = _sha256(content.encode("utf-8"))
 
+    crlf_only = False
     if hook_path.exists():
-        existing = _sha256(hook_path.read_bytes())
-        if existing == expected:
+        raw = hook_path.read_bytes()
+        if _sha256(raw) == expected:
             print("  " + color.green(f"OK -- {name} gia' aggiornato (checksum identico)."))
             return "skipped"
+        crlf_only = _sha256(to_lf(raw)) == expected
+    if crlf_only:
+        print("  " + color.yellow(f"{name} identico ma con fine riga CRLF: lo riscrivo con LF."))
+    elif hook_path.exists():
         print("  " + color.yellow(f"ATTENZIONE -- esiste un {name} diverso: {hook_path}"))
         if dry_run:
             print("  " + color.yellow("[dry-run] Sovrascrittura richiesta -- esegui senza --dry-run."))
@@ -244,7 +354,7 @@ def _install(name: str, content: str, hooks_dir: Path,
         print("  " + color.cyan(f"[dry-run] Installerebbe {name} in: {hook_path}"))
         return "skipped"
 
-    hook_path.write_text(content, encoding="utf-8")
+    write_hook(hook_path, content)
     hook_path.chmod(0o755)
     print("  " + color.green(f"Installato: {hook_path}"))
     return "installed"
@@ -282,12 +392,9 @@ def main(argv=None) -> int:
     print(color.cyan(f"Hooks dir : {hooks_dir}"))
     print()
 
+    # il pre-commit parte sempre: la guardia dei marcatori non ha flag; log e segreti restano opt-in
     hooks = dict(HOOKS)
-    if log_guard_enabled(root):
-        hooks["pre-commit"] = PRE_COMMIT_HOOK
-    else:
-        print(color.cyan("pre-commit:") + " non richiesto (wiki_lint.log_append_guard.hook: false)")
-        print()
+    hooks["pre-commit"] = PRE_COMMIT_HOOK
 
     installed = skipped = conflicts = 0
     for name, content in hooks.items():

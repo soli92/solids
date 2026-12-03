@@ -164,7 +164,7 @@ def _run_subtool(
         [sys.executable, str(tool_path)] + extra_args,
         capture_output=True,
         text=True,
-        timeout=timeout,
+        timeout=timeout, encoding="utf-8", errors="replace"
     )
     return result.stdout, result.returncode
 
@@ -492,7 +492,7 @@ def main() -> None:  # noqa: C901
                         pricing_version,
                     ],
                     capture_output=True,
-                    text=True,
+                    text=True, encoding="utf-8", errors="replace",
                     timeout=120,  # git sotto carico: lo .sh non ha timeout, un fallback silenzioso cambierebbe l'output
                 )
                 if git_result.returncode == 0:

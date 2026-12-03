@@ -275,6 +275,12 @@ def _iso_week(epoch_s: float) -> str:
 def _compute_metrics(events: list[dict], group_by: str) -> dict:
     """Calcola lead/cycle/wait/effort/bottlenecks/operational. NO medie."""
 
+    # Timestamp illeggibili: scartati con avviso (mai trasformati in epoch 0)
+    validi = [e for e in events if _to_epoch(e.get("ts", "")) is not None]
+    if len(validi) != len(events):
+        print(f"[analyze_timeline] WARN: {len(events) - len(validi)} eventi con ts "
+              f"illeggibile scartati", file=sys.stderr)
+    events = validi
     events_considered = len(events)
 
     # Raggruppa per task_id
@@ -285,14 +291,14 @@ def _compute_metrics(events: list[dict], group_by: str) -> dict:
     tasks: list[dict] = []
     for task_id, evs in by_task.items():
         evs_sorted = sorted(evs, key=lambda e: e.get("ts", ""))
-        ts_epochs = [_to_epoch(e.get("ts", "")) or 0.0 for e in evs_sorted]
+        ts_epochs = [_to_epoch(e.get("ts", "")) for e in evs_sorted]
         m = len(evs_sorted)
         t0 = ts_epochs[0] if ts_epochs else 0.0
         actor_type = evs_sorted[0].get("actor_type", "") if evs_sorted else ""
 
         # tf = ultimo ts dove state == 'finished'
         finished_ts = [
-            _to_epoch(e.get("ts", "")) or 0.0
+            _to_epoch(e.get("ts", ""))
             for e in evs_sorted if e.get("state") == "finished"
         ]
         tf = finished_ts[-1] if finished_ts else None
@@ -373,7 +379,7 @@ def _compute_metrics(events: list[dict], group_by: str) -> dict:
 
     # Operational: throughput/week, WIP
     if events:
-        all_ts = [_to_epoch(e.get("ts", "")) or 0.0 for e in events]
+        all_ts = [_to_epoch(e.get("ts", "")) for e in events]
         span_min, span_max = min(all_ts), max(all_ts)
         weeks_raw = (span_max - span_min) / 604800.0
         weeks = max(1.0, weeks_raw)

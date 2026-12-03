@@ -48,7 +48,7 @@ def _git(args: list[str], cwd: str, check: bool = True) -> subprocess.CompletedP
         cwd=cwd,
         capture_output=True,
         text=True,
-        check=check,
+        check=check, encoding="utf-8", errors="replace"
     )
 
 

@@ -33,14 +33,14 @@ log_driver = _carica("log_union_driver_t", TOOLS / "wiki" / "log_union_driver.py
 @pytest.fixture(autouse=True)
 def git_isolato(monkeypatch, tmp_path_factory):
     vuoto = tmp_path_factory.mktemp("gitcfg") / "config"
-    vuoto.write_text("")
+    vuoto.write_text("", encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(vuoto))
     monkeypatch.setenv("GIT_CONFIG_SYSTEM", str(vuoto))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and r.returncode:
         raise AssertionError(f"git {' '.join(args)}: {r.stdout}{r.stderr}")
     return r
@@ -63,9 +63,9 @@ def crea_repo(tmp_path: Path, con_driver: bool) -> Path:
     git(repo, "checkout", "-q", "-b", "main")
     git(repo, "config", "user.email", "prova@example.invalid")
     git(repo, "config", "user.name", "prova")
-    (repo / ".gitattributes").write_text("wiki/log.md merge=factory-log-union\n")
+    (repo / ".gitattributes").write_text("wiki/log.md merge=factory-log-union\n", encoding="utf-8")
     (repo / "wiki").mkdir()
-    (repo / "wiki" / "log.md").write_text(TESTA_LOG)
+    (repo / "wiki" / "log.md").write_text(TESTA_LOG, encoding="utf-8")
     (repo / "tools" / "wiki").mkdir(parents=True)
     shutil.copy2(TOOLS / "wiki" / "log_union_driver.py", repo / "tools" / "wiki")
     git(repo, "add", "--", ".")
@@ -77,7 +77,7 @@ def crea_repo(tmp_path: Path, con_driver: bool) -> Path:
 
 def ramo_log(repo: Path, nome: str, data: str, contesto: str) -> None:
     git(repo, "checkout", "-q", "-b", nome, "main")
-    with open(repo / "wiki" / "log.md", "a") as fh:
+    with open(repo / "wiki" / "log.md", "a", encoding="utf-8") as fh:
         fh.write(voce(data, contesto))
     git(repo, "commit", "-q", "-am", f"log {nome}")
 
@@ -87,7 +87,7 @@ def conflitti(repo: Path):
 
 
 def test_gitattributes_dichiara_il_driver_del_log():
-    righe = [l.split() for l in (RADICE / ".gitattributes").read_text().splitlines() if "merge=" in l]
+    righe = [l.split() for l in (RADICE / ".gitattributes").read_text(encoding="utf-8").splitlines() if "merge=" in l]
     assert ["wiki/log.md", "merge=factory-log-union"] in righe
 
 
@@ -99,7 +99,7 @@ def test_merge_log_con_driver_senza_conflitti(tmp_path):
     r = git(repo, "merge", "-q", "ramo-b", "-m", "merge log", check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     assert conflitti(repo) == []
-    log = (repo / "wiki" / "log.md").read_text()
+    log = (repo / "wiki" / "log.md").read_text(encoding="utf-8")
     assert "<<<<<<<" not in log and ">>>>>>>" not in log
     assert log.count("voce ramo A") == 1 and log.count("voce ramo B") == 1
     assert log.count("voce di partenza") == 1
@@ -122,16 +122,44 @@ def test_merge_log_voci_simili_restano_blocchi_separati(tmp_path):
     repo = crea_repo(tmp_path, con_driver=True)
     for nome, sid in (("ramo-a", "aaaa1111"), ("ramo-b", "bbbb2222")):
         git(repo, "checkout", "-q", "-b", nome, "main")
-        with open(repo / "wiki" / "log.md", "a") as fh:
+        with open(repo / "wiki" / "log.md", "a", encoding="utf-8") as fh:
             fh.write(f"\n---\ndate: 2026-11-09\ntype: session-start\nsession_id: {sid}\nscope: all\n"
                      f"context: \"chat {sid}\"\n---\n")
         git(repo, "commit", "-q", "-am", nome)
     git(repo, "checkout", "-q", "ramo-a")
     git(repo, "merge", "-q", "ramo-b", "-m", "merge log")
-    log = (repo / "wiki" / "log.md").read_text()
+    log = (repo / "wiki" / "log.md").read_text(encoding="utf-8")
     assert log.count("session_id: ") == 2 and log.count("\ncontext: ") == 3
     assert len(re.findall(r"^---\ndate: [^\n]*\ntype: session-start\nsession_id: \w+\nscope: all\n"
                           r"context: [^\n]*\n---\n", log, re.M)) == 2
+
+
+def test_merge_log_frontmatter_cambiato_da_un_lato_voci_in_coda_dall_altro(tmp_path):
+    repo = crea_repo(tmp_path, con_driver=True)
+    git(repo, "checkout", "-q", "-b", "ramo-a", "main")
+    log = repo / "wiki" / "log.md"
+    log.write_text(log.read_text(encoding="utf-8").replace("append_only: true\n", "append_only: true\nrotated: 2026-11-10\n", 1), encoding="utf-8")
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(voce("2026-11-09", "voce ramo A"))
+    git(repo, "commit", "-q", "-am", "frontmatter e voce")
+    ramo_log(repo, "ramo-b", "2026-11-09", "voce ramo B")
+    git(repo, "checkout", "-q", "ramo-a")
+    r = git(repo, "merge", "-q", "ramo-b", "-m", "merge log", check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert conflitti(repo) == []
+    fuso = log.read_text(encoding="utf-8")
+    assert fuso == (TESTA_LOG.replace("append_only: true\n", "append_only: true\nrotated: 2026-11-10\n", 1)
+                    + voce("2026-11-09", "voce ramo A") + voce("2026-11-09", "voce ramo B"))
+
+
+def test_log_union_driver_frontmatter_cambiato_da_un_solo_lato():
+    fm = b"---\ntype: wiki-log\n---\n"
+    fm2 = b"---\ntype: wiki-log\nrotated: x\n---\n"
+    corpo = b"\n# Log\n\n---\ndate: d\ntype: develop\n---\n"
+    assert log_driver.merge(fm + corpo, fm2 + corpo, fm + corpo + b"B\n") == fm2 + corpo + b"B\n"
+    assert log_driver.merge(fm + corpo, fm + corpo + b"A\n", fm2 + corpo) == fm2 + corpo + b"A\n"
+    # frontmatter cambiato in modo diverso dai due lati: nessuna fusione automatica
+    assert log_driver.merge(fm + corpo, fm2 + corpo, fm.replace(b"wiki-log", b"altro") + corpo) is None
 
 
 def test_log_union_driver_estende_la_base_con_le_code_dei_due_lati():
@@ -146,13 +174,13 @@ def test_log_union_driver_senza_base_prefisso_ricade_su_merge_file_union(tmp_pat
     paths = []
     for nome, testo in (("base", "t1\nbase\n"), ("ours", "T1\nbase\n"), ("theirs", "t1\nbase\nB\n")):
         p = tmp_path / nome
-        p.write_text(testo)
+        p.write_text(testo, encoding="utf-8")
         paths.append(str(p))
     base, ours, theirs = paths
     assert log_driver.merge(Path(base).read_bytes(), Path(ours).read_bytes(),
                             Path(theirs).read_bytes()) is None
     assert log_driver.driver(base, ours, theirs) == 0
-    fuso = Path(ours).read_text()
+    fuso = Path(ours).read_text(encoding="utf-8")
     assert "<<<<<<<" not in fuso and "T1" in fuso and "B\n" in fuso
 
 
@@ -209,7 +237,7 @@ def test_only_installa_un_solo_hook_senza_driver(tmp_path):
     repo = crea_repo(tmp_path, con_driver=False)
     r = subprocess.run([PY, str(TOOLS / "vcs" / "install_factory_hooks.py"),
                         "--root", str(repo), "--only", "post-merge"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stdout + r.stderr
     hooks = {p.name for p in (repo / ".git" / "hooks").iterdir() if not p.name.endswith(".sample")}
     assert hooks == {"post-merge"}

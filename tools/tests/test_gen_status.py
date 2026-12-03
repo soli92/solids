@@ -15,13 +15,13 @@ def _factory(tmp_path: Path, riga_aider: str) -> Path:
         d = tmp_path / "adapters" / nome
         d.mkdir(parents=True)
         (d / "manifest.yaml").write_text(
-            f"adapter_name: {nome}\nadapter_folder: .{nome}\nmaturity: {mat}\ncontract_version: {ver}\n")
+            f"adapter_name: {nome}\nadapter_folder: .{nome}\nmaturity: {mat}\ncontract_version: {ver}\n", encoding="utf-8")
     (tmp_path / "CLAUDE.md").write_text(
         "## Adapter registry (v2.44)\n\n| Adapter | Maturity |\n|---|---|\n"
-        "| `.claude/` | full reference (contract 2.44) |\n" + riga_aider + "\n## Altro\n")
+        "| `.claude/` | full reference (contract 2.44) |\n" + riga_aider + "\n## Altro\n", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     for rel in gs.PAGINE:
-        (tmp_path / rel).write_text(f"# x\n\n{gs.BEGIN}\n{gs.END}\n")
+        (tmp_path / rel).write_text(f"# x\n\n{gs.BEGIN}\n{gs.END}\n", encoding="utf-8")
     return tmp_path
 
 

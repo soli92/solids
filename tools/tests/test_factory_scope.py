@@ -97,16 +97,16 @@ def _git(cwd: Path, *args: str) -> None:
 def _coppia(tmp: Path) -> tuple[Path, Path]:
     m = tmp / "master"
     (m / "tools").mkdir(parents=True)
-    (m / "factory.config.yaml").write_text('pattern_version: "2.45"\n')
-    (m / "PATTERN.md").write_text("# P\n\n## §0 — x\nriga\n")
-    (m / "CAPABILITIES.md").write_text("# Cap\n\n| a | `/release` |\n| b | `/help` | [w](wiki/x.md) |\n")
+    (m / "factory.config.yaml").write_text('pattern_version: "2.45"\n', encoding="utf-8")
+    (m / "PATTERN.md").write_text("# P\n\n## §0 — x\nriga\n", encoding="utf-8")
+    (m / "CAPABILITIES.md").write_text("# Cap\n\n| a | `/release` |\n| b | `/help` | [w](wiki/x.md) |\n", encoding="utf-8")
     _git(m, "init", "-q")
     _git(m, "add", "-A")
     _git(m, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "m")
     t = tmp / "target"
     t.mkdir()
-    (t / "factory.config.yaml").write_text('pattern_version: "2.45"\n')
-    (t / "PATTERN.md").write_text("# P\n\n## §0 — x\nriga\n")
+    (t / "factory.config.yaml").write_text('pattern_version: "2.45"\n', encoding="utf-8")
+    (t / "PATTERN.md").write_text("# P\n\n## §0 — x\nriga\n", encoding="utf-8")
     return m, t
 
 
@@ -116,16 +116,16 @@ def test_upgrade_aggiunge_capabilities_se_manca(tmp_path):
     piano = fua.upgrade_factory(t, m, dry_run=True)
     assert "CAPABILITIES.md" in piano["copy_paths"] and not (t / "CAPABILITIES.md").exists()
     fua.upgrade_factory(t, m, dry_run=False)
-    testo = (t / "CAPABILITIES.md").read_text()
+    testo = (t / "CAPABILITIES.md").read_text(encoding="utf-8")
     assert "`/release`" not in testo and "| b | `/help` | w |" in testo
 
 
 def test_upgrade_non_tocca_capabilities_della_derivata(tmp_path):
     fua = _upgrade_module()
     m, t = _coppia(tmp_path)
-    (t / "CAPABILITIES.md").write_text("# mia\n")
+    (t / "CAPABILITIES.md").write_text("# mia\n", encoding="utf-8")
     st = fua.upgrade_factory(t, m, dry_run=False)
-    assert (t / "CAPABILITIES.md").read_text() == "# mia\n"
+    assert (t / "CAPABILITIES.md").read_text(encoding="utf-8") == "# mia\n"
     assert "CAPABILITIES.md" not in st.get("copy_paths", [])
 
 
@@ -136,8 +136,8 @@ def _meta_only_in_target(m: Path, t: Path) -> None:
                        (".claude/commands/factory-upgrade.md", "# upgrade\n")):
         for root in (m, t):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_text(testo)
-    (t / ".claude/commands/factory-upgrade.md").write_text("# upgrade, adattato dalla factory\n")
+            (root / rel).write_text(testo, encoding="utf-8")
+    (t / ".claude/commands/factory-upgrade.md").write_text("# upgrade, adattato dalla factory\n", encoding="utf-8")
 
 
 def test_upgrade_riporta_meta_only_senza_toccarle(tmp_path):
@@ -159,20 +159,20 @@ def test_prune_meta_only_rimuove_solo_le_identiche_con_backup(tmp_path):
     st = fua.upgrade_factory(t, m, dry_run=False, prune_meta_only=True)
     assert not (t / ".claude/commands/release.md").exists()
     assert not (t / "tools/tests").exists()  # cartella rimasta vuota: tolta
-    assert (t / ".claude/commands/factory-upgrade.md").read_text().startswith("# upgrade, adattato")
-    assert (Path(st["backup_path"]) / "meta-only/.claude/commands/release.md").read_text() == "# release\n"
+    assert (t / ".claude/commands/factory-upgrade.md").read_text(encoding="utf-8").startswith("# upgrade, adattato")
+    assert (Path(st["backup_path"]) / "meta-only/.claude/commands/release.md").read_text(encoding="utf-8") == "# release\n"
 
 
 def test_upgrade_aggiunge_gitattributes_se_manca(tmp_path):
     fua = _upgrade_module()
     m, t = _coppia(tmp_path)
-    (m / ".gitattributes").write_text("wiki/log.md merge=factory-log-union\n")
+    (m / ".gitattributes").write_text("wiki/log.md merge=factory-log-union\n", encoding="utf-8")
     assert ".gitattributes" in fua.upgrade_factory(t, m, dry_run=True)["copy_paths"]
     fua.upgrade_factory(t, m, dry_run=False)
-    assert (t / ".gitattributes").read_text() == "wiki/log.md merge=factory-log-union\n"
-    (t / ".gitattributes").write_text("# mio\n")
+    assert (t / ".gitattributes").read_text(encoding="utf-8") == "wiki/log.md merge=factory-log-union\n"
+    (t / ".gitattributes").write_text("# mio\n", encoding="utf-8")
     st = fua.upgrade_factory(t, m, dry_run=False)
-    assert (t / ".gitattributes").read_text() == "# mio\n" and ".gitattributes" not in st["copy_paths"]
+    assert (t / ".gitattributes").read_text(encoding="utf-8") == "# mio\n" and ".gitattributes" not in st["copy_paths"]
 
 
 def test_upgrade_idempotente_sui_file_singoli(tmp_path):
@@ -180,7 +180,30 @@ def test_upgrade_idempotente_sui_file_singoli(tmp_path):
     fua = _upgrade_module()
     m, t = _coppia(tmp_path)
     (m / "analytics").mkdir()
-    (m / "analytics/pricing.yaml").write_text("x: 1\n")
+    (m / "analytics/pricing.yaml").write_text("x: 1\n", encoding="utf-8")
     assert "analytics/pricing.yaml" in fua.upgrade_factory(t, m, dry_run=False)["copy_paths"]
     st = fua.upgrade_factory(t, m, dry_run=True)
     assert st["copy"] == 0 and st["conflict"] == 0, st["copy_paths"]
+
+
+def test_kanban_dates_aggiunto_con_la_data_dell_upgrade():
+    """Con la data del master il Check 4be (ERROR) colpirebbe i cambi di stato gia' fatti nella derivata."""
+    fua = _upgrade_module()
+    meta = 'pattern_version: "2.46"\nkanban_dates:\n  required_from: "2026-10-18"   # nota\n'
+    out = fua._config_text(meta, 'pattern_version: "2.45"\n', ["kanban_dates"], "2.46", oggi="2026-11-13")
+    assert 'required_from: "2026-11-13"' in out and "2026-10-18" not in out
+
+
+@pytest.mark.parametrize("rel, layer", [
+    (".claude/agents/be-dev.md", "be"),
+    (".claude/agents/references/fe-dev/x.md", "fe"),
+    (".cursor/rules/qa-dev.mdc", "qa"),
+    ("adapters/cursor/templates/rules/db-dev.mdc", "db"),
+    (".cursor/rules/orchestrator.mdc", None),
+    (".cursor/rules/be-dev.mdc.bak", None),
+    (".claude/agents/be-devx.md", None),
+])
+def test_dev_agent_layer_claude_e_cursor(rel, layer):
+    """EP-119 TSK-1177: la stessa regola riconosce i dev-agent dell'adapter Cursor."""
+    assert fs.dev_agent_layer(rel) == layer
+    assert fs.dev_agent_fuori_routing(rel, {}) is (layer is not None)

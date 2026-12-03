@@ -15,6 +15,11 @@ Dependencies:
 
 WAV files are saved as 16kHz, mono, int16, compatible with
 openwakeword and WakeWordDetector.
+
+Controllo del campione (TSK-1233 AC3): dopo ogni registrazione il VAD silero cerca il parlato. Senza
+parlato, o con il parlato che arriva fino alla fine del file (parola troncata: i 5 campioni del
+2026-11-26 lo erano tutti, a 2 s), il campione si scarta e si ripete. Il rilevatore ritaglia comunque
+il silenzio iniziale: dove cade la parola nel file non conta.
 """
 from __future__ import annotations
 
@@ -25,9 +30,32 @@ from pathlib import Path
 
 import numpy as np
 
+_RADICE = Path(__file__).resolve().parents[2]   # lanciato come script: voice/ deve essere importabile
+if str(_RADICE) not in sys.path:
+    sys.path.insert(0, str(_RADICE))
+
 # Fixed audio parameters: compatible with openWakeWord and WakeWordDetector
 _SAMPLERATE: int = 16000   # Hz
 _CHANNELS: int = 1         # mono
+_TENTATIVI: int = 3        # ripetizioni di un campione scartato prima di fermarsi
+
+
+def controlla_campione(audio: np.ndarray, vad=None) -> "str | None":
+    """None se il campione e' usabile, altrimenti la ragione per scartarlo.
+
+    vad: funzione audio -> tratti [{start, end}]; default il VAD silero del rilevatore.
+    """
+    from voice.vad.wake_word import tocca_la_fine, vad_silero  # noqa: PLC0415
+    vad = vad or vad_silero
+    tratti = vad(audio)
+    if not tratti:
+        return "nessun parlato trovato"
+    if tocca_la_fine(audio, lambda _a: tratti):
+        return "il parlato arriva fino alla fine: la parola e' troncata (parla subito dopo INVIO o aumenta --duration)"
+    durata = (int(tratti[-1]["end"]) - int(tratti[0]["start"])) / _SAMPLERATE
+    if durata < 0.25:
+        return f"parlato troppo breve ({durata:.2f} s)"
+    return None
 
 
 def _record_single(duration: float, samplerate: int = _SAMPLERATE) -> np.ndarray:
@@ -109,8 +137,8 @@ def main() -> None:
     parser.add_argument(
         "--duration",
         type=float,
-        default=2.0,
-        help="Durata di ciascuna registrazione in secondi (default: 2.0).",
+        default=3.0,
+        help="Durata di ciascuna registrazione in secondi (default: 3.0).",
     )
     parser.add_argument(
         "--output-dir",
@@ -142,16 +170,25 @@ def main() -> None:
             print("\nInterrotto dall'utente.")
             sys.exit(1)
 
-        print(f"  Registrazione in corso ({duration}s)...", end=" ", flush=True)
-
-        try:
-            audio = _record_single(duration)
-        except ImportError as exc:
-            print(f"\nERRORE: {exc}", file=sys.stderr)
-            sys.exit(1)
-        except Exception as exc:  # noqa: BLE001
-            print(f"\nERRORE durante la registrazione: {exc}", file=sys.stderr)
-            sys.exit(1)
+        for tentativo in range(1, _TENTATIVI + 1):
+            print(f"  Registrazione in corso ({duration}s)...", end=" ", flush=True)
+            try:
+                audio = _record_single(duration)
+            except ImportError as exc:
+                print(f"\nERRORE: {exc}", file=sys.stderr)
+                sys.exit(1)
+            except Exception as exc:  # noqa: BLE001
+                print(f"\nERRORE durante la registrazione: {exc}", file=sys.stderr)
+                sys.exit(1)
+            ragione = controlla_campione(audio)
+            if ragione is None:
+                break
+            print(f"scartato: {ragione}.")
+            if tentativo == _TENTATIVI:
+                print(f"ERRORE: campione {i} scartato {_TENTATIVI} volte, niente salvato.", file=sys.stderr)
+                sys.exit(1)
+            print(f"  Ripeti: premi INVIO e pronuncia '{keyword}'", end="")
+            input()
 
         filename = f"sample_{i:02d}.wav"
         save_path = save_dir / filename

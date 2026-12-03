@@ -10,6 +10,7 @@ Controlli base (sempre presenti):
   - git (>= 2.40)
   - shell (linux/macos/wsl/wsl-mnt/gitbash/unknown)
   - git core.autocrlf
+  - driver di merge di .gitattributes registrati nel clone (EP-100)
   - code_paths dichiarati esistono e sono repo git
   - submodule: stato e perimetro
 
@@ -116,7 +117,7 @@ def _run(cmd: list[str], timeout: int = 5) -> tuple[int, str, str]:
             cmd,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=timeout, encoding="utf-8", errors="replace"
         )
         return r.returncode, r.stdout.strip(), r.stderr.strip()
     except Exception as exc:
@@ -298,7 +299,7 @@ def check_shell(report: Report) -> None:
         # WSL: /proc/version contiene "microsoft" o "wsl"
         wsl = False
         try:
-            pv = Path("/proc/version").read_text(errors="ignore").lower()
+            pv = Path("/proc/version").read_text(errors="ignore", encoding="utf-8").lower()
             wsl = "microsoft" in pv or "wsl" in pv
         except OSError:
             pass
@@ -357,6 +358,35 @@ def check_autocrlf(report: Report) -> None:
     else:
         report.add("git core.autocrlf", STATUS_PASS, f"({val})")
 
+
+
+def check_merge_drivers(report: Report, root: Path) -> None:
+    """Driver di merge dichiarati in .gitattributes (`merge=<nome>`) e registrati nel clone.
+
+    Un driver dichiarato ma non registrato non da' errore: git ripiega sul merge riga per riga, cioe'
+    sul merge silenzioso che il driver esiste per evitare (EP-100). Si registrano con
+    `python3 tools/vcs/install_factory_hooks.py`. `-merge`, `merge=binary`, `merge=text` non sono driver."""
+    ga = root / ".gitattributes"
+    if not ga.is_file():
+        report.add("merge driver", STATUS_PASS, "(nessun .gitattributes)")
+        return
+    nomi = []
+    for riga in ga.read_text(encoding="utf-8", errors="replace").splitlines():
+        if riga.lstrip().startswith("#"):
+            continue
+        for m in re.finditer(r"(?<![!-])\bmerge=([A-Za-z0-9_.-]+)", riga):
+            if m.group(1) not in ("binary", "text", "union") and m.group(1) not in nomi:
+                nomi.append(m.group(1))
+    if not nomi:
+        report.add("merge driver", STATUS_PASS, "(nessun driver dichiarato)")
+        return
+    mancanti = [n for n in nomi if _run(["git", "-C", str(root), "config", "--get", f"merge.{n}.driver"])[0] != 0]
+    if mancanti:
+        report.add("merge driver", STATUS_WARN,
+                   f"(dichiarati in .gitattributes ma non registrati: {', '.join(mancanti)} — git fonde riga per "
+                   f"riga senza avvisare; esegui: python3 tools/vcs/install_factory_hooks.py)")
+    else:
+        report.add("merge driver", STATUS_PASS, f"({len(nomi)} registrati: {', '.join(nomi)})")
 
 def check_code_paths(report: Report, root: Path, config: dict) -> list[str]:
     """
@@ -892,6 +922,7 @@ def main(argv: list[str] | None = None) -> int:
     check_git(report)
     check_shell(report)
     check_autocrlf(report)
+    check_merge_drivers(report, root)
 
     perimeter_paths = check_code_paths(report, root, config)
     check_submodules(report, root, perimeter_paths)

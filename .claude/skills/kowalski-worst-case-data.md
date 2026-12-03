@@ -73,6 +73,10 @@ stessa forma e le stesse convenzioni di file. Si coprono anche i casi che non so
 
 Possono essere posizioni aggiuntive del toggle o fixture a parte.
 
+Si coprono anche gli **stati nel tempo** (sezione omonima del catalogo): caduta del canale, riconnessione, fonte
+spenta, pagina a ondate. Sono sequenze, non dataset: la prova provoca la caduta o il cambio e dimostra di averlo
+fatto (contratto §3), poi aspetta il segnale e non un tempo (contratto §5).
+
 ### 3 — Toggle
 
 Un controllo a segmenti **Demo / Caso peggiore** (più **Empty / One / Huge** se servono) che scambia la fixture al
@@ -110,8 +114,12 @@ Si presenta il report e ci si ferma, con il toggle attivo. Chi decide lo gira, g
 ### 6 — Correzione su richiesta
 
 Applicati solo i fix richiesti, con convenzioni e token del progetto, poi si ripassano **tutti** gli stati (anche
-Demo: il fix per il caso peggiore non deve regredire la demo). La fixture del caso peggiore resta: è il test di
-regressione per la prossima modifica. Il toggle resta solo dev.
+Demo: il fix per il caso peggiore non deve regredire la demo). La fixture del caso peggiore resta. Il toggle resta
+solo dev.
+
+**Ogni rottura corretta lascia un test permanente** che torna rosso con la correzione tolta (contratto §2): si
+toglie il fix, si lancia il test, si vede il rosso, si rimette il fix. Un fix senza quel test non chiude la
+rottura. Un test che non si è visto rosso non vale.
 
 ## Esito per ogni rottura
 

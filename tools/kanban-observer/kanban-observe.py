@@ -44,7 +44,7 @@ def git(root: pathlib.Path, *args: str, timeout: int = 30):
     """Esegue git e ritorna (ok, stdout). Mai solleva: l'assenza di rete e' un esito."""
     try:
         r = subprocess.run(
-            ["git", *args], cwd=root, capture_output=True, text=True, timeout=timeout
+            ["git", *args], cwd=root, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace"
         )
         return r.returncode == 0, r.stdout.strip()
     except (OSError, subprocess.SubprocessError):

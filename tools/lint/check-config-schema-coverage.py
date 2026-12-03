@@ -75,7 +75,7 @@ def _local_keys(root: Path) -> set[str]:
     m = re.search(r"^schema_local_keys:[ \t]*\[([^\]]*)\]", text, re.M)
     if m:
         return {k.strip().strip("\"'") for k in m.group(1).split(",") if k.strip()}
-    m = re.search(r"^schema_local_keys:[ \t]*\n((?:[ \t]+-[^\n]*\n?)*)", text, re.M)
+    m = re.search(r"^schema_local_keys:[ \t]*\n((?:[ \t]*-[^\n]*\n?)*)", text, re.M)
     if m:
         return {l.split("-", 1)[1].split("#")[0].strip().strip("\"'")
                 for l in m.group(1).splitlines() if l.strip().startswith("-")}
@@ -152,4 +152,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    try:  # console Windows cp1252 (TSK-1167)
+        from lint_comune import stdout_utf8; stdout_utf8()
+    except ImportError:  # script copiato da solo (test, snapshot): nessun lint_comune accanto
+        pass
     sys.exit(main())

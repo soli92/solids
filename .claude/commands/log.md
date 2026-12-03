@@ -55,9 +55,18 @@ cartelle di conoscenza è rifiutato dal codice).
 - `factory.config.yaml → log_access.enabled: true`
 - `tools/logs/log-targets.yaml`: copia di `tools/logs/log-targets.example.yaml` con cluster, index, namespace reali
   (la mappa dei campi è per target, default documentati nell'esempio)
-- Python 3.9+ con `requests` e `pyyaml` (`python3 -c "import requests, yaml"`) e, per fusi diversi da UTC su Windows, `tzdata`
+- Python 3.9+ con `requests` e `pyyaml` (`python3 -c "import requests, yaml"`) e, per fusi diversi da UTC su Windows, `tzdata`.
+  Va bene anche il Python di sistema di macOS (LibreSSL): lì il certificato del cluster si verifica per impronta SHA-256
 - Rete/VPN verso il cluster
 - Credenziali: nel file `env_file` del target (gitignored), nei nomi di variabile dichiarati dal cluster nel registro
 - Certificato del cluster, se dichiarato (`cert_file`), nel percorso indicato dal registro (non versionato)
+
+## Errori
+
+- `login` (HTTP 401/403): credenziali rifiutate. Non ripetere di fila, si blocca l'utenza: verificare il `.env` e il
+  login dal browser.
+- `forbidden` (exit 5): login riuscito, index fuori dal ruolo. Le wildcard globali danno sempre 403.
+- Ogni ricerca parte con `request_cache=false`: la cache del cluster restituirebbe conteggi calcolati per utenti con
+  più permessi (invariante LG-10 del protocollo). Vale anche per le query a mano.
 
 Per indagini lunghe in più passi, delega all'agente `log-operator`.

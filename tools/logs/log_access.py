@@ -519,10 +519,11 @@ NON_STRING_TYPES = {"long", "integer", "short", "byte", "double", "float", "half
 
 
 def aggregatable_info(client, target: dict[str, Any], field: str) -> tuple[str, bool]:
-    """(campo aggregabile, e' una stringa). Il campo stesso se aggregabile, altrimenti la variante `raw_suffix`."""
+    """(campo aggregabile, e' una stringa). Il campo stesso se aggregabile, altrimenti la variante `raw_suffix`
+    o `.keyword`: dipende dal mapping dell'index."""
     suffix = fields_of(target)["raw_suffix"]
-    caps = client.query(target["index"], "_field_caps", {}, f"fields={field},{field}{suffix}")["fields"]
-    for candidate in (field, f"{field}{suffix}"):
+    caps = client.query(target["index"], "_field_caps", {}, f"fields={field},{field}{suffix},{field}.keyword")["fields"]
+    for candidate in (field, f"{field}{suffix}", f"{field}.keyword"):
         types = caps.get(candidate, {})
         if any(t.get("aggregatable") for t in types.values()):
             return candidate, not set(types) <= NON_STRING_TYPES
@@ -934,7 +935,11 @@ def cmd_check(ctx) -> dict:
                if last else None,
                "unverified": target["unverified"], "data_from": target["data_from"]}
     if not total:
-        payload["warning"] = "nessuna riga per questo namespace nell'index: verificare namespace/index con `namespaces`"
+        # Il login e' riuscito: o il target del registro e' sbagliato, o il ruolo non copre il namespace
+        # (i ruoli di Dashboards filtrano per documento, senza errore).
+        payload["warning"] = ("login riuscito ma nessuna riga visibile per questo namespace nell'index: "
+                              "se `namespaces` non lo elenca, o il namespace/index del registro e' sbagliato "
+                              "o il ruolo dell'utenza non lo copre (da chiedere a chi gestisce gli accessi)")
     return payload
 
 

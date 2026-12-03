@@ -1,0 +1,35 @@
+/* Riduzione dell'altezza della Plancia (A8h, A8d; TSK-1149): meno informazione visibile, nessuna
+   persa. Ogni gruppo chiuso ha un'intestazione che dice cosa contiene e, per le fonti, lo stato e
+   l'eta': chiudere non nasconde in silenzio. Il sommario e' un bersaglio touch di 44 px. */
+
+.lat-dettaglio > summary,
+.glossario-dett > summary,
+.ver-dett > summary {
+  min-height: var(--sd-layout-touch-target-min); display: flex; align-items: center; gap: .5rem; cursor: pointer;
+  list-style: none;
+}
+.lat-dettaglio > summary::-webkit-details-marker,
+.glossario-dett > summary::-webkit-details-marker,
+.ver-dett > summary::-webkit-details-marker { display: none; }
+/* Il segno di apertura: forma diversa per chiuso e aperto, non solo un colore. */
+.lat-dettaglio > summary::before,
+.glossario-dett > summary::before,
+.ver-dett > summary::before { content: "\25B6"; font-size: .7em; flex: none; }
+.lat-dettaglio[open] > summary::before,
+.glossario-dett[open] > summary::before,
+.ver-dett[open] > summary::before { content: "\25BC"; }
+
+/* Da 48 rem in su il dettaglio del pannello laterale e' sempre aperto (lo tiene aperto
+   vista/riduzione.js) e il sommario non serve. */
+@media (min-width: 48rem) {
+  .lat-dettaglio > summary { display: none; }
+}
+@media (max-width: 47.99rem) {
+  .lat-dettaglio { border-bottom: 1px solid var(--bordo); }
+  .lat-dettaglio > summary { font-weight: 600; }
+  /* La mascotte e' codifica ridondante, decorativa: cio' che indica e' in #stato-frase. */
+  #mascotte { display: none; }
+}
+
+.glossario-dett > summary { color: var(--testo); }
+.ver-dett > summary { font-size: .85rem; }

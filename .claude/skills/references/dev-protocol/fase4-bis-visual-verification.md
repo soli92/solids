@@ -55,4 +55,4 @@ verdict: reject      → visual_status: reject; TSK resta in-progress; gate uman
 **Criterio**: `verdict == pass` → procedi a Fase 5; altrimenti loop bounded o STOP per gate umano.
 
 [^src: design_&_architecture/decisions/ADR-013.md §Punto 1 — dev-protocol Fase 4-bis (flusso verbatim)]
-[^src: design_&_architecture/decisions/ADR-009.md §Conseguenze — critic = stesso fe-dev, ordering visual → review]
+[^src: design_&_architecture/decisions/ADR-009.md §Conseguenze — ordering visual → review; critic distinto da ADR-EP120-001 (supera §R1)]

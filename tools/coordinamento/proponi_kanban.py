@@ -95,7 +95,7 @@ def frontmatter(testo):
     if yaml is None:
         return None, 'PyYAML non disponibile'
     try:
-        dati = yaml.safe_load(testo[3:fine]) or {}
+        dati = yaml.load(testo[3:fine], Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader)) or {}
     except Exception as exc:  # noqa: BLE001
         return None, 'YAML non valido: %s' % str(exc).splitlines()[0][:120]
     if not isinstance(dati, dict):
@@ -324,7 +324,7 @@ def main(argv=None):
         store_sha256 = hashlib.sha256(raw_bytes).hexdigest()
         if yaml is not None:
             try:
-                loaded = yaml.safe_load(raw_bytes.decode('utf-8', errors='replace')) or []
+                loaded = yaml.load(raw_bytes.decode('utf-8', errors='replace'), Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader)) or []
                 if isinstance(loaded, dict):
                     loaded = loaded.get('da_assegnare') or []
                 if isinstance(loaded, list):

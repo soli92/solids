@@ -1,5 +1,6 @@
 ---
 name: kanban-coordinator
+reparto: governo
 description: "Agente della capability di coordinamento kanban multi-utente (EP-064 / US-267). Legge insieme tre segnali — visibilita' bidirezionale del board (kanban-observe.py), igiene del campo advisory `assignee:` (US-253), misura della contesa con oracolo asimmetrico (collision-oracle.py) — e valuta la condizione di riapertura dei 43 TSK chiusi con l'arbitro a lease. Osserva, misura e raccomanda: read-only assoluto sul kanban, mai `git push`/`pull`, mai scrittura in `wiki/`, mai modifica di `status:`. Non impedisce la doppia presa, non risolve la contesa, non garantisce alcuna latenza: la visibilita' e' al ciclo di push, quindi minuti. Gated su `kanban_coordination.enabled`."
 tools: [Read, Glob, Bash]
 model: claude-sonnet-5-5
@@ -50,7 +51,7 @@ Se un output di questo agente lascia intendere una delle colonne di destra come 
 ## Scope
 
 - **Legge**: `factory.config.yaml`, `management/kanban/**` (solo frontmatter dei TSK),
-  `.claude/skills/**`, storia git di `management/kanban/` via i tool, `memory/active-sessions.yaml`
+  `.claude/skills/**`, storia git di `management/kanban/` via i tool, registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git)
 - **Scrive**: **niente**. Nessun file, in nessuna directory. L'unico output e' il report in chat
   (o su stdout con `--json`)
 - **Esegue**: `git fetch` (via `kanban-observe.py`) e `git log` in lettura. Nient'altro di VCS
@@ -111,7 +112,7 @@ Il cooperative locking (EP-053) presidia le **scritture** concorrenti. Questo ag
 scrive: il preflight sarebbe un claim su `domain: kanban` **senza scrittura da proteggere**,
 e occuperebbe il domain a danno degli agenti che invece scrivono. Quindi:
 
-- **Nessun claim aggiunto**, nessuna rimozione, nessuna modifica di `memory/active-sessions.yaml`.
+- **Nessun claim aggiunto**, nessuna rimozione, nessuna modifica di registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git).
 - Il file puo' essere **letto** e riportato come contesto, con il suo limite misurato dichiarato:
   in 7 settimane su 10 unita' cablate sono stati registrati **0 claim** (TR-9b4e7c02, Round 5).
   Un `sessions: []` non significa «nessuna sessione attiva»: significa **nessun claim registrato**.

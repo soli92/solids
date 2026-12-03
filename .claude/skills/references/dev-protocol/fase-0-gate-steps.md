@@ -20,13 +20,23 @@ Determina il `code_path` effettivo (`resolved_code_path`) e la `resolved_vcs` da
 **Caso B — Multi-repo** (`code_paths: [<entry>, ...]` non vuoto):
 
 1. Read TSK `target:` frontmatter.
+   **Nome riservato `target: factory`** (TSK-1155): risolve a `resolved_code_path = "."`,
+   `resolved_vcs` = vcs top-level della factory, `resolved_target_name = "factory"`, in modalità
+   riflessiva (vedi `docs-dev.md` §Regole di sicurezza riflessiva). Nessuna entry di `code_paths`
+   può chiamarsi `factory`: se succede → **ERROR** «`code_paths` contiene una entry chiamata `factory`
+   (nome riservato)». STOP (Check 4j `nome-riservato`). Procedi al punto 4.
 2. Se `target:` valorizzato: cerca `entry = code_paths[name == target]`.
    - Non trovato → **ERROR** «TSK <id> ha `target: <X>` ma nessuna entry in `code_paths` con quel nome». STOP.
    - Trovato ma `<tuo-layer>` non in `entry.layers` → **ERROR** «TSK <id> ha layer <Y> e target <X>, ma entry <X> non lista <Y> in `layers`». STOP.
    - `resolved_code_path = entry.path`; `resolved_vcs = entry.vcs`; `resolved_target_name = entry.name`. Procedi.
 3. Se `target:` assente: `candidates = [e for e in code_paths if <tuo-layer> in e.layers]`.
    - `len == 0` → **ERROR** «Nessuna entry in `code_paths` lista <tuo-layer>; routing.<layer>: agent richiede almeno una entry. Lint Check 4c violato». STOP.
-   - `len == 1` → auto-derive da `candidates[0]`. Procedi.
+   - `len == 1` → auto-derive da `candidates[0]`, **tranne** se (a) il layer del TSK è `docs` (la factory è
+     sempre un candidato implicito) oppure (b) `candidates[0]` è un repo cliente sotto `suppress_ai_traces`
+     (`ai_attribution_policy.suppress_ai_traces: true` e `entry.path` dentro `ai_policy_check.scope[]`; il flag
+     è globale, non esiste un equivalente per-entry). In (a)/(b) → **ERROR** «TSK <id> layer <Y>: `target:`
+     obbligatorio (usa `target: factory` per il lavoro interno alla factory, `target: <nome-entry>` per il repo
+     cliente). Lint Check 4j violato». STOP. Mai indovinare. Altrimenti procedi.
    - `len >= 2` → **ERROR** «TSK <id> layer <Y> ambiguo: ≥ 2 entry in `code_paths` listano <Y>. Il TPM doveva valorizzare `target:`. Lint Check 4j violato». STOP. Mai indovinare.
 4. Verifica accessibilità `resolved_code_path`: esiste sul filesystem o è creabile.
    - Non esiste e non creabile → **ERROR** «code_path <path> per target <name> non accessibile». STOP.

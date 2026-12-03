@@ -14,7 +14,7 @@ su `kind` secondo la tabella:
 | `kind` | Input richiesti | Check deterministico | Pass condition |
 |---|---|---|---|
 | `selector_visible` | `selector` | Playwright: `page.isVisible(selector)` | elemento visibile nel DOM al termine dello scenario |
-| `selector_absent` | `selector` | Playwright: `!page.isVisible(selector)` | elemento assente o `display:none` |
+| `selector_absent` | `selector` | Playwright: `!page.isVisible(selector)` | elemento assente o `display:none`. **Senza un'ancora presente nella stessa pagina** (un elemento che prova la pagina caricata, es. il contenitore del pannello) l'esito è `non_applicabile`, non `pass` (contratto §1): un selettore assente su una pagina vuota o sbagliata è sempre «assente» |
 | `attr_equals` | `selector`, `attr`, `value` | Playwright: `page.getAttribute(selector, attr) == value` (stringa esatta) | attributo ha il valore atteso |
 | `text_matches` | `selector`, `value` (pattern) | Playwright: `page.textContent(selector)` contiene `value` (substring; se `/pattern/` → regex) | testo contiene il pattern |
 | `canvas_pixel_variance` | `selector`, `min_variance`, `frames` | campionamento N screenshot del canvas a 500ms; varianza media pixel; vedi §4.1.1 | `var >= min_variance` |

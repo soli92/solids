@@ -110,7 +110,7 @@ STOP — "[session-close] Dirty working directory rilevato.
 Leggi obbligatoriamente `.claude/skills/references/session-close-protocol/fase-0bis-detail.md`
 prima di eseguire §B; se il file manca → STOP e segnala.
 
-Fonte primaria: `memory/active-sessions.yaml` lookup per `session_id` (dal resolver).
+Fonte primaria: registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) lookup per `session_id` (dal resolver).
 Graceful se non trovato: `opened_at` approssimato.
 
 #### C. Verifica coerenza claim
@@ -174,7 +174,7 @@ Consulta in parallelo dove possibile. Tutte le fonti opzionali (degrado graceful
   Comandi: `.claude/skills/references/session-close-protocol/fase-2-detail.md` §VCS Snapshot
 - **1d** `wiki/log.md` — entry con `date:` = oggi (max 20).
 - **1e** `wiki/gaps.md` — gap aperti o chiusi oggi → `gap_aperti` + `gap_chiusi`.
-- **1f** `memory/active-sessions.yaml` — claim aperti o sessioni attive.
+- **1f** registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) — claim aperti o sessioni attive.
 - **1h** Costi in token (skill `cost-alert-protocol`, fail-open: errore → nota, mai STOP):
   ```bash
   # 1. registra la sessione nell'event store: in VS Code gli hook SessionEnd non girano
@@ -259,7 +259,7 @@ sources_used:
   - git-code_paths       # per ogni code_path consultato
   - wiki/log.md
   - wiki/gaps.md
-  - memory/active-sessions.yaml  # se disponibile
+  - registro sessioni locale al clone (git common dir; fallback memory/active-sessions.yaml fuori da git)  # se disponibile
   - analytics/events/            # se disponibile
 ```
 

@@ -1,5 +1,6 @@
 ---
 name: analytics-reporter
+reparto: governo
 description: Analytics Reporter — specialista in misurazione costi e tempi (retrospettiva). Riceve uno scope (project/sprint/period/TSK), orchestra cost-and-time-analytics e produce report audit costi/ROI. Misura il passato, NON stima il futuro. Gated da analytics.measurement.agent.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash]

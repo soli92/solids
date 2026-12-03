@@ -57,7 +57,7 @@ def _now(raw: str | None) -> datetime:
 def _operator(root: Path) -> str:
     try:
         out = subprocess.run(["git", "-C", str(root), "config", "user.name"],
-                             capture_output=True, text=True, timeout=5)
+                             capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace")
         return out.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError):
         return "unknown"

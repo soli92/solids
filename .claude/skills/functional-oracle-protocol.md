@@ -112,6 +112,11 @@ playwright --version` exit 0 **AND** cartella artefatti
 **Input atteso**: frontmatter TSK (`functional_acceptance_spec:`, `id`), `code_path`
 risolto (Fase 1), `server_url` (Fase 1).
 
+**Contratto di misura** (`.claude/skills/references/contratto-di-misura.md`): la fixture si verifica con una `probe:`
+sulla funzione, non sul file (§4; sonda falsa → `skip` dichiarato); `selector_absent` senza ancora presente →
+`non_applicabile` (§1); al primo run si registra la mutazione che rende rosso l'oracolo (§2). Dettaglio in
+`fase2-fixture-schema-detail.md` §2.7-§2.8.
+
 ### 2.2 — Gate `enabled`
 
 `functional_oracle.enabled: false` (default, R.P3) → **no-op** dichiarato. Log a chat:
@@ -175,6 +180,8 @@ dichiarati esistono sul filesystem, `scenario` non vuoto.
 esecuzione dello scenario a `interaction-drive-protocol` (ADR-066 §B — single source of
 truth per l'interazione Playwright scriptata). Aggiunge solo responsabilità orchestrative:
 aprire browser, intercettare log, chiudere browser.
+
+**Attese**: uno step `wait_ms` senza un `wait_for` precedente e' un **warning** nel report (attesa fissa, non condizione: `contratto-di-misura.md` §5); vedi `interaction-drive-protocol`.
 
 **Criterio di completamento**: `trace` disponibile (anche parziale su errore fatale);
 `console_log_path` e `network_log_path` scritti; browser chiuso.

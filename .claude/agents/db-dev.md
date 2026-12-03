@@ -1,5 +1,6 @@
 ---
 name: db-dev
+reparto: sviluppo
 description: Database developer agent — consuma TSK con layer=db e consumer=agent, scrive migration/schema in code_path.
 model: claude-sonnet-5-5
 tools: [Read, Write, Edit, Glob, Bash, TodoWrite]

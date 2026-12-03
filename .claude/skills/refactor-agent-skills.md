@@ -112,8 +112,8 @@ passa `mode: external`.
    STOP con messaggio strutturato:
    ```
    Factory <external_path> non ha EP-060 installato.
-   Azione richiesta:
-     /factory-upgrade <external_path> --to=v2-41 --apply
+   Azione richiesta (dal meta-framework, dove vive il comando factory-upgrade):
+     upgrade di <external_path> a v2-41 con --apply.
    Poi ri-invoca /refactor --external.
    ```
 

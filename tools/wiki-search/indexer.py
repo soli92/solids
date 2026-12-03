@@ -186,65 +186,44 @@ def crawl_wiki(wiki_root: str) -> list[dict]:
 
 def chunk_h2(page: dict) -> list[dict]:
     """
-    Split page["raw_body"] by H2 headings (^## ).
+    Split page["raw_body"] by H2 headings (^## ), ignoring headings inside
+    code fences.
 
     Content before the first H2 → section="_root".
     Each section produces one dict:
         {id, path, title, section, content, type, status, tags_json}
-    where id = "<path>#<section-slug>".
+    where id = "<path>#<section-slug>"; a repeated slug gets "-2", "-3", ...
 
     Sections with empty content are skipped (except _root if it has text).
     content is capped at CONTENT_CAP characters.
     """
-    path: str = page["path"]
-    raw_body: str = page.get("raw_body", "")
-    title: str = page["title"]
-    doc_type: str = page["type"]
-    status: str = page["status"]
-    tags_json: str = page["tags_json"]
+    return _chunk_md_fence_aware(page)
 
-    # Split on ## headings
-    parts = re.split(r"^## (.+)$", raw_body, flags=re.MULTILINE)
-    # parts = [pre_h2_text, h2_title_1, h2_body_1, h2_title_2, h2_body_2, ...]
 
-    chunks: list[dict] = []
+def _sql_quote(value: str) -> str:
+    """Quote a string literal for a LanceDB SQL filter (doubles apostrophes)."""
+    return "'" + value.replace("'", "''") + "'"
 
-    # Intro block (pre-first-H2)
-    intro = parts[0].strip()
-    if intro:
-        section_id = f"{path}#_root"
-        chunks.append({
-            "id": section_id,
-            "path": path,
-            "title": title,
-            "section": "_root",
-            "content": intro[:CONTENT_CAP],
-            "type": doc_type,
-            "status": status,
-            "tags_json": tags_json,
-        })
 
-    # H2 sections
-    h2_titles = parts[1::2]
-    h2_bodies = parts[2::2]
-
-    for h2_title, h2_body in zip(h2_titles, h2_bodies):
-        content = h2_body.strip()
-        if not content:
+def _unique_ids(chunks: list[dict]) -> list[dict]:
+    """Make chunk ids unique per page: repeated ids get suffix -2, -3, ..."""
+    seen: set[str] = {c["id"] for c in chunks}
+    used: set[str] = set()
+    counters: dict[str, int] = {}
+    for c in chunks:
+        base = c["id"]
+        if base not in used:
+            used.add(base)
             continue
-        slug = _slugify(h2_title.strip()) or "section"
-        section_id = f"{path}#{slug}"
-        chunks.append({
-            "id": section_id,
-            "path": path,
-            "title": title,
-            "section": h2_title.strip(),
-            "content": content[:CONTENT_CAP],
-            "type": doc_type,
-            "status": status,
-            "tags_json": tags_json,
-        })
-
+        n = counters.get(base, 1)
+        while True:
+            n += 1
+            cand = f"{base}-{n}"
+            if cand not in seen and cand not in used:
+                break
+        counters[base] = n
+        c["id"] = cand
+        used.add(cand)
     return chunks
 
 
@@ -362,7 +341,7 @@ def _chunk_md_fence_aware(page: dict) -> list[dict]:
             "tags_json": tags_json,
         })
 
-    return chunks
+    return _unique_ids(chunks)
 
 
 def _chunk_code_treesitter(page: dict) -> list[dict]:
@@ -643,9 +622,9 @@ def upsert_table(db_path: str, rows: list[dict]) -> None:
 
     # Delete existing rows with matching ids, then add new ones.
     if len(ids) == 1:
-        id_filter = f"id = '{ids[0]}'"
+        id_filter = f"id = {_sql_quote(ids[0])}"
     else:
-        quoted = ", ".join(f"'{i}'" for i in ids)
+        quoted = ", ".join(_sql_quote(i) for i in ids)
         id_filter = f"id IN ({quoted})"
 
     try:

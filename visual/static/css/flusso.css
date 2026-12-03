@@ -1,0 +1,43 @@
+/* Compartimento «Flusso degli agenti». Solo variabili del foglio di base: i colori seguono il
+   tema chiaro e scuro, e lo stato e' sempre scritto a parole accanto al colore.
+   Altezza (A8h, TSK-1148): una riga per voce, gruppi con le prime 5 voci e «Mostra tutti»,
+   legenda su una riga per voce. */
+
+.pannello[data-flusso] h3 { margin-bottom: .5rem; }
+.pannello[data-flusso] h4 { font-size: .85rem; margin: .9rem 0 .35rem; color: var(--tenue); }
+
+.fl-gruppo { margin: 0 0 .6rem; }
+.fl-gruppo .fl-testa { margin: .6rem 0 .1rem; color: var(--testo); }
+/* nome del padre senza spazi (session:…:main): va a capo, altrimenti col testo al 200 % a 375 px allarga la pagina (A8j, TSK-1179) */
+.fl-gruppo .fl-testa code { font-size: .85rem; overflow-wrap: anywhere; }
+.fl-n { color: var(--tenue); font-weight: 400; }
+.fl-elenco { list-style: none; margin: .2rem 0 0; padding: 0; }
+.fl-nodo, .fl-arco { margin: .15rem 0; }
+.fl-riga { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; }
+.fl-riga code { overflow-wrap: anywhere; }
+.fl-fonte { font-size: .75rem; color: var(--tenue); overflow-wrap: anywhere; margin: 0 0 .5rem; }
+.fl-riga .fl-fonte { margin: 0; }
+.fl-riga .eta { font-size: .8rem; }
+.fl-tutti { margin-top: .25rem; min-height: var(--sd-layout-touch-target-min); }
+
+.fl-stato { font-size: .8rem; font-weight: 700; }
+.fl-acceso { color: var(--ok); }
+.fl-spento { color: var(--tenue); }
+.fl-nota { color: var(--stantio); font-size: .8rem; margin: 0; }
+
+.fl-contatore { font-weight: 700; margin: 0 0 .5rem; }
+.fl-nota-lettura { color: var(--stantio); font-size: .85rem; }
+.fl-senza-archi { border-inline-start: 3px solid var(--bordo-forte); padding-inline-start: .6rem;
+                  font-size: .9rem; margin: .25rem 0; }
+.fl-non-osservabile .ragione { margin: .25rem 0; }
+
+.fl-legenda dl { margin: 0; }
+.fl-legenda dl > div { margin: .15rem 0; }
+.fl-legenda dt, .fl-legenda dd { display: inline; }
+.fl-legenda dt { font-size: .85rem; font-weight: 700; }
+.fl-legenda dt::after { content: " — "; font-weight: 400; }
+.fl-legenda dd { margin: 0; }
+.fl-legenda .fl-voce::before { content: ""; display: inline-block; width: .7rem; height: .7rem;
+                               margin-inline-end: .4rem; border-radius: 50%;
+                               background: currentColor; vertical-align: baseline; }
+.fl-spiega { color: var(--tenue); font-size: .8rem; margin: 0; }

@@ -14,8 +14,10 @@ from pathlib import Path
 # Aggiunge il root della factory a sys.path se necessario
 sys.path.insert(0, "<factory_root>")
 from tools.session.session_id import resolve_session_id
+from tools.session.active_sessions import registry_path
 
-ACTIVE_SESSIONS_PATH = "<factory_root>/memory/active-sessions.yaml"
+# Registro locale al clone: git common dir; fuori da git, memory/active-sessions.yaml (TSK-1066).
+ACTIVE_SESSIONS_PATH = str(registry_path(Path("<factory_root>")))
 
 opened_at_found    = None
 session_uuid_found = None   # REGOLA DURA — vedi sotto

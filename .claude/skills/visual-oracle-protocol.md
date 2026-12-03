@@ -16,7 +16,7 @@ Riferimenti: PATTERN §3 (operazioni canoniche — Visual Verification come vari
 Develop FE). Sintesi: `wiki/syntheses/fe-agent-correctness-strategy.md §Leva 1`.
 ADR: `ADR-008` (Playwright via Bash,
 no MCP, runner in `.factory-runners/`, fail-loud), `ADR-009`
-(critic = stesso fe-dev in review multimodale), `ADR-012`
+(critic = stesso fe-dev in review multimodale; §R1 superato da `ADR-EP120-001`: critic distinto), `ADR-012`
 (schema dati §A/§H), `ADR-013` (ordering
 develop → visual-oracle → review).
 
@@ -137,12 +137,18 @@ Prima di eseguire la Fase 3-bis (se `fe_correctness.checks` non è vuota), leggi
 
 Posizione: dopo Fase 3, prima di Fase 4 (Leva 2, oracoli binari).
 
+- **Contratto di misura** (`.claude/skills/references/contratto-di-misura.md`, richiamato per numero, non
+  copiato): esiti `pass|fail|non_applicabile|informativo` con il conteggio dei `non_applicabile` (§1);
+  ogni check vale solo se rosso con il difetto iniettato (§2); l'attesa e' il segnale, non il tempo (§5).
+- **`visual-regression` senza baseline «prima»**: esito `non_applicabile`, non un verde al primo run
+  (§1). La baseline e' lo stato precedente alla modifica, non i PNG appena catturati; non si auto-crea
+  dai PNG correnti (prevale su quanto scritto nella foglia).
 - **Gate**: `fe_correctness.checks: []` (default) → fase skip, comportamento identico a US-017 base;
   i tre check riportano `status: skip`. Id canonici: `visual-regression`, `axe-a11y`, `interaction-test`.
 - **Fail-loud** se un check configurato manca del tool (messaggio verbatim nella foglia):
   «Check `<id>` richiede `<tool>`; vedi runbook».
 - **Verdict aggregato**: qualsiasi check binario `fail` → `verdict: reject` automatico (nessun critic
-  LLM), si salta alla Fase 5 con `next_action: escalate-human`; tutti `pass`/`skip` → Fase 4.
+  LLM), si salta alla Fase 5 con `next_action: escalate-human`; tutti `pass`/`skip`/`non_applicabile` → Fase 4, con i `non_applicabile` dichiarati nel report.
 - **Output**: popola `checks.visual_regression`, `checks.axe_a11y`, `checks.interaction_test` del
   JSON report (non configurato → `skip`).
 
@@ -154,8 +160,11 @@ Prima di eseguire la Fase 4, leggi `.claude/skills/references/visual-oracle-prot
 
 **Input**: PNG della Fase 3 + specifica del TSK (body + eventuale `visual_reference:`, ADR-012 §A).
 
-1. Il critic è lo **stesso `fe-dev`** in una passata di review multimodale, **NON** un sub-agent
-   dedicato né `qa-dev` (ADR-009): sub-skill inline, il fe-dev passa da producer a critic.
+1. Il critic **non è il `fe-dev` che ha prodotto** (invariante 7, «chi produce non valuta»;
+   ADR-EP120-001, che supera ADR-009 §R1). Valuta **`ux-ui-reviewer`**, lanciato come handoff dal
+   `fe-dev`; se la topologia non lo ha, un'**istanza distinta** con contesto pulito (PNG, specifica,
+   `visual_reference:`; non il diff). Senza un critic distinto la Fase 4 è `non_applicabile`
+   (contratto §1), mai un verde. Il `fe-dev` resta producer nel loop.
 2. Legge i PNG via **Read tool** (multimodale nativo, nessun MCP custom).
 3. **Prompt del critic** (verbatim):
 
@@ -165,7 +174,7 @@ Prima di eseguire la Fase 4, leggi `.claude/skills/references/visual-oracle-prot
 4. Produce `critic_findings` (lista difetti, vuota `[]` se nessuno); struttura dei 5 campi in Fase 5.
 
 **Completamento**: lista difetti prodotta (anche vuota). Istanza del pattern evaluator-optimizer
-(producer fe-dev → critic fe-dev → iterazione bounded); ordering ADR-013: develop → visual-oracle → review.
+(producer fe-dev → critic `ux-ui-reviewer` → iterazione bounded); ordering ADR-013: develop → visual-oracle → review.
 
 ---
 
@@ -244,8 +253,8 @@ CQRL (`<TSK-id>-iter-<N>.{json,md}`); stesso side-channel `code_quality/reports/
 
 ## Pattern — evaluator-optimizer
 
-Istanza esplicita del pattern (come `code-review-protocol`, CQRL v2.12), ma producer ed evaluator sono lo
-stesso agente `fe-dev` (ADR-009 §Rationale 1). Ordering ADR-013: **develop → visual-oracle → review**.
+Istanza esplicita del pattern (come `code-review-protocol`, CQRL v2.12), ma producer (`fe-dev`) ed evaluator
+(`ux-ui-reviewer`) sono agenti distinti (ADR-EP120-001, che supera ADR-009 §R1). Ordering ADR-013: **develop → visual-oracle → review**.
 Dettaglio in `.claude/skills/references/visual-oracle-protocol/fase-4-critica-e-pattern.md`.
 
 [^src: wiki/syntheses/fe-agent-correctness-strategy.md §Leva 1]

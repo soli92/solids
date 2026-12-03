@@ -1,5 +1,6 @@
 ---
 name: migration-verifier
+reparto: qualita
 description: "Verificatore di migrazione fra due repo (EP-069 US-317). Oracolo, non attuatore: legge gli artefatti di code-cartographer, il registro dei debiti e gli esiti di parita' funzionale, emette consolidated|conditional|reject con KPI parity_ratio. reject, divergent e ambiguous sono gate umani in JSON. Opt-in code_migration."
 tools: [Read, Glob, Bash, Write]
 model: claude-sonnet-5-5

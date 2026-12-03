@@ -1,5 +1,6 @@
 ---
 name: artifact-release-manager
+reparto: rilascio
 description: >-
   Agente di rilascio di artefatti applicativi a profili (container-gitops, package-registry,
   manifest-edit). Gate locali su SHA immutabile (worktree-gate), gate umano R.14 (output JSON),

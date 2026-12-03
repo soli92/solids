@@ -52,7 +52,7 @@ def _git(*args, cwd: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git"] + list(args),
         cwd=cwd, capture_output=True, text=True,
-        env=env, check=check,
+        env=env, check=check, encoding="utf-8", errors="replace"
     )
 
 
@@ -62,7 +62,7 @@ def _make_repo(tmpdir: str, name: str = "repo") -> Path:
     p.mkdir()
     _git("init", cwd=str(p))
     _git("checkout", "-b", "main", cwd=str(p))
-    (p / "README").write_text("init")
+    (p / "README").write_text("init", encoding="utf-8")
     _git("add", ".", cwd=str(p))
     _git("commit", "-m", "init", cwd=str(p))
     return p
@@ -71,7 +71,7 @@ def _make_repo(tmpdir: str, name: str = "repo") -> Path:
 def _add_commit(repo: Path, message: str = "extra") -> str:
     """Aggiunge un commit e restituisce lo SHA."""
     f = repo / f"file-{message.replace(' ', '_')}.txt"
-    f.write_text(message)
+    f.write_text(message, encoding="utf-8")
     _git("add", ".", cwd=str(repo))
     _git("commit", "-m", message, cwd=str(repo))
     r = _git("rev-parse", "HEAD", cwd=str(repo))
@@ -112,7 +112,7 @@ def submodule_fixture(tmp_path_factory):
     sub_local = base / "sub_local"
     _git("clone", str(remote_sub), str(sub_local), cwd=str(base))
     _git("checkout", "-b", "main", cwd=str(sub_local))
-    (sub_local / "lib.py").write_text("# lib")
+    (sub_local / "lib.py").write_text("# lib", encoding="utf-8")
     _git("add", ".", cwd=str(sub_local))
     _git("commit", "-m", "init submodule", cwd=str(sub_local))
     _git("push", "origin", "main", cwd=str(sub_local))
@@ -125,7 +125,7 @@ def submodule_fixture(tmp_path_factory):
     _git("checkout", "-b", "main", cwd=str(parent))
 
     # Commit iniziale nel parent (necessario prima di git submodule add)
-    (parent / ".gitkeep").write_text("init")
+    (parent / ".gitkeep").write_text("init", encoding="utf-8")
     _git("add", ".", cwd=str(parent))
     _git("commit", "-m", "initial", cwd=str(parent))
 
@@ -135,7 +135,7 @@ def submodule_fixture(tmp_path_factory):
     r_sub_add = subprocess.run(
         ["git", "-c", "protocol.file.allow=always",
          "submodule", "add", str(remote_sub), "sub"],
-        cwd=str(parent), capture_output=True, text=True, env=env,
+        cwd=str(parent), capture_output=True, text=True, env=env, encoding="utf-8", errors="replace"
     )
     if r_sub_add.returncode != 0:
         pytest.skip(f"git submodule add fallito: {r_sub_add.stderr[:200]}")
@@ -143,7 +143,7 @@ def submodule_fixture(tmp_path_factory):
     aligned_gitlink = _head_sha(sub_local)  # = initial_sha (gitlink == remote tip)
 
     # Scenario "parent behind": aggiunge commit nel remote MA non aggiorna il gitlink
-    (sub_local / "extra.py").write_text("# extra")
+    (sub_local / "extra.py").write_text("# extra", encoding="utf-8")
     _git("add", ".", cwd=str(sub_local))
     _git("commit", "-m", "new feature", cwd=str(sub_local))
     _git("push", "origin", "main", cwd=str(sub_local))
@@ -177,6 +177,26 @@ class TestParseFactoryConfig:
         assert cfg["code_paths"], "code_paths vuoto nel factory.config.yaml reale"
         for e in cfg["code_paths"]:
             assert e.get("name") and e.get("path"), f"voce code_paths senza name o path: {e}"
+
+    def test_parse_code_paths_lista_a_colonna_zero(self, tmp_path):
+        """Il formato di yaml.dump (`- name:` a colonna 0) si legge come quello indentato."""
+        cfg_path = tmp_path / "factory.config.yaml"
+        cfg_path.write_text(
+            "code_paths:\n"
+            "- name: app\n"
+            "  path: code_repos/app\n"
+            "  vcs:\n"
+            "    mode: submodule\n"
+            "    branch_awareness:\n"
+            "      base_branch: develop\n"
+            "- name: lib\n"
+            "  path: code_repos/lib\n"
+            "pattern_version: '2.46'\n", encoding="utf-8"
+        )
+        voci = ra.load_config(cfg_path)["code_paths"]
+        assert [(v["name"], v["path"]) for v in voci] == [("app", "code_repos/app"), ("lib", "code_repos/lib")]
+        assert voci[0]["vcs_mode"] == "submodule"
+        assert voci[0]["misplaced_base_branch"] == "develop"
 
     def test_parse_code_paths_fixture(self, tmp_path):
         """Una voce code_paths[] con name e path viene letta."""
@@ -247,7 +267,7 @@ code_path: "."
 vcs:
   mode: monorepo
   base_branch: main
-""")
+""", encoding="utf-8")
         cfg = ra.load_config(synthetic)
         entries = {e["name"]: e for e in cfg["code_paths"]}
 
@@ -285,7 +305,7 @@ code_paths:
       base_branch: main
       branch_awareness:
         enabled: true
-""")
+""", encoding="utf-8")
         entries = {e["name"]: e for e in ra.load_config(synthetic)["code_paths"]}
         assert entries["sub-ba"]["base_branch"] is None
         assert entries["sub-ba"]["misplaced_base_branch"] == "develop"
@@ -295,7 +315,7 @@ code_paths:
     def test_auth_domains_optional(self, tmp_path):
         """auth_domains assente → lista vuota, nessun crash."""
         cfg_path = tmp_path / "factory.config.yaml"
-        cfg_path.write_text("code_path: '.'\nvcs:\n  mode: monorepo\n")
+        cfg_path.write_text("code_path: '.'\nvcs:\n  mode: monorepo\n", encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         assert cfg["auth_domains"] == []
 
@@ -310,7 +330,7 @@ repo_align:
       path: /path/to/api
       branch: main
       token_env: MY_API_TOKEN
-""")
+""", encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         assert len(cfg["auth_domains"]) == 1
         assert cfg["auth_domains"][0]["name"] == "my-api"
@@ -337,7 +357,7 @@ repo_align:
         """EP-072: la forma del blocco di config (path + token_env_var, senza name) usa il token."""
         monkeypatch.setenv("API_TOKEN_EP072", "segreto")
         cfg_path = tmp_path / "factory.config.yaml"
-        cfg_path.write_text(self._FORMA_DOCUMENTATA)
+        cfg_path.write_text(self._FORMA_DOCUMENTATA, encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         assert cfg["auth_domains"][0]["token_env"] == "API_TOKEN_EP072"
         (t,) = ra._resolve_targets(cfg, tmp_path, None)
@@ -349,16 +369,16 @@ repo_align:
         """EP-072: una riga vuota dentro repo_align: troncava il blocco, auth_domains spariva."""
         cfg_path = tmp_path / "factory.config.yaml"
         cfg_path.write_text(self._FORMA_DOCUMENTATA.replace(
-            "  enabled: true\n", "  enabled: true\n\n  # commento\n\n"))
+            "  enabled: true\n", "  enabled: true\n\n  # commento\n\n"), encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         assert cfg["env_file"] == ".env.locale"
         assert [d["path"] for d in cfg["auth_domains"]] == ["code_repos/api"]
 
     def test_token_da_env_file_letto_non_eseguito(self, tmp_path, monkeypatch):
         monkeypatch.delenv("API_TOKEN_EP072", raising=False)
-        (tmp_path / ".env.locale").write_text("# commento\nALTRO=x\nexport API_TOKEN_EP072='p$w;d'\n")
+        (tmp_path / ".env.locale").write_text("# commento\nALTRO=x\nexport API_TOKEN_EP072='p$w;d'\n", encoding="utf-8")
         cfg_path = tmp_path / "factory.config.yaml"
-        cfg_path.write_text(self._FORMA_DOCUMENTATA)
+        cfg_path.write_text(self._FORMA_DOCUMENTATA, encoding="utf-8")
         (t,) = ra._resolve_targets(ra.load_config(cfg_path), tmp_path, None)
         assert t["auth_env"] is not None and t["auth_missing"] is None
         assert ra._resolve_token("API_TOKEN_EP072", tmp_path / ".env.locale") == "p$w;d"
@@ -366,7 +386,7 @@ repo_align:
     def test_token_dichiarato_non_risolto_e_auth_missing(self, tmp_path, monkeypatch):
         monkeypatch.delenv("API_TOKEN_EP072", raising=False)
         cfg_path = tmp_path / "factory.config.yaml"
-        cfg_path.write_text(self._FORMA_DOCUMENTATA)
+        cfg_path.write_text(self._FORMA_DOCUMENTATA, encoding="utf-8")
         (t,) = ra._resolve_targets(ra.load_config(cfg_path), tmp_path, None)
         assert t["auth_env"] is None and t["auth_missing"] == "API_TOKEN_EP072"
         monkeypatch.setattr(ra, "_run_check_mode", lambda *_: {"verdict": "unverified", "reason": "auth_failure"})
@@ -390,7 +410,7 @@ code_paths:
     path: /whatever
     vcs:
       mode: none
-""")
+""", encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         factory_root = tmp_path
         targets = ra._resolve_targets(cfg, factory_root, None)
@@ -418,7 +438,7 @@ code_paths:
     path: /some/external/path
     vcs:
       mode: external
-""")
+""", encoding="utf-8")
         cfg = ra.load_config(cfg_path)
         targets = ra._resolve_targets(cfg, tmp_path, None)
         assert len(targets) == 1
@@ -446,7 +466,7 @@ class TestModeMonorepo:
         local = tmp_path / "local"
         _git("clone", str(remote), str(local), cwd=str(tmp_path))
         _git("checkout", "-b", "main", cwd=str(local))
-        (local / "file.txt").write_text("hello")
+        (local / "file.txt").write_text("hello", encoding="utf-8")
         _git("add", ".", cwd=str(local))
         _git("commit", "-m", "init", cwd=str(local))
         _git("push", "origin", "main", cwd=str(local))
@@ -467,13 +487,13 @@ class TestModeMonorepo:
         local = tmp_path / "local"
         _git("clone", str(remote), str(local), cwd=str(tmp_path))
         _git("checkout", "-b", "main", cwd=str(local))
-        (local / "file.txt").write_text("v1")
+        (local / "file.txt").write_text("v1", encoding="utf-8")
         _git("add", ".", cwd=str(local))
         _git("commit", "-m", "init", cwd=str(local))
         _git("push", "origin", "main", cwd=str(local))
 
         # Commit locale non pushato
-        (local / "unpushed.txt").write_text("unpushed")
+        (local / "unpushed.txt").write_text("unpushed", encoding="utf-8")
         _git("add", ".", cwd=str(local))
         _git("commit", "-m", "unpushed", cwd=str(local))
 
@@ -498,7 +518,7 @@ class TestModeMonorepo:
         cloneA = tmp_path / "cloneA"
         _git("clone", str(remote), str(cloneA), cwd=str(tmp_path))
         _git("checkout", "-b", "main", cwd=str(cloneA))
-        (cloneA / "f1.txt").write_text("v1")
+        (cloneA / "f1.txt").write_text("v1", encoding="utf-8")
         _git("add", ".", cwd=str(cloneA))
         _git("commit", "-m", "init", cwd=str(cloneA))
         _git("push", "origin", "main", cwd=str(cloneA))
@@ -511,7 +531,7 @@ class TestModeMonorepo:
         _git("checkout", "-B", "main", "origin/main", cwd=str(cloneB))
 
         # Clone A aggiunge un commit e pusha
-        (cloneA / "f2.txt").write_text("v2")
+        (cloneA / "f2.txt").write_text("v2", encoding="utf-8")
         _git("add", ".", cwd=str(cloneA))
         _git("commit", "-m", "new on remote", cwd=str(cloneA))
         _git("push", "origin", "main", cwd=str(cloneA))
@@ -526,7 +546,7 @@ class TestModeMonorepo:
         local.mkdir()
         _git("init", cwd=str(local))
         _git("checkout", "-b", "main", cwd=str(local))
-        (local / "f.txt").write_text("x")
+        (local / "f.txt").write_text("x", encoding="utf-8")
         _git("add", ".", cwd=str(local))
         _git("commit", "-m", "init", cwd=str(local))
 
@@ -545,7 +565,7 @@ class TestModeMonorepo:
         local = tmp_path / "local"
         _git("clone", str(remote), str(local), cwd=str(tmp_path))
         _git("checkout", "-b", "develop", cwd=str(local))
-        (local / "f.txt").write_text("v1")
+        (local / "f.txt").write_text("v1", encoding="utf-8")
         _git("add", ".", cwd=str(local))
         _git("commit", "-m", "init", cwd=str(local))
         _git("push", "origin", "develop", cwd=str(local))
@@ -679,7 +699,7 @@ class TestModeSibling:
         sibling = tmp_path / "sibling"
         _git("clone", str(remote), str(sibling), cwd=str(tmp_path))
         _git("checkout", "-b", "main", cwd=str(sibling))
-        (sibling / "f.txt").write_text("v1")
+        (sibling / "f.txt").write_text("v1", encoding="utf-8")
         _git("add", ".", cwd=str(sibling))
         _git("commit", "-m", "init", cwd=str(sibling))
         _git("push", "origin", "main", cwd=str(sibling))
@@ -697,13 +717,13 @@ class TestModeSibling:
         sibling = tmp_path / "sibling"
         _git("clone", str(remote), str(sibling), cwd=str(tmp_path))
         _git("checkout", "-b", "main", cwd=str(sibling))
-        (sibling / "f.txt").write_text("v1")
+        (sibling / "f.txt").write_text("v1", encoding="utf-8")
         _git("add", ".", cwd=str(sibling))
         _git("commit", "-m", "init", cwd=str(sibling))
         _git("push", "origin", "main", cwd=str(sibling))
 
         # Commit non pushato
-        (sibling / "unpushed.txt").write_text("local only")
+        (sibling / "unpushed.txt").write_text("local only", encoding="utf-8")
         _git("add", ".", cwd=str(sibling))
         _git("commit", "-m", "local", cwd=str(sibling))
 

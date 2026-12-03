@@ -1,5 +1,6 @@
 ---
 name: cost-alert
+reparto: governo
 description: "Agente del path escalate della capability cost-alert. Invocato quando una regola action:escalate di analytics/alert-rules.yaml è superata e analytics.cost_alert.agent è true. Legge il breakdown dei costi, scrive una nota di due righe sulle cause e registra l'alert in analytics/alerts/ via cost_alert.py. Non fa conti propri, non modifica le regole. Gated su analytics.cost_alert.enabled + agent."
 tools: [Read, Bash]
 model: claude-haiku-5-5   # compito di lettura e sintesi breve su numeri già calcolati: il tier minimo basta

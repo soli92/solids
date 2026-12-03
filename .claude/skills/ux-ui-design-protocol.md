@@ -203,10 +203,38 @@ Coprire le **5 dimensioni**:
 4. **Ordine navigazione da tastiera** — coerente con il flusso logico del deliverable.
 5. **Empty state / error state** — previsti e comunicati in linguaggio chiaro.
 
-**Output**: il deliverable arricchito con annotazioni a11y per le 5 dimensioni.
+### Stato della persona: sopravvive a un aggiornamento dei dati
+
+Una superficie che si aggiorna (poll, SSE, riavvio della fonte) non deve togliere alla persona ciò che ha già
+fatto. Il deliverable dichiara, per ogni regione che si ridisegna, che cosa si conserva:
+
+| Stato della persona | Deve sopravvivere a | Caso reale | Nota |
+|---|---|---|---|
+| fuoco (elemento attivo, anche su una regione che scorre) | una resa buona, una caduta e un ritorno della fonte | TSK-1174: dopo il riavvio il fuoco cadeva su `BODY` | verificato |
+| `<details>` aperti | la resa successiva e lo stato «non osservabile» | TSK-1152: la riconciliazione per chiave valeva tra due rese buone, non attraverso la caduta | verificato |
+| scorrimento (`scrollTop` della regione) | un poll che riscrive il contenuto | TSK-1149: i riquadri in `<details>` chiusi; guardia sullo scorrimento rossa su main | verificato |
+
+Il progetto indica la **chiave strutturale** di ogni elemento da conservare (contratto §6), non il suo testo.
+Un riquadro nuovo dentro un `<details>` chiuso cambia il dominio di ciò che gli oracoli leggono: lo si dichiara.
+
+### Vincolo di reflow
+
+Con il testo al 200 % a 375 px (contratto, matrice di viewport) niente scorrimento orizzontale e niente
+contenuto sotto una barra ferma: l'altezza della barra si misura, non si assume (A8j, TSK-1179: contenuto largo
+392 px su 375; `scroll-padding-top` fisso a 120 px contro una barra alta 169). Nota: **verificato**.
+
+### Nota di stato: `verificato` o `dichiarato`
+
+Ogni nota di a11y o di stato del deliverable porta una delle due parole. `verificato` cita il comando o la
+misura; `dichiarato` e' un'intenzione di progetto non ancora misurata. Una nota senza la parola e' un difetto:
+il reviewer la legge come `dichiarato`. Contrasto e conformita' restano a `run_a11y_scan` (contratto §1).
+
+**Output**: il deliverable arricchito con annotazioni a11y per le 5 dimensioni, la tabella dello stato della
+persona e il vincolo di reflow, ogni nota con `verificato` o `dichiarato`.
 
 **Criterio di completamento**: tutte le 5 dimensioni indirizzate (o esplicitamente delegate
-a `run_a11y_scan` in review per il contrasto non calcolabile).
+a `run_a11y_scan` in review per il contrasto non calcolabile); stato della persona dichiarato per ogni regione
+che si ridisegna.
 
 ---
 

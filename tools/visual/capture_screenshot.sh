@@ -33,11 +33,22 @@
 
 #                                  tablet (768x1024), custom WxH (es. "1440x900")
 #   --out <dir> output directory (default: current directory)
+#   --stable-ms <int>              finestra di stabilita' (ms): la pagina e' "stabile" quando
+#                                  altezza del documento, lunghezza del testo e numero di nodi
+#                                  non cambiano per questo tempo (default 1000)
+#   --settle-timeout <int>         tetto massimo (ms) dell'attesa di stabilita' per viewport,
+#                                  oltre il quale si scatta comunque (default 10000)
 
 #
 # OUTPUT CONTRACT (stdout, pure JSON)
 
-#   { target, screenshots:[{viewport, width, height, path}] }
+#   { target, stabile, screenshots:[{viewport, width, height, path, stabile, attesa_ms, motivo?}] }
+#   Prima di scattare: load + networkidle (best effort) + stabilita' del DOM (vedi sopra).
+#   `stabile: true`  -> la pagina e' rimasta ferma per --stable-ms prima dello scatto.
+#   `stabile: false` -> scatto su timeout (--settle-timeout): `motivo` dice perche'. Lo screenshot
+#                       puo' essere NON idratato: chi giudica deve dichiararlo, non ignorarlo.
+#   `stabile` di primo livello = AND di tutti i viewport. Campi aggiunti: i consumer esistenti
+#   (che leggono viewport/width/height/path) non si rompono.
 #
 # EXIT CODES
 #   0 captures completed
@@ -54,6 +65,8 @@ set -euo pipefail
 TARGET=""
 VIEWPORTS="desktop,mobile"
 OUT_DIR="."
+STABLE_MS="1000"
+SETTLE_TIMEOUT="10000"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -63,14 +76,18 @@ while [[ $# -gt 0 ]]; do
       VIEWPORTS="${2:-desktop,mobile}"; shift 2 ;;
     --out)
       OUT_DIR="${2:-.}"; shift 2 ;;
+    --stable-ms)
+      STABLE_MS="${2:-1000}"; shift 2 ;;
+    --settle-timeout)
+      SETTLE_TIMEOUT="${2:-10000}"; shift 2 ;;
     *)
-      echo "ERRORE: argomento sconosciuto '$1'. Uso: capture_screenshot.sh --target <url|path> [--viewports desktop,mobile] [--out <dir>]" >&2
+      echo "ERRORE: argomento sconosciuto '$1'. Uso: capture_screenshot.sh --target <url|path> [--viewports desktop,mobile] [--out <dir>] [--stable-ms N] [--settle-timeout N]" >&2
       exit 1 ;;
   esac
 done
 
 if [[ -z "$TARGET" ]]; then
-  echo "ERRORE: --target è obbligatorio. Uso: capture_screenshot.sh --target <url|path> [--viewports desktop,mobile] [--out <dir>]" >&2
+  echo "ERRORE: --target è obbligatorio. Uso: capture_screenshot.sh --target <url|path> [--viewports desktop,mobile] [--out <dir>] [--stable-ms N] [--settle-timeout N]" >&2
   exit 1
 fi
 
@@ -103,7 +120,7 @@ mkdir -p "$OUT_DIR"
 #    Mappa viewport presets → dimensioni; supporta formato custom WxH.
 #    Output: Pure JSON with array screenshots.
 # ---------------------------------------------------------------------------
-TARGET="$TARGET" VIEWPORTS="$VIEWPORTS" OUT_DIR="$OUT_DIR" node <<'NODE'
+TARGET="$TARGET" VIEWPORTS="$VIEWPORTS" OUT_DIR="$OUT_DIR" STABLE_MS="$STABLE_MS" SETTLE_TIMEOUT="$SETTLE_TIMEOUT" node <<'NODE'
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -137,6 +154,49 @@ function safeName(s) {
   return s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
 }
 
+const stableMs = parseInt(process.env.STABLE_MS, 10);
+const settleTimeout = parseInt(process.env.SETTLE_TIMEOUT, 10);
+if (!(stableMs >= 0) || !(settleTimeout > 0)) {
+  process.stderr.write('ERRORE: --stable-ms deve essere >= 0 e --settle-timeout > 0 (interi, ms)\n');
+  process.exit(1);
+}
+
+// Attende che la pagina sia ferma: la firma (altezza, lunghezza testo, numero nodi) non cambia
+// per stableMs. Soglia fissa evitata: una pagina che idrata in 4 s e una in 400 ms funzionano
+// entrambe. Su timeout NON fallisce: ritorna stabile=false con la ragione.
+async function waitStable(page) {
+  const t0 = Date.now();
+  let motivo = null;
+  try {
+    await page.waitForLoadState('networkidle', { timeout: Math.min(settleTimeout, 15000) });
+  } catch (_) {
+    motivo = 'networkidle non raggiunto entro il timeout';
+  }
+  const sig = () => page.evaluate(() => {
+    const d = document;
+    return [
+      Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0),
+      d.body ? d.body.innerText.length : 0,
+      d.getElementsByTagName('*').length,
+    ].join('|');
+  });
+  let last = await sig();
+  let since = Date.now();
+  while (true) {
+    const now = Date.now();
+    if (now - since >= stableMs) {
+      return { stabile: motivo === null, attesa_ms: now - t0, motivo: motivo || undefined };
+    }
+    if (now - t0 >= settleTimeout) {
+      return { stabile: false, attesa_ms: now - t0,
+               motivo: (motivo ? motivo + '; ' : '') + 'pagina ancora in cambiamento allo scadere di ' + settleTimeout + ' ms (screenshot potenzialmente non idratato)' };
+    }
+    await page.waitForTimeout(200);
+    const cur = await sig();
+    if (cur !== last) { last = cur; since = Date.now(); }
+  }
+}
+
 const viewports = viewportsStr.split(',').map(v => v.trim()).filter(Boolean).map(parseViewport);
 
 (async () => {
@@ -152,6 +212,8 @@ const viewports = viewportsStr.split(',').map(v => v.trim()).filter(Boolean).map
       const page = await context.newPage();
       await page.goto(toUrl(target), { waitUntil: 'load', timeout: 30000 });
 
+      const st = await waitStable(page);
+
       const ts = Date.now();
       const filename = `screenshot_${safeName(vp.name)}_${ts}.png`;
       const filepath = path.join(outDir, filename);
@@ -163,10 +225,13 @@ const viewports = viewportsStr.split(',').map(v => v.trim()).filter(Boolean).map
         width: vp.width,
         height: vp.height,
         path: filepath,
+        stabile: st.stabile,
+        attesa_ms: st.attesa_ms,
+        ...(st.motivo ? { motivo: st.motivo } : {}),
       });
     }
 
-    const result = { target, screenshots };
+    const result = { target, stabile: screenshots.every(x => x.stabile), screenshots };
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
     await browser.close();
     process.exit(0);

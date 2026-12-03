@@ -224,36 +224,83 @@ class Artefatto:
         self.fm, self.testo, self.us, self.ep = fm, testo, us, ep
 
 
+SNAPSHOT_ENV = 'FACTORY_KANBAN_SNAPSHOT'
+SNAPSHOT_VERSIONE = 1
+
+
+def _artefatti(radice, limite, voci):
+    """Artefatti da voci (stem, dentro, testo): `dentro` e' il path relativo a management/kanban."""
+    base = os.path.join(radice, KANBAN)
+    out = []
+    for stem, dentro, testo in voci:
+        tipo = kanban_ids.tipo_di(stem)
+        path = os.path.join(base, *dentro.split('/'))
+        rel = KANBAN + '/' + dentro
+        fm = frontmatter_da_testo(testo, limite)
+        us = ep = None
+        parti = dentro.split('/')
+        if tipo == 'TSK':
+            us = kanban_ids.da_frontmatter(fm, kanban_ids.CAMPI_US, 'US') or kanban_ids.da_path(parti, 'US')
+        if tipo in ('TSK', 'US'):
+            ep = kanban_ids.da_frontmatter(fm, kanban_ids.CAMPI_EP, 'EP') or kanban_ids.da_path(parti, 'EP')
+        out.append(Artefatto(stem, tipo, path, rel, fm, testo, us, ep))
+    return out
+
+
+def _voci_kanban(radice):
+    """Legge il kanban dal disco: [(stem, dentro, testo)] in ordine di visita."""
+    base = os.path.join(radice, KANBAN)
+    voci = []
+    for dirpath, dirnames, files in os.walk(base):
+        dirnames.sort()
+        for fn in sorted(files):
+            if not fn.endswith('.md') or not kanban_ids.tipo_di(fn[:-3]):
+                continue
+            path = os.path.join(dirpath, fn)
+            dentro = path[len(base) + 1:].replace(os.sep, '/')  # slice del prefisso, niente relpath
+            voci.append((fn[:-3], dentro, leggi(path)))
+    return voci
+
+
+def scrivi_snapshot_kanban(radice, destinazione):
+    """Serializza il kanban di `radice` in JSON (niente pickle) su `destinazione`."""
+    radice = os.path.abspath(radice)
+    dati = {'versione': SNAPSHOT_VERSIONE, 'radice': radice, 'kanban': KANBAN,
+            'voci': [list(v) for v in _voci_kanban(radice)]}
+    with open(destinazione, 'w', encoding='utf-8') as f:
+        json.dump(dati, f, ensure_ascii=False)
+
+
+def _voci_da_snapshot(radice):
+    """Voci dallo snapshot indicato da SNAPSHOT_ENV, o None (fail-open) se assente, illeggibile
+    o riferito a un'altra radice."""
+    p = os.environ.get(SNAPSHOT_ENV)
+    if not p:
+        return None
+    try:
+        with open(p, encoding='utf-8') as f:
+            d = json.load(f)
+        if (d['versione'] != SNAPSHOT_VERSIONE or d['radice'] != os.path.abspath(radice)
+                or d['kanban'] != KANBAN):
+            return None
+        return [(str(a), str(b), str(c)) for a, b, c in d['voci']]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def raccogli_kanban(radice, limite=None):
     """Lista di Artefatto per ogni file `<ID>.md` sotto management/kanban (archivio incluso).
 
     Tipo dal nome del file (kanban_ids.tipo_di); appartenenza a US/EP dal frontmatter
     (kanban_ids.CAMPI_US / CAMPI_EP) e solo in mancanza dal path (kanban_ids.da_path).
     `limite`: byte di testa da cui leggere il frontmatter (V1 del Check 4au); None = tutto.
+    Dentro il runner del lint la lettura arriva da uno snapshot temporaneo (SNAPSHOT_ENV);
+    senza snapshot valido si legge dal disco.
     """
-    base = os.path.join(radice, KANBAN)
-    out = []
-    for dirpath, dirnames, files in os.walk(base):
-        dirnames.sort()
-        for fn in sorted(files):
-            if not fn.endswith('.md'):
-                continue
-            stem = fn[:-3]
-            tipo = kanban_ids.tipo_di(stem)
-            if not tipo:
-                continue
-            path = os.path.join(dirpath, fn)
-            rel = os.path.relpath(path, radice).replace(os.sep, '/')
-            testo = leggi(path)
-            fm = frontmatter_da_testo(testo, limite)
-            dentro = os.path.relpath(path, base).replace(os.sep, '/').split('/')
-            us = ep = None
-            if tipo == 'TSK':
-                us = kanban_ids.da_frontmatter(fm, kanban_ids.CAMPI_US, 'US') or kanban_ids.da_path(dentro, 'US')
-            if tipo in ('TSK', 'US'):
-                ep = kanban_ids.da_frontmatter(fm, kanban_ids.CAMPI_EP, 'EP') or kanban_ids.da_path(dentro, 'EP')
-            out.append(Artefatto(stem, tipo, path, rel, fm, testo, us, ep))
-    return out
+    voci = _voci_da_snapshot(radice)
+    if voci is None:
+        voci = _voci_kanban(radice)
+    return _artefatti(radice, limite, voci)
 
 
 def id_in_cella(cella):
@@ -349,3 +396,13 @@ def id_con_prefisso_obbligatorio(arts):
     prefisso citato in un testo (`US-001` nella tabella di `XX-EP-001`) e' un numero locale,
     non il riferimento a un file."""
     return bool(arts) and all(kanban_ids.prefisso_di(a.id) for a in arts if a.id)
+
+
+def stdout_utf8():
+    """Forza stdout/stderr a UTF-8 (errors=replace): su console Windows cp1252 il «—» dei
+    messaggi darebbe UnicodeEncodeError (TSK-1167). No-op dove reconfigure non c'e'."""
+    for flusso in (sys.stdout, sys.stderr):
+        try:
+            flusso.reconfigure(encoding='utf-8', errors='replace')
+        except (AttributeError, ValueError):
+            pass

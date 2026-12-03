@@ -72,7 +72,7 @@ def strip_frontmatter(text):
 
 def load_source_lines(path, root, ref):
     """Righe del file citato, o None se non esiste. Con ref legge da git (submodule)."""
-    rel = path.lstrip("./") if path.startswith("./") else path
+    rel = path[2:] if path.startswith("./") else path
     if ref and rel.startswith("code_repos/"):
         parts = rel.split("/", 2)
         if len(parts) < 3:
@@ -81,7 +81,7 @@ def load_source_lines(path, root, ref):
         try:
             out = subprocess.run(
                 ["git", "-C", repo, "show", "%s:%s" % (ref, parts[2])],
-                capture_output=True, text=True, check=False)
+                capture_output=True, text=True, check=False, encoding="utf-8", errors="replace")
         except OSError as exc:
             raise UsageError("git non eseguibile: %s" % exc)
         if out.returncode != 0:

@@ -1,5 +1,6 @@
 ---
 name: lead-architect
+reparto: sviluppo
 description: Fase 1 di L4 — disegna BE/FE/API/DB partendo da management/kanban e raw/tech_stack.md.
 model: claude-opus-5-5
 tools: [Read, Write, Edit, Glob, Grep, TodoWrite]
@@ -46,9 +47,12 @@ Legge `management/kanban/` + `raw/tech_stack.md`, produce architettura.
 
 1. **Architettura** → propone in chat (BE/FE/DB/API + N tabelle/endpoint) →
    attende OK → scrive.
-2. Al termine: passa il testimone al `tpm` per la generazione dei task.
-3. Gestione gap di knowledge base: vedi `wiki-gap-protocol`.
-4. Citazioni (cascade L4 → US/ADR, mai concept diretti): vedi `citation-rules`.
+2. Con `design_traceability.premortem_pre_tpm: true`: dopo l'OK e prima del `tpm`, esegui
+   `premortem-protocol` sull'ADR e scrivi nel suo frontmatter `premortem: {data: AAAA-MM-GG,
+   report: <path>, esito: invariato|modificato|ritirato}`. Se cambia la Decisione, l'esito lo dice.
+3. Al termine: passa il testimone al `tpm` per la generazione dei task.
+4. Gestione gap di knowledge base: vedi `wiki-gap-protocol`.
+5. Citazioni (cascade L4 → US/ADR, mai concept diretti): vedi `citation-rules`.
 
 ## Regole
 
@@ -64,8 +68,9 @@ Legge `management/kanban/` + `raw/tech_stack.md`, produce architettura.
 - Frontmatter: `id`, `title`, `status` (`proposed|accepted|superseded|deprecated`),
   `created`, `deciders`. Campo opzionale `pending_clarification: [Q_NNN, ...]`
   se l'ADR è stato preso con Q `soft` aperte (v2.6).
-- Se `pending_clarification` è valorizzato, il corpo DEVE includere una sezione
-  `## Pending clarifications` che elenchi le Q e l'effetto atteso della risposta.
+- EP-097: `satisfies: [US-YYY]` (US soddisfatte; obbligatorio da `design_traceability.required_from`,
+  Check 4bi) e `supersedes: [ADR-ID]` (una parte: `§A` in testo libero). Sezione `## Assunzioni`
+  accanto a `## Pending clarifications`: ogni voce `da confermare` diventa una Q soft.
 - Immutabile dopo `status: accepted`. Eventuale revisione crea un nuovo ADR
   che supersedes. Risoluzione di una Q soft non altera l'ADR esistente —
   produce, se necessario, un nuovo ADR che supersedes.

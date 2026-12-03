@@ -1,6 +1,19 @@
 #!/usr/bin/env python3
 """
-active_sessions.py — CLI per `memory/active-sessions.yaml` (cooperative locking, EP-053).
+active_sessions.py — CLI per il registro locale delle sessioni (cooperative locking, EP-053).
+
+Posizione: il registro NON e' tracciato da git. Dentro un repo git vive sulla git common
+dir (`git rev-parse --git-common-dir`, file `active-sessions.yaml`): il checkout principale
+e tutti i suoi worktree risolvono lo stesso file. Fuori da git ripiega su
+`<root>/memory/active-sessions.yaml`.
+
+Lock: i comandi che scrivono (claim, release, gc) serializzano il read-modify-write con un
+lock sul file locale del registro (`<registro>.lock`, creato con O_EXCL, scaduto dopo 30 s).
+E' un lock sul file, non sui TSK ne' sui domain.
+
+Cosa NON garantisce: non vede le altre macchine (il registro e' locale al clone), non
+impedisce la doppia presa dello stesso TSK, non arbitra. Tra macchine resta valido
+`status: in-progress` pushato.
 
 Unico scrittore a comando del file: gli agenti e i protocolli (session-start,
 session-close, dev-protocol) lo chiamano invece di editare lo YAML a mano.
@@ -28,10 +41,12 @@ file illeggibile. Un conflitto NON cambia l'exit code.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,6 +55,53 @@ import claims as C  # noqa: E402
 from session_id import resolve_session_id  # noqa: E402
 
 REL_PATH = "memory/active-sessions.yaml"
+GIT_NAME = "active-sessions.yaml"
+LOCK_STALE_S = 30
+LOCK_WAIT_S = 10
+
+
+def registry_path(root: Path) -> Path:
+    """Registro sulla git common dir; fuori da git, `<root>/memory/active-sessions.yaml`."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+                             capture_output=True, text=True, timeout=5)
+        raw = out.stdout.strip()
+        if out.returncode == 0 and raw:
+            common = Path(raw)
+            if not common.is_absolute():
+                common = Path(root) / common
+            return common.resolve() / GIT_NAME
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return Path(root) / REL_PATH
+
+
+@contextlib.contextmanager
+def _locked(path: Path):
+    """Lock O_EXCL sul file locale del registro; un lock piu' vecchio di LOCK_STALE_S e' orfano."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_name(path.name + ".lock")
+    deadline = time.monotonic() + LOCK_WAIT_S
+    while True:
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > LOCK_STALE_S:
+                    lock.unlink()
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.monotonic() > deadline:
+                raise OSError(f"lock del registro occupato: {lock}")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            lock.unlink()
 
 DEFAULT_HEADER = """\
 # Cooperative locking (EP-053) — claim ADVISORY: avvisano, non bloccano.
@@ -58,7 +120,7 @@ DEFAULT_HEADER = """\
 #     agent: <agent-name>      # es. orchestrator, wiki-keeper, tpm; «session-start» per kind: session
 #     domain: <domain>         # es. wiki, kanban, sprint, docs; «session» per kind: session
 #     started_at: <ISO8601>    # es. 2026-07-30T10:00:00Z
-#     ttl_min: 30              # scadenza = (last_seen|started_at) + ttl_min
+#     ttl_min: <minuti>        # default 30 per kind agent, 120 per kind session (claims.py); scadenza = (last_seen|started_at) + ttl_min
 #     kind: agent              # opzionale: agent (default, omesso) | session (/session-start)
 #     operator: <user.name>    # opzionale: git config user.name
 #     last_seen: <ISO8601>     # opzionale: rinnovo del claim
@@ -76,7 +138,7 @@ def _now(raw: str | None) -> datetime:
 def _operator(root: Path) -> str:
     try:
         out = subprocess.run(["git", "-C", str(root), "config", "user.name"],
-                             capture_output=True, text=True, timeout=5)
+                             capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace")
         return out.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError):
         return "unknown"
@@ -255,10 +317,14 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--now", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
 
     args = p.parse_args(argv)
-    path = Path(args.root) / REL_PATH
+    path = registry_path(Path(args.root))
+    fn = {"list": cmd_list, "gc": cmd_gc, "conflicts": cmd_conflicts,
+          "claim": cmd_claim, "release": cmd_release}[args.cmd]
     try:
-        return {"list": cmd_list, "gc": cmd_gc, "conflicts": cmd_conflicts,
-                "claim": cmd_claim, "release": cmd_release}[args.cmd](args, path)
+        if args.cmd in ("claim", "release", "gc"):
+            with _locked(path):
+                return fn(args, path)
+        return fn(args, path)
     except (OSError, UnicodeDecodeError) as exc:
         print(f"[active_sessions] file illeggibile: {exc}", file=sys.stderr)
         return 2

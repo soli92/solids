@@ -336,7 +336,7 @@ def main() -> int:  # noqa: C901 — complessità ciclomatica accettabile per or
                     ],
                     capture_output=True,
                     text=True,
-                    timeout=900,
+                    timeout=900, encoding="utf-8", errors="replace"
                 )
                 if result.returncode == 0 and result.stdout.strip():
                     candidate = json.loads(result.stdout)
@@ -432,7 +432,7 @@ def main() -> int:  # noqa: C901 — complessità ciclomatica accettabile per or
                 ],
                 capture_output=True,
                 text=True,
-                timeout=900,
+                timeout=900, encoding="utf-8", errors="replace"
             )
             if result.returncode != 0 or not result.stdout.strip():
                 raise RuntimeError(
@@ -508,7 +508,7 @@ def main() -> int:  # noqa: C901 — complessità ciclomatica accettabile per or
                 mc_args += ["--seed", str(args.seed)]
             rc = None
             try:
-                mc_result = subprocess.run(mc_args, capture_output=True, text=True, timeout=900)
+                mc_result = subprocess.run(mc_args, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace")
                 rc = mc_result.returncode
                 mc_candidate = json.loads(mc_result.stdout) if mc_result.stdout.strip() else None
                 if (rc == 0 and isinstance(mc_candidate, dict)
@@ -880,4 +880,10 @@ def main() -> int:  # noqa: C901 — complessità ciclomatica accettabile per or
 
 
 if __name__ == "__main__":
+    import sys as _sys
+    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())

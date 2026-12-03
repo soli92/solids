@@ -712,7 +712,7 @@ def main() -> None:
         "summary": summary,
         "per_query": per_query_rows,
     }
-    RESULTS_PATH.write_text(json.dumps(results, indent=2, ensure_ascii=False))
+    RESULTS_PATH.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nResults saved to: {RESULTS_PATH}")
 
 

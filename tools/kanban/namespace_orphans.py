@@ -212,4 +212,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # console Windows cp1252 (TSK-1167)
+        _s.reconfigure(encoding="utf-8", errors="replace") if hasattr(_s, "reconfigure") else None
     sys.exit(main())

@@ -7,7 +7,7 @@ Copre le invarianti critiche del layer di routing (US-145, EP-041 §Vincolo):
   INV-4: _to_tts scarta tipi non in TTS_ALLOWED con WARNING (AC5)
   INV-5: spoken_summary_extractor separa testo da fence markdown (AC2)
 
-Framework: pytest + asyncio.run() — nessun pytest-asyncio richiesto.
+Framework: pytest + un loop di modulo (run_until_complete) — nessun pytest-asyncio richiesto.
 Nessun hardware audio o LLM coinvolto.
 """
 from __future__ import annotations
@@ -36,8 +36,19 @@ from voice.runtime.factory_runtime import (
 # ---------------------------------------------------------------------------
 
 
+# Un solo loop per coda e coroutine. Con asyncio.run() ogni chiamata apriva un loop
+# nuovo, mentre la Queue nasceva fuori da qualunque loop: su Python 3.9 si lega al loop
+# corrente in costruzione e, dopo il primo asyncio.run(), non ce n'e' piu' uno.
+_LOOP = asyncio.new_event_loop()
+
+
+def teardown_module(module) -> None:
+    _LOOP.close()
+
+
 def _make_router() -> tuple[EventRouter, asyncio.Queue, io.StringIO]:
     """Crea un EventRouter con sink e queue ispezionabili."""
+    asyncio.set_event_loop(_LOOP)
     tts_queue: asyncio.Queue = asyncio.Queue()
     sink = io.StringIO()
     router = EventRouter(tts_queue=tts_queue, visual_sink=sink)
@@ -45,7 +56,7 @@ def _make_router() -> tuple[EventRouter, asyncio.Queue, io.StringIO]:
 
 
 def _run(coro):
-    return asyncio.run(coro)
+    return _LOOP.run_until_complete(coro)
 
 
 # ===========================================================================
@@ -152,12 +163,25 @@ class TestEventRouterRoute:
         # Visual channel receives full message
         assert "connessione persa" in sink.getvalue()
 
-    def test_progress_goes_to_visual_sink_only(self):
+    def test_progress_pieno_a_schermo_grossolano_alla_voce_uno_per_intervallo(self):
+        """Allineato a TSK-689 (2026-09-25), come tests/voice/test_router.py.
+
+        Prima: «Progress solo visivo, coda vuota». Passava qui solo perche' il primo
+        Progress taceva per un difetto dell'orologio (sentinella 0.0 contro
+        time.monotonic() vicino a zero). Ora: schermo pieno, voce la classe di attivita',
+        e non piu' di una ogni PROGRESS_TTS_INTERVALLO_S.
+        """
+        from voice.core.router import annuncio_grossolano
+
         router, q, sink = _make_router()
         result = _run(router.route(Progress(text="analisi in corso...", pct=0.5)))
         assert result is True
-        assert q.empty()
         assert "analisi in corso" in sink.getvalue()
+        assert q.get_nowait() == annuncio_grossolano("analisi in corso...")
+        # Secondo avanzamento subito dopo: a schermo si', alla voce no (strozzatura).
+        _run(router.route(Progress(text="analisi quasi finita", pct=0.9)))
+        assert "analisi quasi finita" in sink.getvalue()
+        assert q.empty()
 
     def test_progress_with_pct_shown_in_sink(self):
         router, q, sink = _make_router()

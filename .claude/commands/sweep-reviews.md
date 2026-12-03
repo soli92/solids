@@ -1,5 +1,6 @@
 ---
 description: Pass di qualità SEMANTICA su wiki/ — risolve (con gate) claim non supportati, wikilink dangling e deriva terminologica. Loop bounded, gated, opt-in. EP-056.
+argument-hint: "[--categories=<lista>] [--confidence-min=<float>]"
 ---
 
 Invoca l'agente `wiki-keeper` via `Agent` in modalità sweep-reviews. Procedura: vedi

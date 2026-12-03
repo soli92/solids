@@ -78,18 +78,55 @@ def credentials_ready(cluster: dict, env_values: dict[str, str],
 
 # --- Connessione ---------------------------------------------------------------------------------------------
 
-def _pinned_adapter(cert_file: Path):
+def cert_fingerprint(cert_file: Path) -> str:
+    """SHA-256 (hex) del primo certificato del PEM: e' il pin del cluster."""
+    return hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert_file.read_text(encoding="utf-8"))).hexdigest()
+
+
+def _pinned_adapter(cert_file: Path, ssl_module=ssl):
+    """Adapter che si fida solo del certificato del cluster.
+
+    Con OpenSSL il PEM fa da ancora di fiducia (VERIFY_X509_PARTIAL_CHAIN): restano verificati hostname e
+    scadenza. Il Python di sistema di macOS e' compilato con LibreSSL, che non ha quel flag e rifiuta la
+    catena anche col certificato giusto: li' si confronta l'impronta SHA-256 del certificato presentato con
+    quella del PEM. Un certificato diverso, anche valido, fa fallire la connessione.
+    """
     from requests.adapters import HTTPAdapter
 
-    class PinnedCertAdapter(HTTPAdapter):
+    partial_chain = getattr(ssl_module, "VERIFY_X509_PARTIAL_CHAIN", None)
+
+    if partial_chain is not None:
+        class PinnedCertAdapter(HTTPAdapter):
+            pin_mode = "partial-chain"
+
+            def init_poolmanager(self, *args, **kwargs):
+                context = ssl_module.create_default_context(cafile=str(cert_file))
+                context.verify_flags |= partial_chain
+                kwargs["ssl_context"] = context
+                return super().init_poolmanager(*args, **kwargs)
+
+        return PinnedCertAdapter()
+
+    fingerprint = cert_fingerprint(cert_file)
+
+    class FingerprintAdapter(HTTPAdapter):
+        # La verifica della catena e' sostituita dal confronto dell'impronta, che urllib3 esegue a ogni
+        # connessione (assert_fingerprint) e che vale come verifica: niente InsecureRequestWarning.
+        pin_mode = "fingerprint"
+
         def init_poolmanager(self, *args, **kwargs):
-            context = ssl.create_default_context(cafile=str(cert_file))
-            # Il certificato stesso fa da ancora di fiducia: restano verificati hostname e scadenza.
-            context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
-            kwargs["ssl_context"] = context
+            kwargs.update(assert_fingerprint=fingerprint, cert_reqs="CERT_NONE", assert_hostname=False)
             return super().init_poolmanager(*args, **kwargs)
 
-    return PinnedCertAdapter()
+        def cert_verify(self, conn, url, verify, cert):
+            super().cert_verify(conn, url, False, cert)
+
+        def build_connection_pool_key_attributes(self, request, verify, cert=None):   # requests >= 2.32
+            host_params, pool_kwargs = super().build_connection_pool_key_attributes(request, False, cert)
+            pool_kwargs.update(assert_fingerprint=fingerprint, assert_hostname=False)
+            return host_params, pool_kwargs
+
+    return FingerprintAdapter()
 
 
 def presented_fingerprint(base_url: str) -> str:
@@ -128,8 +165,7 @@ class Client:
                 if attempt == self.attempts:
                     extra = {}
                     if self.cert_file:
-                        expected = hashlib.sha256(ssl.PEM_cert_to_DER_cert(self.cert_file.read_text())).hexdigest()
-                        extra = {"expected_fingerprint": expected,
+                        extra = {"expected_fingerprint": cert_fingerprint(self.cert_file),
                                  "presented_fingerprint": presented_fingerprint(self.base_url)}
                     raise ClientError(EXIT_CONNECT, "tls", f"errore TLS dopo {self.attempts} tentativi: "
                                       f"{error.args[0]}", **extra) from None
@@ -145,6 +181,12 @@ class Client:
             self.session.auth = (user, password)
             return
         response = self._post(f"{self.base_url}/auth/login", json={"username": user, "password": password})
+        if response.status_code in (401, 403):
+            raise ClientError(EXIT_CONNECT, "login", f"login rifiutato: HTTP {response.status_code}",
+                              detail=response.text[:300],
+                              hint="credenziali rifiutate: verificare username e password del .env e che "
+                                   "l'utenza sia abilitata su Dashboards dal browser; non ripetere i tentativi "
+                                   "di fila, per non bloccare l'utenza")
         if response.status_code != 200:
             raise ClientError(EXIT_CONNECT, "login", f"login fallito: HTTP {response.status_code}",
                               detail=response.text[:300])
@@ -155,12 +197,21 @@ class Client:
             raise ValueError(f"operazione non ammessa: {operation}")
         if not INDEX_RE.match(index):
             raise ValueError(f"index non ammesso: {index}")
+        if operation == "_search":
+            # Con la sicurezza per documento dei ruoli di Dashboards, la cache delle richieste del cluster
+            # restituisce conteggi e aggregazioni calcolati per altri utenti: mai la cache.
+            params = "&".join(p for p in (params, "request_cache=false") if p)
         path = f"{index}/{operation}" + (f"?{params}" if params else "")
         if self.auth == "basic":
             response = self._post(f"{self.base_url}/{path}", data=json.dumps(body))
         else:
             response = self._post(f"{self.base_url}/api/console/proxy?path={quote(path, safe='')}&method=POST",
                                   data=json.dumps(body))
+        if response.status_code == 403:
+            raise ClientError(EXIT_QUERY, "forbidden", f"login riuscito, ricerca negata su {index}: HTTP 403",
+                              detail=response.text[:500],
+                              hint="il ruolo dell'utenza non copre questo index: usare un index pattern del "
+                                   "registro (niente wildcard globali) o chiedere l'estensione del ruolo")
         if response.status_code != 200:
             raise ClientError(EXIT_QUERY, "query", f"ricerca fallita: HTTP {response.status_code}",
                               detail=response.text[:500])
