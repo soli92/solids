@@ -16,7 +16,7 @@ export const Tile = ({ dark = false, label, children }) => (
     >
       {children}
     </div>
-    <figcaption style={{ fontFamily: "var(--sd-font-mono)", fontSize: 12, color: "var(--sd-color-text-secondary)" }}>{label}</figcaption>
+    <figcaption style={{ fontFamily: "var(--sd-font-mono)", fontSize: 12, color: "inherit", opacity: 0.8 }}>{label}</figcaption>
   </figure>
 );
 
@@ -228,7 +228,7 @@ I nomi storici restano, con il disegno nuovo, e saranno rimossi in una futura ma
 | `soli-category-icons/soli-icon-apple-touch.*` | `soli-logo/favicon/apple-touch-icon.png` |
 | `soli-category-icons/soli-icon-app-icon.*` | `soli-logo/favicon/icon-512.png` |
 
-«Gold» → versione brand (corpo `#0B0F14` + punto Verderame, fissi); «Mono» → mono `#0B0F14` fisso; «Theme» →
+«Gold» → `appearance="brand"` (segue il tema, come il vecchio simbolo oro restava visibile sullo scuro); «Mono» → mono `#0B0F14` fisso; «Theme» →
 `appearance="brand"`. Per i componenti deprecati `size` resta la larghezza del riquadro storico e il segno nuovo è
 centrato nel riquadro, così il layout non cambia.
 

@@ -251,7 +251,7 @@ export const IconFolder = React.forwardRef<SVGSVGElement, IconProps>(function Ic
 //   «WithText» 4x3 → lockup orizzontale <Logo />
 //   «WithText» 1x1 → lockup verticale  <Logo variant="vertical" />
 //   «SymbolOnly»   → monogramma        <LogoMark />
-//   «Gold»  → corpo #0B0F14 + punto Verderame #0B8673 (fissi, come logo.svg)
+//   «Gold»  → appearance="brand" (segue il tema: il vecchio simbolo oro restava visibile sullo scuro)
 //   «Mono»  → un solo colore #0B0F14 (fisso, come logo-mono.svg con color #0B0F14)
 //   «Theme» → appearance="brand" (token --sd-color-logo-*, segue il tema)
 // `size` resta la larghezza in px del riquadro storico (1x1 120×120, 4x3 160×120,
@@ -263,8 +263,8 @@ type SoliBrandIconProps = Omit<React.SVGProps<SVGSVGElement>, "color" | "ref"> &
 };
 
 const SOLI_MONO = { body: "var(--sd-color-soli-ink, #0B0F14)", accent: "var(--sd-color-soli-ink, #0B0F14)" };
-const SOLI_GOLD = { body: "var(--sd-color-soli-ink, #0B0F14)", accent: "var(--sd-color-soli-brand, #0B8673)" };
 const SOLI_THEME = LOGO_APPEARANCES.brand;
+const SOLI_GOLD = SOLI_THEME;
 
 type LegacyForm = "with-text-1x1" | "with-text-4x3" | "symbol-1x1" | "symbol-4x3";
 const LEGACY_BOX: Record<LegacyForm, [number, number]> = {

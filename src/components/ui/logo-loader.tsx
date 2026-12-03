@@ -9,6 +9,7 @@ export interface LogoLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
    * Optional custom logo source (svg/png).
    * When omitted, the loader uses the Soli monogram (<LogoMark appearance="brand">, theme-aware).
+   * A custom image does not follow the theme: on dark themes pass the `-inverse` asset.
    */
   src?: string;
   alt?: string;

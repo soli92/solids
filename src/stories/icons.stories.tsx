@@ -252,15 +252,16 @@ export const SoliBrandSet: StoryObj = {
       {soliBrandIcons.map(({ name, use, Icon }) => (
         <div
           key={name}
+          data-theme="light"
           style={{
-            padding: "var(--sd-space-md)",
+            padding: "var(--sd-space-xl)",
             borderRadius: "var(--sd-radius-lg)",
             border: "1px dashed var(--sd-color-border-strong)",
             background: "var(--sd-color-bg-surface)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "var(--sd-space-sm)",
+            gap: "var(--sd-space-xl)",
           }}
         >
           <Icon size={160} />
@@ -292,7 +293,7 @@ export const SoliBrandThemeMatrix: StoryObj = {
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "var(--sd-space-md)" }}>
               {themedSet.map(({ name, Icon }) => (
-                <div key={name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--sd-space-xs)" }}>
+                <div key={name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--sd-space-lg)", padding: "var(--sd-space-md)" }}>
                   <Icon size={120} />
                   <span style={{ fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)", textAlign: "center" }}><s>{name}</s></span>
                 </div>

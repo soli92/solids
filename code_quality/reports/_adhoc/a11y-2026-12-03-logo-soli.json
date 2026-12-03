@@ -1,0 +1,148 @@
+{
+  "foundations-logo--playground [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--playground [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--varianti-per-tema [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--varianti-per-tema [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--tutti-i-temi [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--tutti-i-temi [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--taglie [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--taglie [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--accessibilita [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--accessibilita [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--donts [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-logo--donts [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "solids-ui-logo-loader--playground [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": []
+  },
+  "solids-ui-logo-loader--playground [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": []
+  },
+  "foundations-icons--soli-logo [light]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-icons--soli-logo [dark]": {
+    "violations": [],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-linee-guida-logo--docs [light]": {
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "n": 69,
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "sample": [
+          "pre:nth-child(36) > .docblock-source.sb-unstyled.css-12u9f4 > .css-1dnv2kn[dir=\"ltr\"][scrollbarsize=\"6\"] > .css-uwwqev[data-radix-scroll-area-viewport=\"\"] > div[data-radix-scroll-area-content=\"\"] > .prismjs.css-4zr3vl > .language-tsx.css-zye6j > .class-name.tag.token ::   Element has insufficient color contrast of 3.63 (foreground color: #2b91af, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+          ".attr-name.tag.token:nth-child(12) ::   Element has insufficient color contrast of 3.99 (foreground color: #ff0000, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+          ".attr-name.tag.token:nth-child(18) ::   Element has insufficient color contrast of 3.99 (foreground color: #ff0000, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+        ]
+      }
+    ],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  },
+  "foundations-linee-guida-logo--docs [dark]": {
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "n": 76,
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "sample": [
+          "div:nth-child(4) > figure:nth-child(1) > figcaption ::   Element has insufficient color contrast of 1.47 (foreground color: #d1d5db, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+          "div:nth-child(4) > figure:nth-child(2) > figcaption ::   Element has insufficient color contrast of 1.47 (foreground color: #d1d5db, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+          "div:nth-child(9) > figure:nth-child(1) > figcaption ::   Element has insufficient color contrast of 1.47 (foreground color: #d1d5db, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+        ]
+      }
+    ],
+    "incomplete": [],
+    "svgImgNames": [
+      "Soli"
+    ]
+  }
+}
