@@ -66,6 +66,13 @@ Sorveglianza: ripetere la stessa ricerca una volta all'anno (F7).
 
 ## 6. Esito
 
-- Data: ____
-- Esito: ☐ prosegui ☐ prosegui con nota ☐ STOP
-- Motivazione: ____
+- Data: 2026-12-03
+- Esito: ☐ prosegui ☐ prosegui con nota ☐ STOP — **☑ ricerca non eseguita, rischio accettato dall'autore**
+- Motivazione: decisione dell'autore, che accetta il rischio per un marchio personale non registrato.
+  Il tentativo di interrogare TMview in automatico è stato rifiutato dal server (2026-12-03). La desk research
+  (`panorama-nome-soli.md`) ha trovato un solo marchio registrato «SOLI», Soli Organic, all'USPTO in classe 31,
+  quindi lontano dalle classi 9 e 42; non sostituisce la ricerca sui registri.
+- Conseguenze:
+  - GAP-018 resta aperto.
+  - La ricerca va fatta **prima di un'eventuale registrazione** del marchio o di un uso commerciale.
+  - In F4 la verifica di somiglianza del segno resta prevista; l'autore può rinunciarvi con la stessa formula.
