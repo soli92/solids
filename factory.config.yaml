@@ -601,7 +601,7 @@ artifact_release:
 release_targets: []
 
 session_close:
-  enabled: false                   # master switch — false = /session-close risponde con fallback esplicito
+  enabled: true                    # master switch — false = /session-close risponde con fallback esplicito
   status: inactive                 # lifecycle: artefatti in raw/sessions/ + wiki/sessions/index.md
   output_dir: raw/sessions/        # path di scrittura (session-sync scope)
   wiki_output_dir: wiki/sessions/  # path target post-ingest wiki-keeper (su richiesta)
