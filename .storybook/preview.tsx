@@ -114,7 +114,7 @@ const preview: Preview = {
     controls: { expanded: true },
     docs: {
       theme: DARK_DS_THEMES.has(initialTheme) ? themes.dark : themes.light,
-      toc: true,
+      toc: { headingSelector: "h2, h3" },
     },
   },
 

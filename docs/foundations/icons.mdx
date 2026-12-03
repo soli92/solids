@@ -6,7 +6,7 @@ import { Meta } from "@storybook/blocks";
 
 SoliDS include un sistema di icone SVG React basato su **`SolidsIcon`** — un wrapper che applica i token `--sd-color-icon-*` automaticamente tramite CSS variables, seguendo il tema attivo su `data-theme`.
 
-> **v1.13.1** — aggiunto anche il **Soli brand icon pack** (8 varianti) con versioni mono, gold e theme-aware per tutti i temi SoliDS. Tutte le icone esportate da `@soli92/solids/icons`.
+> **Marchio Soli v1** — il logo ha componenti propri, `<Logo>`, `<LogoMark>`, `<LogoWordmark>`, esportati da `@soli92/solids/icons`. Regole d'uso in **Foundations / Linee guida logo**. I vecchi `IconSoli*` sono deprecati (vedi sotto).
 
 ## Utilizzo base
 
@@ -47,78 +47,65 @@ Anteprima interattiva → **Foundations / Icons → Gallery**.
 
 ---
 
-## Soli Brand Icon Pack (image set #2)
+## Marchio Soli
 
-Nuove icone `soli-icon-*` integrate come componenti React:
-
-- `IconSoli1x1WithTextMono`
-- `IconSoli4x3WithTextMono`
-- `IconSoli1x1SymbolOnlyMono`
-- `IconSoli4x3SymbolOnlyMono`
-- `IconSoli1x1WithTextGold`
-- `IconSoli4x3WithTextGold`
-- `IconSoli1x1SymbolOnlyGold`
-- `IconSoli4x3SymbolOnlyGold`
-
-Versioni theme-aware (si adattano automaticamente ai token del tema attivo):
-
-- `IconSoli1x1WithTextTheme`
-- `IconSoli4x3WithTextTheme`
-- `IconSoli1x1SymbolOnlyTheme`
-- `IconSoli4x3SymbolOnlyTheme`
+Il logo non è un'icona `SolidsIcon`: ha forme, colori e minimi propri. Componenti:
 
 ```tsx
-import {
-  IconSoli1x1WithTextTheme,
-  IconSoli4x3WithTextTheme,
-  IconSoli1x1SymbolOnlyTheme,
-  IconSoli4x3SymbolOnlyTheme,
-} from "@soli92/solids/icons";
+import { Logo, LogoMark, LogoWordmark } from "@soli92/solids/icons";
 
-<section data-theme="steampunk">
-  <IconSoli1x1WithTextTheme size={160} />
-  <IconSoli4x3WithTextTheme size={160} />
-  <IconSoli1x1SymbolOnlyTheme size={120} />
-  <IconSoli4x3SymbolOnlyTheme size={120} />
-</section>
+<Logo />                       // lockup orizzontale, appearance="brand" (segue il tema)
+<Logo variant="vertical" />    // lockup verticale
+<LogoWordmark size="xl" />     // wordmark
+<LogoMark size="sm" />         // monogramma: sotto 40 px usa le small 16/24/32
+<Logo appearance="inverse" />  // su riquadro scuro
+<Logo appearance="neutral" />  // mono, currentColor
 ```
 
-Storybook:
-- **Foundations / Icons → Soli Brand Set — from Image Two**
-- **Foundations / Icons → Soli Brand Set — Theme Variants**
+`size` usa la stessa scala delle icone (`sm` 16, `md` 20, `lg` 24, `xl` 32, o px) ma indica l'**altezza**.
+Token: `--sd-color-logo-ink` e `--sd-color-logo-accent` (per tema), `--sd-color-soli-brand` `#0B8673`,
+`--sd-color-soli-brand-on-dark` `#2E9A86`, `--sd-color-soli-ink` `#0B0F14` (fissi).
 
-Asset statici esportati dal package:
+Asset statici (SVG, PNG, favicon set):
 
 ```tsx
-import soliIconMonoSvg from "@soli92/solids/brand-assets/soli-icons/soli-icon-1x1-with-text-mono.svg";
-import soliIconGoldPng from "@soli92/solids/brand-assets/soli-icons/soli-icon-4x3-with-text-gold.png";
+import logoSvg from "@soli92/solids/brand-assets/soli-logo/logo.svg";
+import logoMarkSvg from "@soli92/solids/brand-assets/soli-logo/logo-mark.svg";
+import logoPng from "@soli92/solids/brand-assets/soli-logo/png/logo.png";
+// favicon: @soli92/solids/brand-assets/soli-logo/favicon/{favicon.ico,icon.svg,apple-touch-icon.png,site.webmanifest}
 ```
 
-Set Soli per categoria (SVG + PNG):
+Storybook: **Foundations / Logo** (varianti, temi, taglie, Don'ts) e **Foundations / Linee guida logo**.
 
-- `@soli92/solids/brand-assets/soli-category-icons/soli-icon-app-icon.svg`
-- `@soli92/solids/brand-assets/soli-category-icons/soli-icon-apple-touch.svg`
-- `@soli92/solids/brand-assets/soli-category-icons/soli-icon-favicon.svg`
-- `@soli92/solids/brand-assets/soli-category-icons/soli-icon-logo.svg`
-- `@soli92/solids/brand-assets/soli-category-icons/soli-icon-symbol.svg`
+### Deprecati: `IconSoli*` e `soli-icon-*`
 
-Indice categorie:
+I 12 componenti `IconSoli*` e i file `soli-icons/` e `soli-category-icons/` restano con lo **stesso nome e il disegno
+nuovo**, per compatibilità, e sono deprecati. Mappatura:
 
-- `@soli92/solids/brand-assets/soli-category-icons/index.json`
+| Deprecato | Usa invece |
+|---|---|
+| `IconSoli4x3WithText{Gold,Mono,Theme}` | `<Logo />` |
+| `IconSoli1x1WithText{Gold,Mono,Theme}` | `<Logo variant="vertical" />` |
+| `IconSoli{1x1,4x3}SymbolOnly{Gold,Mono,Theme}` | `<LogoMark />` |
+| «Gold» / «Mono» / «Theme» | `appearance="brand"` (segue il tema) / mono `#0B0F14` fisso / `appearance="brand"` |
+| `soli-icons/soli-icon-*-with-text-*`, `soli-category-icons/soli-icon-logo.*` | `soli-logo/logo.svg`, `logo-vertical.svg` (+ `-mono`) |
+| `soli-icons/soli-icon-*-symbol-only-*`, `soli-category-icons/soli-icon-symbol.*` | `soli-logo/logo-mark.svg` (+ `-mono`) |
+| `soli-category-icons/soli-icon-{favicon,apple-touch,app-icon}.*` | `soli-logo/favicon/` |
+
+Tabella completa in **Foundations / Linee guida logo**, §9.
 
 Loader logo animato (UI):
 
 ```tsx
-import { LogoLoader } from "@/components/ui/logo-loader";
-import { LogoLoaderOverlay } from "@/components/ui/logo-loader";
+import { LogoLoader, LogoLoaderOverlay } from "@/components/ui/logo-loader";
 
-// Default: Soli 4:3 theme-aware
-<LogoLoader size={120} animation="spin" />;
+// Default: monogramma Soli (<LogoMark appearance="brand">)
+<LogoLoader size={96} animation="pulse" />;
 
 // Custom SVG/PNG
 <LogoLoader src="/my-brand/logo.svg" size={96} animation="pulse" />;
 
-// Overlay fullscreen
+// Overlay fullscreen (monogramma inverse sullo scrim)
 <LogoLoaderOverlay message="Caricamento..." />;
 ```
 

@@ -1,5 +1,5 @@
 import { addons } from "@storybook/manager-api";
-import { themes } from "@storybook/theming";
+import { create, themes } from "@storybook/theming";
 
 const STORAGE_KEY = "solids:sb:theme";
 
@@ -27,11 +27,18 @@ function readStoredTheme(): "light" | "dark" {
   }
 }
 
-const theme = readStoredTheme() === "dark" ? themes.dark : themes.light;
+const chrome = readStoredTheme();
 
-addons.setConfig({
-  theme,
+// In Storybook 8 brandTitle/brandImage/brandUrl stanno nel tema (create), non al primo livello di
+// setConfig: finora erano al primo livello e il manager mostrava il logo di Storybook.
+const theme = create({
+  ...(chrome === "dark" ? themes.dark : themes.light),
+  // brandTitle e' anche l'alt di brandImage: nome del prodotto, senza la parola «logo».
   brandTitle: "SoliDS Storybook",
-  brandImage: "/soli-category-icons/soli-icon-logo.svg",
+  // Lockup di prodotto V8 (misure.md §4): brand sul chrome chiaro, inverse sul chrome scuro.
+  // In <img> currentColor vale nero, quindi il corpo del brand esce #000 invece di #0B0F14 (scarto invisibile).
+  brandImage: chrome === "dark" ? "soli-logo/logo-product-ds-inverse.svg" : "soli-logo/logo-product-ds.svg",
   brandUrl: "https://github.com/soli92/solids",
 });
+
+addons.setConfig({ theme });

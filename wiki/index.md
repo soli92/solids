@@ -48,10 +48,12 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [Logo — ricerca accademica e valutazione](sources/logo-ricerca-accademica-valutazione.md) | draft | Henderson & Cote e altri, test eseguibili |
 | [Logo — brand guideline e consegna SVG](sources/logo-brand-guidelines-consegna-svg.md) | draft | Guideline reali, WCAG, SVGO/SVGR, policy marchio |
 | [Logo — decisioni di brand](sources/logo-decisioni-brand.md) | draft | Decisioni D1 (ambito) e D2 (struttura) dell'autore, protocollo adottato, contrasto dell'oro |
+| [Logo — adozione del marchio v1](sources/logo-adozione-marchio-v1.md) | draft | Chiusura F0-F5: segno Ṡ, colore Verderame, misure, consegna, rischi accettati |
+| [Logo — linee guida e integrazione F6](sources/logo-linee-guida-integrazione.md) | draft | Linee guida del marchio v1, integrazione nel pacchetto, verifiche G6, GAP-019 chiuso |
 
 ### Logo (tema, 2026-12-03)
 
-Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/logo-indice.md) (synthesis, draft). Conflitti tra report in §5; lacune GAP-018..GAP-026.
+Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/logo-indice.md) (synthesis, draft). Conflitti tra report in §5; lacune GAP-018..GAP-026 (GAP-019 chiuso il 2026-12-03).
 
 | Pagina | Stato | Descrizione |
 |--------|-------|-------------|
@@ -65,6 +67,7 @@ Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/log
 | [Linee guida d'uso, SVG/React, WCAG](concepts/logo-linee-guida-consegna-svg-react.md) | draft | Anatomia delle guideline, requisiti S1-S9 e R1-R9 |
 | [Valutazione e test del logo](concepts/logo-valutazione-e-test.md) | draft | Rubrica a 8 criteri, 7 test eseguibili da una persona |
 | [Tutela del marchio e licenze](concepts/logo-tutela-marchio-licenze.md) | draft | Anteriorità, costi, font OFL, IA (non consulenza legale) |
+| [Linee guida logo — marchio «Soli» v1](concepts/logo-linee-guida-soli-v1.md) | draft | Versioni, costruzione, rispetto, minimi, colori, usi scorretti, a11y, codice, licenza (proposta) |
 
 ### Concepts — Foundations
 
@@ -107,6 +110,7 @@ Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/log
 | [DA-006 — Rilascio 4.0.0](decisions/da-006-rilascio-4-0-0-cambi-di-default.md) | accepted | Major per i cambi di default (Input 56, Button, header dialog, sidebar, Spinner, Drawer) |
 | [DA-007 — AA su 12 temi](decisions/da-007-aa-su-12-temi.md) | accepted | primary/error >= 4.5:1 su ogni surface-container in tutti i temi (N-01) |
 | [DA-008 — Marchio personale «soli» in tre forme](decisions/da-008-marchio-personale-soli-tre-forme.md) | accepted | Logo = marchio personale, ovunque, distintivo; wordmark + lockup + monogramma (interpretazione D2 da confermare) |
+| [DA-009 — Adozione del marchio «Soli» v1.0.0](decisions/da-009-adozione-marchio-soli-v1.md) | accepted | Segno Ṡ «Spina», colore Verderame, misure, consegna compatibile; rischi accettati (F4 saltata, anteriorita' non verificata) |
 
 ## Incidents
 

@@ -1,0 +1,586 @@
+{
+  "tsk_id": "logo-g6",
+  "iter": 1,
+  "verdict": "conditional",
+  "target": "storybook-static (build 2026-12-03 18:30, branch feat/logo-soli-v1, HEAD a82ac96)",
+  "spec": [
+    "docs/foundations/logo.mdx",
+    "design/logo/consegna/README.md",
+    "design/logo/consegna/misure.md",
+    "design/logo/consegna/contrasti.md"
+  ],
+  "renderer": "chrome-headless-shell 1255 (Playwright non installato nel progetto; runner in .factory-runners/logo-g6-*.sh)",
+  "screenshots": [
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-1280-dark.png",
+      "bytes": 31557
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-1280-light.png",
+      "bytes": 28425
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-375-dark.png",
+      "bytes": 27422
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-375-light.png",
+      "bytes": 24568
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-768-dark.png",
+      "bytes": 29537
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/accessibilita-768-light.png",
+      "bytes": 26506
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-1280-dark.png",
+      "bytes": 936717
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-1280-light.png",
+      "bytes": 936717
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-375-dark.png",
+      "bytes": 791103
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-375-light.png",
+      "bytes": 791103
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-768-dark.png",
+      "bytes": 947137
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-768-light.png",
+      "bytes": 947137
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/docs-ls-dark-1280.png",
+      "bytes": 955058
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-1280-dark.png",
+      "bytes": 88145
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-1280-light.png",
+      "bytes": 83131
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-375-dark.png",
+      "bytes": 92122
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-375-light.png",
+      "bytes": 87837
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-768-dark.png",
+      "bytes": 85007
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/donts-768-light.png",
+      "bytes": 81050
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-1280-dark.png",
+      "bytes": 94975
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-1280-light.png",
+      "bytes": 99402
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-375-dark.png",
+      "bytes": 96600
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-375-light.png",
+      "bytes": 102114
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-768-dark.png",
+      "bytes": 99704
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-brand-set-768-light.png",
+      "bytes": 108643
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-1280-dark.png",
+      "bytes": 37707
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-1280-light.png",
+      "bytes": 38062
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-375-dark.png",
+      "bytes": 32069
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-375-light.png",
+      "bytes": 32244
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-768-dark.png",
+      "bytes": 35352
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-logo-768-light.png",
+      "bytes": 35244
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-1280-dark.png",
+      "bytes": 343890
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-1280-light.png",
+      "bytes": 343680
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-375-dark.png",
+      "bytes": 135537
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-375-light.png",
+      "bytes": 134932
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-768-dark.png",
+      "bytes": 250011
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/icons-soli-theme-matrix-768-light.png",
+      "bytes": 249337
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-1280-dark.png",
+      "bytes": 5523
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-1280-light.png",
+      "bytes": 5417
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-375-dark.png",
+      "bytes": 4074
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-375-light.png",
+      "bytes": 4009
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-768-dark.png",
+      "bytes": 4748
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-768-light.png",
+      "bytes": 4666
+    },
+    {
+      "viewport": "",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-mark-png-dark.png",
+      "bytes": 3730
+    },
+    {
+      "viewport": "",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-mark-png-light.png",
+      "bytes": 4932
+    },
+    {
+      "viewport": "",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-mark-svg-dark.png",
+      "bytes": 3724
+    },
+    {
+      "viewport": "",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-mark-svg-light.png",
+      "bytes": 4204
+    },
+    {
+      "viewport": "",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-svg-dark.png",
+      "bytes": 3929
+    },
+    {
+      "viewport": "",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/loader-src-logo-svg-light.png",
+      "bytes": 4768
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-1280-dark.png",
+      "bytes": 76490
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-1280-light.png",
+      "bytes": 76617
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-375-dark.png",
+      "bytes": 13166
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-375-light.png",
+      "bytes": 13129
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-768-dark.png",
+      "bytes": 72296
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/manager-768-light.png",
+      "bytes": 72459
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-1280-dark.png",
+      "bytes": 7867
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-1280-light.png",
+      "bytes": 7628
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-375-dark.png",
+      "bytes": 6304
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-375-light.png",
+      "bytes": 6101
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-768-dark.png",
+      "bytes": 7091
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/playground-768-light.png",
+      "bytes": 6845
+    },
+    {
+      "viewport": "",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/seed-dark.png",
+      "bytes": 5581
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-1280-dark.png",
+      "bytes": 110458
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-1280-light.png",
+      "bytes": 106503
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-375-dark.png",
+      "bytes": 103186
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-375-light.png",
+      "bytes": 102098
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-768-dark.png",
+      "bytes": 104521
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/taglie-768-light.png",
+      "bytes": 100360
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-1280-dark.png",
+      "bytes": 90754
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-1280-light.png",
+      "bytes": 88281
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-375-dark.png",
+      "bytes": 87950
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-375-light.png",
+      "bytes": 87412
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-768-dark.png",
+      "bytes": 89007
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/tutti-i-temi-768-light.png",
+      "bytes": 86469
+    },
+    {
+      "viewport": "1280",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-1280-dark.png",
+      "bytes": 150649
+    },
+    {
+      "viewport": "1280",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-1280-light.png",
+      "bytes": 148896
+    },
+    {
+      "viewport": "375",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-375-dark.png",
+      "bytes": 190752
+    },
+    {
+      "viewport": "375",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-375-light.png",
+      "bytes": 192807
+    },
+    {
+      "viewport": "768",
+      "theme": "dark",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-768-dark.png",
+      "bytes": 166263
+    },
+    {
+      "viewport": "768",
+      "theme": "light",
+      "path": "code_quality/reports/logo-g6-visual-iter-1/varianti-per-tema-768-light.png",
+      "bytes": 163059
+    }
+  ],
+  "checks": {
+    "visual_regression": {
+      "status": "skip"
+    },
+    "axe_a11y": {
+      "status": "skip"
+    },
+    "interaction_test": {
+      "status": "skip"
+    }
+  },
+  "color_rule_measured": {
+    "brand_light": "corpo #0B0F14, punto Ṡ #0B8673, punto i del lockup #0B0F14 (neutro), punto i wordmark #0B8673",
+    "brand_dark": "corpo #FFFFFF, punto Ṡ #2E9A86, punto i lockup #FFFFFF, punto i wordmark #2E9A86",
+    "inverse": "corpo #FFFFFF, punto #2E9A86 (su riquadro #0B0F14 nel tema chiaro)",
+    "manager_brandImage": "chiaro: V8 corpo #000000 + punto #0B8673 su #F6F9FC; scuro: V8 inverse corpo #FFFFFF + punto #2E9A86 su #222425",
+    "zoro": "mono bianco (punto e corpo #FFFFFF)"
+  },
+  "critic_findings": [
+    {
+      "description": "solids-ui-logo-loader--playground: con src = logo-mark-svg / logo-svg / logo-mark-png (opzioni del control) sul tema dark il corpo del segno esce #000/#0B0F14 su #0C0E12 (~1.0:1, invisibile) e il punto resta #0B8673 invece di #2E9A86. La storia offre un uso vietato (brand su scuro) senza avviso.",
+      "viewport": "all",
+      "theme": "dark",
+      "severity": "major",
+      "fix_hint": "Nella storia mappare src per tema (logo-mark-inverse.svg / logo-inverse.svg / png inverse sui temi scuri) o aggiungere le opzioni *-inverse e rendere il default dark-safe; nel JSDoc di LogoLoader.src dire che l'immagine non segue il tema."
+    },
+    {
+      "description": "foundations-icons--soli-brand-set: i deprecati *Gold e *Mono hanno corpo fisso #0B0F14 e, con il tema dark, sono resi sul fondo scuro del riquadro: corpo e wordmark invisibili (~1.1:1), resta solo il punto. Stesso rischio per i consumatori che usavano IconSoli*Gold su UI scure (prima 'Gold' era visibile).",
+      "viewport": "all",
+      "theme": "dark",
+      "severity": "major",
+      "fix_hint": "Storia: rendere i deprecati a colori fissi in un riquadro data-theme=\"light\" (#FFFFFF) anche col tema scuro, come per i Don'ts. Componenti: valutare Gold → appearance=\"brand\" (segue il tema) oppure segnalare la rottura nel changelog/migrazione 3.x→4.0."
+    },
+    {
+      "description": "foundations-linee-guida-logo--docs con chrome Storybook scuro (tema salvato dark): le didascalie dei Tile (figcaption, var(--sd-color-text-secondary)) restano col token chiaro (~#4B5563) sul fondo docs #1B1C1D, contrasto ~2.2:1. La pagina MDX non passa dal decorator che imposta data-theme, quindi i token restano quelli di :root light.",
+      "viewport": "1280",
+      "theme": "dark",
+      "severity": "minor",
+      "fix_hint": "In docs/foundations/logo.mdx dare alla figcaption un colore che segua il chrome dei docs (es. color: inherit con opacity, o avvolgere il Tile+caption in un contenitore con data-theme coerente), oppure impostare data-theme anche nelle pagine docs-only."
+    },
+    {
+      "description": "LogoMark size=\"md\" (20 px) usa la small 16 scalata a 20 px (1.25×): bordi e punto sfocati nello zoom; idem 33-39 px con la small 32. misure.md: le small vanno 'alla taglia esatta o a multipli interi'.",
+      "viewport": "all",
+      "theme": "light+dark",
+      "severity": "minor",
+      "fix_hint": "In soliMarkShapeFor/LogoMark: per px non in {16,24,32,48,64…} rendere la small più grande ≤ px alla sua taglia nativa centrata in un box px×px (padding), o documentare che md 20 non è una taglia consigliata per LogoMark."
+    },
+    {
+      "description": "Docs a 375 px: le tabelle larghe (§1 Versioni, §5 Colori, §6 Sfondi, §9 Props, Compatibilità, §10 Download) sono tagliate al bordo destro; le colonne strette fanno righe molto alte. Non verificato se lo scroll è interno alla tabella o della pagina (scrollbar nascoste nel render headless).",
+      "viewport": "375",
+      "theme": "light+dark",
+      "severity": "minor",
+      "fix_hint": "Ridurre le colonne su mobile (es. §1 in lista o rimuovere la colonna File), oppure avvolgere le tabelle in un contenitore overflow-x:auto con un affordance visibile."
+    },
+    {
+      "description": "Docs: l'indice (toc) mostra solo 'Compatibilità: nomi deprecati' perché il toc di Storybook indicizza solo h3, mentre le sezioni sono h2: l'indice è fuorviante.",
+      "viewport": "1280",
+      "theme": "light+dark",
+      "severity": "minor",
+      "fix_hint": "In .storybook/preview.tsx parameters.docs.toc = { headingSelector: 'h2, h3' } (o disabilitare il toc per questa pagina)."
+    },
+    {
+      "description": "Deprecati (soli-brand-set, soli-brand-theme-matrix): la didascalia sta a ~2 px sotto il wordmark del lockup verticale e il punto della Ṡ quasi tocca il bordo/titolo del riquadro: area di rispetto (10 u ≈ 0,26 H) invasa nelle storie.",
+      "viewport": "all",
+      "theme": "light+dark",
+      "severity": "minor",
+      "fix_hint": "Nelle storie dei deprecati aggiungere gap/padding ≥ 0,26 H tra grafica e didascalia e tra grafica e bordo del riquadro."
+    },
+    {
+      "description": "Brand su tutti i temi: il tema fantasy rende il brand su #F0E6D2, che non è fra i 4 sfondi chiari ammessi; il punto misura 3,63:1 (≥ 3:1, ok) e il corpo 15,5:1. Gli altri temi scuri misurano 5,07-5,84 per il punto, 15-20 per il corpo.",
+      "viewport": "all",
+      "theme": "fantasy",
+      "severity": "trivial",
+      "fix_hint": "Aggiungere #F0E6D2 (fantasy) alla tabella degli sfondi ammessi in contrasti.md/§6 con il valore misurato."
+    },
+    {
+      "description": "Varianti × appearance × tema: i Panel del tema opposto a quello della storia mostrano un doppio riquadro (figure con sfondo canvas + bordo interno), visivamente pesante sul canvas opposto.",
+      "viewport": "1280",
+      "theme": "light+dark",
+      "severity": "trivial",
+      "fix_hint": "Togliere padding/background dalla figure o il bordo dal riquadro interno quando il tema del Panel differisce da quello della storia."
+    },
+    {
+      "description": "Didascalie dei temi 90s-party e steampunk nelle storie a matrice: corpo più piccolo e contrasto basso (token text-secondary del tema), non del marchio.",
+      "viewport": "all",
+      "theme": "90s-party/steampunk",
+      "severity": "trivial",
+      "fix_hint": "Fuori dal perimetro del logo: segnalare ai token tema."
+    }
+  ],
+  "next_action": "loop"
+}

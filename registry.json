@@ -50,7 +50,7 @@
       "name": "solids-icons",
       "type": "registry:lib",
       "title": "SoliDS — icone SVG",
-      "description": "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary). Richiede @solids/solids-utils.",
+      "description": "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary) e marchio Soli v1 (`Logo`, `LogoMark`, `LogoWordmark`, token `--sd-color-logo-*`; gli `IconSoli*` sono deprecati). Richiede @solids/solids-utils.",
       "registryDependencies": [
         "@solids/solids-utils"
       ],
@@ -68,6 +68,14 @@
         },
         {
           "path": "registry/solids/icons/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/solids/icons/logo-paths.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/solids/icons/logo.tsx",
           "type": "registry:lib"
         },
         {

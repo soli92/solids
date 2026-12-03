@@ -439,6 +439,32 @@ for (const [name, theme] of Object.entries(themes)) {
 }
 ok(`contrasto: intent-*-text >= 4.5:1 e border-strong >= 3:1 su canvas/surface/elevated in ${Object.keys(themes).length} temi`);
 
+/* ── Marchio Soli v1: colori fissi, token del componente, asset canonici ── */
+{
+  const soli = base.color?.soli ?? {};
+  for (const [k, v] of Object.entries({ brand: "#0B8673", "brand-on-dark": "#2E9A86", ink: "#0B0F14" })) {
+    if (soli[k] !== v) fail(`base.color.soli.${k} atteso ${v} (design/logo/decisions.md, F5)`);
+  }
+  // Regola interna del marchio: ogni elemento del segno >= 3:1 sugli sfondi d'uso (consegna/contrasti.md).
+  for (const [name, theme] of [["semantic", semantic], ...Object.entries(themes)]) {
+    const c = (grp, key) => theme.color?.[grp]?.[key] ?? semantic.color[grp][key];
+    for (const part of ["ink", "accent"]) {
+      const v = c("logo", part);
+      if (!v) fail(`${name}: manca color.logo.${part}`);
+      for (const bg of ["canvas", "surface"]) {
+        const r = contrast(v, c("bg", bg));
+        if (r < 3) fail(`${name}: color.logo.${part} ${v} su bg.${bg} a ${r.toFixed(2)}:1 (< 3:1)`);
+      }
+    }
+  }
+  const logoDir = join(root, "dist", "brand-assets", "soli-logo");
+  for (const f of ["logo.svg", "logo-mark.svg", "logo-wordmark.svg", "logo-mono.svg", "logo-inverse.svg", "png/logo.png",
+    "favicon/favicon.ico", "favicon/icon.svg", "favicon/apple-touch-icon.png", "favicon/icon-maskable-512.png", "favicon/site.webmanifest"]) {
+    if (!existsSync(join(logoDir, f))) fail(`dist/brand-assets/soli-logo: manca ${f}`);
+  }
+  ok(`marchio Soli: color.soli fissi, color.logo ink/accent >= 3:1 su canvas/surface in semantic + ${Object.keys(themes).length} temi, asset soli-logo/ in dist`);
+}
+
 /* ── Spessori di bordo e focus (richiesta della plancia, 3.4.0) ── */
 const bw = { none: "0px", thin: "1px", medium: "2px", thick: "3px" };
 for (const [k, v] of Object.entries(bw)) if (base["border-width"]?.[k] !== v) fail(`base.border-width.${k} atteso ${v}`);

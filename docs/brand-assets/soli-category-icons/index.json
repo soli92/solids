@@ -1,5 +1,6 @@
 {
   "count": 5,
+  "deprecated": "Set deprecato dal marchio Soli v1: stessi nomi, disegno nuovo. Usare ../soli-logo/ (vedi Storybook, Foundations / Linee guida logo).",
   "categories": {
     "app-icon": {
       "svg": "soli-icon-app-icon.svg",
@@ -26,52 +27,62 @@
     {
       "category": "app-icon",
       "file": "soli-icon-app-icon.svg",
-      "source": "soli-icon-1x1-with-text-mono.svg"
+      "replacement": "soli-logo/favicon/icon-512.png",
+      "source": "composizione di soli-logo/logo-mark-inverse.svg su fondo #0B0F14 (come icon-512.png)"
     },
     {
       "category": "app-icon",
       "file": "soli-icon-app-icon.png",
-      "source": "soli-icon-1x1-with-text-mono.png"
+      "replacement": "soli-logo/favicon/icon-512.png",
+      "source": "soli-logo/favicon/icon-512.png"
     },
     {
       "category": "apple-touch",
       "file": "soli-icon-apple-touch.svg",
-      "source": "soli-icon-1x1-with-text-gold.svg"
+      "replacement": "soli-logo/favicon/apple-touch-icon.png",
+      "source": "composizione di soli-logo/logo-mark-inverse.svg su fondo #0B0F14 (come apple-touch-icon.png)"
     },
     {
       "category": "apple-touch",
       "file": "soli-icon-apple-touch.png",
-      "source": "soli-icon-1x1-with-text-gold.png"
+      "replacement": "soli-logo/favicon/apple-touch-icon.png",
+      "source": "soli-logo/favicon/apple-touch-icon.png"
     },
     {
       "category": "favicon",
       "file": "soli-icon-favicon.svg",
-      "source": "soli-icon-1x1-symbol-only-mono.svg"
+      "replacement": "soli-logo/favicon/icon.svg",
+      "source": "soli-logo/favicon/icon.svg"
     },
     {
       "category": "favicon",
       "file": "soli-icon-favicon.png",
-      "source": "soli-icon-1x1-symbol-only-mono.png"
+      "replacement": "soli-logo/favicon/favicon.ico",
+      "source": "soli-logo/favicon/favicon.ico (livello 32)"
     },
     {
       "category": "logo",
       "file": "soli-icon-logo.svg",
-      "source": "soli-icon-4x3-with-text-mono.svg"
+      "replacement": "soli-logo/logo.svg",
+      "source": "soli-logo/logo.svg"
     },
     {
       "category": "logo",
       "file": "soli-icon-logo.png",
-      "source": "soli-icon-4x3-with-text-mono.png"
+      "replacement": "soli-logo/png/logo.png",
+      "source": "soli-logo/png/logo.png"
     },
     {
       "category": "symbol",
       "file": "soli-icon-symbol.svg",
-      "source": "soli-icon-1x1-symbol-only-gold.svg"
+      "replacement": "soli-logo/logo-mark.svg",
+      "source": "soli-logo/logo-mark.svg"
     },
     {
       "category": "symbol",
       "file": "soli-icon-symbol.png",
-      "source": "soli-icon-1x1-symbol-only-gold.png"
+      "replacement": "soli-logo/png/logo-mark.png",
+      "source": "soli-logo/png/logo-mark.png"
     }
   ]
 }

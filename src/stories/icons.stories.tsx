@@ -47,6 +47,9 @@ import {
   IconSoli4x3WithTextTheme,
   IconSoli1x1SymbolOnlyTheme,
   IconSoli4x3SymbolOnlyTheme,
+  Logo,
+  LogoMark,
+  LogoWordmark,
   type SolidsIconVariant,
 } from "@/icons";
 
@@ -95,15 +98,16 @@ const themes = [
   "captain-america", "sasuke", "inuyasha",
 ] as const;
 
+/** Deprecati dal marchio Soli v1: stessi nomi, disegno nuovo. `use` = sostituto. */
 const soliBrandIcons = [
-  { name: "Soli 1:1 With Text (Mono)", Icon: IconSoli1x1WithTextMono },
-  { name: "Soli 4:3 With Text (Mono)", Icon: IconSoli4x3WithTextMono },
-  { name: "Soli 1:1 Symbol (Mono)", Icon: IconSoli1x1SymbolOnlyMono },
-  { name: "Soli 4:3 Symbol (Mono)", Icon: IconSoli4x3SymbolOnlyMono },
-  { name: "Soli 1:1 With Text (Gold)", Icon: IconSoli1x1WithTextGold },
-  { name: "Soli 4:3 With Text (Gold)", Icon: IconSoli4x3WithTextGold },
-  { name: "Soli 1:1 Symbol (Gold)", Icon: IconSoli1x1SymbolOnlyGold },
-  { name: "Soli 4:3 Symbol (Gold)", Icon: IconSoli4x3SymbolOnlyGold },
+  { name: "IconSoli1x1WithTextMono", use: '<Logo variant="vertical" appearance="neutral" />', Icon: IconSoli1x1WithTextMono },
+  { name: "IconSoli4x3WithTextMono", use: '<Logo appearance="neutral" />', Icon: IconSoli4x3WithTextMono },
+  { name: "IconSoli1x1SymbolOnlyMono", use: '<LogoMark appearance="neutral" />', Icon: IconSoli1x1SymbolOnlyMono },
+  { name: "IconSoli4x3SymbolOnlyMono", use: '<LogoMark appearance="neutral" />', Icon: IconSoli4x3SymbolOnlyMono },
+  { name: "IconSoli1x1WithTextGold", use: '<Logo variant="vertical" />', Icon: IconSoli1x1WithTextGold },
+  { name: "IconSoli4x3WithTextGold", use: "<Logo />", Icon: IconSoli4x3WithTextGold },
+  { name: "IconSoli1x1SymbolOnlyGold", use: "<LogoMark />", Icon: IconSoli1x1SymbolOnlyGold },
+  { name: "IconSoli4x3SymbolOnlyGold", use: "<LogoMark />", Icon: IconSoli4x3SymbolOnlyGold },
 ] as const;
 
 const meta: Meta = {
@@ -216,26 +220,55 @@ export const ThemedGallery: StoryObj = {
   ),
 };
 
+/** Marchio Soli v1: i componenti da usare. Regole in Foundations / Linee guida logo. */
+export const SoliLogo: StoryObj = {
+  name: "Soli — Logo, LogoMark, LogoWordmark",
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--sd-space-lg)" }}>
+      {(["light", "dark"] as const).map((themeName) => (
+        <div
+          key={themeName}
+          data-theme={themeName}
+          style={{ display: "flex", alignItems: "center", gap: "var(--sd-space-xl)", flexWrap: "wrap", padding: "var(--sd-space-lg)", borderRadius: "var(--sd-radius-lg)", border: "1px solid var(--sd-color-border-default)", background: "var(--sd-color-bg-canvas)" }}
+        >
+          <Logo size={72} />
+          <Logo variant="vertical" size={96} />
+          <LogoWordmark size={40} />
+          <LogoMark size={64} />
+          <LogoMark size="xl" />
+          <LogoMark size="sm" />
+          <span style={{ fontFamily: "var(--sd-font-mono)", fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)" }}>data-theme=&quot;{themeName}&quot;</span>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** Deprecati: stessi nomi e stessa API (`size` = larghezza del riquadro storico), disegno nuovo. */
 export const SoliBrandSet: StoryObj = {
-  name: "Soli Brand Set — from Image Two",
+  name: "Soli — IconSoli* deprecati (disegno nuovo)",
   render: () => (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "var(--sd-space-lg)" }}>
-      {soliBrandIcons.map(({ name, Icon }) => (
+      {soliBrandIcons.map(({ name, use, Icon }) => (
         <div
           key={name}
+          data-theme="light"
           style={{
-            padding: "var(--sd-space-md)",
+            padding: "var(--sd-space-xl)",
             borderRadius: "var(--sd-radius-lg)",
-            border: "1px solid var(--sd-color-border-default)",
+            border: "1px dashed var(--sd-color-border-strong)",
             background: "var(--sd-color-bg-surface)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "var(--sd-space-sm)",
+            gap: "var(--sd-space-xl)",
           }}
         >
           <Icon size={160} />
-          <span style={{ fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)", textAlign: "center" }}>{name}</span>
+          <span style={{ fontSize: "var(--sd-font-size-xs)", fontFamily: "var(--sd-font-mono)", color: "var(--sd-color-text-secondary)", textAlign: "center" }}>
+            <s>{name}</s> (deprecato)
+            <br />→ {use}
+          </span>
         </div>
       ))}
     </div>
@@ -243,26 +276,26 @@ export const SoliBrandSet: StoryObj = {
 };
 
 export const SoliBrandThemeMatrix: StoryObj = {
-  name: "Soli Brand Set — Theme Variants",
+  name: "Soli — IconSoli*Theme deprecati, per tema",
   render: () => {
     const themedSet = [
-      { name: "1:1 With Text", Icon: IconSoli1x1WithTextTheme },
-      { name: "4:3 With Text", Icon: IconSoli4x3WithTextTheme },
-      { name: "1:1 Symbol", Icon: IconSoli1x1SymbolOnlyTheme },
-      { name: "4:3 Symbol", Icon: IconSoli4x3SymbolOnlyTheme },
+      { name: "IconSoli1x1WithTextTheme", Icon: IconSoli1x1WithTextTheme },
+      { name: "IconSoli4x3WithTextTheme", Icon: IconSoli4x3WithTextTheme },
+      { name: "IconSoli1x1SymbolOnlyTheme", Icon: IconSoli1x1SymbolOnlyTheme },
+      { name: "IconSoli4x3SymbolOnlyTheme", Icon: IconSoli4x3SymbolOnlyTheme },
     ] as const;
     return (
       <div style={{ display: "grid", gap: "var(--sd-space-lg)" }}>
         {themes.map((themeName) => (
-          <div key={themeName} data-theme={themeName} style={{ border: "1px solid var(--sd-color-border-default)", borderRadius: "var(--sd-radius-lg)", padding: "var(--sd-space-md)" }}>
+          <div key={themeName} data-theme={themeName} style={{ border: "1px solid var(--sd-color-border-default)", borderRadius: "var(--sd-radius-lg)", padding: "var(--sd-space-md)", background: "var(--sd-color-bg-canvas)" }}>
             <p style={{ marginBottom: "var(--sd-space-sm)", fontFamily: "var(--sd-font-mono)", fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)" }}>
-              data-theme=&quot;{themeName}&quot;
+              data-theme=&quot;{themeName}&quot; — deprecati, usa &lt;Logo appearance=&quot;brand&quot; /&gt; e &lt;LogoMark /&gt;
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "var(--sd-space-md)" }}>
               {themedSet.map(({ name, Icon }) => (
-                <div key={name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--sd-space-xs)" }}>
+                <div key={name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--sd-space-lg)", padding: "var(--sd-space-md)" }}>
                   <Icon size={120} />
-                  <span style={{ fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)", textAlign: "center" }}>{name}</span>
+                  <span style={{ fontSize: "var(--sd-font-size-xs)", color: "var(--sd-color-text-secondary)", textAlign: "center" }}><s>{name}</s></span>
                 </div>
               ))}
             </div>

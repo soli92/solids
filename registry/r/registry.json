@@ -50,7 +50,7 @@
       "name": "solids-icons",
       "type": "registry:lib",
       "title": "SoliDS — icone SVG",
-      "description": "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary). Richiede @solids/solids-utils.",
+      "description": "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary) e marchio Soli v1 (`Logo`, `LogoMark`, `LogoWordmark`, token `--sd-color-logo-*`; gli `IconSoli*` sono deprecati). Richiede @solids/solids-utils.",
       "registryDependencies": [
         "@solids/solids-utils"
       ],
@@ -68,6 +68,14 @@
         },
         {
           "path": "registry/solids/icons/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/solids/icons/logo-paths.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/solids/icons/logo.tsx",
           "type": "registry:lib"
         },
         {
@@ -139,6 +147,10 @@
         },
         {
           "path": "registry/solids/hooks/use-toast.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "registry/solids/hooks/use-web-animation.ts",
           "type": "registry:hook"
         },
         {
@@ -226,6 +238,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/fab/fab.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/field/field.tsx",
           "type": "registry:ui"
         },
@@ -262,6 +278,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/loading-indicator/loading-indicator.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/logo-loader/logo-loader.tsx",
           "type": "registry:ui"
         },
@@ -270,7 +290,15 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/navigation-bar/navigation-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/navigation-menu/navigation-menu.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/navigation-rail/navigation-rail.tsx",
           "type": "registry:ui"
         },
         {
@@ -334,6 +362,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/split-button/split-button.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/switch/switch.tsx",
           "type": "registry:ui"
         },
@@ -363,6 +395,10 @@
         },
         {
           "path": "registry/solids/toggle/toggle.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/toolbar/toolbar.tsx",
           "type": "registry:ui"
         },
         {

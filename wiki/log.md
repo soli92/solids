@@ -232,3 +232,32 @@ updated: 2026-07-17
 - **pagine wiki aggiornate**: `gaps.md` (GAP-023 RISOLTO; nota in GAP-026), `decisions/da-008-marchio-personale-soli-tre-forme.md`, `concepts/logo-logotipo-tipografia.md`, `concepts/brand-assets.md` (sezioni Aggiornamenti, non distruttive)
 - **gap**: GAP-023 RISOLTO (grafia «Soli»; carattere: lettere ridisegnate, DM Sans/Archivo OFL solo riferimento, conferma al G3 formale); rischio omonimia Google Project Soli (C13) da verificare in F4
 - **note**: allineate anche `sources/logo-decisioni-brand.md`, `sources/logo-logotipo-tipografia.md` e `syntheses/logo-indice.md` (sezioni Aggiornamenti). Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`.
+
+## [2026-12-03 17:30] ingest | raw/2026-12-03-logo-adozione-marchio-v1.md (DA-009)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest del registro di adozione del marchio «Soli» v1.0.0 (F0-F5 chiuse)
+- **sources**: `raw/2026-12-03-logo-adozione-marchio-v1.md`
+- **pagine wiki create**: `decisions/da-009-adozione-marchio-soli-v1.md` (accepted), `sources/logo-adozione-marchio-v1.md` (draft)
+- **pagine wiki aggiornate**: `concepts/brand-assets.md`, `decisions/da-008-marchio-personale-soli-tre-forme.md`, `syntheses/logo-indice.md`, `gaps.md` (note in GAP-026, GAP-018, GAP-019), `index.md` (sezioni Aggiornamenti, non distruttive)
+- **gap**: GAP-026 ancora PARZIALMENTE RISOLTO (valori per dimensione minima, overshoot, zona sicura; aperti licenza del marchio e variante per tema); GAP-018 APERTO (rischio accettato); GAP-019 APERTO fino a G6
+- **note**: contrasti e misure dichiarati dalla fonte, non ricalcolati. Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-03 18:45] ingest | raw/2026-12-03-logo-linee-guida-e-integrazione.md (linee guida logo, F6, G6)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest delle linee guida del marchio «Soli» v1, integrazione F6 e verifiche G6
+- **sources**: `raw/2026-12-03-logo-linee-guida-e-integrazione.md`
+- **pagine wiki create**: `concepts/logo-linee-guida-soli-v1.md` (draft), `sources/logo-linee-guida-integrazione.md` (draft)
+- **pagine wiki aggiornate**: `gaps.md` (GAP-019 CHIUSO; nota in GAP-026), `decisions/da-009-adozione-marchio-soli-v1.md`, `concepts/brand-assets.md`, `syntheses/logo-indice.md`, `sources/logo-adozione-marchio-v1.md`, `index.md` (sezioni Aggiornamenti, non distruttive)
+- **gap**: GAP-019 CHIUSO (controlli manuali residui: favicon in browser reale, README dopo il merge, avatar, conferma licenza); GAP-026 ancora PARZIALMENTE RISOLTO (variante per tema applicata; licenza del marchio aperta); GAP-018 APERTO
+- **note**: esiti delle verifiche e misure dichiarati dalla fonte, non rieseguiti. Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-03 19:20] ingest | raw/2026-12-03-logo-linee-guida-e-integrazione.md (minor G6 risolti)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest incrementale della sezione «Aggiornamenti (v2026-12-03, minor G6 risolti)»
+- **sources**: `raw/2026-12-03-logo-linee-guida-e-integrazione.md` §Aggiornamenti (v2026-12-03, minor G6 risolti)
+- **pagine wiki aggiornate**: `concepts/logo-linee-guida-soli-v1.md` (sezione Aggiornamenti: small alla taglia nativa, sfondi Fantasy 3,63 / 3,11 / 4,17, LogoLoader con reduced motion, tabelle a 375 px), `gaps.md` (nota in GAP-019), `sources/logo-linee-guida-integrazione.md`
+- **gap**: nessuna variazione di stato (GAP-019 gia' CHIUSO); restano i controlli manuali dell'autore
+- **note**: esiti dichiarati dalla fonte, non rieseguiti. Nessuna modifica fuori da `wiki/`. Se attivo `wiki_search`, reindex consigliato.

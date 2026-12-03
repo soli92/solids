@@ -1,25 +1,32 @@
 {
   "name": "SoliDS Storybook",
   "short_name": "SoliDS",
-  "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0f14",
-  "theme_color": "#2563EB",
+  "theme_color": "#0B8673",
+  "background_color": "#0B0F14",
   "icons": [
     {
-      "src": "/soli-category-icons/soli-icon-favicon.png",
-      "sizes": "32x32",
-      "type": "image/png"
+      "src": "../soli-logo/favicon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/soli-category-icons/soli-icon-app-icon.png",
-      "sizes": "120x120",
-      "type": "image/png"
+      "src": "../soli-logo/favicon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/soli-category-icons/soli-icon-apple-touch.png",
-      "sizes": "120x120",
-      "type": "image/png"
+      "src": "../soli-logo/favicon/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../soli-logo/favicon/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }

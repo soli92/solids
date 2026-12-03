@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand-assets/soli-logo/logo-product-ds-inverse.svg">
+  <img alt="SoliDS" src="docs/brand-assets/soli-logo/logo-product-ds.svg" height="64">
+</picture>
+
 # SoliDS
 
 **SoliDS** è il design system personale di [soli92](https://github.com/soli92) —
@@ -39,7 +44,7 @@ In sviluppo, dopo `npm install`: `npm run storybook` avvia la documentazione su 
 | 🧱 Base | `dist/css/base.css` | Reset, body, `scroll-padding` / `scroll-behavior` (rispetto `prefers-reduced-motion`), focus-visible, `text-rendering`, box-sizing |
 | 🛠️ Utilities | `dist/css/utilities.css` | Classi `sd-*` (flex, spacing, colori, badge, card, **`.sd-min-touch-target`** (48px), **`.sd-link`**, leading da token, **`.sd-transition*`** e **`.sd-motion*`** sulle molle M3, **`.sd-corner-*`**) |
 | 📦 Index | `dist/css/index.css` | Entrypoint unico che importa tutto nell'ordine corretto |
-| 🪪 Brand assets | `dist/brand-assets/**` | Set Soli (`soli-icons`, `soli-category-icons`) + raccolta workspace raw/normalized con index typed |
+| 🪪 Brand assets | `dist/brand-assets/**` | Marchio Soli v1 (`soli-logo/`: SVG, PNG, favicon set) + set deprecati `soli-icons`, `soli-category-icons` + raccolta workspace raw/normalized con index typed |
 
 ---
 
@@ -127,22 +132,50 @@ import workspaceIconsIndex from "@soli92/solids/brand-assets/workspace-icons-nor
 
 Tailwind v4: `@import "@soli92/solids/css/tailwind.css"`. Preset Tailwind v3 (legacy): `require("@soli92/solids/tailwind-preset")` nel `tailwind.config`.
 
-Asset statici principali:
+### Marchio Soli
 
-```js
-import logoSvg from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-logo.svg";
-import faviconPng from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-favicon.png";
-import appIconPng from "@soli92/solids/brand-assets/soli-category-icons/soli-icon-app-icon.png";
+Componenti React (tracciati inline, colori dai token `--sd-color-logo-*`, nome accessibile «Soli»):
+
+```tsx
+import { Logo, LogoMark, LogoWordmark } from "@soli92/solids/icons";
+
+<Logo />                     // lockup orizzontale (forma primaria)
+<Logo variant="vertical" />  // lockup verticale
+<LogoWordmark size="xl" />   // wordmark
+<LogoMark size="sm" />       // monogramma Ṡ; sotto 40 px usa le small 16/24/32
+<Logo appearance="inverse" /> // "brand" (default, segue il tema) | "neutral" (currentColor) | "inverse"
 ```
 
-Componenti logo/loader:
+Asset statici (`dist/brand-assets/soli-logo/`):
+
+```js
+import logoSvg from "@soli92/solids/brand-assets/soli-logo/logo.svg";          // + logo-mono, logo-inverse
+import logoMarkSvg from "@soli92/solids/brand-assets/soli-logo/logo-mark.svg"; // + logo-wordmark, logo-vertical
+import logoPng from "@soli92/solids/brand-assets/soli-logo/png/logo.png";
+// favicon set: soli-logo/favicon/{favicon.ico,icon.svg,apple-touch-icon.png,icon-192.png,icon-512.png,icon-maskable-512.png,site.webmanifest}
+```
+
+Regole d'uso (area di rispetto, minimi, sfondi ammessi, usi scorretti, licenza): Storybook, **Foundations / Linee guida logo**.
+Il marchio «Soli» non ricade nella licenza MIT del codice.
+
+**Deprecati** (stesso nome, disegno nuovo; rimossi in una futura major):
+
+| Deprecato | Usa invece |
+|---|---|
+| `IconSoli4x3WithText*` | `<Logo />` |
+| `IconSoli1x1WithText*` | `<Logo variant="vertical" />` |
+| `IconSoli*SymbolOnly*` | `<LogoMark />` |
+| `brand-assets/soli-icons/soli-icon-*`, `brand-assets/soli-category-icons/soli-icon-{logo,symbol}.*` | `brand-assets/soli-logo/logo*.svg`, `png/` |
+| `brand-assets/soli-category-icons/soli-icon-{favicon,apple-touch,app-icon}.*` | `brand-assets/soli-logo/favicon/` |
+
+Loader:
 
 ```tsx
 import { LogoLoader, LogoLoaderOverlay } from "@/components/ui/logo-loader";
 ```
 
-- `LogoLoader`: default Soli 4:3 theme-aware + supporto `src` custom svg/png
-- `LogoLoaderOverlay`: overlay fullscreen theme-aware con `message`, `blur`, animazione e dimensione configurabili
+- `LogoLoader`: default monogramma Soli (`<LogoMark>`, `appearance` configurabile) + supporto `src` custom svg/png
+- `LogoLoaderOverlay`: overlay fullscreen con monogramma `inverse`, `message`, `blur`, animazione e dimensione configurabili
 
 ---
 

@@ -358,7 +358,13 @@ Gli SVG sono ricalchi da bitmap, i `viewBox` non sono quadrati, il colore è cab
 
 **Azione raccomandata**: definire il protocollo (conoscenza di riferimento in [[logo-indice]]) e rifare il master vettoriale e il set di varianti.
 
-**Stato**: APERTO
+**Risolto: 2026-12-03** — gli asset sono sostituiti nel pacchetto, in Storybook e nei componenti (marchio «Soli» v1, commit a82ac96), con verifiche automatiche passate (`build`, `test:tokens`, `test:scaffold`, `registry:build`, `build-storybook`; axe 0 violazioni sulle storie del marchio; visual oracle conditional con i due major corretti). Decisione: [[da-009-adozione-marchio-soli-v1]]; regole e integrazione: [[logo-linee-guida-soli-v1]].[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Verifiche G6 (2026-12-03)]
+
+**Controlli manuali residui** (a carico dell'autore, non bloccano la chiusura): favicon in un browser reale (tab chiara e scura, 1× e 2×, Safari e Firefox); README su GitHub e npm dopo il merge; avatar GitHub e npm; conferma della nota di licenza del marchio (GAP-026). Minor aperti: `LogoMark` a 20 px e 33-39 px con resa sfocata; tabelle della pagina docs a 375 px; sfondo Fantasy `#F0E6D2` da aggiungere agli sfondi ammessi.
+
+**Aggiornamento (v2026-12-03, minor G6)** — Superato: i tre minor elencati sopra come aperti e il minor su `LogoLoader` e `prefers-reduced-motion` sono risolti: small alla taglia nativa sotto 40 px (nessun fattore non intero), sfondi Fantasy `#F0E6D2` 3,63:1, `#E4D5BC` 3,11:1 e `#FAF6EE` 4,17:1 ammessi, tabelle della pagina docs scorrevoli a 375 px, `LogoLoader` fermo con reduced motion. Restano solo i controlli manuali dell'autore.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+
+**Stato**: CHIUSO (2026-12-03)
 
 ---
 
@@ -465,6 +471,14 @@ Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; 
 **Ancora aperte** in questo gap: astratto vs figurativo; descrittivita' del segno (C1); numero di proposte e schizzi al decisore; valori numerici di dimensione minima, overshoot e zona sicura; variante per tema (`currentColor` vs disegno `inverse`); regola di contrasto interna (dato misurato dell'oro `#a77b00` ora in DA-008); scelta del modello di marchio/licenza. Il protocollo `.claude/skills/logo-creation-protocol.md` (draft) le assegna alle sue fasi.
 
 **Stato**: PARZIALMENTE RISOLTO (APERTO per le voci elencate sopra)
+
+**Aggiornamento (2026-12-03, adozione marchio v1.0.0)**: [[da-009-adozione-marchio-soli-v1]] fornisce i valori per **dimensione minima** (50/65/20/40/16 px), **overshoot** e **zona sicura** (area di rispetto 10/7/4 u; aree scelte, non misurate), da `design/logo/consegna/misure.md` e `master/B-d1-04/rifinito/note.md`; la regola di contrasto interna ≥ 3:1 e' applicata. Restano aperti: **modello di licenza del marchio** (il logo non ricade nella MIT) e **variante per tema**, piu' le voci astratto/figurativo, C1 e numero di proposte non toccate dalla fonte.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze]
+
+**Nota GAP-018 (2026-12-03)**: resta APERTO; l'autore ha accettato il rischio di anteriorita' non verificata su nome e segno (da fare prima di registrare o usare commercialmente). Omonimo noto: Google Project Soli.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Rischi accettati dall'autore]
+
+**Nota GAP-019 (2026-12-03)**: resta APERTO fino a G6, dopo la verifica nei touchpoint.[^src: raw/2026-12-03-logo-adozione-marchio-v1.md §Conseguenze] *Superata: GAP-019 e' CHIUSO il 2026-12-03 (G6), vedi sopra.*
+
+**Aggiornamento (2026-12-03, linee guida e integrazione F6)**: [[logo-linee-guida-soli-v1]] documenta la **variante per tema** come regola applicata: brand (corpo `#0B0F14`, punto `#0B8673`) sui chiari, inverse (corpo `#FFFFFF`, punto `#2E9A86`) sugli scuri, mono bianco su Zoro; `scripts/tokens-sanity.mjs` verifica il contrasto ≥ 3:1 in tutti i temi. Quella voce puo' considerarsi decisa in pratica (conferma formale del maintainer da registrare). Resta **APERTO il modello di licenza del marchio**: il raw propone marchio riservato dell'autore, uso senza modifiche per riferirsi ai progetti Soli, fuori dalla MIT, e chiede conferma. Restano aperte anche le voci astratto/figurativo, C1 e numero di proposte.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Marchio e licenza (proposta, da confermare)]
 
 ---
 
