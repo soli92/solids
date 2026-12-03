@@ -203,3 +203,32 @@ updated: 2026-07-17
 - **trigger**: richiesta del maintainer (2026-12-03)
 - **files touched**: `EP-001.md`, `US-001.md`: `status: in-progress` → `done`, `started_at`/`closed_at: 2026-06-15`
 - **note**: stato derivato dai TSK: TSK-001..TSK-007 tutti `done`, US-001 senza tabella AC. Date di lavoro dalle righe del 2026-06-15 di questo log, non dalla data di registrazione. Lint `--strict` 0 ERROR, Check 4be OK.
+
+## [2026-12-03 10:27] ingest | 12 report di ricerca sul logo (raw/2026-12-03-logo-*.md)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest dei 12 report `type: research-report` come base di conoscenza per il rifacimento del logo di SoliDS (oggi coincidente col marchio personale «soli»); il protocollo di creazione del logo e' il passo successivo, non incluso
+- **sources**: `raw/2026-12-03-logo-audit-logo-attuale.md`, `-chermayeff-geismar-haviv.md`, `-paul-rand-maestri.md`, `-processo-wheeler-airey.md`, `-bierut-pentagram-sistemi.md`, `-costruzione-geometria-ottica.md`, `-responsive-piccole-dimensioni.md`, `-linee-guida-piattaforme.md`, `-tutela-marchio.md`, `-logotipo-tipografia.md`, `-ricerca-accademica-valutazione.md`, `-brand-guidelines-consegna-svg.md`
+- **pagine wiki create**: 12 `sources/logo-*.md` (una per report); 10 `concepts/logo-*.md` (`logo-criteri-buon-logo`, `logo-processo-design`, `logo-costruzione-geometrica-vettoriale`, `logo-responsive-varianti-favicon`, `logo-vincoli-piattaforme`, `logo-logotipo-tipografia`, `logo-sistema-fisso-vs-flessibile`, `logo-linee-guida-consegna-svg-react`, `logo-valutazione-e-test`, `logo-tutela-marchio-licenze`); 4 `entities/` (`chermayeff-geismar-haviv`, `paul-rand`, `pentagram`, `euipo`); `syntheses/logo-indice.md` (indice del tema, indicazioni operative, conflitti C1-C17); tutte `status: draft`
+- **pagine wiki aggiornate**: `concepts/brand-assets.md` (sezione `## Aggiornamenti (v2026-12-03)`: SVG ricalcati, viewBox non quadrati, manifest con taglie errate, correzione dell'affermazione sulle versioni «theme-aware»; citato l'audit); `index.md`; `gaps.md`
+- **gap**: aperti GAP-018 (ricerca di anteriorita' su «soli»/«SoliDS» da fare a mano), GAP-019 (rifacimento asset), GAP-020 (fonti primarie non lette), GAP-021 (citazioni da riverificare), GAP-022 (specifiche di piattaforma non verificate), GAP-023 (carattere di partenza e grafia), GAP-024 (evidenza accademica parziale), GAP-025 (tutela: IA, marchio di fatto, EULA font, policy fork), GAP-026 (decisioni di progetto non risolte dalle fonti)
+- **note**: Fase 1 non delegata a `wiki-keeper-worker` (nessuno strumento di lancio sub-agent disponibile in questa sessione): lettura e analisi dei 12 raw fatte direttamente dal keeper; il merge di Fase 1.bis e' nei conflitti C1-C17 di `syntheses/logo-indice.md`. Mantenuti i marcatori [F]/[I] dei report e i «non verificata»; citazioni dei report da ricontrollare sull'originale (GAP-021). Pagine con titolo omonimo source/concept (`logo-logotipo-tipografia`): link qualificati con `sources/` o `concepts/`. Nessuna modifica a `raw/`, `src/`, `registry/`. `wiki/purpose.md` descrive il meta-framework, non SoliDS: non applicato come contesto. Non e' consulenza legale (tutela del marchio). Se attivo `wiki_search`, reindex consigliato (`/wiki-search reindex`).
+
+## [2026-12-03 10:45] ingest | raw/2026-12-03-logo-decisioni-brand.md (DA-008)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest del registro di decisione sul nuovo logo (D1 ambito, D2 struttura, adozione del protocollo `.claude/skills/logo-creation-protocol.md`, draft)
+- **sources**: `raw/2026-12-03-logo-decisioni-brand.md`
+- **pagine wiki create**: `decisions/da-008-marchio-personale-soli-tre-forme.md` (accepted; interpretazione «simbolo = monogramma» marcata [I] da confermare; dato di contrasto dell'oro `#a77b00`), `sources/logo-decisioni-brand.md` (draft)
+- **pagine wiki aggiornate**: `syntheses/logo-indice.md` (Aggiornamenti: C3 chiuso per SoliDS, protocollo esistente, correzione §7), `concepts/logo-sistema-fisso-vs-flessibile.md` e `concepts/logo-logotipo-tipografia.md` (rimando breve a DA-008), `concepts/brand-assets.md` (contrasto dell'oro), `index.md`, `gaps.md`
+- **gap**: GAP-026 PARZIALMENTE RISOLTO (ambito e struttura da DA-008; restano astratto/figurativo, descrittivita', numero di proposte, valori numerici, variante per tema, regola di contrasto, modello di licenza); GAP-023 (grafia «soli»/«Soli») resta APERTO
+- **note**: citazioni dell'autore trascritte alla lettera. Il file della skill non e' stato riletto, citato solo come riassunto nel raw. Nessuna modifica a `raw/`, `src/`, `registry/`, `.claude/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-03 14:18] ingest | raw/2026-12-03-logo-decisioni-brand.md (grafia «Soli», chiude GAP-023)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest incrementale della sezione «Aggiornamenti (v2026-12-03)» (grafia «Soli», decisa dall'autore)
+- **sources**: `raw/2026-12-03-logo-decisioni-brand.md` §Aggiornamenti (v2026-12-03)
+- **pagine wiki aggiornate**: `gaps.md` (GAP-023 RISOLTO; nota in GAP-026), `decisions/da-008-marchio-personale-soli-tre-forme.md`, `concepts/logo-logotipo-tipografia.md`, `concepts/brand-assets.md` (sezioni Aggiornamenti, non distruttive)
+- **gap**: GAP-023 RISOLTO (grafia «Soli»; carattere: lettere ridisegnate, DM Sans/Archivo OFL solo riferimento, conferma al G3 formale); rischio omonimia Google Project Soli (C13) da verificare in F4
+- **note**: allineate anche `sources/logo-decisioni-brand.md`, `sources/logo-logotipo-tipografia.md` e `syntheses/logo-indice.md` (sezioni Aggiornamenti). Nessuna modifica a `raw/`, `src/`, `registry/`, `design/`.

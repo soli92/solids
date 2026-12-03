@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<!-- Soli — app icon piccola (≤ 48 px): mark-small-32 in negativo, al pixel, centrata. 1 u = 2 px. -->
+<path fill="currentColor" d="M0 48L48 48L48 0L0 0ZM13 30L20 30C20 31 21 33 24 33C27 33 29 32 29 31C29 29 27 28 23 27C19 26 13 23 13 18C13 13 18 10 24 10C30 10 35 13 35 18L28 18C28 17 27 15 24 15C21 15 19 16 19 17C19 19 22 20 28 22C34 24 35 25 35 28L33 28L33 27L31 27L31 29L32 29L32 30L35 30C35 35 30 38 24 38C18 38 13 35 13 30Z"/>
+</svg>

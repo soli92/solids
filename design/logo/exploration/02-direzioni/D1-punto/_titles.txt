@@ -1,0 +1,7 @@
+01	Inter 700 · soli · punto quadrato (lato = asta) fra forme tonde
+02	DM Sans 700 · soli · punto tondo spostato in avanti di un'asta
+03	IBM Plex 600 · Soli · punto quadrato sulla linea delle maiuscole
+04	Archivo 750 · SOLİ · la I maiuscola tiene il punto; mark Ṡ
+05	Manrope 800 · soli · il terminale della s diventa il punto
+06	IBM Plex 600 · soli · punto a rombo (quadrato a 45°)
+07	Inter 800 · soli · punto grande quanto il contropunzone della o

@@ -1,0 +1,19 @@
+v1-asse-wordmark.svg: contorni 6, nodi 31, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v1-asse-mark.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v1-asse-mark-small-16.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v2-45-wordmark.svg: contorni 6, nodi 35, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 78.5°
+v2-45-mark.svg: contorni 2, nodi 17, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 78.5°
+v2-45-mark-small-16.svg: contorni 2, nodi 17, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-wordmark.svg: contorni 6, nodi 31, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-mark.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-mark-small-16.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-wordmark-SOLI.svg: contorni 6, nodi 33, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-mark-small-24.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-mark-small-32.svg: contorni 2, nodi 13, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-appicon-1024.svg: contorni 3, nodi 18, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+v3-spina-lockup.svg: contorni 8, nodi 44, coordinate non intere 0, estremi senza nodo 0, angolo minimo agli spigoli 90.0°
+V1: spina 118 unità (2.95 u); monogramma traslato di (240, 124)
+V2: spina 106 unità (2.65 u); monogramma traslato di (250, 128)
+V3: spina 147 unità (3.68 u); monogramma traslato di (250, 127)
+V2: terminale A (406, 517), B (333, 437)
+app icon (V3): {'svg_box': (360, 241, 664, 752), 'safe': (199.7, 824.3), 'margini_zona_sicura': (160, 41, 160, 72), 'centro_box_svg_y': 496.5, 'rmax': 271.0, 'rlim': 409.6, 'in_circle': True}

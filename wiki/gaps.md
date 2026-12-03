@@ -334,6 +334,140 @@ Il livello token era allineato a M3 (F-15), i componenti no: anello di focus agg
 
 ---
 
+## GAP-018 — Ricerca di anteriorità su «soli» / «SoliDS» non eseguita
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-tutela-marchio.md` §Contraddizioni e limiti; `raw/2026-12-03-logo-audit-logo-attuale.md` §6
+**Priorita'**: P2 (Importante)
+
+Nessuna ricerca reale è stata eseguita: le interfacce di TMview, eSearch plus, WIPO Global Brand Database, banca dati UIBM non sono accessibili in modo automatico. È il primo passo operativo, **da fare a mano**, prima di investire nel nuovo segno. Include la ricerca per immagine sul logo attuale e sulle varianti. Distintività dell'attuale «ingranaggio + circuito + lettera iniziale» = opinione dell'autore dell'audit, non verificata. Collegati: costi UIBM (bollo 48 € UIBM vs 42 € MIMIT, discordanti), rinnovo EUIPO e Fondo PMI non verificati, ricerca per classi/Vienna nella banca dati UIBM non confermata, versione corrente del CPI da controllare su Normattiva. Vedi [[logo-tutela-marchio-licenze]].
+
+**Azione raccomandata**: eseguire la ricerca (classi 9 e 42 di Nizza 13ª ed., codici Vienna suggeriti da eSearch plus, ricerca per immagine) e archiviarne il log in `raw/`; consulente se rischio medio/alto.
+
+**Stato**: APERTO
+
+---
+
+## GAP-019 — Rifacimento del logo: asset attuali non conformi
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-audit-logo-attuale.md` §2, §3, §5; [[brand-assets]] (Aggiornamenti v2026-12-03)
+**Priorita'**: P2 (Importante)
+
+Gli SVG sono ricalchi da bitmap, i `viewBox` non sono quadrati, il colore è cablato, manca la variante piccola (illeggibile a 16 px), il manifest di Storybook dichiara taglie errate e non ha 192/512/`maskable`, `theme_color` estraneo al marchio, nessuna variante theme-aware. La correzione dell'affermazione sulle versioni «theme-aware» è già in `brand-assets` (la wiki era in errore); il **rifacimento degli asset** non è fatto. Il protocollo di creazione del logo è il passo successivo (non in wiki).
+
+**Azione raccomandata**: definire il protocollo (conoscenza di riferimento in [[logo-indice]]) e rifare il master vettoriale e il set di varianti.
+
+**Stato**: APERTO
+
+---
+
+## GAP-020 — Fonti primarie sul logo non lette
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-chermayeff-geismar-haviv.md`, `raw/2026-12-03-logo-paul-rand-maestri.md`, `raw/2026-12-03-logo-processo-wheeler-airey.md`, `raw/2026-12-03-logo-ricerca-accademica-valutazione.md` (sezioni «Contraddizioni e limiti»)
+**Priorita'**: P3 (Mantenibilita')
+
+Non letti: *Identify* (2011) e *Identity* (2018) di CGH (solo schede; Simon & Schuster .ca 403, Standards Manual 429); *Designing Brand Identity* di Wheeler (letti solo indice 6ª ed. e one-page process; mancano il contenuto del brand brief, le definizioni degli ideali, il capitolo «presentation»); capitoli 7, 8, 10, 11 di *Logo Design Love* 3ª ed. (mind mapping, presentazione, numero di concept, revisioni, 31 consigli: usati indici e 2ª ed.); *Design, Form, and Chaos* di Rand; *The World as Design* di Aicher; fonti primarie di Saul Bass; Graphic Artists Guild Handbook; full text di Henderson & Cote 1998, Henderson et al. 2003, van Grinsven & Das 2016, Luffarelli 2019, Lindgaard 2006, Henderson, Giese & Cote 2004 (solo abstract o secondaria). Pagina AIGA medaglia 403, 99% Invisible (timeout), Fast Company (403).
+
+**Azione raccomandata**: leggere i testi con maggiore impatto sul protocollo (Wheeler: brand brief; Airey cap. 7/8; Henderson & Cote full text).
+
+**Stato**: APERTO
+
+---
+
+## GAP-021 — Citazioni dei report da riverificare sull'originale
+
+**Data**: 2026-12-03
+**Fonte**: tutti i 12 report `raw/2026-12-03-logo-*.md` (§Fonti e metodo e §Contraddizioni e limiti)
+**Priorita'**: P3 (Mantenibilita')
+
+Gran parte delle pagine è stata letta con WebFetch (testo filtrato da un modello di riepilogo): le citazioni «testuali» vanno ricontrollate prima di un uso pubblico. Verbatim solo per Rand, Vignelli, estratti PDF di Airey/AIGA, Google Fonts Knowledge (sorgenti GitHub). **Esplicitamente non verificate nei report**: frasi di Bass («symbolize and summarize», ideale al limite dell'astrazione, vita media 34 anni, Annyas 2011); «launch pad, not rocket ship» (nessuna fonte); citazione di Bierut su MIT 2011 (snippet Gizmodo, Fast Company 403); frase di Scher su Citi (più versioni) e compenso 1,5 milioni; motivazione funzionale delle strisce IBM; frase di Rand su Smashing («distinctive, memorable, clear») diversa dal testo AIGA; Khoi Vinh 2017 (SSL); Brownlee/Fast Company su Apple e sezione aurea (403); date di Chase e Mobil; valori W3C (60/45 px) e Oxford (30%); valori m1 di ombra/finitura; «Durability» vs «Longevity» di Wheeler; recap AIGA Raleigh (snippet).
+
+**Azione raccomandata**: riverificare solo le citazioni che il protocollo o una pubblicazione useranno alla lettera.
+
+**Stato**: APERTO
+
+---
+
+## GAP-022 — Specifiche di piattaforma e di costruzione non verificate
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-linee-guida-piattaforme.md`, `raw/2026-12-03-logo-responsive-piccole-dimensioni.md`, `raw/2026-12-03-logo-costruzione-geometria-ottica.md` (§Contraddizioni e limiti)
+**Priorita'**: P3 (Mantenibilita')
+
+Material 2 e Material 3 (icone di prodotto e di sistema) non letti (pagine JavaScript): keyline da Material 1, «non più mantenuto». Apple HIG non pubblica raggio degli angoli né griglia interna: sono nei template di Design Resources, non scaricati. Nomenclatura Apple non allineata (clear/tinted vs Mono vs «monochrome glass»). Specifiche in evoluzione (HIG fino al 28/10/2026; Icon Composer richiede macOS Tahoe 26.4; W3C Web App Manifest è un Working Draft del 2026-12-01 «not stable»). Nessuna fonte autorevole sull'hinting delle favicon. Soglie numeriche (overshoot, dimensione minima, spessore minimo, modulo di costruzione, zona sicura ≈ 61%) **non sono normative**: vanno misurate su SoliDS.
+
+**Azione raccomandata**: scaricare i template Apple e leggere le pagine Material 3 con un browser reale prima di fissare master e keyline.
+
+**Stato**: APERTO
+
+---
+
+## GAP-023 — Carattere di partenza del logotipo e grafia «Soli» / «soli»
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-logotipo-tipografia.md` §6, §9, §Indicazioni operative; [[foundations/typography]]
+**Priorita'**: P3 (Mantenibilita')
+
+Il report tipografia consiglia di partire da un carattere del design system o in rapporto di «distinction and harmony» con esso, ma **non individua quale**. La wiki documenta lo stack dei temi (Inter, DM Sans, JetBrains Mono; Cinzel nel tema fantasy) in [[foundations/typography]]; la licenza di ciascun font, il fatto che sia o no adatto a un logotipo e la distinzione di «l» / «i» / «1» non sono verificati. La grafia («Soli» nel logo attuale, «soli» come nome del pacchetto `@soli92/solids`) è una decisione di brand non risolta dalle fonti.
+
+**Azione raccomandata**: decisione del maintainer su carattere di partenza e grafia; poi archiviare la licenza del font scelto.
+
+**Stato**: RISOLTO (2026-12-03)
+
+**Risolto (2026-12-03)**: l'autore ha deciso la grafia **«Soli»** (maiuscola iniziale; monogramma «S»; il nome tecnico del pacchetto `@soli92/solids` resta minuscolo). Carattere di partenza: nei master le lettere sono ridisegnate su un'unità propria (u = 1/24 del monogramma); DM Sans (A) e Archivo (B), entrambi OFL, sono solo riferimento di proporzione. La conferma che nessun tracciato di font resti nei master si fa al G3 formale. Rischio accettato: omonimia con Google Project Soli (C13), da verificare in F4. Vedi [[da-008-marchio-personale-soli-tre-forme]].[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
+
+---
+
+## GAP-024 — Evidenza accademica parziale e non applicabile a un wordmark
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-ricerca-accademica-valutazione.md` §Contraddizioni e limiti
+**Priorita'**: P3 (Mantenibilita')
+
+Sintesi di Henderson & Cote e di altri studi poggiano su abstract o su review secondaria; due sintesi incompatibili di Henderson et al. 2003 nella stessa review; complessità ed esposizione con risultati divergenti (Miceli vs van Grinsven & Das 2016); le linee guida di Henderson & Cote riguardano soprattutto segni grafici, non wordmark; validità esterna limitata (loghi fittizi, studenti); le prime impressioni a 50 ms sono su siti web; soglie dei test da vendor e discordanti; **nessuno studio sperimentale con risultati sulle identità variabili** (solo proposta di Labayru et al. 2025). Conflitti con altri report (descrittività, sezione aurea) elencati in [[logo-indice]] §5.
+
+**Azione raccomandata**: trattare la rubrica come indicazione direzionale; leggere i full text se un criterio diventa vincolante.
+
+**Stato**: APERTO
+
+---
+
+## GAP-025 — Tutela: IA, marchio di fatto, EULA dei font, policy del marchio per i fork
+
+**Data**: 2026-12-03
+**Fonte**: `raw/2026-12-03-logo-tutela-marchio.md` §8, §Indicazioni operative; `raw/2026-12-03-logo-logotipo-tipografia.md` §10; `raw/2026-12-03-logo-brand-guidelines-consegna-svg.md` §2
+**Priorita'**: P2 (Importante)
+
+Non coperti da fonti ufficiali lette: registrabilità **come marchio** di un logo generato con IA (le fonti trattano il diritto d'autore); dettagli del marchio di fatto (art. 2571 c.c., giurisprudenza, onere della prova); EULA di font commerciali in generale (letti solo Klim e FAQ MyFonts; Adobe Fonts da estratti di ricerca con pagina 403); testo EUTMR artt. 7-8; questionario del Consiglio UE e studio EUIPO su IA (non letti); interazione tra licenza open source della libreria (MIT) e policy d'uso del marchio per i fork; scelta del modello (Mozilla/Linux Foundation vs Rust CC-BY + policy). I report non sono consulenza legale.
+
+**Azione raccomandata**: consulente in proprietà industriale prima del deposito e per la policy del marchio; leggere l'EULA del font scelto.
+
+**Stato**: APERTO
+
+---
+
+## GAP-026 — Decisioni di progetto sul logo che le fonti non risolvono
+
+**Data**: 2026-12-03
+**Fonte**: merge dei 12 report, [[logo-indice]] §5 (conflitti C1-C17)
+**Priorita'**: P3 (Mantenibilita')
+
+Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; astratto vs figurativo; descrittività del segno; numero di proposte e schizzi al decisore; valori numerici di dimensione minima, overshoot e zona sicura; variante per tema (`currentColor` vs disegno `inverse`); regola di contrasto interna; scelta del modello di marchio/licenza. I report propongono inferenze [I] (es. logo FISSO, flessibilità nel sistema) che sono proposte da validare, non decisioni.
+
+**Azione raccomandata**: decisioni del maintainer nel protocollo di creazione del logo; registrarle come ADR in `wiki/decisions/`.
+
+**Risolto in parte (2026-12-03)**: [[da-008-marchio-personale-soli-tre-forme]] decide **ambito** (marchio personale «soli», sempre e ovunque, distintivo) e **struttura** (wordmark, lockup simbolo + wordmark, monogramma: «tutte e tre»), cioe' la voce «simbolo vs wordmark vs monogramma» (C3 chiuso per SoliDS). L'interpretazione «simbolo = monogramma» e' inferenza da confermare. Fonte: `raw/2026-12-03-logo-decisioni-brand.md`. La grafia «soli»/«Soli» resta aperta in GAP-023.
+
+**Aggiornamento (2026-12-03)**: la grafia e' stata decisa («Soli») e GAP-023 e' RISOLTO; vedi la chiusura sopra.[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
+
+**Ancora aperte** in questo gap: astratto vs figurativo; descrittivita' del segno (C1); numero di proposte e schizzi al decisore; valori numerici di dimensione minima, overshoot e zona sicura; variante per tema (`currentColor` vs disegno `inverse`); regola di contrasto interna (dato misurato dell'oro `#a77b00` ora in DA-008); scelta del modello di marchio/licenza. Il protocollo `.claude/skills/logo-creation-protocol.md` (draft) le assegna alle sue fasi.
+
+**Stato**: PARZIALMENTE RISOLTO (APERTO per le voci elencate sopra)
+
+---
+
 ## Findings gia' risolti (per riferimento storico)
 
 ### FINDING #1 — docs/wiki/ ghost schema con alwaysApply:true [RISOLTO]

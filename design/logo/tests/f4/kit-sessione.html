@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F4 · kit di sessione</title>
+<style>
+  :root {
+    --ink: #1a1a1a; --muted: #5c5c5c; --line: #d6d6d6; --soft: #f3f3f1; --accent: #1f4fbf; --warn: #9a3b00;
+    --ok: #1d6b2f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fafaf8; color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: #fafaf8; border-bottom: 1px solid var(--line);
+    padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header b { font-size: 15px; }
+  header .who { color: var(--muted); font-size: 14px; }
+  header .steps { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+  header .steps span { font-size: 12px; padding: 2px 7px; border-radius: 10px; background: var(--soft); color: var(--muted); }
+  header .steps span.on { background: var(--ink); color: #fff; }
+  header .steps span.done { background: #dfe8dc; color: var(--ok); }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 120px; }
+  h1 { font-size: 22px; margin: 4px 0 6px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; }
+  p { margin: 6px 0; }
+  .cond { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--muted); padding: 10px 14px;
+    margin: 10px 0; border-radius: 4px; }
+  .cond b.t { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .say { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 10px 14px;
+    margin: 10px 0; border-radius: 4px; font-size: 17px; }
+  .say b.t { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+  .warn { color: var(--warn); }
+  .stage { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 4px; padding: 24px;
+    display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: center; }
+  .stage svg { display: block; color: #000; }
+  .stage svg path, .stage svg g { fill: #000; }
+  label { display: block; margin: 8px 0 4px; font-weight: 600; font-size: 15px; }
+  input[type=text], input[type=datetime-local], select, textarea { width: 100%; font: inherit; padding: 7px 9px;
+    border: 1px solid #b9b9b9; border-radius: 4px; background: #fff; color: var(--ink); }
+  textarea { min-height: 90px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 220px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 4px; border: 1px solid #9a9a9a; background: #fff;
+    color: var(--ink); cursor: pointer; }
+  button:hover { background: var(--soft); }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary:disabled, button:disabled { opacity: .4; cursor: not-allowed; }
+  button.sel { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .scale { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
+  .scale button { min-width: 44px; padding: 8px 10px; }
+  .scale small { color: var(--muted); }
+  nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; background: #fafaf8; border-top: 1px solid var(--line);
+    padding: 10px 16px; display: flex; gap: 10px; justify-content: space-between; z-index: 5; }
+  .timer { font: 600 44px/1 ui-monospace, Menlo, monospace; margin: 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .cell { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 10px; text-align: center;
+    cursor: pointer; }
+  .cell.sel { outline: 3px solid var(--accent); }
+  .cell .n { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .opt { text-align: center; border: 1px solid var(--line); border-radius: 4px; padding: 20px 24px 12px; }
+  .p5stage { gap: 28px; }
+  .opt svg, .card svg { max-width: 100%; height: auto; }
+  .opt .lab { font-size: 22px; font-weight: 700; margin-top: 10px; color: #000; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+  .card { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 4px; padding: 22px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .card p { font-size: 19px; line-height: 1.4; text-align: center; max-width: 34ch; margin: 0; }
+  .card.sel { outline: 3px solid var(--accent); }
+  .check label { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; }
+  table { border-collapse: collapse; font-size: 14px; }
+  td, th { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  pre.md { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); padding: 12px; font-size: 13px;
+    max-height: 420px; overflow: auto; }
+  #expo { position: fixed; inset: 0; background: #fff; z-index: 50; display: none; align-items: center;
+    justify-content: center; }
+  #expo svg { color: #000; }
+  #expo svg path { fill: #000; }
+  .hint { color: var(--muted); font-size: 14px; }
+  .small-stage { background: #fff; border: 1px solid var(--line); border-radius: 4px; height: 200px; display: flex;
+    align-items: center; justify-content: center; }
+  .small-stage svg { color: #000; }
+</style>
+</head>
+<body>
+<header>
+  <b>F4 · kit di sessione — Soli (B V3 «Spina»)</b>
+  <span class="who" id="who"></span>
+  <div class="steps" id="steps"></div>
+</header>
+<main id="main"></main>
+<nav class="bottom">
+  <button id="back">← Indietro</button>
+  <span class="hint" id="navhint"></span>
+  <button id="next" class="primary">Avanti →</button>
+</nav>
+<div id="expo" aria-hidden="true"></div>
+
+<script>
+/*BEGIN-STIMOLI*/
+const STIMOLI = {"attuale-lockup": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"15.2 0.0 200.2 232.9\">\n<g transform=\"translate(0.0,240.0) scale(0.1,-0.1)\" fill=\"currentColor\" stroke=\"none\"><path d=\"M1036 2291 c-60 -61 -112 -110 -115 -109 -3 0 -165 0 -358 -1 l-353 -1 0 -348 0 -348 -30 -29 c-37 -36 -37 -44 0 -80 l30 -29 0 -323 0 -323 348 0 347 0 126 -120 127 -120 128 120 129 119 331 1 331 0 8 109 c3 60 3 202 -1 316 l-7 206 39 40 38 39 -37 38 -36 37 5 348 c5 331 4 347 -13 347 -10 0 -171 0 -358 0 l-340 0 -110 110 c-60 60 -112 110 -115 110 -3 0 -54 -49 -114 -109z m104 -26 l0 -85 -80 0 c-44 0 -80 3 -80 6 0 5 150 160 158 163 1 1 2 -37 2 -84z m110 0 l85 -85 -88 0 -87 0 0 85 c0 47 1 85 3 85 1 0 40 -38 87 -85z m-405 -165 l-49 -50 -221 0 -221 0 -49 50 -49 50 319 0 319 0 -49 -50z m295 0 l0 -50 -152 0 -152 0 49 50 49 50 103 0 103 0 0 -50z m311 -10 c46 -32 111 -82 144 -110 69 -58 87 -52 23 9 l-43 40 170 1 170 0 -100 -100 -99 -100 -46 43 c-87 83 -224 167 -272 167 -7 0 -18 10 -23 22 -15 35 -95 37 -95 3 0 -12 -14 -15 -60 -15 l-60 0 0 50 0 50 104 0 103 0 84 -60z m534 10 l-49 -50 -194 0 -193 0 -66 50 -66 50 309 0 308 0 -49 -50z m-1681 -20 l46 -49 0 -208 0 -207 -47 -48 c-26 -26 -50 -48 -53 -48 -3 0 -5 137 -5 305 0 168 3 305 6 305 4 0 27 -22 53 -50z m1744 -410 l-3 -149 -53 51 -52 50 6 207 6 206 47 48 46 48 3 -156 c1 -86 1 -223 0 -305z m-1288 352 c0 -4 -41 -47 -91 -95 l-91 -88 -94 87 c-52 47 -94 90 -94 95 0 5 82 9 185 9 102 0 185 -4 185 -8z m380 -37 c0 -42 -2 -45 -27 -45 -58 0 -71 -9 -78 -55 -6 -41 -10 -46 -62 -74 l-55 -30 -41 21 -41 20 -48 -53 c-56 -63 -56 -64 -20 -107 l28 -33 -20 -63 c-18 -59 -23 -64 -60 -78 -28 -10 -41 -21 -41 -33 0 -17 -12 -19 -133 -21 -72 -2 -132 0 -132 5 0 12 114 116 124 113 35 -12 72 58 44 86 -17 17 -65 15 -76 -4 -6 -11 -21 -14 -55 -12 l-47 3 94 87 94 88 64 -60 c86 -81 99 -76 15 7 l-67 68 107 107 108 108 162 0 163 0 0 -45z m140 26 c15 -29 47 -35 76 -16 47 31 163 -25 276 -133 l59 -56 -78 -78 c-69 -69 -79 -76 -90 -62 -10 13 -8 24 7 55 25 49 29 39 -40 99 l-60 52 -35 -26 -35 -27 -62 19 c-58 18 -63 22 -76 61 -11 33 -18 41 -38 41 -22 0 -24 4 -24 45 l0 45 55 0 c43 0 56 -4 65 -19z m-812 -94 l92 -92 -95 -95 -95 -95 0 188 c0 103 1 187 3 187 1 0 44 -42 95 -93z m1455 -95 c3 -100 2 -182 -2 -182 -3 0 -28 22 -56 49 -27 27 -70 67 -94 88 l-44 39 94 95 c52 52 95 94 96 94 1 0 4 -82 6 -183z m-201 -48 c17 -16 17 -18 -7 -40 -44 -41 -30 -113 25 -132 l30 -11 0 -80 0 -81 -49 0 -50 0 -6 48 c-3 26 -7 54 -8 62 -1 8 -20 19 -42 26 -26 7 -46 21 -57 40 l-18 29 77 77 c87 88 80 84 105 62z m-435 -9 c76 -23 149 -75 145 -104 -1 -13 5 -32 13 -41 24 -26 55 -115 55 -155 l0 -35 -66 0 c-49 0 -73 5 -93 19 -15 11 -61 33 -102 49 l-74 30 -3 66 -3 66 30 0 c43 0 79 -16 138 -61 65 -49 63 -49 63 11 0 60 -34 89 -138 115 -206 53 -368 -129 -226 -254 l45 -39 -98 2 -98 3 2 50 c8 202 209 338 410 278z m511 -57 c17 -17 15 -53 -3 -68 -38 -31 -96 27 -65 65 15 18 51 20 68 3z m-648 -108 c0 -67 -8 -73 -46 -35 -27 27 -26 59 4 83 33 25 42 15 42 -48z m740 25 c33 -34 35 -40 36 -110 l1 -75 -41 0 c-23 0 -51 -3 -63 -6 -23 -6 -23 -5 -23 85 0 55 4 91 10 91 6 0 16 11 22 25 15 32 18 32 58 -10z m-1330 -19 c0 -15 -24 -28 -34 -19 -13 14 -5 33 14 33 11 0 20 -6 20 -14z m-60 -24 c0 -4 -29 -37 -65 -72 l-65 -64 0 72 0 72 65 0 c36 0 65 -4 65 -8z m-150 -82 l0 -70 -50 0 c-73 0 -75 19 -9 86 29 30 55 54 56 54 2 0 3 -31 3 -70z m1668 6 c53 -49 45 -77 -20 -74 l-53 3 -3 70 -3 69 23 -19 c13 -11 38 -33 56 -49z m72 -71 c0 -3 -2 -5 -5 -5 -3 0 -5 2 -5 5 0 3 2 5 5 5 3 0 5 -2 5 -5z m-1742 -97 c3 -92 2 -92 -60 -31 -72 71 -69 112 10 109 l47 -1 3 -77z m332 48 c0 -54 8 -65 56 -72 40 -6 46 -11 74 -60 l30 -53 -22 -37 -22 -37 55 -49 c63 -56 61 -55 104 -23 l33 26 59 -19 c52 -17 59 -23 73 -58 8 -21 18 -40 22 -42 4 -2 8 -21 8 -43 0 -48 -34 -54 -74 -14 -31 31 -50 32 -81 0 -31 -30 -31 -36 0 -73 17 -20 25 -42 25 -66 l0 -36 -48 0 c-52 0 -61 5 -169 93 -83 66 -98 114 -52 163 40 43 -18 100 -65 63 -19 -15 -37 -19 -73 -17 l-48 3 -3 84 c-2 62 1 86 11 95 41 33 16 89 -36 84 -45 -4 -62 -52 -29 -78 19 -15 22 -28 22 -81 l0 -64 -80 80 -80 80 0 92 0 92 155 0 155 1 0 -34z m451 24 c16 -9 19 -22 19 -95 0 -47 -2 -85 -5 -85 -19 0 -102 49 -140 82 l-45 40 0 -46 c0 -25 5 -46 10 -46 6 0 10 -9 10 -20 0 -36 91 -73 190 -78 173 -8 288 110 226 231 l-15 27 61 0 60 0 -7 -47 c-24 -164 -166 -274 -336 -260 -68 6 -159 38 -180 63 -6 8 -22 14 -35 14 -36 0 -58 38 -39 67 14 20 14 26 1 52 -9 16 -20 47 -25 70 l-9 41 120 0 c65 0 128 -5 139 -10z m633 -27 c-18 -103 -43 -158 -74 -170 -51 -19 -38 -93 16 -93 35 0 57 28 50 64 -4 19 1 50 14 82 10 28 22 75 26 103 l7 52 61 -3 61 -3 0 -93 0 -93 -123 -122 c-67 -67 -126 -123 -130 -124 -4 -1 -38 26 -75 60 l-68 63 37 42 36 43 -28 36 -27 36 19 55 c17 51 23 57 62 70 23 7 42 18 42 23 0 5 23 9 50 9 l51 0 -7 -37z m286 2 c0 -32 -78 -135 -103 -135 -9 0 -9 155 0 163 3 4 28 7 55 7 l48 0 0 -35z m50 20 c-7 -9 -15 -13 -17 -11 -7 7 7 26 19 26 6 0 6 -6 -2 -15z m-1885 -5 c3 -5 4 -10 1 -10 -3 0 -8 5 -11 10 -3 6 -4 10 -1 10 3 0 8 -4 11 -10z m1025 -35 c94 -48 64 -135 -46 -135 l-34 0 0 85 0 85 25 -10 c14 -5 39 -17 55 -25z m-890 -331 l0 -171 -52 -58 -53 -57 -2 283 -3 283 55 -54 55 -54 0 -172z m1700 -6 l0 -273 -50 50 -49 50 -2 173 -2 173 48 49 c27 28 51 50 52 50 2 0 3 -123 3 -272z m-1535 11 c0 -8 -33 -45 -72 -83 l-73 -69 0 148 0 148 73 -65 c39 -36 72 -72 72 -79z m1410 104 c-2 -21 -3 -87 -4 -148 l-1 -110 -72 73 -73 72 75 75 c41 41 75 75 76 75 1 0 1 -17 -1 -37z m-416 -60 c8 8 30 -7 78 -56 l67 -67 -39 -40 -39 -40 -207 0 -208 0 1 39 0 40 57 6 c79 9 79 9 86 57 7 40 11 45 59 69 l51 25 42 -22 c30 -16 44 -19 52 -11z m-779 -68 c0 -8 -7 -15 -15 -15 -8 0 -15 7 -15 15 0 8 7 15 15 15 8 0 15 -7 15 -15z m-106 -72 l76 -73 -157 0 -157 0 74 75 c41 41 78 74 81 73 4 -2 41 -36 83 -75z m1216 -3 l75 -69 -155 0 -155 0 73 69 c41 39 77 70 80 70 4 -1 41 -32 82 -70z m-1156 41 c10 -11 16 -31 14 -46 -3 -26 -3 -26 -48 19 l-44 46 30 0 c18 0 38 -8 48 -19z m374 -113 c-2 -15 -10 -23 -23 -23 -13 0 -21 8 -23 23 -3 18 1 22 23 22 22 0 26 -4 23 -22z m-318 -33 c7 -9 40 -36 72 -60 l60 -45 -306 0 c-168 0 -306 3 -306 7 0 4 23 31 52 60 l52 53 182 0 c150 0 184 -3 194 -15z m410 -45 l0 -60 -50 0 -50 0 0 37 c0 46 32 83 72 83 28 0 28 -1 28 -60z m123 4 c31 -31 57 -58 57 -60 0 -5 -155 -5 -161 0 -2 2 -2 29 -1 60 5 75 27 75 105 0z m200 -4 c-75 -74 -75 -74 -148 0 l-59 60 134 0 135 0 -62 -60z m516 1 l51 -60 -292 0 -293 0 64 59 64 60 177 0 177 0 52 -59z m-839 -181 c0 -49 -3 -90 -7 -90 -4 0 -48 41 -99 90 l-91 90 98 0 99 0 0 -90z m193 62 c-17 -15 -63 -56 -102 -91 l-71 -63 0 91 0 91 103 0 102 -1 -32 -27z\"/><path d=\"M764 459 c-116 -34 -106 -173 15 -214 65 -21 88 -47 73 -80 -14 -31 -67 -34 -103 -6 -24 19 -25 19 -54 -6 -28 -25 -28 -26 -9 -40 105 -81 244 -40 244 72 0 56 -22 82 -96 116 -36 15 -67 36 -71 45 -16 43 47 69 94 39 24 -16 26 -16 49 6 49 46 -50 95 -142 68z\"/><path d=\"M1320 276 l0 -196 40 0 40 0 -2 193 -3 192 -37 3 -38 3 0 -195z\"/><path d=\"M1477 452 c-30 -33 -15 -72 28 -72 42 0 59 44 29 74 -20 21 -37 20 -57 -2z\"/><path d=\"M1079 348 c-68 -17 -118 -101 -102 -168 24 -98 148 -140 233 -80 130 92 26 288 -131 248z m91 -78 c25 -25 27 -86 3 -112 -24 -27 -87 -24 -107 4 -38 54 -6 128 54 128 17 0 39 -9 50 -20z\"/><path d=\"M1470 215 l0 -135 35 0 35 0 0 135 0 135 -35 0 -35 0 0 -135z\"/></g>\n</svg>", "attuale-segno": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"14.5 8.0 197.5 187.9\">\n<g transform=\"translate(0.0,210.0) scale(0.1,-0.1)\" fill=\"currentColor\" stroke=\"none\"><path d=\"M1005 1920 l-98 -100 -273 0 -274 0 0 -270 0 -269 -108 -105 -107 -105 107 -108 108 -108 2 -255 3 -255 268 0 267 -1 105 -104 c58 -57 107 -101 109 -99 3 2 50 49 106 104 l102 100 261 0 262 0 3 255 2 255 108 108 107 109 -109 104 -109 104 2 270 2 270 -268 0 -268 0 -100 100 c-55 55 -102 100 -105 100 -4 0 -50 -45 -105 -100z m95 -30 l0 -70 -72 0 -72 0 69 70 c38 39 71 70 72 70 2 0 3 -31 3 -70z m169 -67 c2 -2 -30 -3 -72 -3 l-77 0 0 72 0 72 72 -69 c40 -39 74 -71 77 -72z m-441 -83 l-53 -49 -135 -1 -136 0 -49 50 -49 50 238 0 237 0 -53 -50z m272 0 l0 -50 -137 0 -137 0 49 50 49 50 88 0 88 0 0 -50z m297 -22 c54 -39 115 -86 136 -105 20 -18 43 -33 50 -33 6 1 -10 21 -38 45 l-49 45 98 0 99 0 -63 -64 -64 -65 -45 38 c-61 49 -91 67 -151 91 -28 11 -61 32 -74 47 -26 30 -74 26 -83 -7 -4 -16 -14 -20 -49 -20 l-44 0 0 50 0 50 90 0 90 0 97 -72z m358 22 l-49 -50 -118 0 -118 0 -58 46 c-31 26 -59 48 -61 50 -2 2 99 4 224 4 l229 0 -49 -50z m-1311 -17 l46 -48 0 -135 0 -134 -42 -43 c-23 -24 -45 -43 -48 -43 -3 0 -5 101 -5 225 0 124 1 225 2 225 1 0 22 -21 47 -47z m1366 -180 l0 -227 -45 44 -45 44 0 134 0 133 42 50 c22 27 43 49 45 49 1 0 3 -102 3 -227z m-1112 70 l-57 -57 -60 57 -60 57 117 0 117 0 -57 -57z m402 12 l0 -45 -50 0 c-54 0 -70 -17 -70 -73 0 -17 -14 -29 -56 -51 l-55 -29 -42 20 -41 20 -48 -56 c-57 -66 -55 -58 -20 -105 l28 -38 -20 -60 c-17 -53 -24 -61 -58 -75 -25 -10 -38 -21 -38 -34 0 -18 -9 -19 -117 -19 l-117 0 58 59 c33 34 70 61 86 65 45 8 48 65 5 84 -19 9 -28 7 -48 -9 -16 -12 -41 -19 -68 -19 l-42 0 24 26 c13 14 72 71 131 126 l108 100 46 -41 c62 -54 71 -43 13 15 l-45 45 70 69 71 70 148 0 147 0 0 -45z m120 25 c23 -23 53 -26 69 -6 21 26 164 -40 223 -101 l28 -29 -38 -37 -38 -37 -41 35 c-49 42 -53 42 -90 11 l-29 -24 -64 21 c-59 21 -64 25 -78 65 -7 23 -20 42 -28 42 -10 0 -14 12 -14 40 l0 40 40 0 c27 0 47 -7 60 -20z m-653 -167 l-57 -58 0 115 0 115 57 -58 58 -57 -58 -57z m1133 50 l0 -117 -60 59 -60 59 57 58 c32 32 59 58 60 58 2 0 3 -53 3 -117z m-59 -152 c-46 -46 -29 -126 29 -138 l30 -5 0 -79 0 -79 -44 0 c-49 0 -56 10 -56 83 0 36 -2 38 -45 49 -41 11 -49 19 -75 66 l-29 54 20 39 c11 22 17 44 13 50 -3 6 11 28 32 50 l38 39 54 -54 54 -54 -21 -21z m-381 20 c73 -28 123 -68 116 -94 -3 -12 3 -32 15 -48 26 -37 49 -104 49 -145 l0 -34 -64 0 c-49 0 -74 5 -103 23 -21 12 -65 33 -98 47 -33 14 -60 31 -59 38 1 7 2 37 3 67 1 45 4 55 19 55 28 0 116 -45 156 -80 l37 -33 -3 59 -3 59 -55 30 c-108 59 -269 34 -325 -51 -43 -67 -23 -151 47 -194 l33 -20 -102 0 c-116 0 -110 -5 -92 82 45 212 230 315 429 239z m472 -66 c10 -22 9 -29 -9 -46 -26 -26 -60 -18 -69 17 -13 52 56 77 78 29z m-632 -90 c0 -73 -7 -78 -44 -34 -32 38 -32 44 -1 74 37 38 45 32 45 -40z m710 -67 l0 -98 -40 0 -40 0 0 79 c0 97 30 162 63 133 14 -12 17 -32 17 -114z m-1266 61 c-8 -14 -34 -11 -34 4 0 8 3 17 7 20 9 9 34 -13 27 -24z m-184 -84 l0 -75 -77 0 -77 0 74 75 c41 41 76 75 77 75 2 0 3 -34 3 -75z m120 62 c0 -7 -20 -33 -45 -57 l-45 -44 0 57 0 57 45 0 c30 0 45 -4 45 -13z m1450 -62 l74 -75 -82 0 -83 0 2 75 c2 41 6 75 9 75 3 0 39 -34 80 -75z m-1570 -173 l0 -76 -75 74 -76 75 68 5 c88 7 83 11 83 -78z m274 31 c8 -51 9 -51 52 -58 39 -5 45 -11 72 -58 l30 -52 -20 -40 -20 -39 53 -48 c63 -56 62 -55 105 -23 l33 25 58 -19 c51 -17 60 -24 73 -58 8 -21 18 -39 22 -41 19 -8 9 -92 -11 -92 -11 0 -22 8 -26 18 -14 46 -85 44 -106 -2 -12 -26 9 -76 31 -76 6 0 10 -16 10 -35 0 -34 -1 -35 -39 -35 -38 0 -145 65 -218 133 -27 25 -31 87 -7 107 24 21 14 63 -18 74 -21 8 -32 6 -46 -7 -24 -22 -70 -22 -94 0 -25 22 -26 128 -1 155 28 31 7 73 -37 73 -46 0 -65 -42 -34 -76 14 -16 29 -89 18 -89 -1 0 -30 28 -63 63 l-61 62 2 82 c1 46 4 87 8 93 4 7 173 19 215 15 6 -1 14 -24 19 -52z m442 47 c23 -9 24 -14 24 -95 0 -52 -4 -85 -10 -85 -23 0 -78 30 -127 69 l-53 41 0 -38 c0 -93 70 -143 213 -150 162 -9 273 102 223 222 -9 21 -16 40 -16 42 0 2 25 4 56 4 l57 0 -6 -50 c-27 -228 -284 -345 -482 -219 -25 16 -54 29 -63 29 -36 0 -57 51 -31 77 8 8 6 19 -5 41 -16 31 -36 108 -30 115 8 8 228 5 250 -3z m596 0 l31 0 -7 -51 c-10 -76 -42 -152 -68 -164 -34 -15 -36 -59 -4 -80 41 -27 103 32 69 66 -7 7 -3 33 13 77 13 37 24 86 24 110 l0 42 40 0 40 0 0 -98 0 -97 -115 -115 -115 -114 -54 53 -55 54 35 43 36 43 -28 36 -27 36 19 55 c16 49 24 57 61 74 24 10 43 24 43 31 0 6 7 8 16 5 9 -3 29 -6 46 -6z m328 -3 c0 -1 -35 -38 -79 -81 l-78 -78 2 69 c1 37 3 74 3 81 2 10 152 20 152 9z m-822 -41 c81 -41 88 -109 15 -137 -64 -24 -75 -13 -76 79 -2 92 -4 91 61 58z m-732 -242 l44 -45 0 -123 0 -122 -45 -44 -45 -44 -1 164 c0 91 -3 186 -5 213 -6 58 -2 58 52 1z m1364 -166 l0 -212 -45 44 -45 44 0 125 0 125 42 43 c23 24 43 43 45 43 2 0 3 -95 3 -212z m-405 122 c22 -14 32 -16 42 -8 15 12 56 -20 95 -75 l21 -29 -51 -51 -51 -52 -171 -3 -170 -3 0 45 0 45 48 6 c26 3 54 7 62 8 9 1 18 19 23 47 13 70 95 108 152 70z m291 -207 c-3 -3 -25 17 -50 43 l-45 49 47 48 47 48 3 -92 c1 -50 1 -94 -2 -96z m-1096 82 c0 -6 -20 -31 -45 -55 l-45 -44 0 99 0 99 45 -44 c25 -24 45 -49 45 -55z m110 51 c0 -8 -5 -18 -11 -22 -14 -8 -33 11 -25 25 10 16 36 13 36 -3z m-49 -37 c35 -35 20 -57 -18 -25 -18 15 -33 32 -33 37 0 16 30 9 51 -12z m974 -69 l49 -50 -99 0 -99 0 49 50 c27 28 50 50 50 50 0 0 23 -22 50 -50z m-966 -11 l33 -39 -88 0 -88 0 43 44 c49 50 53 50 100 -5z m356 -34 c0 -13 -8 -21 -22 -23 -23 -3 -33 25 -16 42 13 13 38 1 38 -19z m-230 -75 l69 -50 -229 0 -229 0 49 50 49 50 111 0 111 0 69 -50z m305 -6 c0 -54 -1 -56 -22 -50 -13 3 -31 6 -40 6 -47 0 -8 98 40 99 20 1 22 -3 22 -55z m125 6 l49 -50 -77 0 -77 0 0 50 c0 48 1 50 28 50 20 0 41 -14 77 -50z m195 47 c0 -2 -24 -24 -54 -49 l-53 -47 -49 50 -48 49 102 0 c56 0 102 -1 102 -3z m334 -47 l47 -49 -221 -3 c-121 -2 -220 -2 -220 -1 0 1 24 24 53 52 l52 51 121 0 121 0 47 -50z m-654 -157 l0 -77 -75 74 c-41 41 -75 76 -75 77 0 2 34 3 75 3 l75 0 0 -77z m180 72 c0 -1 -36 -36 -80 -79 l-80 -79 0 82 0 82 80 -3 c44 -1 80 -2 80 -3z\"/><path d=\"M2080 1999 c0 -5 9 -9 20 -9 11 0 20 2 20 4 0 2 -9 6 -20 9 -11 3 -20 1 -20 -4z\"/></g>\n</svg>", "b-lockup": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 2451 1526\">\n<path fill=\"currentColor\" d=\"M704 434C640 402 556 366 440 366C168 366 0 562 0 758C0 922 242 1008 440 1080C572 1128 692 1184 692 1230C692 1282 540 1310 448 1310C350 1310 272 1278 232 1258L232 1458C296 1490 380 1526 496 1526C768 1526 936 1330 936 1134C936 970 694 884 496 812C364 764 244 708 244 662C244 610 396 582 488 582C586 582 664 614 704 634ZM2076 858C2076 730 1986 638 1862 638C1738 638 1648 730 1648 858C1648 986 1738 1078 1862 1078C1986 1078 2076 986 2076 858ZM1488 532C1456 516 1414 498 1356 498C1220 498 1136 596 1136 694C1136 776 1257 819 1356 855C1422 879 1482 907 1482 930C1482 956 1406 970 1360 970C1311 970 1272 954 1252 944L1252 1044C1284 1060 1326 1078 1384 1078C1520 1078 1604 980 1604 882C1604 800 1483 757 1384 721C1318 697 1258 669 1258 646C1258 620 1334 606 1380 606C1429 606 1468 622 1488 632ZM2138 1068L2248 1068L2248 458L2138 458ZM604 136C604 60 544 0 468 0C392 0 332 60 332 136C332 212 392 272 468 272C544 272 604 212 604 136ZM2328 1068L2438 1068L2438 648L2328 648ZM1964 858C1964 929 1920 984 1862 984C1804 984 1760 929 1760 858C1760 787 1804 732 1862 732C1920 732 1964 787 1964 858ZM2451 523C2451 485 2421 455 2383 455C2345 455 2315 485 2315 523C2315 561 2345 591 2383 591C2421 591 2451 561 2451 523Z\"/>\n</svg>", "b-mark-16": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\">\n<path fill=\"currentColor\" d=\"M10 6C5 6 3 7 3 9C3 11 6 12 10 13C10 14 10 14 6 14L6 16C11 16 13 15 13 13C13 11 10 10 6 9C6 8 6 8 10 8ZM10 3C10 1 10 1 8 1C6 1 6 1 6 3C6 5 6 5 8 5C10 5 10 5 10 3Z\"/>\n</svg>", "b-mark-24": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">\n<path fill=\"currentColor\" d=\"M15 7C9 7 5 8 5 12C5 14 7 15 16 18C16 19 13 19 9 19L9 22C15 22 19 21 19 17C19 15 17 14 8 11C8 10 11 10 15 10ZM14 3C14 1 14 1 12 1C10 1 10 1 10 3C10 5 10 5 12 5C14 5 14 5 14 3Z\"/>\n</svg>", "b-mark": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM548 141C548 103 518 73 480 73C442 73 412 103 412 141C412 179 442 209 480 209C518 209 548 179 548 141Z\"/>\n</svg>", "b-wordmark": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1315 623\">\n<path fill=\"currentColor\" d=\"M940 403C940 275 850 183 726 183C602 183 512 275 512 403C512 531 602 623 726 623C850 623 940 531 940 403ZM352 77C320 61 278 43 220 43C84 43 0 141 0 239C0 321 121 364 220 400C286 424 346 452 346 475C346 501 270 515 224 515C175 515 136 499 116 489L116 589C148 605 190 623 248 623C384 623 468 525 468 427C468 345 347 302 248 266C182 242 122 214 122 191C122 165 198 151 244 151C293 151 332 167 352 177ZM1002 613L1112 613L1112 3L1002 3ZM1192 613L1302 613L1302 193L1192 193ZM828 403C828 474 784 529 726 529C668 529 624 474 624 403C624 332 668 277 726 277C784 277 828 332 828 403ZM1315 68C1315 30 1285 0 1247 0C1209 0 1179 30 1179 68C1179 106 1209 136 1247 136C1285 136 1315 106 1315 68Z\"/>\n</svg>", "p3-d1-dmsans-s-punto": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M487 836Q427 836 378 815Q330 795 302 755Q274 715 272 657H399Q401 680 411 698Q422 715 441 725Q461 735 487 735Q508 735 525 729Q541 722 551 709Q561 696 561 676Q561 654 550 639Q539 624 519 613Q499 602 474 594Q449 585 422 576Q355 553 319 516Q282 479 282 417Q282 366 308 330Q333 294 377 275Q421 256 477 256Q535 256 579 276Q623 295 648 332Q674 369 676 421H547Q546 402 537 387Q527 373 511 364Q496 356 475 356Q457 355 442 361Q427 367 418 379Q409 391 409 410Q409 427 418 440Q427 453 443 463Q459 472 481 481Q503 489 530 498Q572 513 608 532Q645 552 666 583Q688 615 688 666Q688 712 665 751Q642 789 597 813Q552 836 487 836ZM544 150C544 185 515 214 480 214C445 214 416 185 416 150C416 115 445 86 480 86C515 86 544 115 544 150Z\"/>\n</svg>", "p3-d2-futura-s": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M616 332Q591 311 565 301Q539 291 515 291Q484 291 465 306Q446 320 446 343Q446 359 455 370Q465 380 481 388Q496 396 516 401Q536 407 555 413Q632 439 668 482Q704 525 704 594Q704 641 688 679Q673 716 642 743Q612 770 568 785Q525 800 469 800Q354 800 256 732L324 605Q359 636 394 651Q428 667 462 667Q501 667 519 649Q538 631 538 609Q538 595 533 585Q529 575 517 566Q506 558 488 551Q470 544 444 535Q414 525 384 513Q355 502 332 482Q309 463 295 434Q281 404 281 359Q281 314 296 278Q311 241 338 215Q365 189 404 174Q443 160 491 160Q536 160 585 172Q634 185 679 209Z\"/>\n</svg>", "p3-d3-georgia-s": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M482 800Q427 800 379 786Q330 773 297 754L267 784H231L225 564H262Q275 595 294 630Q313 665 339 692Q365 721 397 739Q429 757 473 757Q531 757 562 728Q593 700 593 657Q593 621 566 597Q540 573 485 555Q449 544 419 534Q389 524 362 514Q301 489 271 444Q241 398 241 342Q241 307 257 274Q272 241 302 215Q330 191 374 175Q418 160 470 160Q520 160 565 174Q609 188 634 202L660 176H697L701 383H664Q651 350 634 315Q616 280 597 257Q576 232 549 218Q521 203 484 203Q438 203 409 229Q380 255 380 294Q380 330 405 353Q431 376 484 394Q516 404 549 415Q582 426 608 436Q670 460 702 502Q735 544 735 607Q735 646 716 683Q698 720 666 744Q632 771 587 785Q542 800 482 800Z\"/>\n</svg>", "p3-d4-dollaro": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M450 681V503Q367 479 328 431Q289 383 289 314Q289 244 333 197Q377 149 450 142V100H512V142Q579 150 619 188Q659 226 670 290L563 304Q553 254 512 236V402Q614 430 651 474Q688 518 688 586Q688 663 641 716Q595 769 512 781V860H450V783Q377 774 331 728Q285 682 272 598L383 586Q390 620 409 645Q427 670 450 681ZM450 235Q425 243 410 264Q395 284 395 309Q395 331 409 350Q423 370 450 382ZM512 687Q544 681 564 657Q584 634 584 602Q584 573 567 553Q550 532 512 521Z\"/>\n</svg>", "p3-d5-inter-s-cerchio": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M880 480C880 701 701 880 480 880C259 880 80 701 80 480C80 259 259 80 480 80C701 80 880 259 880 480ZM820 480C820 292 668 140 480 140C292 140 140 292 140 480C140 668 292 820 480 820C668 820 820 668 820 480ZM481 680Q430 680 394 664Q357 649 339 619Q320 588 320 546H409Q409 564 418 578Q427 591 444 598Q460 605 482 605Q502 605 517 600Q531 594 540 585Q548 575 548 563Q548 552 541 543Q534 535 519 529Q505 523 481 518L442 510Q385 499 356 471Q327 443 327 401Q327 365 346 337Q365 310 400 295Q434 280 479 280Q526 280 560 295Q593 310 612 339Q630 367 632 407H545Q543 383 526 369Q509 355 481 355Q463 355 450 360Q436 366 428 375Q421 384 421 396Q421 407 427 415Q434 422 447 428Q461 434 483 438L518 445Q550 451 573 461Q596 471 611 484Q626 498 633 516Q640 534 640 556Q640 595 621 623Q603 650 567 665Q531 680 481 680Z\"/>\n</svg>", "p3-v1-punto-quadrato": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM420 81L540 81L540 201L420 201Z\"/>\n</svg>", "p3-v2-punto-spostato": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM628 141C628 179 598 209 560 209C522 209 492 179 492 141C492 103 522 73 560 73C598 73 628 103 628 141Z\"/>\n</svg>", "p3-v3-punto-piccolo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM526 141C526 166 505 187 480 187C455 187 434 166 434 141C434 116 455 95 480 95C505 95 526 116 526 141Z\"/>\n</svg>", "p3-v4-spina-sottile": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 375 556 474 592C540 616 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 585 536 486 500C420 476 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM548 141C548 179 518 209 480 209C442 209 412 179 412 141C412 103 442 73 480 73C518 73 548 103 548 141Z\"/>\n</svg>", "p3-v5-terminali-obliqui": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C444 728 421 724 402 718L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C516 364 539 368 558 374ZM548 141C548 179 518 209 480 209C442 209 412 179 412 141C412 103 442 73 480 73C518 73 548 103 548 141Z\"/>\n</svg>", "p3-v6-s-helvetica": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M481 742Q521 742 547 733Q595 716 595 670Q595 642 571 627Q547 613 496 602L438 589Q352 569 319 547Q263 509 263 428Q263 354 317 305Q371 256 475 256Q562 256 623 302Q685 348 688 436H577Q574 386 534 365Q507 351 467 351Q423 351 396 369Q370 387 370 419Q370 449 396 463Q413 473 468 486L562 509Q625 524 656 549Q705 588 705 661Q705 736 648 786Q590 836 485 836Q378 836 316 787Q255 738 255 652H364Q369 690 385 708Q413 742 481 742ZM548 141C548 179 518 209 480 209C442 209 412 179 412 141C412 103 442 73 480 73C518 73 548 103 548 141Z\"/>\n</svg>", "p3-vero": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 960\">\n<path fill=\"currentColor\" d=\"M598 290C566 274 524 256 466 256C330 256 246 354 246 452C246 534 367 577 466 613C532 637 592 665 592 688C592 714 516 728 470 728C421 728 382 712 362 702L362 802C394 818 436 836 494 836C630 836 714 738 714 640C714 558 593 515 494 479C428 455 368 427 368 404C368 378 444 364 490 364C539 364 578 380 598 390ZM548 141C548 103 518 73 480 73C442 73 412 103 412 141C412 179 442 209 480 209C518 209 548 179 548 141Z\"/>\n</svg>"};
+/*END-STIMOLI*/
+</script>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------------- configurazione
+const KEY = "soli-f4-kit-v1", ARCH = "soli-f4-kit-archivio-v1";
+const EXPO_MS = 5000, INTERVAL_MS = 10 * 60 * 1000;
+const ATTR = [
+  ["solido", "solido"], ["preciso", "preciso"], ["personale", "personale, la firma di una persona"],
+  ["curioso", "curioso"], ["freddo", "freddo, da grande azienda"], ["di_moda", "da startup alla moda"]
+];
+const P3_VARIANTI = {
+  "p3-vero": "vero", "p3-v1-punto-quadrato": "v1 punto quadrato", "p3-v2-punto-spostato": "v2 punto spostato",
+  "p3-v3-punto-piccolo": "v3 punto piccolo", "p3-v4-spina-sottile": "v4 spina sottile",
+  "p3-v5-terminali-obliqui": "v5 terminali obliqui", "p3-v6-s-helvetica": "v6 S Helvetica + punto"
+};
+const P3_OLDNEW = {
+  "p3-vero": "vero (già visto)", "p3-d1-dmsans-s-punto": "d1 S DM Sans + punto", "p3-d2-futura-s": "d2 S Futura",
+  "p3-d3-georgia-s": "d3 S Georgia", "p3-d4-dollaro": "d4 $", "p3-d5-inter-s-cerchio": "d5 S nel cerchio"
+};
+const P5_OPZ = { "attuale-lockup": "logo attuale", "b-lockup": "B lockup (segno 2× + scritta)", "b-wordmark": "B wordmark solo" };
+const P5_DOM = [
+  ["principale", "Immagina il marchio di una persona che costruisce strumenti digitali solidi e precisi, fatti con cura. Quale dei tre lo rappresenta meglio?"],
+  ["solido", "Quale dei tre sembra più solido, fatto per durare?"],
+  ["preciso", "Quale sembra più preciso, curato nei dettagli?"],
+  ["personale", "Quale sembra più la firma di una persona, invece che di un'azienda?"],
+  ["curioso", "Quale sembra più curioso, con un dettaglio che ti fa guardare due volte?"],
+  ["freddo", "Quale sembra più freddo, da banca o assicurazione?"],
+  ["di_moda", "Quale sembra più da startup alla moda?"]
+];
+const HEADLINE = {
+  solida: "Strumenti fatti per durare. Ogni pezzo è provato, documentato e resta stabile da una versione all'altra.",
+  morbida: "Un angolo tranquillo per idee leggere. Qui si prova, si gioca e ci si prende il proprio tempo."
+};
+const LETTURA = [
+  ["segno16", "b-mark-16", 16, "segno a 16 px (favicon, riquadro 16 × 16)"], ["wordmark16", "b-wordmark", 16, "wordmark alto 16 px"],
+  ["segno20", "b-mark", 20, "segno alto 20 px (punto compreso)", "246 73 468 763"], ["wordmark20", "b-wordmark", 20, "wordmark alto 20 px"]
+];
+const CODICI_LETTURA = ["Soli", "5oli / 5", "SOLi / maiuscolo", "Soll / Sol / Sali", "Z", "$", "S con punto", "figura / persona", "sole", "altro"];
+const CARATTERISTICHE = [
+  ["f1", "Forma a S (lettera S riconoscibile)", true],
+  ["f2", "Un punto separato, staccato dalla S", true],
+  ["f3", "Il punto è SOPRA la S", true],
+  ["f4", "Il punto è centrato sull'asse della S (non a destra o a sinistra)"],
+  ["f5", "Punto pieno e tondo (non anello, non quadrato)"],
+  ["f6", "Punto grande: circa quanto lo spessore del tratto centrale (non un puntino)"],
+  ["f7", "Tratto centrale (spina) più spesso delle curve"],
+  ["f8", "Estremità tagliate dritte in verticale (non arrotondate, non orizzontali)"],
+  ["f9", "Bocche aperte: le estremità non si richiudono sulla curva"],
+  ["f10", "Nessuna cornice, cerchio, scudo o sfondo attorno"],
+  ["f11", "Pieno nero, non a contorno"],
+  ["f12", "C'è una scritta accanto al segno"],
+  ["f13", "La scritta dice «Soli»"],
+  ["f14", "Grafia: S maiuscola + «oli» minuscolo"],
+  ["f15", "Segno a sinistra della scritta e più grande"]
+];
+
+// ---------------------------------------------------------------------------------------------- stato
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function nuovoStato() {
+  return {
+    v: 1, step: 0, creato: new Date().toISOString(),
+    meta: { sigla: "", profilo: "", visto: "", conduce: "", luogo: "", schermo: "", dpr: window.devicePixelRatio || 1,
+            ua: navigator.userAgent },
+    ordine: {
+      p4attr: shuffle(ATTR.map(a => a[0])),
+      p3oldnew: shuffle(Object.keys(P3_OLDNEW)),
+      p3scelta: shuffle(Object.keys(P3_VARIANTI)),
+      p5: shuffle(Object.keys(P5_OPZ)),
+      p6stimoli: shuffle(Object.keys(P5_OPZ)),
+      p6lato: Object.fromEntries(Object.keys(P5_OPZ).map(k => [k, Math.random() < .5 ? "solida-sx" : "solida-dx"]))
+    },
+    t: { expo: null, expoFine: null, p1: null, forzato: false, esposizioni: 0 },
+    a: { p4dump: "", p4: {}, p2piano24: "", p2piano7: "", filler: "", p1desc: "", p1disegno: false, p1check: {},
+         p1note: "", p3on: {}, p3onIdx: 0, p3scelta: "", p3cert: "", p5: {}, p5perche: "", p6: {}, lettura: {},
+         letturaCod: {}, nome: "", nomeGoogle: "", note: "" }
+  };
+}
+let S;
+function load() {
+  try { const r = localStorage.getItem(KEY); S = r ? JSON.parse(r) : nuovoStato(); } catch (e) { S = nuovoStato(); }
+  if (!S || S.v !== 1) S = nuovoStato();
+}
+let save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* senza storage il kit funziona lo stesso */ } };
+function archivia(md) {
+  try { const a = JSON.parse(localStorage.getItem(ARCH) || "[]"); a.push({ data: new Date().toISOString(), sigla: S.meta.sigla, md }); localStorage.setItem(ARCH, JSON.stringify(a)); } catch (e) {}
+}
+
+// ---------------------------------------------------------------------------------------------- utilità
+const $ = s => document.querySelector(s);
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function svgH(name, h, w, vb) {
+  let t = STIMOLI[name];
+  if (t && vb) t = t.replace(/viewBox="[^"]*"/, 'viewBox="' + vb + '"'); if (!t) return '<span class="warn">[stimolo mancante: ' + esc(name) + ']</span>';
+  const size = w ? 'width="' + w + '" height="' + h + '"' : 'height="' + h + '"';
+  return t.replace("<svg ", '<svg ' + size + ' preserveAspectRatio="xMidYMid meet" aria-hidden="true" ');
+}
+function svgBox(name, px) {   // dentro un quadrato px x px
+  return svgH(name, px, px);
+}
+function cond(html) { return '<div class="cond"><b class="t">Per chi conduce</b>' + html + '</div>'; }
+function say(html) { return '<div class="say"><b class="t">Leggi alla persona</b>' + html + '</div>'; }
+function scale(id, val, lo, hi, l1, l2) {
+  let h = '<div class="scale" data-scale="' + id + '"><small>' + esc(l1) + '</small>';
+  for (let i = lo; i <= hi; i++) h += '<button type="button" data-v="' + i + '" class="' + (String(val) === String(i) ? "sel" : "") + '">' + i + '</button>';
+  return h + '<small>' + esc(l2) + '</small></div>';
+}
+function fmtMs(ms) { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000); return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+function bind(sel, fn) { document.querySelectorAll(sel).forEach(el => el.addEventListener("input", () => { fn(el); save(); })); }
+
+// ---------------------------------------------------------------------------------------------- passi
+const STEPS = [
+  { id: "inizio", nome: "Inizio" },
+  { id: "espo", nome: "Esposizione 5 s" },
+  { id: "p4", nome: "P4" },
+  { id: "intervallo", nome: "Pausa 10 min" },
+  { id: "p1", nome: "P1" },
+  { id: "p3a", nome: "P3 visto?" },
+  { id: "p3b", nome: "P3 scelta" },
+  { id: "p5", nome: "P5" },
+  { id: "p6", nome: "P6" },
+  { id: "lettura", nome: "Lettura" },
+  { id: "fine", nome: "Fine" }
+];
+let timerId = null;
+
+function render() {
+  clearInterval(timerId); timerId = null;
+  const st = STEPS[S.step];
+  $("#steps").innerHTML = STEPS.map((x, i) => '<span class="' + (i === S.step ? "on" : i < S.step ? "done" : "") + '">' + (i + 1) + ". " + x.nome + "</span>").join("");
+  $("#who").textContent = S.meta.sigla ? "persona " + S.meta.sigla + (S.meta.profilo ? " · " + S.meta.profilo : "") : "nessuna persona";
+  $("#back").disabled = S.step === 0;
+  $("#next").textContent = S.step === STEPS.length - 1 ? "—" : "Avanti →";
+  $("#next").disabled = S.step === STEPS.length - 1;
+  $("#navhint").textContent = "";
+  VIEW[st.id]();
+  window.scrollTo(0, 0);
+  aggiornaNext();
+}
+function aggiornaNext() {
+  const st = STEPS[S.step].id; let ok = true, why = "";
+  if (st === "inizio") { ok = !!(S.meta.sigla && S.meta.profilo && S.meta.visto); why = "sigla, profilo e «ha già visto» sono obbligatori"; if (S.meta.visto === "sì") { ok = false; why = "persona esclusa: ha già visto il segno"; } }
+  if (st === "espo") { ok = !!S.t.expoFine; why = "fai prima l'esposizione"; }
+  if (st === "intervallo") { ok = S.t.forzato || (S.t.expo && Date.now() - S.t.expo >= INTERVAL_MS); why = "aspetta la fine dei 10 minuti"; }
+  if (st === "p3a") { ok = S.a.p3onIdx >= S.ordine.p3oldnew.length; why = "completa tutte le prove"; }
+  if (st === "p3b") { ok = !!S.a.p3scelta; why = "serve una scelta"; }
+  $("#next").disabled = !ok || S.step === STEPS.length - 1;
+  $("#navhint").textContent = ok ? "" : why;
+}
+function go(d) { S.step = Math.max(0, Math.min(STEPS.length - 1, S.step + d)); save(); render(); }
+
+const VIEW = {
+  inizio() {
+    $("#main").innerHTML = '<h1>Sessione F4 con una persona</h1>' +
+      cond('<p>Durata: circa 40 minuti. Usa un computer (non il telefono: a schermo stretto gli stimoli di P5 non hanno più la stessa altezza). Prima di iniziare: schermo con luminosità normale, zoom del browser al 100%, ' +
+        'finestra a tutto schermo. Tieni pronti carta, pennarello nero e il telefono per la foto del disegno.</p>' +
+        '<p><b>Non</b> dire che cosa stai testando, che il segno è tuo, quale logo è nuovo o che cosa significa. ' +
+        'Non chiedere mai «ti piace?». Le spiegazioni si danno solo alla fine.</p>' +
+        '<p>La persona non deve avere mai visto il segno B né le bozze (nemmeno per sbaglio: avatar, chat, schermo). Se lo ha visto, non si testa.</p>') +
+      '<div class="row"><div><label for="sigla">Sigla della persona</label><input type="text" id="sigla" placeholder="es. P01" value="' + esc(S.meta.sigla) + '"></div>' +
+      '<div><label for="profilo">Profilo</label><select id="profilo"><option value=""></option>' +
+      ["tecnico", "non tecnico"].map(o => '<option' + (S.meta.profilo === o ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div>' +
+      '<div><label for="visto">Ha già visto il segno nuovo o le bozze?</label><select id="visto"><option value=""></option>' +
+      ["no", "sì", "non so"].map(o => '<option' + (S.meta.visto === o ? " selected" : "") + '>' + o + '</option>').join("") + '</select></div></div>' +
+      '<div class="row"><div><label for="conduce">Chi conduce</label><input type="text" id="conduce" value="' + esc(S.meta.conduce) + '"></div>' +
+      '<div><label for="luogo">Luogo / modalità</label><input type="text" id="luogo" placeholder="di persona, videochiamata con schermo condiviso…" value="' + esc(S.meta.luogo) + '"></div>' +
+      '<div><label for="schermo">Schermo</label><input type="text" id="schermo" placeholder="es. MacBook 14, monitor esterno 1×" value="' + esc(S.meta.schermo) + '"></div></div>' +
+      '<p class="hint">Rapporto pixel di questo schermo: ' + (window.devicePixelRatio || 1) + '× (registrato). Ordini casuali di questa persona già estratti e registrati.</p>' +
+      '<h2>Altre sessioni</h2><p><button id="nuova">Nuova persona (azzera questa sessione)</button> <button id="arch">Mostra archivio delle sessioni copiate</button></p><div id="archivio"></div>';
+    bind("#sigla", el => S.meta.sigla = el.value.trim());
+    ["#profilo", "#visto"].forEach(s => $(s).addEventListener("change", e => { S.meta[s.slice(1)] = e.target.value; save(); aggiornaNext(); $("#who").textContent = S.meta.sigla + " · " + S.meta.profilo; }));
+    bind("#conduce", el => S.meta.conduce = el.value); bind("#luogo", el => S.meta.luogo = el.value); bind("#schermo", el => S.meta.schermo = el.value);
+    $("#sigla").addEventListener("input", aggiornaNext);
+    let armed = false;
+    $("#nuova").addEventListener("click", e => {
+      if (!armed) { armed = true; e.target.textContent = "Confermi? I dati non copiati si perdono. Clicca di nuovo"; return; }
+      S = nuovoStato(); save(); render();
+    });
+    $("#arch").addEventListener("click", () => {
+      let a = []; try { a = JSON.parse(localStorage.getItem(ARCH) || "[]"); } catch (e) {}
+      $("#archivio").innerHTML = a.length ? a.map(x => '<details><summary>' + esc(x.sigla) + ' — ' + esc(x.data) + '</summary><pre class="md">' + esc(x.md) + '</pre></details>').join("") : '<p class="hint">Archivio vuoto.</p>';
+    });
+  },
+
+  espo() {
+    $("#main").innerHTML = '<h1>Esposizione unica (vale per P4 e P1)</h1>' +
+      cond('<p>Gira lo schermo verso la persona. Clicca «Mostra»: lo schermo diventa bianco con un solo segno per 5 secondi, poi sparisce da solo. ' +
+        'Si mostra <b>una volta sola</b>. Da questo momento parte il timer dei 10 minuti di P1.</p>') +
+      say('<p>«Ti mostro un\'immagine per pochi secondi. Guardala come guarderesti qualcosa che passa sullo schermo. Poi ti faccio qualche domanda: non ci sono risposte giuste o sbagliate.»</p>') +
+      '<p><button id="mostra" class="primary"' + (S.t.expoFine ? " disabled" : "") + '>Mostra per 5 secondi</button> ' +
+      (S.t.expoFine ? '<span class="hint">Esposizione fatta alle ' + new Date(S.t.expo).toLocaleTimeString() + '.</span>' : '') + '</p>' +
+      (S.t.esposizioni > 1 ? '<p class="warn">Attenzione: esposizioni registrate ' + S.t.esposizioni + ' (dovrebbe essere 1).</p>' : '') +
+      (S.t.expoFine ? '<p><button id="ripeti">Ripeti l\'esposizione (solo se è fallita, es. la persona non guardava): viene registrato</button></p>' : '');
+    const run = () => {
+      const ex = $("#expo");
+      ex.innerHTML = svgH("b-lockup", Math.min(260, window.innerHeight * .35));
+      ex.style.display = "flex"; ex.setAttribute("aria-hidden", "false");
+      S.t.expo = Date.now(); S.t.esposizioni++; save();
+      setTimeout(() => { ex.style.display = "none"; ex.innerHTML = ""; S.t.expoFine = Date.now(); save(); render(); }, EXPO_MS);
+    };
+    $("#mostra").addEventListener("click", run);
+    if ($("#ripeti")) $("#ripeti").addEventListener("click", run);
+  },
+
+  p4() {
+    let h = '<h1>P4 — test dei 5 secondi</h1>' +
+      cond('<p>Subito dopo l\'esposizione. Scrivi le parole della persona così come le dice, senza correggere e senza suggerire.</p>') +
+      say('<p>«Che cosa ricordi di quello che hai visto? Dimmi tutto quello che ti viene in mente.»</p>') +
+      '<label for="dump">Memory dump (parole della persona)</label><textarea id="dump">' + esc(S.a.p4dump) + '</textarea>' +
+      say('<p>«Adesso, da 1 a 7, dove 1 vuol dire per niente e 7 moltissimo: quanto ti è sembrato…»</p>') +
+      cond('<p>Leggi gli aggettivi in quest\'ordine (casuale, registrato). Non spiegarli: se la persona chiede, «come lo intendi tu».</p>');
+    S.ordine.p4attr.forEach(k => { const lab = ATTR.find(a => a[0] === k)[1]; h += '<label>…' + esc(lab) + '?</label>' + scale("p4-" + k, S.a.p4[k], 1, 7, "per niente", "moltissimo"); });
+    $("#main").innerHTML = h;
+    bind("#dump", el => S.a.p4dump = el.value);
+    wireScales();
+  },
+
+  intervallo() {
+    const fine = (S.t.expo || Date.now()) + INTERVAL_MS;
+    $("#main").innerHTML = '<h1>Pausa di 10 minuti (intervallo di P1)</h1>' +
+      cond('<p><b>Durante questi 10 minuti la persona non deve vedere nessun logo</b> (né questo né altri del test): ' +
+        'per questo P5 e P6 vengono <i>dopo</i> P1. Usa il tempo per un compito neutro:</p>' +
+        '<ul><li>fissa con la persona gli appuntamenti per il richiamo P2 a 24 ore e a 7 giorni (campi sotto);</li>' +
+        '<li>chiacchiera su un tema che non c\'entra (le app che ha aperto oggi, l\'ultimo libro o viaggio);</li>' +
+        '<li>non nominare il segno, il nome «Soli» o il design.</li></ul>' +
+        '<p>Gira lo schermo verso di te.</p>') +
+      '<div class="timer" id="tm">--:--</div><p class="hint" id="tmh"></p>' +
+      '<div class="row"><div><label for="p24">Richiamo P2 a 24 h (data e ora)</label><input type="datetime-local" id="p24" value="' + esc(S.a.p2piano24) + '"></div>' +
+      '<div><label for="p7g">Richiamo P2 a 7 giorni</label><input type="datetime-local" id="p7g" value="' + esc(S.a.p2piano7) + '"></div></div>' +
+      '<label for="filler">Che cosa avete fatto nella pausa (breve)</label><input type="text" id="filler" value="' + esc(S.a.filler) + '">' +
+      '<p style="margin-top:18px"><button id="forza">Forza il passaggio prima dei 10 minuti</button> <span class="hint">viene registrato e P1 sarà marcato come «intervallo breve»</span></p>';
+    bind("#p24", el => S.a.p2piano24 = el.value); bind("#p7g", el => S.a.p2piano7 = el.value); bind("#filler", el => S.a.filler = el.value);
+    let armed = false;
+    $("#forza").addEventListener("click", e => { if (!armed) { armed = true; e.target.textContent = "Clicca di nuovo per confermare"; return; } S.t.forzato = true; save(); aggiornaNext(); e.target.disabled = true; });
+    const tick = () => {
+      const left = fine - Date.now();
+      $("#tm").textContent = left > 0 ? fmtMs(left) : "00:00";
+      $("#tmh").textContent = left > 0 ? "minuti rimanenti" : "Fatto: passa a P1.";
+      if (left <= 0) { clearInterval(timerId); try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+      aggiornaNext();
+    };
+    tick(); timerId = setInterval(tick, 500);
+  },
+
+  p1() {
+    if (!S.t.p1) { S.t.p1 = Date.now(); save(); }
+    const min = S.t.expo ? ((S.t.p1 - S.t.expo) / 60000).toFixed(1) : "?";
+    let h = '<h1>P1 — descriverlo o scarabocchiarlo</h1>' +
+      '<p class="hint">Minuti dall\'esposizione: ' + min + (S.t.forzato ? ' <span class="warn">(intervallo breve, forzato)</span>' : '') + '</p>' +
+      say('<p>«Ti ricordi l\'immagine di prima? Disegnala su questo foglio come te la ricordi, anche in modo approssimativo. Poi descrivimela a parole.»</p>') +
+      cond('<p><b>Tieni lo schermo girato verso di te</b>: sotto ci sono le caratteristiche da punteggiare e la persona non deve leggerle. Dai carta e pennarello nero. Non mostrare nulla. Fotografa il disegno e salvalo come <code>design/logo/tests/f4/disegni/' + esc(S.meta.sigla || "SIGLA") + '-p1.jpg</code>. Se la persona non vuole disegnare, basta la descrizione.</p>') +
+      '<label for="p1d">Descrizione (parole della persona)</label><textarea id="p1d">' + esc(S.a.p1desc) + '</textarea>' +
+      '<div class="check"><label><input type="checkbox" id="p1dis"' + (S.a.p1disegno ? " checked" : "") + '> Ha disegnato (foto salvata in tests/f4/disegni/)</label></div>' +
+      '<h2>Punteggio delle caratteristiche</h2>' +
+      cond('<p>Compila <b>dopo</b>, quando la persona non guarda (anche a fine sessione, tornando a questo passo). Spunta solo ciò che compare nel disegno o nella descrizione. ' +
+        'Le prime tre insieme sono l\'<b>idea centrale</b> (una S con un punto sopra).</p>') + '<div class="check">';
+    CARATTERISTICHE.forEach(([k, lab, core]) => { h += '<label><input type="checkbox" data-p1c="' + k + '"' + (S.a.p1check[k] ? " checked" : "") + '> ' + (core ? "<b>" + esc(lab) + "</b>" : esc(lab)) + '</label>'; });
+    h += '</div><p id="p1sum" class="hint"></p><label for="p1n">Note</label><input type="text" id="p1n" value="' + esc(S.a.p1note) + '">';
+    $("#main").innerHTML = h;
+    const sum = () => { const n = CARATTERISTICHE.filter(c => S.a.p1check[c[0]]).length; const core = ["f1", "f2", "f3"].every(k => S.a.p1check[k]); $("#p1sum").textContent = "Punteggio " + n + "/15 · idea centrale: " + (core ? "sì" : "no"); };
+    bind("#p1d", el => S.a.p1desc = el.value); bind("#p1n", el => S.a.p1note = el.value);
+    $("#p1dis").addEventListener("change", e => { S.a.p1disegno = e.target.checked; save(); });
+    document.querySelectorAll("[data-p1c]").forEach(el => el.addEventListener("change", () => { S.a.p1check[el.dataset.p1c] = el.checked; save(); sum(); }));
+    sum();
+  },
+
+  p3a() {
+    const ord = S.ordine.p3oldnew, i = S.a.p3onIdx;
+    let h = '<h1>P3a — falso riconoscimento</h1>' +
+      cond('<p>Gira lo schermo verso la persona. Un segno alla volta (' + ord.length + ' in tutto, ordine casuale). Clicca la risposta che dice la persona: si passa da soli al segno successivo.</p>') +
+      say('<p>«Ti mostro alcuni segni, uno alla volta. Per ognuno dimmi se è <b>esattamente</b> quello che hai visto oggi, sì o no, e quanto sei sicuro: poco, abbastanza o molto.»</p>');
+    if (i < ord.length) {
+      h += '<p class="hint">Segno ' + (i + 1) + ' di ' + ord.length + '</p><div class="stage" style="min-height:300px">' + svgBox(ord[i], 240) + '</div>' +
+        '<p style="margin-top:14px"><b>Visto oggi?</b></p><div class="scale" id="on">' +
+        ["sì · molto sicuro", "sì · abbastanza", "sì · poco sicuro", "no · poco sicuro", "no · abbastanza", "no · molto sicuro"].map(x => '<button type="button" data-v="' + x + '">' + x + '</button>').join("") + '</div>';
+    } else {
+      h += '<p><b>Prova finita.</b> Risposte registrate:</p><table><tr><th>#</th><th>segno</th><th>risposta</th></tr>' +
+        ord.map((k, j) => '<tr><td>' + (j + 1) + '</td><td>' + esc(P3_OLDNEW[k]) + '</td><td>' + esc(S.a.p3on[k] || "") + '</td></tr>').join("") + '</table>' +
+        '<p><button id="rifai">Rifai questa prova da capo</button></p>';
+    }
+    $("#main").innerHTML = h;
+    document.querySelectorAll("#on button").forEach(b => b.addEventListener("click", () => { S.a.p3on[ord[i]] = b.dataset.v; S.a.p3onIdx++; save(); render(); }));
+    if ($("#rifai")) $("#rifai").addEventListener("click", () => { S.a.p3on = {}; S.a.p3onIdx = 0; save(); render(); });
+  },
+
+  p3b() {
+    const ord = S.ordine.p3scelta;
+    let h = '<h1>P3b — riconoscimento a scelta forzata</h1>' +
+      cond('<p>Sette segni, ordine casuale registrato. Uno è quello vero, gli altri cambiano un solo dettaglio. Clicca quello indicato dalla persona, poi la certezza.</p>') +
+      say('<p>«Uno di questi è esattamente il segno che hai visto all\'inizio. Quale? Se non sei sicuro, scegli quello che ti sembra più probabile.»</p>') +
+      '<div class="grid">';
+    ord.forEach((k, j) => { h += '<div class="cell' + (S.a.p3scelta === k ? " sel" : "") + '" data-k="' + k + '"><div class="stage" style="padding:8px;border:0">' + svgBox(k, 130) + '</div><div class="n">' + (j + 1) + '</div></div>'; });
+    h += '</div><label>Quanto sei sicuro? (1 = tirato a indovinare, 5 = certo)</label>' + scale("p3cert", S.a.p3cert, 1, 5, "a caso", "certo");
+    $("#main").innerHTML = h;
+    document.querySelectorAll(".cell").forEach(c => c.addEventListener("click", () => { S.a.p3scelta = c.dataset.k; save(); document.querySelectorAll(".cell").forEach(x => x.classList.toggle("sel", x === c)); aggiornaNext(); }));
+    wireScales();
+  },
+
+  p5() {
+    const ord = S.ordine.p5, L = ["A", "B", "C"];
+    let h = '<h1>P5 — preferenza mirata sugli attributi</h1>' +
+      cond('<p>Tre segni alla stessa altezza, neri, ordine casuale registrato. Leggi le domande una alla volta e clicca la lettera detta dalla persona. ' +
+        'Non dire quale è nuovo e quale in uso. Alla fine chiedi «perché?» solo sulla prima domanda.</p>') +
+      '<div class="stage p5stage">';
+    ord.forEach((k, j) => { h += '<div class="opt">' + svgH(k, 150) + '<div class="lab">' + L[j] + '</div></div>'; });
+    h += '</div>';
+    P5_DOM.forEach(([k, q]) => {
+      h += '<label>' + esc(q) + '</label><div class="scale" data-p5="' + k + '">' +
+        L.map((l, j) => '<button type="button" data-v="' + ord[j] + '" class="' + (S.a.p5[k] === ord[j] ? "sel" : "") + '">' + l + '</button>').join("") +
+        '<button type="button" data-v="nessuno" class="' + (S.a.p5[k] === "nessuno" ? "sel" : "") + '">nessuno / non so</button></div>';
+    });
+    h += '<label for="perche">«Perché?» (sulla prima domanda, parole della persona)</label><textarea id="perche">' + esc(S.a.p5perche) + '</textarea>';
+    $("#main").innerHTML = h;
+    document.querySelectorAll("[data-p5] button").forEach(b => b.addEventListener("click", () => {
+      const k = b.parentElement.dataset.p5; S.a.p5[k] = b.dataset.v; save();
+      b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
+    }));
+    bind("#perche", el => S.a.p5perche = el.value);
+  },
+
+  p6() {
+    const ord = S.ordine.p6stimoli;
+    let h = '<h1>P6 — coerenza con il messaggio</h1>' +
+      cond('<p>Per ogni segno ci sono due cartelli con la stessa immagine e due frasi diverse. Ordine e lati casuali, registrati. Clicca il cartello scelto.</p>') +
+      say('<p>«In quale dei due cartelli il segno e la frase stanno meglio insieme, cioè dicono la stessa cosa?»</p>');
+    ord.forEach((k, j) => {
+      const sx = S.ordine.p6lato[k] === "solida-sx" ? ["solida", "morbida"] : ["morbida", "solida"];
+      h += '<h2>Coppia ' + (j + 1) + ' di ' + ord.length + '</h2><div class="pair" data-p6="' + k + '">' +
+        sx.map(hd => '<div class="card' + (S.a.p6[k] === hd ? " sel" : "") + '" data-v="' + hd + '">' + svgH(k, 90) + '<p>' + esc(HEADLINE[hd]) + '</p></div>').join("") + '</div>';
+    });
+    $("#main").innerHTML = h;
+    document.querySelectorAll("[data-p6] .card").forEach(c => c.addEventListener("click", () => {
+      const k = c.parentElement.dataset.p6; S.a.p6[k] = c.dataset.v; save();
+      c.parentElement.querySelectorAll(".card").forEach(x => x.classList.toggle("sel", x === c));
+    }));
+  },
+
+  lettura() {
+    let h = '<h1>Lettura a 16 e 20 px (M4 «5oli», «SOLi», C8 sole)</h1>' +
+      cond('<p>Zoom del browser al <b>100%</b>. La persona guarda alla distanza normale dallo schermo. Un riquadro alla volta, dall\'alto: clicca «Mostra» solo dopo aver scritto la risposta al riquadro precedente. ' +
+        'Scrivi la risposta esatta, poi spunta i codici. Rapporto pixel registrato: ' + (window.devicePixelRatio || 1) + '×. Se puoi, ripeti su uno schermo 1×.</p>') +
+      say('<p>«Che cosa c\'è scritto qui? Oppure, se non è una scritta, che cosa vedi?»</p>');
+    LETTURA.forEach(([k, name, px, lab, vb]) => {
+      h += '<h2>' + esc(lab) + '</h2><div class="small-stage" data-rev="' + k + '"><button type="button">Mostra</button><span hidden>' + svgH(name, px, null, vb) + '</span></div>' +
+        '<label for="l-' + k + '">Risposta</label><input type="text" id="l-' + k + '" value="' + esc(S.a.lettura[k] || "") + '">' +
+        '<div class="scale" data-lc="' + k + '">' + CODICI_LETTURA.map(c => '<button type="button" data-v="' + esc(c) + '" class="' + ((S.a.letturaCod[k] || []).includes(c) ? "sel" : "") + '">' + esc(c) + '</button>').join("") + '</div>';
+    });
+    h += '<h2>Il nome (C13)</h2>' + say('<p>«Il nome “Soli” ti fa pensare a qualcosa? Un prodotto, un marchio, una parola?»</p>') +
+      '<label for="nome">Risposta</label><input type="text" id="nome" value="' + esc(S.a.nome) + '">' +
+      '<label>Cita Google o Project Soli (senza suggerimento)?</label><div class="scale" data-nome="1">' +
+      ["sì", "no"].map(x => '<button type="button" data-v="' + x + '" class="' + (S.a.nomeGoogle === x ? "sel" : "") + '">' + x + '</button>').join("") + '</div>';
+    $("#main").innerHTML = h;
+    LETTURA.forEach(([k]) => bind("#l-" + k, el => S.a.lettura[k] = el.value));
+    document.querySelectorAll("[data-rev]").forEach(st => st.querySelector("button").addEventListener("click", () => { st.querySelector("span").hidden = false; st.querySelector("button").remove(); }));
+    bind("#nome", el => S.a.nome = el.value);
+    document.querySelectorAll("[data-lc] button").forEach(b => b.addEventListener("click", () => {
+      const k = b.parentElement.dataset.lc, a = S.a.letturaCod[k] || [], v = b.dataset.v;
+      S.a.letturaCod[k] = a.includes(v) ? a.filter(x => x !== v) : a.concat([v]); save(); b.classList.toggle("sel");
+    }));
+    document.querySelectorAll("[data-nome] button").forEach(b => b.addEventListener("click", () => {
+      S.a.nomeGoogle = b.dataset.v; save(); b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
+    }));
+  },
+
+  fine() {
+    const md = markdown();
+    $("#main").innerHTML = '<h1>Fine sessione</h1>' +
+      say('<p>«Grazie. Adesso, se vuoi, ti racconto che cosa stavo testando.» (Debriefing: ora puoi spiegare. Ricorda alla persona gli appuntamenti P2 e chiedile di <b>non cercare</b> il segno nel frattempo.)</p>') +
+      cond('<p>Se non l\'hai già fatto, torna a P1 e compila il punteggio delle caratteristiche. Poi copia i risultati e incollali in <code>design/logo/tests/f4/risultati.md</code>: ' +
+        'le righe vanno nelle tabelle delle sezioni indicate, il blocco «Dettaglio» in fondo al file.</p>') +
+      '<label for="note">Note libere sulla sessione (problemi, interruzioni, commenti spontanei)</label><textarea id="note">' + esc(S.a.note) + '</textarea>' +
+      '<p style="margin-top:12px"><button id="copia" class="primary">Copia risultati (Markdown)</button> <span id="copiato" class="hint"></span></p>' +
+      '<pre class="md" id="md">' + esc(md) + '</pre>';
+    bind("#note", el => { S.a.note = el.value; $("#md").textContent = markdown(); });
+    $("#copia").addEventListener("click", async () => {
+      const txt = markdown(); let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+        try { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e2) {}
+      }
+      archivia(txt);
+      $("#copiato").textContent = ok ? "Copiato. Salvato anche nell'archivio locale." : "Copia automatica non riuscita: seleziona il testo qui sotto e copialo a mano.";
+    });
+  }
+};
+
+function wireScales() {
+  document.querySelectorAll("[data-scale] button").forEach(b => b.addEventListener("click", () => {
+    const id = b.parentElement.dataset.scale, v = Number(b.dataset.v);
+    if (id.startsWith("p4-")) S.a.p4[id.slice(3)] = v; else if (id === "p3cert") S.a.p3cert = v;
+    save(); b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------- Markdown
+function cell(s) { return String(s == null || s === "" ? "—" : s).replace(/\|/g, "\\|").replace(/\s*\n+\s*/g, " / "); }
+function row(a) { return "| " + a.map(cell).join(" | ") + " |"; }
+function markdown() {
+  const m = S.meta, a = S.a, sg = m.sigla || "?";
+  const p1n = CARATTERISTICHE.filter(c => a.p1check[c[0]]).length, core = ["f1", "f2", "f3"].every(k => a.p1check[k]);
+  const p1min = S.t.expo && S.t.p1 ? ((S.t.p1 - S.t.expo) / 60000).toFixed(1) : "";
+  const falsi = Object.keys(P3_OLDNEW).filter(k => k !== "p3-vero" && /^sì/.test(a.p3on[k] || "")).length;
+  const L = ["A", "B", "C"], p5lab = k => k === "nessuno" ? "nessuno" : k ? P5_OPZ[k] : "";
+  const d = new Date(S.creato);
+  const out = [];
+  out.push("<!-- kit-sessione F4 · persona " + sg + " · " + d.toISOString() + " -->");
+  out.push("", "Riga per **§0 Partecipanti**:", "",
+    row([sg, m.profilo, d.toLocaleDateString("it-IT"), m.visto, m.conduce, m.luogo, (m.schermo ? m.schermo + " · " : "") + "DPR " + m.dpr, S.t.esposizioni]));
+  out.push("", "Riga per **§P4**:", "",
+    row([sg, a.p4dump].concat(ATTR.map(x => a.p4[x[0]])).concat([S.ordine.p4attr.join(", ")])));
+  out.push("", "Riga per **§P1**:", "",
+    row([sg, p1min + (S.t.forzato ? " (forzato)" : ""), a.p1desc, a.p1disegno ? "disegni/" + sg + "-p1.jpg" : "no", core ? "sì" : "no", p1n + "/15",
+      CARATTERISTICHE.filter(c => a.p1check[c[0]]).map(c => c[0]).join(" "), a.p1note]));
+  out.push("", "Riga per **§P3a**:", "",
+    row([sg].concat(Object.keys(P3_OLDNEW).map(k => a.p3on[k])).concat([falsi + "/5", S.ordine.p3oldnew.map(k => k.replace("p3-", "")).join(", ")])));
+  out.push("", "Riga per **§P3b**:", "",
+    row([sg, a.p3scelta ? P3_VARIANTI[a.p3scelta] : "", a.p3scelta === "p3-vero" ? "sì" : "no", a.p3cert,
+      a.p3scelta ? S.ordine.p3scelta.indexOf(a.p3scelta) + 1 : "", S.ordine.p3scelta.map(k => k.replace("p3-", "")).join(", ")]));
+  out.push("", "Riga per **§P5**:", "",
+    row([sg].concat(P5_DOM.map(q => p5lab(a.p5[q[0]]))).concat([a.p5perche, S.ordine.p5.map((k, j) => L[j] + "=" + P5_OPZ[k]).join(", ")])));
+  out.push("", "Riga per **§P6**:", "",
+    row([sg].concat(Object.keys(P5_OPZ).map(k => a.p6[k] ? a.p6[k] + (a.p6[k] === "solida" ? " ✓" : "") : "")).concat([
+      S.ordine.p6stimoli.map(k => P5_OPZ[k] + " (" + S.ordine.p6lato[k] + ")").join(", ")])));
+  out.push("", "Riga per **§Lettura**:", "",
+    row([sg].concat(LETTURA.map(([k]) => (a.lettura[k] || "") + ((a.letturaCod[k] || []).length ? " [" + a.letturaCod[k].join(", ") + "]" : ""))).concat([m.dpr + "×"])));
+  out.push("", "Riga per **§C13**:", "", row([sg, a.nome, a.nomeGoogle]));
+  out.push("", "Riga per **§P2** (piano dei richiami):", "", row([sg, a.p2piano24, a.p2piano7]));
+  out.push("", "Blocco per **Dettaglio per persona**:", "",
+    "### " + sg + " — " + (m.profilo || "?") + " — " + d.toLocaleDateString("it-IT"), "",
+    "- Pausa P1: " + (a.filler || "—") + "; minuti dall'esposizione: " + (p1min || "—") + (S.t.forzato ? " (forzato)" : ""),
+    "- Note: " + (a.note || "—").replace(/\n/g, " "),
+    "- Ordini casuali: P4 " + S.ordine.p4attr.join(", ") + " · P3a " + S.ordine.p3oldnew.join(", ") + " · P3b " + S.ordine.p3scelta.join(", ") +
+      " · P5 " + S.ordine.p5.join(", ") + " · P6 " + S.ordine.p6stimoli.map(k => k + "/" + S.ordine.p6lato[k]).join(", "),
+    "- Browser: " + m.ua);
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------- avvio
+$("#back").addEventListener("click", () => go(-1));
+$("#next").addEventListener("click", () => go(1));
+load();
+if (location.hash === "#selftest") selftest();
+else if (/^#vista=\d+$/.test(location.hash)) {   // anteprima di un passo con dati finti, senza salvare (per gli screenshot)
+  S = nuovoStato(); S.meta.sigla = "DEMO"; S.meta.profilo = "tecnico"; S.meta.visto = "no";
+  S.t.expo = Date.now() - 3 * 60000; S.t.expoFine = S.t.expo + EXPO_MS; S.t.esposizioni = 1;
+  S.step = Math.min(STEPS.length - 1, Number(location.hash.slice(7))); save = function () {}; render();
+} else render();
+
+// Prova automatica del flusso (apri kit-sessione.html#selftest): non tocca la sessione salvata.
+async function selftest() {
+  const KEEP = (() => { try { return localStorage.getItem(KEY); } catch (e) { return null; } })();
+  const errs = [];
+  window.addEventListener("error", e => errs.push(e.message));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const click = s => { const el = document.querySelector(s); if (!el) throw new Error("manca " + s); el.click(); };
+  const type = (s, v) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")); };
+  try {
+    S = nuovoStato(); render();
+    type("#sigla", "T01"); type("#profilo", "non tecnico"); type("#visto", "no");
+    if ($("#next").disabled) throw new Error("avanti bloccato all'inizio"); click("#next");
+    click("#mostra"); await sleep(EXPO_MS + 300);
+    if (!S.t.expoFine) throw new Error("esposizione non chiusa"); click("#next");
+    type("#dump", "una S nera con un pallino sopra, e la scritta Soli");
+    document.querySelectorAll("[data-scale]").forEach((sc, i) => sc.querySelectorAll("button")[(i + 3) % 7].click()); click("#next");
+    if (!$("#next").disabled) throw new Error("la pausa non blocca"); click("#forza"); click("#forza"); click("#next");
+    type("#p1d", "S con punto"); ["f1", "f2", "f3", "f7"].forEach(k => click('[data-p1c="' + k + '"]')); click("#next");
+    for (let i = 0; i < 6; i++) click("#on button:nth-child(" + (i % 2 ? 6 : 1) + ")");
+    click("#next");
+    click('.cell[data-k="p3-vero"]'); click('[data-scale="p3cert"] button[data-v=\"5\"]'); click("#next");
+    document.querySelectorAll("[data-p5]").forEach(sc => sc.querySelector("button").click()); type("#perche", "più pulito"); click("#next");
+    document.querySelectorAll("[data-p6] .card").forEach((c, i) => { if (i % 2 === 0) c.click(); }); click("#next");
+    ["segno16", "wordmark16", "segno20", "wordmark20"].forEach(k => type("#l-" + k, "Soli")); click('[data-lc="segno16"] button:nth-child(7)'); type("#nome", "niente"); click("#next");
+    const md = markdown();
+    ["§P4", "§P1", "§P3a", "§P3b", "§P5", "§P6", "§Lettura", "T01"].forEach(x => { if (!md.includes(x)) throw new Error("markdown senza " + x); });
+    if (!/\| T01 \| vero \| sì \| 5 \|/.test(md)) throw new Error("riga P3b inattesa");
+    document.title = errs.length ? "SELFTEST ERR " + errs.join(";") : "SELFTEST OK";
+    const pre = document.createElement("pre"); pre.id = "selftest-out"; pre.textContent = md; document.body.appendChild(pre);
+  } catch (e) {
+    document.title = "SELFTEST FAIL " + e.message;
+  } finally {
+    try { if (KEEP === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, KEEP); } catch (e) {}
+  }
+}
+</script>
+</body>
+</html>

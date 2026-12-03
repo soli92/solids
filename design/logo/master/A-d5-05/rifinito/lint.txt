@@ -1,0 +1,26 @@
+== MASTER S (u×10, y-su) ==
+nodi: N1=(2,50), N2=(70,-3), N3a=(140,50), N3b=(140,65), N4=(95,101), N5=(40,135), N6=(70,149), N7=(96,130), N8=(138,130), N9=(70,183), N10=(0,131), N11=(65,70), N12=(100,46), N13=(70,31), N14=(44,50)
+spina: pendenza 2:5 sul flesso; maniglie lontane: X=(140;83) X'=(40;123) Y=(0;96) Y'=(100;56)
+salti di curvatura alle giunzioni lisce (1/u): N2 0.009, N5 0.046, N6 0.091, N9 0.009, N10 0.003, N12 0.006, N13 0.084, N4 0.000, N11 0.000, N3a 0.005 · massimo 0.091 (giro 2: 0,27 in N12)
+cubiche con cambio di segno di κ: 0 · con più di un massimo di |κ|: 0
+spalla N3b→N4: |κ| in N3b 0.206 /u, massimo 0.557 /u a t=0.28 (massimo non sul nodo: nessun labbro)
+taglio: Plo=(122, 50) Phi=(127, 65) Elo=(110, 59) Ehi=(119, 71) (piega a mitra, estremo cieco perpendicolare, k=1,5 u); pareti minime: sopra 1.30 u, sotto 1.35 u
+
+== FILE ==
+mark.svg: OK · path=1 contorni=1 segmenti=19 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+wordmark.svg: OK · path=1 contorni=6 segmenti=42 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+wordmark-small.svg: OK · path=1 contorni=6 segmenti=42 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+  wordmark-small: taglio 2 u → 2.12 px a 20 px di altezza, 1.69 px a 16 px; pareti del taglio nella S: sopra 1.13 u, sotto 1.14 u
+  wordmark: taglio 1,5 u → 1.59 px a 20 px, 1.90 px a 24 px, 2.54 px a 32 px
+mark-small-16.svg: OK · path=1 contorni=1 segmenti=50 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+mark-small-24.svg: OK · path=1 contorni=1 segmenti=21 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+mark-small-32.svg: OK · path=1 contorni=1 segmenti=21 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+appicon-1024.svg: OK · path=1 contorni=2 segmenti=23 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+  appicon-1024: S x 302-722, y 233-791 (zona sicura 61 % = 625 px: dentro); punto più lontano dal centro 305 px ≤ 410 (cerchio 40 %): sì; taglio a 48 px = 2.11 px
+appicon-48.svg: OK · path=1 contorni=2 segmenti=25 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+  appicon-48: S x 13-35, y 10-38 (zona sicura 61 % = 29,3 px: dentro); angolo del riquadro più lontano 17.8 px ≤ 19,2: sì; taglio 2 px
+lockup.svg: OK · path=1 contorni=8 segmenti=65 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+lockup-verticale.svg: OK · path=1 contorni=8 segmenti=65 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno segmenti<0,5u=0 estremi fuori dai nodi=0 cubiche con cambio di segno di κ=0
+
+== giro 2, A2-piega/mark.svg (stessi controlli) ==
+  cubiche con cambio di segno di κ: 4 su 12

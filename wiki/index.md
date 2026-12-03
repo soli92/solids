@@ -4,8 +4,8 @@ type: index
 title: SoliDS — Design System Wiki
 status: approved
 created: 2026-06-15
-updated: 2026-12-02
-sources: [raw/2026-11-26-material-design-novita-2026.md, README.md, AGENTS.md, src/tokens/, AI_LOG.md, docs/foundations/, docs/principles.mdx, docs/roadmap.mdx, docs/registry-model-1.md, docs/shadcn-integration.md]
+updated: 2026-12-03
+sources: [raw/2026-11-26-material-design-novita-2026.md, "raw/2026-12-03-logo-*.md (12 report)", README.md, AGENTS.md, src/tokens/, AI_LOG.md, docs/foundations/, docs/principles.mdx, docs/roadmap.mdx, docs/registry-model-1.md, docs/shadcn-integration.md]
 ---
 
 # SoliDS Wiki
@@ -21,7 +21,7 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [Component Inventory](concepts/component-inventory.md) | stable | 56 componenti categorizati |
 | [Design Principles](concepts/design-principles.md) | draft | 6 principi fondanti (Token-first, SSOT, A11y, ecc.) |
 | [Icon System](concepts/icon-system.md) | draft | SolidsIcon wrapper, glyphs, tematiche, bridge @/lib/icons |
-| [Brand Assets](concepts/brand-assets.md) | draft | soli-icons, soli-category-icons, workspace-icons normalizzati |
+| [Brand Assets](concepts/brand-assets.md) | draft | soli-icons, soli-category-icons, workspace-icons normalizzati; aggiornamento 2026-12-03: audit del logo (ricalchi, viewBox, manifest, nessuna variante theme-aware) |
 | [Struttura docs/ e pipeline factory](concepts/docs-structure.md) | draft | Anatomy docs/, foundations MDX, docs/raw/ pipeline |
 | [Development History](concepts/development-history.md) | draft | 5 fasi sviluppo AI-assisted, decisioni architetturali, commit notevoli |
 | [Registry Model 1](concepts/registry-model-1.md) | draft | Flusso consumer, namespace @solids, blocchi shadcn, workflow manutentori |
@@ -35,6 +35,36 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | Pagina | Stato | Descrizione |
 |--------|-------|-------------|
 | [Material Design — novita' 26/11/2026](sources/material-design-novita-2026-11-26.md) | draft | Report su M3 Expressive e direttive 2026 (`raw/2026-11-26-material-design-novita-2026.md`) |
+| [Logo — audit del logo attuale](sources/logo-audit-logo-attuale.md) | draft | Audit tecnico del logo soli/SoliDS (SVG ricalcati, viewBox, manifest) |
+| [Logo — Chermayeff & Geismar & Haviv](sources/logo-chermayeff-geismar-haviv.md) | draft | Criteri, wordmark vs simbolo, processo, presentazione (interviste primarie) |
+| [Logo — Paul Rand e i maestri](sources/logo-paul-rand-maestri.md) | draft | Rand, Vignelli (primarie); Bass, Aicher (secondarie) |
+| [Logo — processo Wheeler e Airey](sources/logo-processo-wheeler-airey.md) | draft | Fasi, brief, presentazione, AIGA |
+| [Logo — Bierut e Pentagram](sources/logo-bierut-pentagram-sistemi.md) | draft | Logo come sistema, fisso vs flessibile |
+| [Logo — costruzione e correzioni ottiche](sources/logo-costruzione-geometria-ottica.md) | draft | Griglie, overshoot, vettoriale pulito |
+| [Logo — responsive e piccole dimensioni](sources/logo-responsive-piccole-dimensioni.md) | draft | Varianti, test di scala, favicon, manifest |
+| [Logo — linee guida di piattaforma](sources/logo-linee-guida-piattaforme.md) | draft | Apple HIG, Android adattive, Google Play, Material |
+| [Logo — tutela del marchio](sources/logo-tutela-marchio.md) | draft | Anteriorità, classi, costi, font OFL, IA (Italia/UE; non consulenza legale) |
+| [Logo — logotipo e tipografia](sources/logo-logotipo-tipografia.md) | draft | Wordmark, kerning, lockup, licenze font |
+| [Logo — ricerca accademica e valutazione](sources/logo-ricerca-accademica-valutazione.md) | draft | Henderson & Cote e altri, test eseguibili |
+| [Logo — brand guideline e consegna SVG](sources/logo-brand-guidelines-consegna-svg.md) | draft | Guideline reali, WCAG, SVGO/SVGR, policy marchio |
+| [Logo — decisioni di brand](sources/logo-decisioni-brand.md) | draft | Decisioni D1 (ambito) e D2 (struttura) dell'autore, protocollo adottato, contrasto dell'oro |
+
+### Logo (tema, 2026-12-03)
+
+Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/logo-indice.md) (synthesis, draft). Conflitti tra report in §5; lacune GAP-018..GAP-026.
+
+| Pagina | Stato | Descrizione |
+|--------|-------|-------------|
+| [Criteri di un buon logo](concepts/logo-criteri-buon-logo.md) | draft | Rand, CGH, Vignelli, Airey, Henderson & Cote: convergenze e contraddizioni |
+| [Processo di design del logo](concepts/logo-processo-design.md) | draft | Fasi, gate, brief, presentazione, revisioni |
+| [Costruzione geometrica e vettoriale](concepts/logo-costruzione-geometrica-vettoriale.md) | draft | Griglie, correzioni ottiche, vettoriale pulito |
+| [Responsive, varianti e favicon](concepts/logo-responsive-varianti-favicon.md) | draft | Varianti V1-V7, test T1-T11, set favicon/manifest |
+| [Vincoli di piattaforma](concepts/logo-vincoli-piattaforme.md) | draft | Apple, Android, Google Play, Material |
+| [Logotipo e tipografia](concepts/logo-logotipo-tipografia.md) | draft | Wordmark, kerning/tracking, lockup, licenze font |
+| [Logo come sistema: fisso vs flessibile](concepts/logo-sistema-fisso-vs-flessibile.md) | draft | MIT, Mastercard, Public Theater; regole proposte |
+| [Linee guida d'uso, SVG/React, WCAG](concepts/logo-linee-guida-consegna-svg-react.md) | draft | Anatomia delle guideline, requisiti S1-S9 e R1-R9 |
+| [Valutazione e test del logo](concepts/logo-valutazione-e-test.md) | draft | Rubrica a 8 criteri, 7 test eseguibili da una persona |
+| [Tutela del marchio e licenze](concepts/logo-tutela-marchio-licenze.md) | draft | Anteriorità, costi, font OFL, IA (non consulenza legale) |
 
 ### Concepts — Foundations
 
@@ -54,6 +84,10 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | Pagina | Stato | Descrizione |
 |--------|-------|-------------|
 | [soli-frames](entities/soli-frames.md) | stable | Piattaforma hosting artefatti HTML (EP-048 §32) |
+| [Chermayeff & Geismar & Haviv](entities/chermayeff-geismar-haviv.md) | draft | Studio di identity design (tema logo) |
+| [Paul Rand](entities/paul-rand.md) | draft | Designer di identità (tema logo) |
+| [Pentagram](entities/pentagram.md) | draft | Studio di design, Bierut e Scher (tema logo) |
+| [EUIPO](entities/euipo.md) | draft | Ufficio UE per i marchi (tema logo; non consulenza legale) |
 
 ## Runbooks
 
@@ -72,6 +106,7 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [DA-005 — M3 Expressive sul modello shadcn](decisions/da-005-m3-expressive-sul-modello-shadcn.md) | accepted | Nomi/API shadcn invariati, valori M3; `src/components/ui` e' un fork di shadcn (EP-007) |
 | [DA-006 — Rilascio 4.0.0](decisions/da-006-rilascio-4-0-0-cambi-di-default.md) | accepted | Major per i cambi di default (Input 56, Button, header dialog, sidebar, Spinner, Drawer) |
 | [DA-007 — AA su 12 temi](decisions/da-007-aa-su-12-temi.md) | accepted | primary/error >= 4.5:1 su ogni surface-container in tutti i temi (N-01) |
+| [DA-008 — Marchio personale «soli» in tre forme](decisions/da-008-marchio-personale-soli-tre-forme.md) | accepted | Logo = marchio personale, ovunque, distintivo; wordmark + lockup + monogramma (interpretazione D2 da confermare) |
 
 ## Incidents
 

@@ -1,0 +1,42 @@
+== MASTER (u×10, y-su) ==
+nodi S: N1=(2,50), N2=(70,-3), N3a=(140,50), N3b=(140,65), N4=(82,106), N5=(40,130), N6=(70,149), N7=(96,130), N8=(138,130), N9=(70,183), N10=(0,131), N11=(58,74), N12=(100,48), N13=(70,31), N14=(44,50)
+tensioni (catene N1→N3a | N3b→N7 | N8→N14): 0.580 0.580 0.580 0.580 | 0.600 0.500 0.500 0.800 0.680 0.560 0.560 0.560 | 0.580 0.580 0.580 0.580 0.600 0.500 0.500 0.800 0.680 0.560 0.560 0.560
+
+== A2-corto ==
+taglio (linea mediana, u): (10.40;7.25) → (12.40;5.75) → (16.00;5.75); pareti minime: sopra 1.31 u, sotto 0.80 u
+A2-corto/mark.svg: path=1 contorni=1 nodi=19 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  forma mark: micro-segmenti=0 maniglie quasi-assiali oblique=0 cubiche con flesso interno o due massimi di κ=4 salti di κ=7 [((132.0, 104.0), 0.13), ((90.0, 80.0), 0.088), ((120.0, 61.0), 0.099), ((50.0, 79.0), 0.065), ((108.0, 136.0), 0.158), ((150.0, 162.0), 0.269), ((120.0, 179.0), 0.122)]
+A2-corto/wordmark.svg: path=1 contorni=6 nodi=45 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-corto/mark-small-16.svg: path=1 contorni=1 nodi=52 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-corto/mark-small-24.svg: path=1 contorni=1 nodi=25 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-corto/mark-small-32.svg: path=1 contorni=1 nodi=29 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-corto/appicon-1024.svg: path=1 contorni=2 nodi=24 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  appicon: S x 302-722, y 233-791; punto (nodo o maniglia) più lontano dal centro 305 px ≤ 410: sì; taglio a 48 px = 2.11 px
+A2-corto/lockup.svg: path=1 contorni=7 nodi=64 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+
+== A2-piega ==
+taglio (linea mediana, u): (11.20;6.65) → (12.40;5.75) → (16.00;5.75); pareti minime: sopra 1.50 u, sotto 1.27 u
+A2-piega/mark.svg: path=1 contorni=1 nodi=19 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  forma mark: micro-segmenti=0 maniglie quasi-assiali oblique=0 cubiche con flesso interno o due massimi di κ=4 salti di κ=7 [((132.0, 104.0), 0.13), ((90.0, 80.0), 0.088), ((120.0, 61.0), 0.099), ((50.0, 79.0), 0.065), ((108.0, 136.0), 0.158), ((150.0, 162.0), 0.269), ((120.0, 179.0), 0.122)]
+A2-piega/wordmark.svg: path=1 contorni=6 nodi=45 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-piega/mark-small-16.svg: path=1 contorni=1 nodi=52 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-piega/mark-small-24.svg: path=1 contorni=1 nodi=21 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-piega/mark-small-32.svg: path=1 contorni=1 nodi=21 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-piega/appicon-1024.svg: path=1 contorni=2 nodi=24 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  appicon: S x 302-722, y 233-791; punto (nodo o maniglia) più lontano dal centro 305 px ≤ 410: sì; taglio a 48 px = 2.11 px
+A2-piega/lockup.svg: path=1 contorni=7 nodi=64 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+
+== A2-giunto ==
+taglio (linea mediana, u): (11.60;5.75) → (16.00;5.75); pareti minime: sopra 1.69 u, sotto 2.69 u
+A2-giunto/mark.svg: path=1 contorni=1 nodi=17 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  forma mark: micro-segmenti=0 maniglie quasi-assiali oblique=0 cubiche con flesso interno o due massimi di κ=4 salti di κ=7 [((132.0, 104.0), 0.13), ((90.0, 80.0), 0.088), ((120.0, 61.0), 0.099), ((50.0, 79.0), 0.065), ((108.0, 136.0), 0.158), ((150.0, 162.0), 0.269), ((120.0, 179.0), 0.122)]
+A2-giunto/wordmark.svg: path=1 contorni=6 nodi=43 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-giunto/mark-small-16.svg: path=1 contorni=1 nodi=52 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-giunto/mark-small-24.svg: path=1 contorni=1 nodi=17 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-giunto/mark-small-32.svg: path=1 contorni=1 nodi=17 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+A2-giunto/appicon-1024.svg: path=1 contorni=2 nodi=22 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+  appicon: S x 302-722, y 233-791; punto (nodo o maniglia) più lontano dal centro 305 px ≤ 410: sì; taglio a 48 px = 2.11 px
+A2-giunto/lockup.svg: path=1 contorni=7 nodi=60 chiusi=sì direzioni=ok coordinate non intere=0 vietati=nessuno
+
+== giro 1, mark.svg (stessi controlli) ==
+  micro-segmenti=1 [((170.0, 164.0), (169.0, 163.0))] maniglie quasi-assiali oblique=2 [((190.0, 164.0), 82.1), ((190.0, 154.0), 85.6)] cubiche con flesso interno o due massimi di κ=4 salti di κ=7

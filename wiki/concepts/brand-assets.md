@@ -4,8 +4,9 @@ type: concept
 title: "SoliDS — Brand Assets"
 status: draft
 created: 2026-07-17
-updated: 2026-07-17
+updated: 2026-12-03
 sources:
+  - "raw/2026-12-03-logo-audit-logo-attuale.md"
   - "docs/raw/analisi-repository-2026-07-17.txt §1.3 docs/brand-assets/ — Asset centralizzati"
   - "docs/raw/analisi-repository-2026-07-17.txt §2.4 Consumer integration"
 ---
@@ -101,3 +102,27 @@ SoliDS e' in `CORPUS_REPOS` di soli-prof. Un push su `main` notifica re-ingest v
 - [[icon-system]] — sistema icone SolidsIcon + tematiche (diverso dagli asset brand)
 - [[design-system-overview]] — panoramica distribuzione e consumer
 - [[docs-structure]] — struttura docs/ e ruolo di brand-assets/ nel repo
+
+## Aggiornamenti (v2026-12-03)
+
+Audit tecnico del logo attuale, [[sources/logo-audit-logo-attuale]] (ispezione diretta dei file e dei punti d'uso nel repo, 03/12/2026). Le sezioni sopra restano come scritte il 2026-07-17; questi punti le correggono o le precisano.
+
+- **Gli SVG sono ricalchi da bitmap.** Tutti i 13 SVG di `soli-icons/` (8) e `soli-category-icons/` (5) hanno `version="1.0"`, DOCTYPE SVG 2001, `transform="translate(0,H) scale(0.1,-0.1)"` e coordinate relative irregolari (firma tipo potrace); 1-13 `<path>` per file con centinaia di segmenti; `width`/`height` in `pt`; nessun `<title>` né `role="img"`. Non sono un master vettoriale costruito.[^src: raw/2026-12-03-logo-audit-logo-attuale.md §2. Qualità del vettoriale]
+- **I `viewBox` non sono quadrati** e le varianti «4x3» non sono 4:3: logo 229×240, favicon 220×210, symbol 219×211, app-icon 223×240, apple-touch 221×249; `4x3-symbol-only-gold` 229×214, `4x3-with-text-mono` 229×240. Le etichette «1x1» e «4x3» della tabella Aspect ratio qui sopra non corrispondono quindi alle proporzioni reali.[^src: raw/2026-12-03-logo-audit-logo-attuale.md §2. Qualità del vettoriale]
+- **Il colore è fissato nel file** (`#000000` o `#a77b00`); nessuna variante segue il tema.[^src: raw/2026-12-03-logo-audit-logo-attuale.md §2. Qualità del vettoriale]
+- **Correzione dell'affermazione sulle versioni «theme-aware»**: la frase «Include versioni **theme-aware** (`soli-icon-*-theme`) … Esportate come componenti React da `@soli92/solids/icons`», nella sezione `soli-icons/`, **non è corretta**. Nei file SVG di `docs/brand-assets/soli-icons/` nessun nome contiene `theme`. `src/icons/glyphs-themed.tsx` esporta icone per i temi (Fantasy, Cyberpunk, Party), **non** versioni del logo: il logo non ha oggi alcuna variante theme-aware. Per le icone tematiche vedi [[icon-system]].[^src: raw/2026-12-03-logo-audit-logo-attuale.md §5. Incoerenze del web manifest]
+- **Il web manifest di Storybook** (`soli-storybook.webmanifest`) dichiara taglie che non corrispondono ai PNG: favicon `32x32` (reale 220×210), app-icon `120x120` (reale 223×240), apple-touch `120x120` (reale 221×249); mancano le icone 192 e 512 e un'icona `maskable`; `theme_color` `#2563EB` (blu), estraneo al colore del marchio (`#a77b00`, oro).[^src: raw/2026-12-03-logo-audit-logo-attuale.md §5. Incoerenze del web manifest]
+- **Leggibilità**: a 16 px il segno diventa una macchia grigia, a 32 px la «S» si intuisce appena; il favicon è lo stesso disegno completo (7 componenti visive sovrapposte) ridotto, senza variante semplificata.[^src: raw/2026-12-03-logo-audit-logo-attuale.md §3. Leggibilità alle piccole dimensioni]
+- **Punti d'uso nel repo**: `.storybook/manager.ts:35` (`brandImage`), `.storybook/manager-head.html`, `.storybook/preview-head.html`, il webmanifest, `src/stories/ui/logo-loader.stories.tsx:3-5`, `scripts/build.mjs:241-246` (copia di `soli-icons/` e `soli-category-icons/` in `dist/brand-assets/`).[^src: raw/2026-12-03-logo-audit-logo-attuale.md §4. Punti d'uso nel repo]
+- **Da salvare per il rifacimento**: nome «soli» e iniziale S (possibile monogramma), oro `#a77b00` (da verificare contro token e contrasto), struttura delle varianti da rifare con dimensioni corrette.[^src: raw/2026-12-03-logo-audit-logo-attuale.md §7. Cosa salvare per il rifacimento]
+- **Limite**: il giudizio che «ingranaggio + circuito + lettera iniziale» sia iconografia comune nel settore tech è opinione dell'autore dell'audit, da verificare con ricerca di anteriorità (GAP-018); le prove a 16/32 px sono ispezione visiva.
+
+Conoscenza di riferimento per il rifacimento: [[logo-indice]]. Lacuna aperta: GAP-019.
+
+### Decisione di ambito e contrasto dell'oro (2026-12-03)
+
+[[da-008-marchio-personale-soli-tre-forme]]: il logo è il marchio personale «soli», in tre forme. Contrasto misurato dell'oro attuale `#a77b00` (formula WCAG): 3,83:1 su `#ffffff`, 5,01:1 su `#0b0f14`, 5,48:1 su `#000000`.[^src: raw/2026-12-03-logo-decisioni-brand.md §Protocollo adottato] Su bianco è sotto 4,5:1: precisa il «da verificare contro token e contrasto» del punto «Da salvare».
+
+### Grafia del marchio (2026-12-03, successivo)
+
+Il marchio si scrive «Soli» (monogramma «S»); il nome tecnico del pacchetto `@soli92/solids` resta minuscolo. Dove sopra compare «soli» come nome del marchio, vale la grafia «Soli». Gli asset attuali non sono stati rifatti (GAP-019).[^src: raw/2026-12-03-logo-decisioni-brand.md §Aggiornamenti (v2026-12-03)]
