@@ -26,6 +26,10 @@ Documento `type: guideline` (2026-12-03) che riassume la pagina Storybook `docs/
 
 Tutto. Pagina: [[logo-linee-guida-soli-v1]]. Aggiornamenti non distruttivi in [[da-009-adozione-marchio-soli-v1]], [[brand-assets]], [[logo-indice]], [[sources/logo-adozione-marchio-v1]], `wiki/gaps.md` (GAP-019 chiuso, nota in GAP-026).
 
+## Aggiornamenti (v2026-12-03, minor G6)
+
+Il raw ha una sezione finale «Aggiornamenti (v2026-12-03, minor G6 risolti)». Superato quanto sopra sui minor aperti: i quattro minor G6 (small sfocate a 20 px e 33-39 px, tabelle a 375 px, sfondi Fantasy `#F0E6D2` 3,63:1 / `#E4D5BC` 3,11:1 / `#FAF6EE` 4,17:1, `LogoLoader` con reduced motion) sono risolti e verificati. Restano i controlli manuali dell'autore. Dettaglio in [[logo-linee-guida-soli-v1]].[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+
 ## Limiti
 
 - Contrasti, misure e esiti delle verifiche sono dichiarati dalla fonte, non rieseguiti dal keeper.

@@ -106,3 +106,18 @@ non verificata (GAP-018). Resta aperta la scelta del modello di licenza (GAP-026
   su GitHub e npm dopo il merge, avatar GitHub e npm, conferma della nota di licenza del marchio.
 - **GAP-019** (rifacimento degli asset del logo) si chiude: gli asset sono sostituiti nel pacchetto, in Storybook e nei
   componenti, con verifiche automatiche passate; restano come controlli manuali i punti sopra.
+
+## Aggiornamenti (v2026-12-03, minor G6 risolti)
+
+I quattro minor rimasti aperti dopo il visual oracle sono corretti sul branch `feat/logo-soli-v1` e verificati
+(build, test, `build-storybook`, render headless, axe invariato):
+
+- `LogoMark` sotto 40 px disegna la small alla sua taglia nativa, centrata su pixel interi (a 20 px: small 16 con
+  2 px di margine); le small non vengono mai scalate di un fattore non intero.
+- `LogoLoader` usa `motion-safe:animate-*`: con `prefers-reduced-motion: reduce` il monogramma resta fermo.
+- Gli sfondi del tema Fantasy sono ammessi per brand e mono positivo: `#F0E6D2` 3,63:1, `#E4D5BC` 3,11:1 (poco
+  margine), `#FAF6EE` 4,17:1 (punto Verderame); `design/logo/consegna/contrasti.md` rigenerato.
+- La pagina «Linee guida logo» a 375 px non scorre più in orizzontale: le tabelle scorrono da sole, il codice in linea
+  va a capo.
+
+Restano solo i controlli manuali dell'autore (favicon nel browser reale, README e avatar dopo il merge, licenza).

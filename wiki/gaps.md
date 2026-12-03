@@ -362,6 +362,8 @@ Gli SVG sono ricalchi da bitmap, i `viewBox` non sono quadrati, il colore è cab
 
 **Controlli manuali residui** (a carico dell'autore, non bloccano la chiusura): favicon in un browser reale (tab chiara e scura, 1× e 2×, Safari e Firefox); README su GitHub e npm dopo il merge; avatar GitHub e npm; conferma della nota di licenza del marchio (GAP-026). Minor aperti: `LogoMark` a 20 px e 33-39 px con resa sfocata; tabelle della pagina docs a 375 px; sfondo Fantasy `#F0E6D2` da aggiungere agli sfondi ammessi.
 
+**Aggiornamento (v2026-12-03, minor G6)** — Superato: i tre minor elencati sopra come aperti e il minor su `LogoLoader` e `prefers-reduced-motion` sono risolti: small alla taglia nativa sotto 40 px (nessun fattore non intero), sfondi Fantasy `#F0E6D2` 3,63:1, `#E4D5BC` 3,11:1 e `#FAF6EE` 4,17:1 ammessi, tabelle della pagina docs scorrevoli a 375 px, `LogoLoader` fermo con reduced motion. Restano solo i controlli manuali dell'autore.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+
 **Stato**: CHIUSO (2026-12-03)
 
 ---

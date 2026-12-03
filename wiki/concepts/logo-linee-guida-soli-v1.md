@@ -81,6 +81,17 @@ Il marchio «Soli» (nome, segno, wordmark, lockup) non ricade nella licenza MIT
 
 Da fare a mano dall'autore: favicon in un browser reale (tab chiara e scura, 1× e 2×, Safari e Firefox), README su GitHub e npm dopo il merge, avatar GitHub e npm, conferma della nota di licenza del marchio.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Verifiche G6 (2026-12-03)]
 
+## Aggiornamenti (v2026-12-03, minor G6)
+
+Superato: i quattro minor indicati sopra come aperti (lacuna dello sfondo Fantasy, `LogoMark` sfocato a 20 px e 33-39 px, tabelle a 375 px, `LogoLoader` e `prefers-reduced-motion`) sono risolti sul branch `feat/logo-soli-v1` e verificati dalla fonte (build, test, `build-storybook`, render headless, axe invariato).[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+
+- **Small alla taglia nativa**: sotto 40 px `LogoMark` disegna la small alla sua taglia nativa, centrata su pixel interi (a 20 px: small 16 con 2 px di margine). Le small non vengono mai scalate di un fattore non intero.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+- **Sfondi ammessi del tema Fantasy** (brand e mono positivo): `#F0E6D2` 3,63:1, `#E4D5BC` 3,11:1 (poco margine), `#FAF6EE` 4,17:1 (punto Verderame). `design/logo/consegna/contrasti.md` e' rigenerato.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+- **`LogoLoader`**: usa `motion-safe:animate-*`; con `prefers-reduced-motion: reduce` il monogramma resta fermo (superato il «pre-esistente» della sezione Accessibilita').[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+- **Pagina «Linee guida logo» a 375 px**: non scorre piu' in orizzontale; le tabelle scorrono da sole e il codice in linea va a capo.[^src: raw/2026-12-03-logo-linee-guida-e-integrazione.md §Aggiornamenti (v2026-12-03, minor G6 risolti)]
+
+Restano solo i controlli manuali dell'autore (favicon nel browser reale, README e avatar dopo il merge, licenza).
+
 ## Collegamenti
 
 [[da-009-adozione-marchio-soli-v1]], [[da-008-marchio-personale-soli-tre-forme]], [[brand-assets]], [[logo-indice]], [[sources/logo-linee-guida-integrazione]], GAP-019 (chiuso), GAP-018 e GAP-026 in `wiki/gaps.md`.
