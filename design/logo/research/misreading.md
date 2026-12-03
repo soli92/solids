@@ -22,6 +22,7 @@ in 3 persone su 3. Si chiede «cosa c'è scritto?» dopo una sola esposizione br
 | M4 | **s0li** / **5oli** / **50li** | «o» geometrica letta come zero; «s» squadrata letta come «5» | lettering geometrico squadrato, monospace | contropunzone della «o» rotondo, «s» con curve leggibili |
 | M5 | **soll** / **soli1** | «i» senza punto confusa con «l» o «1» | punto della «i» omesso o fuso con l'asta | punto visibile, staccato a 16 px |
 | M6 | **SOLL** / **SOIL** | in maiuscolo «I» e «L» senza grazie si confondono con «I» e «l» | grafia «SOLI» | se si sceglie il maiuscolo, «I» con grazie o «L» molto marcata |
+| M8 | **$** / «S barrata» | una S attraversata da un'asta o da un taglio diagonale (aggiunta dalla revisione G2, emersa in D5) | concetti a intaglio, tagli che attraversano tutta la S | il taglio non deve attraversare la S da parte a parte in diagonale né in verticale |
 | M7 | **sali** / **soh** | lettering corsivo o calligrafico | stili scritti a mano | evitare corsivi poco leggibili (anche per S2 «moda») |
 
 ## 2. Origine, significati e associazioni del nome

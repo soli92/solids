@@ -12,3 +12,5 @@ Una riga per gate o decisione, in ordine cronologico. Protocollo: `.claude/skill
 | 2026-12-03 | F1 | in corso | pronti: `board-riferimento.md`, `panorama-nome-soli.md` (16 soggetti; vicini più rischiosi: SolidJS, Google Project Soli, `solids` su npm), `cliche.md` (C1-C15), `misreading.md`. **Manca:** la ricerca manuale sui registri (`anteriorita-nome.md`), che decide se si può passare a F2 | — |
 | 2026-12-03 | F1 | **chiusa** | ricerca sui registri **saltata, rischio accettato dall'autore** (GAP-018 resta aperto; da fare prima di registrare o usare commercialmente il marchio) | autore |
 | 2026-12-03 | F2 | avviata | | — |
+| 2026-12-03 | F2 | **completata** | 6 direzioni (D1-D6), 43 bozze, foglio `exploration/03-confronto.html` | — |
+| 2026-12-03 | G2 | revisione fatta, **in attesa del test** | revisione separata `tests/g2-revisione.md`: 3 avanzano, 7 da rivedere, 33 scartate. Candidati A D5-05, B D1-04, C D2-06; riserva D3-05. Niente combinazioni fra direzioni (regola «un segno derivato dal wordmark»). Nuova lettura errata M8 «$». Il gate si chiude dopo il test di lettura con 3 persone (`tests/misreading-kit.html`) | ux-ui-reviewer |
