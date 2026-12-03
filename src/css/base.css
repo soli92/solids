@@ -22,6 +22,15 @@
   color-scheme: light;
 }
 
+/* ─── Marchio Soli ───────────────────────────────────────────
+ * Gli SVG di brand-assets/soli-logo/ colorano il punto con
+ * var(--soli-brand, #0B8673) / var(--soli-brand-on-dark, #2E9A86).
+ * Incollati inline in una pagina SoliDS, leggono i token del DS. */
+:root {
+  --soli-brand: var(--sd-color-soli-brand);
+  --soli-brand-on-dark: var(--sd-color-soli-brand-on-dark);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;

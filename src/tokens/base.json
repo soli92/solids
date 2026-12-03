@@ -64,7 +64,13 @@
     },
     "white": "#FFFFFF",
     "black": "#000000",
-    "transparent": "transparent"
+    "transparent": "transparent",
+    "soli": {
+      "_comment": "Colori fissi del marchio Soli v1 (design/logo/decisions.md, F5 Verderame). brand = punto della Ṡ su sfondi chiari, brand-on-dark = su sfondi scuri, ink = corpo neutro. Non cambiano col tema: per il componente usare color.logo.* (semantic).",
+      "brand": "#0B8673",
+      "brand-on-dark": "#2E9A86",
+      "ink": "#0B0F14"
+    }
   },
 
   "space": {

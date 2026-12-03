@@ -110,6 +110,10 @@
       "muted":      "#94a3b8",
       "primary":    "#3b82f6",
       "on-primary": "#f8fafc"
+    },
+    "logo": {
+      "ink":    "#FFFFFF",
+      "accent": "#2E9A86"
     }
   },
   "font": {

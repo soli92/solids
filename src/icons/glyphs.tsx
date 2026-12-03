@@ -1,6 +1,8 @@
 import * as React from "react";
 
 import { SolidsIcon, type SolidsIconProps } from "./solids-icon";
+import { LOGO_APPEARANCES, SoliLogoGraphic, soliMarkShapeFor } from "./logo";
+import { SOLI_LOGO_PATHS } from "./logo-paths";
 
 type IconProps = Omit<SolidsIconProps, "children">;
 
@@ -244,184 +246,77 @@ export const IconFolder = React.forwardRef<SVGSVGElement, IconProps>(function Ic
   );
 });
 
-type SoliBrandPalette = {
-  frame: string;
-  symbol: string;
-  wordmark: string;
-};
+// ── Soli: componenti deprecati ───────────────────────────────
+// Marchio Soli v1: stessi nomi, disegno nuovo. Mappatura vecchio → nuovo:
+//   «WithText» 4x3 → lockup orizzontale <Logo />
+//   «WithText» 1x1 → lockup verticale  <Logo variant="vertical" />
+//   «SymbolOnly»   → monogramma        <LogoMark />
+//   «Gold»  → corpo #0B0F14 + punto Verderame #0B8673 (fissi, come logo.svg)
+//   «Mono»  → un solo colore #0B0F14 (fisso, come logo-mono.svg con color #0B0F14)
+//   «Theme» → appearance="brand" (token --sd-color-logo-*, segue il tema)
+// `size` resta la larghezza in px del riquadro storico (1x1 120×120, 4x3 160×120,
+// symbol 1x1 120×90, symbol 4x3 160×90): il segno nuovo e' centrato nel riquadro,
+// quindi il layout di chi li usa non cambia.
 
-type SoliBrandIconProps = Omit<React.SVGProps<SVGSVGElement>, "color"> & {
+type SoliBrandIconProps = Omit<React.SVGProps<SVGSVGElement>, "color" | "ref"> & {
   size?: number;
 };
 
-const SoliBrandIcon = React.forwardRef<
-  SVGSVGElement,
-  SoliBrandIconProps & { showWordmark: boolean; wide: boolean; palette: SoliBrandPalette }
->(function SoliBrandIcon(
-  {
-    size = 96,
-    className,
-    style,
-    showWordmark,
-    wide,
-    palette,
-    ...props
-  },
-  ref
-) {
-  const width = wide ? 160 : 120;
-  const height = showWordmark ? 120 : 90;
-  const cx = wide ? 80 : 60;
-  const cy = 44;
-  const frameLeft = wide ? 16 : 12;
-  const frameRight = wide ? 144 : 108;
-  const frameTop = 8;
-  const frameBottom = 80;
-  const gearR = 16;
-  const gearTeeth = Array.from({ length: 8 }, (_, i) => i * (Math.PI / 4));
-  return (
-    <svg
-      ref={ref}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox={`0 0 ${width} ${height}`}
-      width={size}
-      height={(size * height) / width}
-      className={className}
-      style={style}
-      {...props}
-    >
-      <g fill="none" stroke={palette.frame} strokeWidth="2">
-        <rect x={frameLeft} y={frameTop} width={frameRight - frameLeft} height={frameBottom - frameTop} />
-        <polygon points={`${cx},${frameTop - 8} ${frameRight + 8},${cy} ${cx},${frameBottom + 8} ${frameLeft - 8},${cy}`} />
-        <line x1={frameLeft} y1={frameTop} x2={frameRight} y2={frameBottom} />
-        <line x1={frameRight} y1={frameTop} x2={frameLeft} y2={frameBottom} />
-        <line x1={cx} y1={frameTop} x2={cx} y2={frameBottom} />
-        <path d={`M${frameLeft + 10} ${cy + 8}h12`} />
-        <path d={`M${frameRight - 22} ${cy - 4}h12`} />
-      </g>
-      <g fill={palette.symbol} stroke={palette.symbol}>
-        {gearTeeth.map((a) => {
-          const x = cx + Math.cos(a) * (gearR + 5);
-          const y = cy + Math.sin(a) * (gearR + 5);
-          return <rect key={a} x={x - 2} y={y - 2} width="4" height="4" transform={`rotate(${(a * 180) / Math.PI} ${x} ${y})`} />;
-        })}
-        <circle cx={cx} cy={cy} r={gearR} />
-      </g>
-      <circle cx={cx} cy={cy} r={9} fill="white" />
-      <text
-        x={cx}
-        y={cy + 3}
-        textAnchor="middle"
-        fontFamily="Georgia, serif"
-        fontWeight="700"
-        fontSize="14"
-        fill={palette.symbol}
-      >
-        S
-      </text>
-      {showWordmark ? (
-        <text
-          x={cx}
-          y={108}
-          textAnchor="middle"
-          fontFamily="var(--sd-font-heading, Inter, sans-serif)"
-          fontWeight="700"
-          fontSize="18"
-          fill={palette.wordmark}
-        >
-          Soli
-        </text>
-      ) : null}
-    </svg>
-  );
-});
+const SOLI_MONO = { body: "var(--sd-color-soli-ink, #0B0F14)", accent: "var(--sd-color-soli-ink, #0B0F14)" };
+const SOLI_GOLD = { body: "var(--sd-color-soli-ink, #0B0F14)", accent: "var(--sd-color-soli-brand, #0B8673)" };
+const SOLI_THEME = LOGO_APPEARANCES.brand;
 
-const monoPalette: SoliBrandPalette = {
-  frame: "#0b0f14",
-  symbol: "#0b0f14",
-  wordmark: "#0b0f14",
+type LegacyForm = "with-text-1x1" | "with-text-4x3" | "symbol-1x1" | "symbol-4x3";
+const LEGACY_BOX: Record<LegacyForm, [number, number]> = {
+  "with-text-1x1": [120, 120],
+  "with-text-4x3": [160, 120],
+  "symbol-1x1": [120, 90],
+  "symbol-4x3": [160, 90],
 };
 
-const goldPalette: SoliBrandPalette = {
-  frame: "#b8922e",
-  symbol: "#c8a23a",
-  wordmark: "#0b0f14",
+const legacySoli = (
+  displayName: string,
+  form: LegacyForm,
+  palette: { body: string; accent: string }
+) => {
+  const [boxW, boxH] = LEGACY_BOX[form];
+  const Component = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(function LegacySoli({ size = 96, width: w, height: h, ...props }, ref) {
+    // Come prima, width/height numerici espliciti vincono su size.
+    const width = typeof w === "number" ? w : size;
+    const height = typeof h === "number" ? h : (width * boxH) / boxW;
+    const shape =
+      form === "with-text-1x1"
+        ? SOLI_LOGO_PATHS.vertical
+        : form === "with-text-4x3"
+          ? SOLI_LOGO_PATHS.horizontal
+          : soliMarkShapeFor(height);
+    return <SoliLogoGraphic ref={ref} shape={shape} palette={palette} width={width} height={height} {...props} />;
+  });
+  Component.displayName = displayName;
+  return Component;
 };
 
-const themedPalette: SoliBrandPalette = {
-  frame: "var(--sd-color-icon-primary)",
-  symbol: "var(--sd-color-icon-primary)",
-  wordmark: "var(--sd-color-text-primary)",
-};
-
-export const IconSoli1x1WithTextMono = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1WithTextMono(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide={false} palette={monoPalette} />;
-  }
-);
-
-export const IconSoli4x3WithTextMono = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3WithTextMono(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide palette={monoPalette} />;
-  }
-);
-
-export const IconSoli1x1SymbolOnlyMono = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1SymbolOnlyMono(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide={false} palette={monoPalette} />;
-  }
-);
-
-export const IconSoli4x3SymbolOnlyMono = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3SymbolOnlyMono(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide palette={monoPalette} />;
-  }
-);
-
-export const IconSoli1x1WithTextGold = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1WithTextGold(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide={false} palette={goldPalette} />;
-  }
-);
-
-export const IconSoli4x3WithTextGold = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3WithTextGold(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide palette={goldPalette} />;
-  }
-);
-
-export const IconSoli1x1SymbolOnlyGold = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1SymbolOnlyGold(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide={false} palette={goldPalette} />;
-  }
-);
-
-export const IconSoli4x3SymbolOnlyGold = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3SymbolOnlyGold(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide palette={goldPalette} />;
-  }
-);
-
-export const IconSoli1x1WithTextTheme = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1WithTextTheme(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide={false} palette={themedPalette} />;
-  }
-);
-
-export const IconSoli4x3WithTextTheme = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3WithTextTheme(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark wide palette={themedPalette} />;
-  }
-);
-
-export const IconSoli1x1SymbolOnlyTheme = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli1x1SymbolOnlyTheme(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide={false} palette={themedPalette} />;
-  }
-);
-
-export const IconSoli4x3SymbolOnlyTheme = React.forwardRef<SVGSVGElement, SoliBrandIconProps>(
-  function IconSoli4x3SymbolOnlyTheme(props, ref) {
-    return <SoliBrandIcon ref={ref} {...props} showWordmark={false} wide palette={themedPalette} />;
-  }
-);
+/** @deprecated Marchio Soli v1: usa `<Logo variant="vertical" appearance="neutral" />` (con `color` del corpo) o l'asset `brand-assets/soli-logo/logo-vertical-mono.svg`. */
+export const IconSoli1x1WithTextMono = legacySoli("IconSoli1x1WithTextMono", "with-text-1x1", SOLI_MONO);
+/** @deprecated Marchio Soli v1: usa `<Logo appearance="neutral" />` o l'asset `brand-assets/soli-logo/logo-mono.svg`. */
+export const IconSoli4x3WithTextMono = legacySoli("IconSoli4x3WithTextMono", "with-text-4x3", SOLI_MONO);
+/** @deprecated Marchio Soli v1: usa `<LogoMark appearance="neutral" />` o l'asset `brand-assets/soli-logo/logo-mark-mono.svg`. */
+export const IconSoli1x1SymbolOnlyMono = legacySoli("IconSoli1x1SymbolOnlyMono", "symbol-1x1", SOLI_MONO);
+/** @deprecated Marchio Soli v1: usa `<LogoMark appearance="neutral" />` o l'asset `brand-assets/soli-logo/logo-mark-mono.svg`. */
+export const IconSoli4x3SymbolOnlyMono = legacySoli("IconSoli4x3SymbolOnlyMono", "symbol-4x3", SOLI_MONO);
+/** @deprecated Marchio Soli v1: usa `<Logo variant="vertical" />` o l'asset `brand-assets/soli-logo/logo-vertical.svg`. */
+export const IconSoli1x1WithTextGold = legacySoli("IconSoli1x1WithTextGold", "with-text-1x1", SOLI_GOLD);
+/** @deprecated Marchio Soli v1: usa `<Logo />` o l'asset `brand-assets/soli-logo/logo.svg`. */
+export const IconSoli4x3WithTextGold = legacySoli("IconSoli4x3WithTextGold", "with-text-4x3", SOLI_GOLD);
+/** @deprecated Marchio Soli v1: usa `<LogoMark />` o l'asset `brand-assets/soli-logo/logo-mark.svg`. */
+export const IconSoli1x1SymbolOnlyGold = legacySoli("IconSoli1x1SymbolOnlyGold", "symbol-1x1", SOLI_GOLD);
+/** @deprecated Marchio Soli v1: usa `<LogoMark />` o l'asset `brand-assets/soli-logo/logo-mark.svg`. */
+export const IconSoli4x3SymbolOnlyGold = legacySoli("IconSoli4x3SymbolOnlyGold", "symbol-4x3", SOLI_GOLD);
+/** @deprecated Marchio Soli v1: usa `<Logo variant="vertical" appearance="brand" />`. */
+export const IconSoli1x1WithTextTheme = legacySoli("IconSoli1x1WithTextTheme", "with-text-1x1", SOLI_THEME);
+/** @deprecated Marchio Soli v1: usa `<Logo appearance="brand" />`. */
+export const IconSoli4x3WithTextTheme = legacySoli("IconSoli4x3WithTextTheme", "with-text-4x3", SOLI_THEME);
+/** @deprecated Marchio Soli v1: usa `<LogoMark appearance="brand" />`. */
+export const IconSoli1x1SymbolOnlyTheme = legacySoli("IconSoli1x1SymbolOnlyTheme", "symbol-1x1", SOLI_THEME);
+/** @deprecated Marchio Soli v1: usa `<LogoMark appearance="brand" />`. */
+export const IconSoli4x3SymbolOnlyTheme = legacySoli("IconSoli4x3SymbolOnlyTheme", "symbol-4x3", SOLI_THEME);

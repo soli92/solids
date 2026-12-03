@@ -1,0 +1,268 @@
+import { Meta } from "@storybook/blocks";
+import { Logo, LogoMark, LogoWordmark } from "../../src/icons";
+
+<Meta title="Foundations / Linee guida logo" />
+
+export const Tile = ({ dark = false, label, children }) => (
+  <figure style={{ margin: 0, display: "grid", gap: 6 }}>
+    <div
+      data-theme={dark ? "dark" : "light"}
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "center", gap: 24, flexWrap: "wrap",
+        minHeight: 120, padding: 24, borderRadius: 12,
+        border: "1px solid var(--sd-color-border-default)",
+        background: dark ? "#0B0F14" : "#FFFFFF",
+      }}
+    >
+      {children}
+    </div>
+    <figcaption style={{ fontFamily: "var(--sd-font-mono)", fontSize: 12, color: "var(--sd-color-text-secondary)" }}>{label}</figcaption>
+  </figure>
+);
+
+export const Grid = ({ children }) => (
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16, margin: "16px 0" }}>{children}</div>
+);
+
+# Linee guida logo
+
+Il marchio **«Soli»** v1 (2026-12-03): il segno **Ṡ** «Spina» (la S maiuscola del wordmark con il punto della «i»
+sopra) e il wordmark «Soli». Solo il punto della Ṡ è colorato, in **Verderame**. Il resto è neutro.
+
+Processo, gate e rischi accettati: `design/logo/decisions.md`. File sorgente: `design/logo/consegna/`.
+
+<Grid>
+  <Tile label="Logo (lockup orizzontale)"><Logo size={72} /></Tile>
+  <Tile dark label='Logo appearance="inverse"'><Logo size={72} appearance="inverse" /></Tile>
+</Grid>
+
+---
+
+## 1. Versioni
+
+| Forma | File | Componente | Uso |
+|---|---|---|---|
+| Lockup orizzontale (V1) | `logo.svg` | `<Logo />` | **forma primaria**: README, sito, testate |
+| Lockup verticale (V2) | `logo-vertical.svg` | `<Logo variant="vertical" />` | slot quadrati, social, og:image |
+| Wordmark (V3) | `logo-wordmark.svg` | `<LogoWordmark />` | dove il segno è già nella vista, firme. Il punto della «i» porta l'accento |
+| Monogramma (V4) | `logo-mark.svg` | `<LogoMark />` (≥ 40 px) | avatar, badge, testate compatte |
+| Monogramma small (V5) | `logo-mark-16/24/32.svg` | `<LogoMark />` (sotto 40 px, automatico) | favicon, icone di 16-39 px, alla taglia esatta o a multipli interi |
+| Mono (V6) | `*-mono.svg` | `appearance="neutral"` | stampa a un colore, sfondi colorati misurati |
+| Maskable (V7) | `logo-mark-maskable.svg` | — | solo manifest PWA e avatar circolari |
+| Lockup di prodotto (V8) | `logo-product-ds.svg` | — | Storybook e pacchetto SoliDS («Soli» + «DS» in Inter) |
+
+Gerarchia: il **lockup orizzontale** è la forma primaria finché il segno da solo è poco riconosciuto; il monogramma
+solo dove lo spazio lo impone (larghezza sotto 81 px o slot quadrato).
+
+<Grid>
+  <Tile label='Logo variant="vertical"'><Logo variant="vertical" size={112} /></Tile>
+  <Tile label="LogoWordmark"><LogoWordmark size={48} /></Tile>
+  <Tile label="LogoMark 64 · 32 · 16"><LogoMark size={64} /><LogoMark size={32} /><LogoMark size={16} /></Tile>
+</Grid>
+
+## 2. Costruzione
+
+Unità **u = 1/24 della tela del monogramma** (960 unità di disegno, quindi u = 40 unità del viewBox in ogni file).
+Spessori, raggi e luci sono multipli di u.
+
+| Misura | Valore |
+|---|---|
+| altezza x del wordmark | 10,5 u |
+| maiuscola S | 14,5 u |
+| ascendente della l | 15,25 u |
+| asta | 2,75 u |
+| punto della i, spina della S | 3,4 u |
+| lockup orizzontale | segno a 2× + luce **5 u** + wordmark, segno centrato sul corpo del wordmark |
+| lockup verticale | segno a 1,6× sopra il wordmark, luce **4 u** |
+| lockup di prodotto | lockup orizzontale + luce 5 u dal punto della i + «DS» (Inter SemiBold, maiuscole alte quanto la x) |
+
+Il viewBox di ogni file è stretto sull'inchiostro: l'area di rispetto non è nel file.
+
+## 3. Area di rispetto
+
+Spazio vuoto attorno al viewBox, su tutti i lati. Nessun altro elemento (testo, bordo, altro logo) dentro l'area; il
+bordo di un contenitore può toccarla. Valori scelti, non misurati da test **[da confermare]**.
+
+| Forma | Area di rispetto | Alla dimensione minima |
+|---|---|---|
+| lockup (orizzontale, verticale, prodotto) | **10 u** (≈ altezza x) | 13 px |
+| wordmark | **7 u** (≈ due punti della i) | 9 px |
+| monogramma | **4 u** (> il punto della Ṡ) | 8 px |
+| small, favicon, app icon | nessuna nel file: il margine è nella tela | — |
+
+In px: area = altezza del logo × (u dell'area) / (altezza del file in u). Lockup orizzontale: H × 10 / 38,2 ≈ **0,26 H**;
+wordmark: H × 7 / 15,6 ≈ **0,45 H**; monogramma: H × 4 / 19,1 ≈ **0,21 H**.
+
+## 4. Dimensioni minime
+
+Altezza in px CSS (DPR 1). Costanti nel codice: `LOGO_MIN_SIZE`.
+
+| Forma | Minimo | Larghezza al minimo |
+|---|---|---|
+| small (`LogoMark` sotto 40 px) | **16 px** | 16 px |
+| monogramma | **40 px** | 40 px |
+| wordmark | **20 px** | 43 px |
+| lockup orizzontale | **50 px** | 81 px |
+| lockup verticale | **65 px** | 43 px |
+| lockup di prodotto | **50 px** | 110 px |
+
+Sotto il minimo del lockup si usa il monogramma; sotto 40 px il componente passa da solo alle small 16/24/32,
+disegnate sulla griglia dei pixel. Stampa (non testata): lockup 13,2 mm, wordmark 5,3 mm, monogramma 10,6 mm d'altezza.
+
+## 5. Colori e varianti
+
+| Versione | Corpo | Punto | Token |
+|---|---|---|---|
+| **brand** | `#0B0F14` | Verderame `#0B8673` | `--sd-color-logo-ink`, `--sd-color-logo-accent` |
+| **brand su tema scuro** | `#FFFFFF` | `#2E9A86` | gli stessi token, ridefiniti dai temi scuri |
+| **inverse** | `#FFFFFF` | `#2E9A86` | `--sd-color-white`, `--sd-color-soli-brand-on-dark` |
+| **mono** (`neutral`) | `currentColor` | `currentColor` | colore del testo che lo contiene |
+
+Colori fissi del marchio nella palette base: `--sd-color-soli-brand` `#0B8673`, `--sd-color-soli-brand-on-dark`
+`#2E9A86`, `--sd-color-soli-ink` `#0B0F14`. Gli SVG dei file usano `var(--soli-brand, #0B8673)` e
+`var(--soli-brand-on-dark, #2E9A86)`; `base.css` collega questi nomi ai token del DS.
+
+Nel lockup il punto della «i» resta neutro (un solo accento). Nel wordmark da solo il punto della «i» porta il Verderame.
+Il tema **Zoro** (fondi verdi) usa il mono bianco: lì il punto Verderame scende sotto 3:1.
+
+## 6. Sfondi ammessi
+
+Regola interna: ogni elemento del segno ≥ **3:1** sullo sfondo (WCAG esenta i loghi; è una regola del marchio).
+
+| Versione | Sfondi | Contrasto minimo |
+|---|---|---|
+| brand | chiari: `#FFFFFF`, `#FAFBFC`, `#F6F9FF`, `#F0F2F5` | 4,01:1 (punto su `#F0F2F5`) |
+| inverse | scuri: `#111317`, `#0C0E12`, `#161922`, `#1E2430`, `#0B0F14`, `#000000` | 4,50:1 (punto su `#1E2430`) |
+| mono | colorati, solo dove supera 3:1 dopo averlo misurato | vedi `design/logo/consegna/contrasti.md` |
+
+Vietati: brand sullo scuro, inverse sul chiaro, qualunque versione a colori sul Verderame, sui colori semantici del DS
+(primary, danger, success, warning) e sui grigi medi. Foto e sfondi non uniformi: solo dentro un riquadro pieno ammesso,
+con l'area di rispetto.
+
+<Grid>
+  <Tile label="brand su #FFFFFF"><Logo size={56} /></Tile>
+  <Tile dark label="inverse su #0B0F14"><Logo size={56} appearance="inverse" /></Tile>
+</Grid>
+
+## 7. Usi scorretti
+
+Esempi visivi: **Foundations / Logo → Don'ts**.
+
+- Non deformare (stretch), non ruotare, non inclinare.
+- Non ricolorare il corpo o il punto; non aggiungere un secondo accento.
+- Non aggiungere ombre, contorni, gradienti, effetti.
+- Non ricomporre il lockup a mano (rapporti, luci o posizioni diverse): usare i file o i componenti.
+- Non scendere sotto le dimensioni minime; non invadere l'area di rispetto.
+- Non usare le versioni a colori sugli sfondi vietati (§6).
+- Non usare la vecchia icona con ingranaggio: i nomi `soli-icon-*` e `IconSoli*` restano solo per compatibilità e
+  mostrano già il disegno nuovo.
+
+## 8. Accessibilità
+
+- Il componente è `role="img"` con `aria-label="Soli"` di default. Il nome accessibile è il nome, **senza la parola
+  «logo»** (in un `<img>`: `alt="Soli"`).
+- Dentro un link il nome descrive la destinazione e va sul link; il logo è `decorative`.
+- Accanto al nome scritto in testo il logo è `decorative` (`aria-hidden="true"`, `focusable="false"`). `label=""`
+  equivale a `decorative`.
+
+```tsx
+<Logo />                                         // role="img" aria-label="Soli"
+<a href="/" aria-label="SoliDS, home"><Logo decorative /></a>
+<span><LogoMark size="xl" decorative /> SoliDS</span>
+```
+
+## 9. Uso nel codice
+
+```tsx
+import { Logo, LogoMark, LogoWordmark } from "@soli92/solids/icons";
+
+<Logo />                                   // lockup orizzontale, appearance="brand", 64 px
+<Logo variant="vertical" size={112} />     // lockup verticale
+<LogoWordmark size="xl" />                 // wordmark, 32 px
+<LogoMark size={64} />                     // monogramma master
+<LogoMark size="sm" />                     // 16 px: small sulla griglia dei pixel
+<Logo appearance="inverse" />              // riquadro scuro dentro un tema chiaro
+<Logo appearance="neutral" style={{ color: "#0B0F14" }} />  // mono
+```
+
+| Prop | Valori | Default |
+|---|---|---|
+| `variant` (`Logo`) | `"horizontal"` \| `"vertical"` | `"horizontal"` |
+| `appearance` | `"brand"` (segue il tema) \| `"neutral"` (`currentColor`) \| `"inverse"` | `"brand"` |
+| `size` | altezza: `sm` 16, `md` 20, `lg` 24, `xl` 32 (scala delle icone) o px | `Logo` 64 (verticale 96), altri `xl` |
+| `label` | nome accessibile | `"Soli"` |
+| `decorative` | `aria-hidden` | `false` |
+
+Gli altri attributi SVG (`className`, `style`, `ref`, `aria-*`) passano all'`<svg>`. Nel prodotto usare il
+componente invece dei file: segue i token del tema. I file scaricati non seguono il tema: scegliere la versione per lo
+sfondo di destinazione. Registry shadcn: i componenti sono nel blocco `@solids/solids-icons` (`logo.tsx`,
+`logo-paths.ts`).
+
+Favicon (set completo in `brand-assets/soli-logo/favicon/`):
+
+```html
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">   <!-- chiaro/scuro con prefers-color-scheme -->
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">            <!-- solo per le PWA -->
+```
+
+`favicon.ico` non conosce il tema: su una tab scura il corpo scende a 1,24:1. Vale solo per i browser che non usano
+la favicon SVG.
+
+### Compatibilità: nomi deprecati
+
+I nomi storici restano, con il disegno nuovo, e saranno rimossi in una futura major.
+
+| Deprecato | Usa invece |
+|---|---|
+| `IconSoli4x3WithText{Gold,Mono,Theme}` | `<Logo />` (Mono: `appearance="neutral"`) |
+| `IconSoli1x1WithText{Gold,Mono,Theme}` | `<Logo variant="vertical" />` |
+| `IconSoli{1x1,4x3}SymbolOnly{Gold,Mono,Theme}` | `<LogoMark />` |
+| `soli-icons/soli-icon-4x3-with-text-{gold,mono}.*` | `soli-logo/logo.svg`, `logo-mono.svg` (+ `png/`) |
+| `soli-icons/soli-icon-1x1-with-text-{gold,mono}.*` | `soli-logo/logo-vertical.svg`, `logo-vertical-mono.svg` |
+| `soli-icons/soli-icon-{1x1,4x3}-symbol-only-{gold,mono}.*` | `soli-logo/logo-mark.svg`, `logo-mark-mono.svg` |
+| `soli-category-icons/soli-icon-logo.*` | `soli-logo/logo.svg`, `png/logo.png` |
+| `soli-category-icons/soli-icon-symbol.*` | `soli-logo/logo-mark.svg`, `png/logo-mark.png` |
+| `soli-category-icons/soli-icon-favicon.*` | `soli-logo/favicon/icon.svg`, `favicon.ico` |
+| `soli-category-icons/soli-icon-apple-touch.*` | `soli-logo/favicon/apple-touch-icon.png` |
+| `soli-category-icons/soli-icon-app-icon.*` | `soli-logo/favicon/icon-512.png` |
+
+«Gold» → versione brand (corpo `#0B0F14` + punto Verderame, fissi); «Mono» → mono `#0B0F14` fisso; «Theme» →
+`appearance="brand"`. Per i componenti deprecati `size` resta la larghezza del riquadro storico e il segno nuovo è
+centrato nel riquadro, così il layout non cambia.
+
+## 10. Download
+
+Dal pacchetto: `@soli92/solids/brand-assets/soli-logo/…`. Da questo Storybook:
+
+| Forma | Brand | Mono | Inverse | PNG |
+|---|---|---|---|---|
+| lockup orizzontale | [logo.svg](soli-logo/logo.svg) | [logo-mono.svg](soli-logo/logo-mono.svg) | [logo-inverse.svg](soli-logo/logo-inverse.svg) | [logo.png](soli-logo/png/logo.png) |
+| lockup verticale | [logo-vertical.svg](soli-logo/logo-vertical.svg) | [mono](soli-logo/logo-vertical-mono.svg) | [inverse](soli-logo/logo-vertical-inverse.svg) | [png](soli-logo/png/logo-vertical.png) |
+| wordmark | [logo-wordmark.svg](soli-logo/logo-wordmark.svg) | [mono](soli-logo/logo-wordmark-mono.svg) | [inverse](soli-logo/logo-wordmark-inverse.svg) | [png](soli-logo/png/logo-wordmark.png) |
+| monogramma | [logo-mark.svg](soli-logo/logo-mark.svg) | [mono](soli-logo/logo-mark-mono.svg) | [inverse](soli-logo/logo-mark-inverse.svg) | [png](soli-logo/png/logo-mark.png) |
+| small 16/24/32 | [16](soli-logo/logo-mark-16.svg) · [24](soli-logo/logo-mark-24.svg) · [32](soli-logo/logo-mark-32.svg) | [16](soli-logo/logo-mark-16-mono.svg) · [24](soli-logo/logo-mark-24-mono.svg) · [32](soli-logo/logo-mark-32-mono.svg) | [16](soli-logo/logo-mark-16-inverse.svg) · [24](soli-logo/logo-mark-24-inverse.svg) · [32](soli-logo/logo-mark-32-inverse.svg) | — |
+| lockup di prodotto | [logo-product-ds.svg](soli-logo/logo-product-ds.svg) | [mono](soli-logo/logo-product-ds-mono.svg) | [inverse](soli-logo/logo-product-ds-inverse.svg) | [png](soli-logo/png/logo-product-ds.png) |
+| maskable | [logo-mark-maskable.svg](soli-logo/logo-mark-maskable.svg) | — | — | [png](soli-logo/png/logo-mark-maskable.png) |
+
+Favicon: [favicon.ico](soli-logo/favicon/favicon.ico) · [icon.svg](soli-logo/favicon/icon.svg) ·
+[apple-touch-icon.png](soli-logo/favicon/apple-touch-icon.png) · [icon-192.png](soli-logo/favicon/icon-192.png) ·
+[icon-512.png](soli-logo/favicon/icon-512.png) · [icon-maskable-512.png](soli-logo/favicon/icon-maskable-512.png) ·
+[site.webmanifest](soli-logo/favicon/site.webmanifest).
+
+PNG con sfondo trasparente, 2048 px di larghezza (lockup e wordmark) o 1024 × 1024 (monogramma). In un `<img>`
+`currentColor` vale nero: per il colore esatto `#0B0F14` usare l'SVG inline, il componente o i PNG.
+
+## 11. Marchio e licenza
+
+> **Proposta, da confermare dall'autore.** Il codice di SoliDS è sotto licenza MIT; **il marchio «Soli» (nome, segno Ṡ,
+> wordmark e lockup) non ricade nella licenza MIT**. È un marchio riservato dell'autore. È consentito usarlo senza
+> modifiche per riferirsi ai progetti Soli (per esempio in un README, in un articolo, in un link al progetto). Non è
+> consentito usarlo per prodotti o servizi di terzi, modificarlo, o in modo che suggerisca approvazione o affiliazione.
+> Modello di riferimento: marchio riservato con policy d'uso (Mozilla, Linux Foundation).
+
+- «DS» nel lockup di prodotto è disegnato con **Inter** 4.001 (SIL Open Font License 1.1); la licenza è archiviata in
+  `design/logo/consegna/_fonts/Inter-OFL.txt`.
+- L'anteriorità del nome e del segno **non è stata verificata** (GAP-018): va fatta prima di registrare il marchio o di
+  usarlo commercialmente.

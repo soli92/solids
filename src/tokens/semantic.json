@@ -111,6 +111,11 @@
       "muted":      "#6B7280",
       "primary":    "#2563EB",
       "on-primary": "#FFFFFF"
+    },
+    "logo": {
+      "_comment": "Marchio Soli v1 (EP logo, F6): ink = corpo del segno, accent = punto della Ṡ. Default chiaro; i temi scuri usano bianco + --sd-color-soli-brand-on-dark. Valori fissi del marchio (base color.soli), non colori del tema.",
+      "ink":    "#0B0F14",
+      "accent": "#0B8673"
     }
   },
 

@@ -1,8 +1,8 @@
 import * as React from "react";
 import { LogoLoader } from "@/components/ui/logo-loader";
-import logoPng from "../../../docs/brand-assets/soli-category-icons/soli-icon-logo.png";
-import logoSvg from "../../../docs/brand-assets/soli-category-icons/soli-icon-logo.svg";
-import symbolSvg from "../../../docs/brand-assets/soli-category-icons/soli-icon-symbol.svg";
+import logoMarkSvg from "../../../docs/brand-assets/soli-logo/logo-mark.svg";
+import logoSvg from "../../../docs/brand-assets/soli-logo/logo.svg";
+import logoMarkPng from "../../../docs/brand-assets/soli-logo/png/logo-mark.png";
 import type { Meta, StoryObj } from "@storybook/react";
 
 const meta = {
@@ -12,17 +12,18 @@ const meta = {
   argTypes: {
     src: {
       control: "select",
-      options: ["__default__", "logo-svg", "logo-png", "symbol-svg"],
+      options: ["__default__", "logo-mark-svg", "logo-mark-png", "logo-svg"],
       mapping: {
         __default__: undefined,
-        "logo-svg": logoSvg,
-        "logo-png": logoPng,
-        "symbol-svg": symbolSvg
+        "logo-mark-svg": logoMarkSvg,
+        "logo-mark-png": logoMarkPng,
+        "logo-svg": logoSvg
       }
     },
-    size: { control: { type: "range", min: 48, max: 220, step: 4 } },
+    size: { control: { type: "range", min: 16, max: 220, step: 4 } },
     animation: { control: "inline-radio", options: ["spin", "pulse", "none"] },
     durationMs: { control: { type: "range", min: 400, max: 4000, step: 100 } },
+    appearance: { control: "inline-radio", options: ["brand", "neutral", "inverse"] },
     alt: { control: "text" }
   },
 } satisfies Meta<typeof LogoLoader>;
@@ -34,10 +35,11 @@ type Story = StoryObj<typeof LogoLoader>;
 export const Playground: Story = {
   args: {
     src: undefined,
-    size: 120,
-    animation: "spin" as const,
+    size: 96,
+    animation: "pulse" as const,
     durationMs: 1400,
-    alt: "Loading"
+    appearance: "brand" as const,
+    alt: "Caricamento"
   },
   render: (args) => <LogoLoader {...args} />,
 };

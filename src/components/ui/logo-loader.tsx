@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { IconSoli4x3WithTextTheme } from "@/lib/icons";
+import { LogoMark, type LogoAppearance } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 type LogoLoaderAnimation = "spin" | "pulse" | "none";
@@ -8,13 +8,16 @@ type LogoLoaderAnimation = "spin" | "pulse" | "none";
 export interface LogoLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
    * Optional custom logo source (svg/png).
-   * When omitted, the loader uses the default Soli 4:3 theme-aware logo.
+   * When omitted, the loader uses the Soli monogram (<LogoMark appearance="brand">, theme-aware).
    */
   src?: string;
   alt?: string;
+  /** Width in px of the custom image; side of the square Soli monogram when `src` is omitted. */
   size?: number;
   animation?: LogoLoaderAnimation;
   durationMs?: number;
+  /** Colours of the Soli monogram (ignored with `src`). `brand` follows the theme; the overlay uses `inverse`. */
+  appearance?: LogoAppearance;
   imageClassName?: string;
 }
 
@@ -31,6 +34,7 @@ function LogoLoader({
   size = 96,
   animation = "spin",
   durationMs = 1400,
+  appearance = "brand",
   className,
   imageClassName,
   style,
@@ -62,10 +66,11 @@ function LogoLoader({
             className={cn("h-auto max-w-none", imageClassName)}
           />
         ) : (
-          <IconSoli4x3WithTextTheme
+          <LogoMark
             size={size}
-            aria-hidden
-            className={cn("h-auto", imageClassName)}
+            appearance={appearance}
+            decorative
+            className={cn(imageClassName)}
           />
         )}
       </div>
@@ -81,6 +86,7 @@ function LogoLoaderOverlay({
   durationMs = 1400,
   src,
   alt,
+  appearance = "inverse",
   imageClassName,
   style,
   className,
@@ -106,6 +112,7 @@ function LogoLoaderOverlay({
         size={size}
         animation={animation}
         durationMs={durationMs}
+        appearance={appearance}
         imageClassName={imageClassName}
       />
       {message ? (

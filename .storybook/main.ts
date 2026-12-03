@@ -21,6 +21,12 @@ const config: StorybookConfig = {
 
   stories: ["../docs/**/*.mdx", "../src/**/*.stories.@(js|jsx|ts|tsx|mdx)"],
   staticDirs: [
+    // Marchio Soli v1: favicon set, lockup per brandImage, asset scaricabili dalle linee guida.
+    {
+      from: "../docs/brand-assets/soli-logo",
+      to: "/soli-logo",
+    },
+    // Deprecato (nomi soli-icon-* con il disegno nuovo): resta servito per i link esistenti.
     {
       from: "../docs/brand-assets/soli-category-icons",
       to: "/soli-category-icons",

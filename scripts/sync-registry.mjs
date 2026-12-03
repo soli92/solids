@@ -103,7 +103,7 @@ const registry = {
       type: "registry:lib",
       title: "SoliDS — icone SVG",
       description:
-        "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary). Richiede @solids/solids-utils.",
+        "Set di icone stroke allineate ai token `--sd-color-icon-*` (varianti default, muted, primary, on-primary) e marchio Soli v1 (`Logo`, `LogoMark`, `LogoWordmark`, token `--sd-color-logo-*`; gli `IconSoli*` sono deprecati). Richiede @solids/solids-utils.",
       registryDependencies: ["@solids/solids-utils"],
       dependencies: ["react"],
       files: iconFiles,

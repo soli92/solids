@@ -231,13 +231,17 @@ const main = () => {
   cpSync(join(SRC, "css", "tailwind.css"), join(DIST, "css", "tailwind.css"));
 
   cpSync(join(SRC, "tailwind", "preset.cjs"), join(DIST, "tailwind", "preset.cjs"));
-  transpileTs(join(SRC, "icons", "solids-icon.tsx"), join(DIST, "icons", "solids-icon.js"));
-  transpileTs(join(SRC, "icons", "glyphs.tsx"), join(DIST, "icons", "glyphs.js"));
-  transpileTs(join(SRC, "icons", "glyphs-themed.tsx"), join(DIST, "icons", "glyphs-themed.js"));
-  transpileTs(join(SRC, "icons", "index.ts"), join(DIST, "icons", "index.js"));
+  for (const f of readdirSync(join(SRC, "icons")).filter((x) => /\.tsx?$/.test(x))) {
+    transpileTs(join(SRC, "icons", f), join(DIST, "icons", f.replace(/\.tsx?$/, ".js")));
+  }
   transpileTs(join(SRC, "scaffold", "pane-resize.ts"), join(DIST, "scaffold", "pane-resize.js"));
   transpileTs(join(SRC, "scaffold", "index.ts"), join(DIST, "scaffold", "index.js"));
   emitDeclarations([join(SRC, "scaffold", "index.ts")], join(DIST, "scaffold"));
+  // Marchio Soli v1: nomi canonici (logo*.svg, png/, favicon/).
+  cpSync(join("docs", "brand-assets", "soli-logo"), join(DIST, "brand-assets", "soli-logo"), {
+    recursive: true,
+  });
+  // Deprecati dal marchio v1: stessi nomi soli-icon-*, disegno nuovo.
   cpSync(join("docs", "brand-assets", "soli-icons"), join(DIST, "brand-assets", "soli-icons"), {
     recursive: true,
   });
@@ -307,8 +311,10 @@ const main = () => {
   console.log(`   dist/css/index.css (variables → themes → shadcn → base → utilities)`);
   console.log(`   dist/icons/index.js`);
   console.log(`   dist/scaffold/index.{js,d.ts} (pane drag handle)`);
-  console.log(`   dist/brand-assets/soli-icons/*.{svg,png}`);
-  console.log(`   dist/brand-assets/soli-category-icons/soli-icon-{app-icon|apple-touch|favicon|logo|symbol}.{svg,png}`);
+  console.log(`   dist/icons/logo.js (<Logo>, <LogoMark>, <LogoWordmark>)`);
+  console.log(`   dist/brand-assets/soli-logo/logo*.svg, png/, favicon/`);
+  console.log(`   dist/brand-assets/soli-icons/*.{svg,png} (deprecato)`);
+  console.log(`   dist/brand-assets/soli-category-icons/soli-icon-{app-icon|apple-touch|favicon|logo|symbol}.{svg,png} (deprecato)`);
   console.log(`   dist/brand-assets/workspace-icons/**/*.{svg,png}`);
   console.log(`   dist/brand-assets/workspace-icons-normalized/soli-icon-*`);
   console.log(`   dist/brand-assets/workspace-icons-normalized/index.{js,d.ts,json}`);

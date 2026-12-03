@@ -110,6 +110,11 @@
       "muted":      "#6ee7b7",
       "primary":    "#34d399",
       "on-primary": "#022c22"
+    },
+    "logo": {
+      "_comment": "Su verde (surface/elevated) il punto Verderame scende sotto 3:1: il marchio passa al mono bianco (design/logo/consegna/contrasti.md).",
+      "ink":    "#FFFFFF",
+      "accent": "#FFFFFF"
     }
   },
   "font": {
