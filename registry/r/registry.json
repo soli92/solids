@@ -28,25 +28,6 @@
       ]
     },
     {
-      "name": "solids-button",
-      "type": "registry:ui",
-      "title": "SoliDS Button",
-      "description": "Solo Button (Radix Slot + CVA).",
-      "dependencies": [
-        "@radix-ui/react-slot",
-        "class-variance-authority"
-      ],
-      "registryDependencies": [
-        "@solids/solids-utils"
-      ],
-      "files": [
-        {
-          "path": "registry/solids/button/button.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "solids-icons",
       "type": "registry:lib",
       "title": "SoliDS — icone SVG",
@@ -410,6 +391,1275 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "solids-accordion",
+      "type": "registry:ui",
+      "title": "SoliDS Accordion",
+      "description": "Solo Accordion, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-accordion@^1.2.12",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/accordion/accordion.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-alert-dialog",
+      "type": "registry:ui",
+      "title": "SoliDS Alert Dialog",
+      "description": "Solo Alert Dialog, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-alert-dialog@^1.1.15",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/alert-dialog/alert-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-alert",
+      "type": "registry:ui",
+      "title": "SoliDS Alert",
+      "description": "Solo Alert, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/alert/alert.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-aspect-ratio",
+      "type": "registry:ui",
+      "title": "SoliDS Aspect Ratio",
+      "description": "Solo Aspect Ratio, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-aspect-ratio@^1.1.8"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/solids/aspect-ratio/aspect-ratio.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-avatar",
+      "type": "registry:ui",
+      "title": "SoliDS Avatar",
+      "description": "Solo Avatar, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-avatar@^1.1.11"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/avatar/avatar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-badge",
+      "type": "registry:ui",
+      "title": "SoliDS Badge",
+      "description": "Solo Badge, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/badge/badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-breadcrumb",
+      "type": "registry:ui",
+      "title": "SoliDS Breadcrumb",
+      "description": "Solo Breadcrumb, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/breadcrumb/breadcrumb.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-button-group",
+      "type": "registry:ui",
+      "title": "SoliDS Button Group",
+      "description": "Solo Button Group, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-separator",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/button-group/button-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-button",
+      "type": "registry:ui",
+      "title": "SoliDS Button",
+      "description": "Solo Button, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/button/button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-calendar",
+      "type": "registry:ui",
+      "title": "SoliDS Calendar",
+      "description": "Solo Calendar, con le sue dipendenze.",
+      "dependencies": [
+        "lucide-react@^1.3.0",
+        "react-day-picker@^9.14.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/calendar/calendar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-card",
+      "type": "registry:ui",
+      "title": "SoliDS Card",
+      "description": "Solo Card, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/card/card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-carousel",
+      "type": "registry:ui",
+      "title": "SoliDS Carousel",
+      "description": "Solo Carousel, con le sue dipendenze.",
+      "dependencies": [
+        "embla-carousel-react@^8.6.0",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/carousel/carousel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-chart",
+      "type": "registry:ui",
+      "title": "SoliDS Chart",
+      "description": "Solo Chart, con le sue dipendenze.",
+      "dependencies": [
+        "recharts@^2.15.4"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/chart/chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-chat",
+      "type": "registry:ui",
+      "title": "SoliDS Chat",
+      "description": "Solo Chat, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/chat/chat.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-checkbox",
+      "type": "registry:ui",
+      "title": "SoliDS Checkbox",
+      "description": "Solo Checkbox, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-checkbox@^1.3.3",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/checkbox/checkbox.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-collapsible",
+      "type": "registry:ui",
+      "title": "SoliDS Collapsible",
+      "description": "Solo Collapsible, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-collapsible@^1.1.12"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/solids/collapsible/collapsible.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-command",
+      "type": "registry:ui",
+      "title": "SoliDS Command",
+      "description": "Solo Command, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-dialog@^1.1.15",
+        "cmdk@^1.1.1",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-dialog",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/command/command.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-context-menu",
+      "type": "registry:ui",
+      "title": "SoliDS Context Menu",
+      "description": "Solo Context Menu, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-context-menu@^2.2.16",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/context-menu/context-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-dialog",
+      "type": "registry:ui",
+      "title": "SoliDS Dialog",
+      "description": "Solo Dialog, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-dialog@^1.1.15",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/dialog/dialog.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-drawer",
+      "type": "registry:ui",
+      "title": "SoliDS Drawer",
+      "description": "Solo Drawer, con le sue dipendenze.",
+      "dependencies": [
+        "vaul@^1.1.2"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/drawer/drawer.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-dropdown-menu",
+      "type": "registry:ui",
+      "title": "SoliDS Dropdown Menu",
+      "description": "Solo Dropdown Menu, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-dropdown-menu@^2.1.16",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/dropdown-menu/dropdown-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-empty",
+      "type": "registry:ui",
+      "title": "SoliDS Empty",
+      "description": "Solo Empty, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/empty/empty.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-fab",
+      "type": "registry:ui",
+      "title": "SoliDS Fab",
+      "description": "Solo Fab, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/fab/fab.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-field",
+      "type": "registry:ui",
+      "title": "SoliDS Field",
+      "description": "Solo Field, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-label",
+        "@solids/solids-separator",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/field/field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-form",
+      "type": "registry:ui",
+      "title": "SoliDS Form",
+      "description": "Solo Form, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-label@^2.1.8",
+        "@radix-ui/react-slot@^1.2.4",
+        "lucide-react@^1.3.0",
+        "react-hook-form@^7.72.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-label",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/form/form.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-hover-card",
+      "type": "registry:ui",
+      "title": "SoliDS Hover Card",
+      "description": "Solo Hover Card, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-hover-card@^1.1.15",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/hover-card/hover-card.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-input-group",
+      "type": "registry:ui",
+      "title": "SoliDS Input Group",
+      "description": "Solo Input Group, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-input",
+        "@solids/solids-textarea",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/input-group/input-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-input-otp",
+      "type": "registry:ui",
+      "title": "SoliDS Input Otp",
+      "description": "Solo Input Otp, con le sue dipendenze.",
+      "dependencies": [
+        "input-otp@^1.4.2",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/input-otp/input-otp.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-input",
+      "type": "registry:ui",
+      "title": "SoliDS Input",
+      "description": "Solo Input, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/input/input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-item",
+      "type": "registry:ui",
+      "title": "SoliDS Item",
+      "description": "Solo Item, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-separator",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/item/item.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-kbd",
+      "type": "registry:ui",
+      "title": "SoliDS Kbd",
+      "description": "Solo Kbd, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/kbd/kbd.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-label",
+      "type": "registry:ui",
+      "title": "SoliDS Label",
+      "description": "Solo Label, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-label@^2.1.8",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/label/label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-loading-indicator",
+      "type": "registry:ui",
+      "title": "SoliDS Loading Indicator",
+      "description": "Solo Loading Indicator, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/loading-indicator/loading-indicator.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/hooks/use-web-animation.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "solids-logo-loader",
+      "type": "registry:ui",
+      "title": "SoliDS Logo Loader",
+      "description": "Solo Logo Loader, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-icons",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/logo-loader/logo-loader.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-menubar",
+      "type": "registry:ui",
+      "title": "SoliDS Menubar",
+      "description": "Solo Menubar, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-menubar@^1.1.16",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/menubar/menubar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-navigation-bar",
+      "type": "registry:ui",
+      "title": "SoliDS Navigation Bar",
+      "description": "Solo Navigation Bar, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/navigation-bar/navigation-bar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-navigation-menu",
+      "type": "registry:ui",
+      "title": "SoliDS Navigation Menu",
+      "description": "Solo Navigation Menu, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-navigation-menu@^1.2.14",
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/navigation-menu/navigation-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-navigation-rail",
+      "type": "registry:ui",
+      "title": "SoliDS Navigation Rail",
+      "description": "Solo Navigation Rail, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/navigation-rail/navigation-rail.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-pagination",
+      "type": "registry:ui",
+      "title": "SoliDS Pagination",
+      "description": "Solo Pagination, con le sue dipendenze.",
+      "dependencies": [
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/pagination/pagination.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-popover",
+      "type": "registry:ui",
+      "title": "SoliDS Popover",
+      "description": "Solo Popover, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-popover@^1.1.15",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/popover/popover.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-progress",
+      "type": "registry:ui",
+      "title": "SoliDS Progress",
+      "description": "Solo Progress, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-progress@^1.1.8"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/progress/progress.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/hooks/use-web-animation.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "solids-radio-group",
+      "type": "registry:ui",
+      "title": "SoliDS Radio Group",
+      "description": "Solo Radio Group, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-radio-group@^1.3.8"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/radio-group/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-resizable",
+      "type": "registry:ui",
+      "title": "SoliDS Resizable",
+      "description": "Solo Resizable, con le sue dipendenze.",
+      "dependencies": [
+        "lucide-react@^1.3.0",
+        "react-resizable-panels@^4.7.5"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/resizable/resizable.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-scaffold",
+      "type": "registry:ui",
+      "title": "SoliDS Scaffold",
+      "description": "Solo Scaffold, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/scaffold/scaffold.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-scroll-area",
+      "type": "registry:ui",
+      "title": "SoliDS Scroll Area",
+      "description": "Solo Scroll Area, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-scroll-area@^1.2.10"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/scroll-area/scroll-area.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-select",
+      "type": "registry:ui",
+      "title": "SoliDS Select",
+      "description": "Solo Select, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-select@^2.2.6",
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-input",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/select/select.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-separator",
+      "type": "registry:ui",
+      "title": "SoliDS Separator",
+      "description": "Solo Separator, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-separator@^1.1.8"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/separator/separator.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-sheet",
+      "type": "registry:ui",
+      "title": "SoliDS Sheet",
+      "description": "Solo Sheet, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-dialog@^1.1.15",
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/sheet/sheet.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-sidebar",
+      "type": "registry:ui",
+      "title": "SoliDS Sidebar",
+      "description": "Solo Sidebar, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slot@^1.2.4",
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-input",
+        "@solids/solids-separator",
+        "@solids/solids-sheet",
+        "@solids/solids-skeleton",
+        "@solids/solids-tooltip",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/sidebar/sidebar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/hooks/use-mobile.tsx",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "solids-skeleton",
+      "type": "registry:ui",
+      "title": "SoliDS Skeleton",
+      "description": "Solo Skeleton, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/skeleton/skeleton.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-slider",
+      "type": "registry:ui",
+      "title": "SoliDS Slider",
+      "description": "Solo Slider, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-slider@^1.3.6"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/slider/slider.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-sonner",
+      "type": "registry:ui",
+      "title": "SoliDS Sonner",
+      "description": "Solo Sonner, con le sue dipendenze.",
+      "dependencies": [
+        "next-themes@^0.4.6",
+        "sonner@^2.0.7"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/solids/sonner/sonner.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-spinner",
+      "type": "registry:ui",
+      "title": "SoliDS Spinner",
+      "description": "Solo Spinner, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-loading-indicator",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/spinner/spinner.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/hooks/use-web-animation.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "solids-split-button",
+      "type": "registry:ui",
+      "title": "SoliDS Split Button",
+      "description": "Solo Split Button, con le sue dipendenze.",
+      "dependencies": [
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/split-button/split-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-switch",
+      "type": "registry:ui",
+      "title": "SoliDS Switch",
+      "description": "Solo Switch, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-switch@^1.2.6",
+        "lucide-react@^1.3.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/switch/switch.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-table",
+      "type": "registry:ui",
+      "title": "SoliDS Table",
+      "description": "Solo Table, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/table/table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-tabs",
+      "type": "registry:ui",
+      "title": "SoliDS Tabs",
+      "description": "Solo Tabs, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-tabs@^1.1.13",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/tabs/tabs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-textarea",
+      "type": "registry:ui",
+      "title": "SoliDS Textarea",
+      "description": "Solo Textarea, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-input",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/textarea/textarea.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-toast",
+      "type": "registry:ui",
+      "title": "SoliDS Toast",
+      "description": "Solo Toast, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-toast@^1.2.15",
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.3.0",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/toast/toast.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
+    },
+    {
+      "name": "solids-toaster",
+      "type": "registry:ui",
+      "title": "SoliDS Toaster",
+      "description": "Solo Toaster, con le sue dipendenze.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@solids/solids-toast"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/toaster/toaster.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/solids/hooks/use-toast.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "solids-toggle-group",
+      "type": "registry:ui",
+      "title": "SoliDS Toggle Group",
+      "description": "Solo Toggle Group, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-toggle-group@^1.1.11",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button-group",
+        "@solids/solids-toggle",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/toggle-group/toggle-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-toggle",
+      "type": "registry:ui",
+      "title": "SoliDS Toggle",
+      "description": "Solo Toggle, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-toggle@^1.1.10",
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/toggle/toggle.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-toolbar",
+      "type": "registry:ui",
+      "title": "SoliDS Toolbar",
+      "description": "Solo Toolbar, con le sue dipendenze.",
+      "dependencies": [
+        "class-variance-authority@^0.7.1"
+      ],
+      "registryDependencies": [
+        "@solids/solids-button",
+        "@solids/solids-separator",
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/toolbar/toolbar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "solids-tooltip",
+      "type": "registry:ui",
+      "title": "SoliDS Tooltip",
+      "description": "Solo Tooltip, con le sue dipendenze.",
+      "dependencies": [
+        "@radix-ui/react-tooltip@^1.2.8",
+        "tw-animate-css@^1.4.0"
+      ],
+      "registryDependencies": [
+        "@solids/solids-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/solids/tooltip/tooltip.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "css": {
+        "@import \"tw-animate-css\"": {}
+      }
     }
   ]
 }

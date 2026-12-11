@@ -1,6 +1,13 @@
 /**
  * Mirrors src/lib, src/hooks, src/components/ui → registry/solids/*
- * and writes registry.json (solids-utils, solids-button, solids-ui block).
+ * and writes registry.json: solids-utils, solids-icons, the solids-ui kit and one item per
+ * component (`solids-<name>`, e.g. `npx shadcn add @solids/solids-chat`).
+ *
+ * A component item is derived from the imports of its file: npm packages become `dependencies`
+ * (ranges from solids-ui-npm-deps.json, then package.json), `@/components/ui/<x>` becomes
+ * `@solids/solids-<x>`, `@/lib/utils|initials|pane-resize` becomes `@solids/solids-utils`,
+ * `@/lib/icons` becomes `@solids/solids-icons`, and the `@/hooks/<x>` it uses ship in its files
+ * (their own imports resolved the same way).
  */
 import {
   cpSync,
@@ -72,6 +79,85 @@ if (existsSync(iconsSrc)) {
 
 const blockFiles = [...hookFiles, ...uiFiles];
 
+/* ---------------------------------------------------------------- component items */
+
+const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+const RANGES = { ...pkg.devDependencies, ...pkg.dependencies, ...uiNpm };
+const PEERS = new Set(["react", "react-dom"]);
+const UTILS = new Set(["@/lib/utils", "@/lib/initials", "@/lib/pane-resize"]);
+const ANIMATE = /\b(?:animate-(?:in|out)|fade-(?:in|out)|zoom-(?:in|out)|slide-(?:in|out)-from)/;
+
+function importsOf(text) {
+  return [...text.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)].map((m) => m[1]);
+}
+
+function npmName(spec) {
+  const parts = spec.split("/");
+  return spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
+
+function hookFile(name) {
+  return readdirSync(hooksSrc).find((f) => f.replace(/\.tsx?$/, "") === name);
+}
+
+function title(name) {
+  return name.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+}
+
+function componentItem(file) {
+  const name = basename(file, ".tsx");
+  const deps = new Set();
+  const regDeps = new Set();
+  const files = [{ path: `registry/solids/${name}/${file}`, type: "registry:ui" }];
+  const seenHooks = new Set();
+  let animated = false;
+  const visit = (text) => {
+    animated ||= ANIMATE.test(text);
+    for (const spec of importsOf(text)) {
+      if (spec.startsWith("@/components/ui/")) {
+        const other = spec.slice("@/components/ui/".length);
+        if (other !== name) regDeps.add(`@solids/solids-${other}`);
+      } else if (UTILS.has(spec)) {
+        regDeps.add("@solids/solids-utils");
+      } else if (spec === "@/lib/icons" || spec.startsWith("@/lib/icons/")) {
+        regDeps.add("@solids/solids-icons");
+      } else if (spec.startsWith("@/hooks/")) {
+        const hook = hookFile(spec.slice("@/hooks/".length));
+        if (!hook) throw new Error(`${file}: hook not found for ${spec}`);
+        if (!seenHooks.has(hook)) {
+          seenHooks.add(hook);
+          files.push({ path: `registry/solids/hooks/${hook}`, type: "registry:hook" });
+          visit(readFileSync(join(hooksSrc, hook), "utf8"));
+        }
+      } else if (spec.startsWith("@/") || spec.startsWith(".")) {
+        throw new Error(`${file}: unsupported import ${spec}`);
+      } else {
+        const dep = npmName(spec);
+        if (!PEERS.has(dep)) deps.add(RANGES[dep] ? `${dep}@${RANGES[dep]}` : dep);
+      }
+    }
+  };
+  visit(readFileSync(join(uiSrc, file), "utf8"));
+  const item = {
+    name: `solids-${name}`,
+    type: "registry:ui",
+    title: `SoliDS ${title(name)}`,
+    description: `Solo ${title(name)}, con le sue dipendenze.`,
+    dependencies: [...deps].sort(),
+    registryDependencies: [...regDeps].sort(),
+    files,
+  };
+  if (animated) {
+    item.dependencies = [...new Set([...item.dependencies, `tw-animate-css@${RANGES["tw-animate-css"]}`])].sort();
+    item.css = { '@import "tw-animate-css"': {} };
+  }
+  return item;
+}
+
+function componentItems() {
+  return readdirSync(uiSrc).filter((x) => x.endsWith(".tsx")).sort().map(componentItem);
+}
+
 const registry = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: "solids",
@@ -88,15 +174,6 @@ const registry = {
         { path: "registry/solids/utils/initials.ts", type: "registry:lib" },
         { path: "registry/solids/utils/pane-resize.ts", type: "registry:lib" },
       ],
-    },
-    {
-      name: "solids-button",
-      type: "registry:ui",
-      title: "SoliDS Button",
-      description: "Solo Button (Radix Slot + CVA).",
-      dependencies: ["@radix-ui/react-slot", "class-variance-authority"],
-      registryDependencies: ["@solids/solids-utils"],
-      files: [{ path: "registry/solids/button/button.tsx", type: "registry:ui" }],
     },
     {
       name: "solids-icons",
@@ -119,6 +196,7 @@ const registry = {
       css: { '@import "tw-animate-css"': {} },
       files: blockFiles,
     },
+    ...componentItems(),
   ],
 };
 

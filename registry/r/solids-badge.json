@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-badge",
+  "title": "SoliDS Badge",
+  "description": "Solo Badge, con le sue dipendenze.",
+  "dependencies": [
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/badge/badge.tsx",
+      "content": "import * as React from \"react\"\nimport { cva, type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\n\n/**\n * Varianti shadcn rese come label compatta M3. Aggiunte:\n * - `dot`: badge M3 piccolo (6px), senza contenuto.\n * - `count`: badge M3 grande (16px, pill) per contatori di notifiche.\n */\nconst badgeVariants = cva(\n  \"motion-m3 inline-flex shrink-0 items-center whitespace-nowrap border focus-ring\",\n  {\n    variants: {\n      variant: {\n        default:\n          \"sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-primary-container px-2 text-primary-container-foreground\",\n        secondary:\n          \"sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-secondary px-2 text-secondary-foreground\",\n        destructive:\n          \"sd-type-label-medium h-6 rounded-corner-sm border-transparent bg-destructive-container px-2 text-destructive-container-foreground\",\n        outline:\n          \"sd-type-label-medium h-6 rounded-corner-sm border-outline-variant bg-transparent px-2 text-on-surface-variant\",\n        dot: \"size-1.5 rounded-corner-full border-transparent bg-destructive p-0\",\n        count:\n          \"sd-type-label-small h-4 min-w-4 justify-center rounded-corner-full border-transparent bg-destructive px-1 text-destructive-foreground\",\n      },\n    },\n    defaultVariants: {\n      variant: \"default\",\n    },\n  }\n)\n\nexport interface BadgeProps\n  extends React.HTMLAttributes<HTMLDivElement>,\n    VariantProps<typeof badgeVariants> {}\n\nfunction Badge({ className, variant, ...props }: BadgeProps) {\n  return (\n    <div className={cn(badgeVariants({ variant }), className)} {...props} />\n  )\n}\n\nexport { Badge, badgeVariants }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

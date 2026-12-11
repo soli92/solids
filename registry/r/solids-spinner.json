@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-spinner",
+  "title": "SoliDS Spinner",
+  "description": "Solo Spinner, con le sue dipendenze.",
+  "dependencies": [],
+  "registryDependencies": [
+    "@solids/solids-loading-indicator",
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/spinner/spinner.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/lib/utils\"\nimport { LoadingIndicator } from \"@/components/ui/loading-indicator\"\nimport {\n  ARC_LENGTH,\n  arcKeyframes,\n  usePrefersReducedMotion,\n  useWebAnimation,\n} from \"@/hooks/use-web-animation\"\n\n/** One turn of the whole spinner, and of the arc growing and shrinking (ms). */\nconst SPIN_MS = 1400\nconst ARC_MS = 1680\n/** Reduced motion: the same movement, much slower. */\nconst REDUCED_MS = 8000\n\ntype SpinnerProps = React.ComponentProps<\"svg\"> & {\n  /**\n   * `circular` is the indeterminate M3 arc and takes its colour from\n   * `currentColor`. `expressive` is the shape-morphing loading indicator.\n   */\n  variant?: \"circular\" | \"expressive\"\n}\n\nfunction Spinner({\n  className,\n  variant = \"circular\",\n  \"aria-label\": ariaLabel = \"Loading\",\n  ...props\n}: SpinnerProps) {\n  const svgRef = React.useRef<SVGSVGElement>(null)\n  const arcRef = React.useRef<SVGCircleElement>(null)\n  const reduced = usePrefersReducedMotion()\n  const circular = variant === \"circular\"\n\n  useWebAnimation(\n    svgRef,\n    circular,\n    () => ({\n      keyframes: [{ transform: \"rotate(0deg)\" }, { transform: \"rotate(360deg)\" }],\n      options: { duration: reduced ? REDUCED_MS : SPIN_MS, easing: \"linear\" },\n    }),\n    [reduced]\n  )\n  useWebAnimation(\n    arcRef,\n    circular,\n    () => ({\n      keyframes: arcKeyframes,\n      options: { duration: reduced ? REDUCED_MS : ARC_MS, easing: \"linear\" },\n    }),\n    [reduced]\n  )\n\n  if (!circular) {\n    return (\n      <LoadingIndicator\n        variant=\"uncontained\"\n        label={ariaLabel}\n        className={cn(\"size-8\", className)}\n      />\n    )\n  }\n\n  return (\n    <svg\n      ref={svgRef}\n      role=\"status\"\n      aria-label={ariaLabel}\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      strokeWidth={3}\n      strokeLinecap=\"round\"\n      className={cn(\"size-4\", className)}\n      {...props}\n    >\n      <circle\n        ref={arcRef}\n        cx={12}\n        cy={12}\n        r={9}\n        pathLength={ARC_LENGTH}\n        stroke=\"currentColor\"\n        strokeDasharray=\"6 94\"\n      />\n    </svg>\n  )\n}\n\nexport { Spinner }\nexport type { SpinnerProps }\n",
+      "type": "registry:ui"
+    },
+    {
+      "path": "registry/solids/hooks/use-web-animation.ts",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\n/**\n * True when the user asked the OS for less motion. Web Animations created from\n * script are not covered by the global CSS reset, so components that animate\n * through `useWebAnimation` read this and slow down or stop on their own.\n */\nfunction usePrefersReducedMotion() {\n  const [reduced, setReduced] = React.useState(false)\n\n  React.useEffect(() => {\n    if (typeof window === \"undefined\" || !window.matchMedia) return\n    const query = window.matchMedia(\"(prefers-reduced-motion: reduce)\")\n    const update = () => setReduced(query.matches)\n    update()\n    query.addEventListener(\"change\", update)\n    return () => query.removeEventListener(\"change\", update)\n  }, [])\n\n  return reduced\n}\n\n/**\n * Runs a looping Web Animation on `ref` for as long as `enabled` is true.\n * `build` returns keyframes and timing; `deps` lists what it depends on.\n * No-op where `Element.animate` is missing (SSR, old test DOMs).\n */\nfunction useWebAnimation(\n  ref: React.RefObject<Element | null>,\n  enabled: boolean,\n  build: () => { keyframes: Keyframe[]; options: KeyframeAnimationOptions },\n  deps: React.DependencyList\n) {\n  React.useEffect(() => {\n    const el = ref.current\n    if (!enabled || !el || typeof el.animate !== \"function\") return\n    const { keyframes, options } = build()\n    const animation = el.animate(keyframes, { iterations: Infinity, ...options })\n    return () => animation.cancel()\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [enabled, ref, ...deps])\n}\n\n/** Indeterminate arc, shared by the circular progress and the spinner. Lengths are in `pathLength=100` units. */\nconst ARC_LENGTH = 100\nconst arcKeyframes: Keyframe[] = [\n  { strokeDasharray: \"6 94\", strokeDashoffset: 0 },\n  { strokeDasharray: \"62 38\", strokeDashoffset: -22, offset: 0.5 },\n  { strokeDasharray: \"6 94\", strokeDashoffset: -100 },\n]\n\nexport { usePrefersReducedMotion, useWebAnimation, arcKeyframes, ARC_LENGTH }\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:ui"
+}

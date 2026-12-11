@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-radio-group",
+  "title": "SoliDS Radio Group",
+  "description": "Solo Radio Group, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-radio-group@^1.3.8"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/radio-group/radio-group.tsx",
+      "content": "import * as React from \"react\"\nimport * as RadioGroupPrimitive from \"@radix-ui/react-radio-group\"\n\nimport { cn } from \"@/lib/utils\"\n\nconst RadioGroup = React.forwardRef<\n  React.ElementRef<typeof RadioGroupPrimitive.Root>,\n  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>\n>(({ className, ...props }, ref) => {\n  return (\n    <RadioGroupPrimitive.Root\n      data-slot=\"radio-group\"\n      className={cn(\"grid gap-2\", className)}\n      {...props}\n      ref={ref}\n    />\n  )\n})\nRadioGroup.displayName = RadioGroupPrimitive.Root.displayName\n\n/*\n * 20px circle with a 2px outline border and a 10px dot when selected. Same\n * state-layer / touch-target arrangement as the checkbox.\n */\nconst RadioGroupItem = React.forwardRef<\n  React.ElementRef<typeof RadioGroupPrimitive.Item>,\n  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>\n>(({ className, ...props }, ref) => {\n  return (\n    <RadioGroupPrimitive.Item\n      ref={ref}\n      data-slot=\"radio-group-item\"\n      className={cn(\n        \"group/radio peer grid aspect-square size-5 shrink-0 place-content-center rounded-full border-2 border-outline text-on-surface motion-m3 focus-ring state-layer touch-target\",\n        \"before:absolute! before:inset-auto! before:left-1/2! before:top-1/2! before:size-10! before:-translate-x-1/2! before:-translate-y-1/2! before:rounded-full!\",\n        \"data-[state=checked]:border-primary data-[state=checked]:text-primary\",\n        // Error wins over checked: same specificity, so the compound variant is needed.\n        \"aria-invalid:border-destructive aria-invalid:text-destructive aria-invalid:data-[state=checked]:border-destructive aria-invalid:data-[state=checked]:text-destructive\",\n        \"disabled:cursor-not-allowed disabled:border-on-surface/38! disabled:text-on-surface/38\",\n        className\n      )}\n      {...props}\n    >\n      <RadioGroupPrimitive.Indicator className=\"flex items-center justify-center\">\n        <span\n          aria-hidden=\"true\"\n          className=\"block size-2.5 rounded-full bg-current\"\n        />\n      </RadioGroupPrimitive.Indicator>\n    </RadioGroupPrimitive.Item>\n  )\n})\nRadioGroupItem.displayName = RadioGroupPrimitive.Item.displayName\n\nexport { RadioGroup, RadioGroupItem }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

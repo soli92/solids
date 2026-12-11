@@ -2,10 +2,10 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "solids-button",
   "title": "SoliDS Button",
-  "description": "Solo Button (Radix Slot + CVA).",
+  "description": "Solo Button, con le sue dipendenze.",
   "dependencies": [
-    "@radix-ui/react-slot",
-    "class-variance-authority"
+    "@radix-ui/react-slot@^1.2.4",
+    "class-variance-authority@^0.7.1"
   ],
   "registryDependencies": [
     "@solids/solids-utils"

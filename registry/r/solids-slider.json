@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-slider",
+  "title": "SoliDS Slider",
+  "description": "Solo Slider, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-slider@^1.3.6"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/slider/slider.tsx",
+      "content": "import * as React from \"react\"\nimport * as SliderPrimitive from \"@radix-ui/react-slider\"\n\nimport { cn } from \"@/lib/utils\"\n\ntype SliderProps = React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {\n  /** Show the value indicator above the handle while it is hovered, focused or dragged. */\n  showValue?: boolean\n}\n\n/*\n * M3 Expressive slider: 16px track, active part in primary, inactive part in\n * secondary-container, and a 4x44 handle separated from the active part by a\n * 6px gap. The gap is painted with `--slider-gap` (defaults to the page\n * background); set it when the slider sits on another surface, e.g.\n * `[--slider-gap:var(--card)]`.\n */\nconst Slider = React.forwardRef<\n  React.ElementRef<typeof SliderPrimitive.Root>,\n  SliderProps\n>(\n  (\n    {\n      className,\n      showValue = false,\n      value,\n      defaultValue,\n      onValueChange,\n      min = 0,\n      \"aria-label\": ariaLabel,\n      ...props\n    },\n    ref\n  ) => {\n    const [internal, setInternal] = React.useState<number[]>(\n      defaultValue ?? [min]\n    )\n    const values = value ?? internal\n\n    return (\n      <SliderPrimitive.Root\n        ref={ref}\n        data-slot=\"slider\"\n        min={min}\n        value={value}\n        defaultValue={defaultValue}\n        onValueChange={(next) => {\n          setInternal(next)\n          onValueChange?.(next)\n        }}\n        className={cn(\n          \"group/slider relative flex h-12 w-full touch-none select-none items-center [--slider-gap:var(--background)] data-[disabled]:cursor-not-allowed\",\n          className\n        )}\n        {...props}\n      >\n        <SliderPrimitive.Track\n          data-slot=\"slider-track\"\n          className=\"relative h-4 w-full grow overflow-hidden rounded-corner-sm bg-secondary group-data-[disabled]/slider:bg-on-surface/12\"\n        >\n          <SliderPrimitive.Range className=\"absolute h-full bg-primary group-data-[disabled]/slider:bg-on-surface/38\" />\n        </SliderPrimitive.Track>\n        {values.map((v, i) => (\n          <SliderPrimitive.Thumb\n            key={i}\n            data-slot=\"slider-thumb\"\n            // The focusable element is the thumb (role=slider): it needs the name, not the root.\n            aria-label={\n              values.length > 1\n                ? `${ariaLabel ?? \"Valore\"} ${i === 0 ? \"minimo\" : \"massimo\"}`\n                : ariaLabel ?? \"Valore\"\n            }\n            className=\"group/thumb block h-11 w-1 rounded-full bg-primary shadow-[0_0_0_6px_var(--slider-gap)] motion-m3 focus-ring touch-target active:w-0.5 data-[disabled]:bg-on-surface/38 data-[disabled]:pointer-events-none\"\n          >\n            {showValue ? (\n              <span\n                aria-hidden=\"true\"\n                className=\"pointer-events-none absolute bottom-full left-1/2 mb-3 flex h-12 min-w-12 -translate-x-1/2 items-center justify-center rounded-corner-full bg-inverse px-3 sd-type-label-large text-inverse-foreground opacity-0 motion-m3 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 group-active/thumb:opacity-100\"\n              >\n                {v}\n              </span>\n            ) : null}\n          </SliderPrimitive.Thumb>\n        ))}\n      </SliderPrimitive.Root>\n    )\n  }\n)\nSlider.displayName = SliderPrimitive.Root.displayName\n\nexport { Slider }\nexport type { SliderProps }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

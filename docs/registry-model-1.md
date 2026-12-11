@@ -54,11 +54,16 @@ In questo modello i componenti UI **stanno nel progetto applicativo** (cartelle 
 
    Installa anche `@solids/solids-utils` e le dipendenze npm elencate nel payload del registry.
 
-   **Solo il Button** (progetti minimali):
+   **Un componente alla volta**: ogni file di `src/components/ui/` e' un item `solids-<componente>`.
 
    ```bash
+   npx shadcn@latest add @solids/solids-chat
    npx shadcn@latest add @solids/solids-button
    ```
+
+   L'item porta con se' i componenti che importa (`@solids/solids-<x>`), `@solids/solids-utils`,
+   `@solids/solids-icons` se servono, gli hook che usa e i pacchetti npm, con le versioni del DS. I file gia'
+   presenti e uguali si saltano; per aggiornare un componente esistente aggiungi `--overwrite`.
 
    **Icone SVG** (token `--sd-color-icon-*`):
 
@@ -79,7 +84,9 @@ In questo modello i componenti UI **stanno nel progetto applicativo** (cartelle 
   npm run registry:build
   ```
 
-  Lo script copia i file in `registry/solids/` e genera `registry/r/*.json`.
+  Lo script copia i file in `registry/solids/` e genera `registry/r/*.json`: il kit `solids-ui` e un item
+  `solids-<componente>` per ogni file di `src/components/ui/`, con le dipendenze ricavate dagli import del file
+  (un import `@/...` che lo script non sa tradurre ferma il build).
 
 - Dopo ogni modifica ai componenti in `src/components/ui` o agli hook, esegui `npm run ui:stories` (o `npm run storybook` / `build-storybook`), poi `npm run registry:build`, e committa `registry/solids/**`, `registry/r/**` e `registry.json`.
 

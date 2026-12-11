@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-textarea",
+  "title": "SoliDS Textarea",
+  "description": "Solo Textarea, con le sue dipendenze.",
+  "dependencies": [
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-input",
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/textarea/textarea.tsx",
+      "content": "import * as React from \"react\"\nimport { type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\nimport { inputVariants } from \"@/components/ui/input\"\n\ntype TextareaProps = React.ComponentProps<\"textarea\"> &\n  Pick<VariantProps<typeof inputVariants>, \"variant\">\n\nconst Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(\n  ({ className, variant, ...props }, ref) => {\n    return (\n      <textarea\n        data-slot=\"textarea\"\n        className={cn(\n          inputVariants({ variant, size: null }),\n          \"min-h-20 px-4 py-4 sd-type-body-large\",\n          className\n        )}\n        ref={ref}\n        {...props}\n      />\n    )\n  }\n)\nTextarea.displayName = \"Textarea\"\n\nexport { Textarea }\nexport type { TextareaProps }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

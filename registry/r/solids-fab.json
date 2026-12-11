@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-fab",
+  "title": "SoliDS Fab",
+  "description": "Solo Fab, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-slot@^1.2.4",
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/fab/fab.tsx",
+      "content": "import * as React from \"react\"\nimport { Slot } from \"@radix-ui/react-slot\"\nimport { cva, type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\n\n/*\n * M3 floating action button. Container sizes 40 / 56 / 96, extended variant\n * with a label (height 56). Elevation 3 at rest; pressed drops to elevation 1\n * and the corner shrinks one step.\n */\nconst fabVariants = cva(\n  \"inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--fab-r) shadow-md active:shadow-sm state-layer focus-ring motion-m3 select-none disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [--fab-r:var(--fab-corner)] active:[--fab-r:var(--fab-corner-pressed)]\",\n  {\n    variants: {\n      color: {\n        \"primary-container\":\n          \"bg-primary-container text-primary-container-foreground state-disabled\",\n        \"secondary-container\":\n          \"bg-secondary text-secondary-foreground state-disabled\",\n        \"tertiary-container\":\n          \"bg-tertiary-container text-tertiary-container-foreground state-disabled\",\n        primary: \"bg-primary text-primary-foreground state-disabled\",\n        secondary:\n          \"bg-secondary-solid text-secondary-solid-foreground state-disabled\",\n        tertiary: \"bg-tertiary text-tertiary-foreground state-disabled\",\n      },\n      size: {\n        sm: \"touch-target size-10 [--fab-corner:var(--sd-corner-medium)] [--fab-corner-pressed:var(--sd-corner-small)] [&_svg]:size-6\",\n        default:\n          \"size-14 [--fab-corner:var(--sd-corner-large)] [--fab-corner-pressed:var(--sd-corner-medium)] [&_svg]:size-6\",\n        lg: \"size-24 [--fab-corner:var(--sd-corner-extra-large)] [--fab-corner-pressed:var(--sd-corner-large)] [&_svg]:size-9\",\n      },\n      extended: {\n        true: \"w-auto gap-3 px-4 sd-type-label-large\",\n        false: \"\",\n      },\n    },\n    compoundVariants: [\n      { extended: true, size: \"sm\", class: \"h-10 px-3 gap-2\" },\n      { extended: true, size: \"default\", class: \"h-14\" },\n      { extended: true, size: \"lg\", class: \"h-24 px-8 gap-4 sd-type-headline-small\" },\n    ],\n    defaultVariants: {\n      color: \"primary-container\",\n      size: \"default\",\n      extended: false,\n    },\n  }\n)\n\nexport interface FabProps\n  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, \"color\">,\n    Omit<VariantProps<typeof fabVariants>, \"extended\"> {\n  asChild?: boolean\n  /** Extended FAB: shows a label next to the icon. Implied by `label`. */\n  extended?: boolean\n  /** Text label of an extended FAB. */\n  label?: React.ReactNode\n}\n\n/**\n * Icon-only FABs have no visible text: pass `aria-label` (or\n * `aria-labelledby`) so the control has an accessible name.\n */\nconst Fab = React.forwardRef<HTMLButtonElement, FabProps>(\n  (\n    {\n      className,\n      color,\n      size,\n      extended,\n      label,\n      asChild = false,\n      children,\n      type,\n      ...props\n    },\n    ref\n  ) => {\n    const Comp = asChild ? Slot : \"button\"\n    const isExtended = extended ?? label !== undefined\n    return (\n      <Comp\n        ref={ref}\n        data-slot=\"fab\"\n        type={asChild ? undefined : (type ?? \"button\")}\n        className={cn(fabVariants({ color, size, extended: isExtended }), className)}\n        {...props}\n      >\n        {asChild ? (\n          children\n        ) : (\n          <>\n            {children}\n            {label !== undefined && <span>{label}</span>}\n          </>\n        )}\n      </Comp>\n    )\n  }\n)\nFab.displayName = \"Fab\"\n\nexport { Fab, fabVariants }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

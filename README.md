@@ -100,7 +100,7 @@ Serve anche `tailwindcss-animate` (solo v3):
 npm install tailwindcss-animate
 ```
 
-Poi inizializza shadcn e aggiungi i componenti: **tutto il kit** con `npx shadcn@latest add @solids/solids-ui` oppure singoli item (`@solids/solids-button`, …). I componenti usano le variabili `--background`, `--primary`, ecc., già mappate da SoliDS. Esempio `components.json`: [templates/components.json.example](./templates/components.json.example).
+Poi inizializza shadcn e aggiungi i componenti: **tutto il kit** con `npx shadcn@latest add @solids/solids-ui` oppure un componente alla volta con `npx shadcn@latest add @solids/solids-<componente>` (es. `@solids/solids-chat`), che porta con sé i componenti, gli hook e i pacchetti npm che usa. I componenti usano le variabili `--background`, `--primary`, ecc., già mappate da SoliDS. Esempio `components.json`: [templates/components.json.example](./templates/components.json.example).
 
 ➡️ Guida completa: [docs/shadcn-integration.md](./docs/shadcn-integration.md)
 

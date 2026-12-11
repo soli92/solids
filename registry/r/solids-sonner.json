@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-sonner",
+  "title": "SoliDS Sonner",
+  "description": "Solo Sonner, con le sue dipendenze.",
+  "dependencies": [
+    "next-themes@^0.4.6",
+    "sonner@^2.0.7"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/solids/sonner/sonner.tsx",
+      "content": "\"use client\"\n\nimport { useTheme } from \"next-themes\"\nimport { Toaster as Sonner } from \"sonner\"\n\ntype ToasterProps = React.ComponentProps<typeof Sonner>\n\nconst Toaster = ({ ...props }: ToasterProps) => {\n  const { theme = \"system\" } = useTheme()\n\n  return (\n    <Sonner\n      theme={theme as ToasterProps[\"theme\"]}\n      className=\"toaster group\"\n      // Sonner's own [data-styled] rules beat utility classes: its colors and\n      // radius are driven by these variables (same approach as shadcn).\n      style={\n        {\n          \"--normal-bg\": \"var(--inverse)\",\n          \"--normal-text\": \"var(--inverse-foreground)\",\n          \"--normal-border\": \"transparent\",\n          \"--error-bg\": \"var(--destructive-container)\",\n          \"--error-text\": \"var(--destructive-container-foreground)\",\n          \"--error-border\": \"transparent\",\n          \"--success-bg\": \"var(--inverse)\",\n          \"--success-text\": \"var(--inverse-foreground)\",\n          \"--success-border\": \"transparent\",\n          \"--border-radius\": \"var(--sd-corner-extra-small)\",\n        } as React.CSSProperties\n      }\n      toastOptions={{\n        classNames: {\n          toast:\n            \"group toast group-[.toaster]:min-h-12 group-[.toaster]:rounded-corner-xs group-[.toaster]:border-0 group-[.toaster]:bg-inverse group-[.toaster]:text-inverse-foreground group-[.toaster]:shadow-md\",\n          title:\n            \"group-[.toast]:text-[length:var(--sd-typescale-label-large-size)] group-[.toast]:font-medium\",\n          description:\n            \"group-[.toast]:text-[length:var(--sd-typescale-body-medium-size)] group-[.toast]:text-inverse-foreground\",\n          actionButton:\n            // `!`: Sonner's own [data-styled] [data-button] rules (24px high) are more specific.\n            \"state-layer touch-target h-10! rounded-corner-full! bg-transparent! px-3! sd-type-label-large text-inverse-primary! focus-ring\",\n          cancelButton:\n            \"state-layer touch-target h-10! rounded-corner-full! bg-transparent! px-3! sd-type-label-large text-inverse-foreground! focus-ring\",\n          closeButton:\n            \"group-[.toast]:border-0 group-[.toast]:bg-inverse group-[.toast]:text-inverse-foreground\",\n          error:\n            \"group-[.toaster]:bg-destructive-container group-[.toaster]:text-destructive-container-foreground\",\n        },\n      }}\n      {...props}\n    />\n  )\n}\n\nexport { Toaster }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

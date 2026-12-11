@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-tabs",
+  "title": "SoliDS Tabs",
+  "description": "Solo Tabs, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-tabs@^1.1.13",
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/tabs/tabs.tsx",
+      "content": "import * as React from \"react\"\nimport * as TabsPrimitive from \"@radix-ui/react-tabs\"\nimport { cva, type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\n\nconst Tabs = TabsPrimitive.Root\n\n/**\n * `primary` (default M3): indicatore 3px arrotondato in alto, sotto al testo.\n * `secondary`: indicatore 2px a tutta larghezza, testo on-surface.\n * `segmented`: resa storica shadcn (contenitore a pillola), mantenuta per compatibilità.\n */\nconst tabsListVariants = cva(\"inline-flex items-center\", {\n  variants: {\n    variant: {\n      primary:\n        \"w-full justify-start overflow-x-auto bg-transparent text-on-surface-variant shadow-[inset_0_-1px_0_0_var(--outline-variant)]\",\n      secondary:\n        \"w-full justify-start overflow-x-auto bg-transparent text-on-surface-variant shadow-[inset_0_-1px_0_0_var(--outline-variant)]\",\n      segmented:\n        \"h-9 justify-center rounded-corner-md bg-muted p-1 text-muted-foreground\",\n    },\n  },\n  defaultVariants: { variant: \"primary\" },\n})\n\nconst tabsTriggerVariants = cva(\n  \"state-layer motion-m3 sd-type-label-large relative inline-flex items-center justify-center whitespace-nowrap focus-ring-inset disabled:pointer-events-none state-disabled-content\",\n  {\n    variants: {\n      variant: {\n        primary:\n          \"h-12 flex-1 px-4 text-on-surface-variant data-[state=active]:text-primary after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary after:opacity-0 after:content-[''] data-[state=active]:after:opacity-100\",\n        secondary:\n          \"h-12 flex-1 px-4 text-on-surface-variant data-[state=active]:text-on-surface after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 after:content-[''] data-[state=active]:after:opacity-100\",\n        segmented:\n          \"touch-target rounded-corner-sm px-3 py-1 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow\",\n      },\n    },\n    defaultVariants: { variant: \"primary\" },\n  }\n)\n\nconst TabsVariantContext = React.createContext<\n  NonNullable<VariantProps<typeof tabsListVariants>[\"variant\"]>\n>(\"primary\")\n\nconst TabsList = React.forwardRef<\n  React.ElementRef<typeof TabsPrimitive.List>,\n  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> &\n    VariantProps<typeof tabsListVariants>\n>(({ className, variant = \"primary\", ...props }, ref) => (\n  <TabsVariantContext.Provider value={variant ?? \"primary\"}>\n    <TabsPrimitive.List\n      ref={ref}\n      data-variant={variant}\n      className={cn(tabsListVariants({ variant }), className)}\n      {...props}\n    />\n  </TabsVariantContext.Provider>\n))\nTabsList.displayName = TabsPrimitive.List.displayName\n\nconst TabsTrigger = React.forwardRef<\n  React.ElementRef<typeof TabsPrimitive.Trigger>,\n  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>\n>(({ className, ...props }, ref) => {\n  const variant = React.useContext(TabsVariantContext)\n  return (\n    <TabsPrimitive.Trigger\n      ref={ref}\n      className={cn(tabsTriggerVariants({ variant }), className)}\n      {...props}\n    />\n  )\n})\nTabsTrigger.displayName = TabsPrimitive.Trigger.displayName\n\nconst TabsContent = React.forwardRef<\n  React.ElementRef<typeof TabsPrimitive.Content>,\n  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>\n>(({ className, ...props }, ref) => (\n  <TabsPrimitive.Content\n    ref={ref}\n    className={cn(\"mt-2 focus-ring rounded-corner-xs\", className)}\n    {...props}\n  />\n))\nTabsContent.displayName = TabsPrimitive.Content.displayName\n\nexport {\n  Tabs,\n  TabsList,\n  TabsTrigger,\n  TabsContent,\n  tabsListVariants,\n  tabsTriggerVariants,\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

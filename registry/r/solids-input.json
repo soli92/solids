@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-input",
+  "title": "SoliDS Input",
+  "description": "Solo Input, con le sue dipendenze.",
+  "dependencies": [
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/input/input.tsx",
+      "content": "import * as React from \"react\"\nimport { cva, type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\n\n/**\n * Material 3 text field container. Shared by Input, Textarea and the Select\n * trigger so that all three read as the same family.\n *\n * - `outlined` (default): 1px `outline` border; hover goes to on-surface; focus\n *   and error thicken it to 2px by adding an inset 1px shadow, so the box never\n *   shifts.\n * - `filled`: surface-container-highest fill, only the bottom edge is drawn\n *   (1px, 2px on focus/error) and only the top corners are rounded.\n * - `size`: `default` is 56 high (the M3 text field), `sm` is 40 (dense, for\n *   toolbars and table cells).\n */\nconst inputVariants = cva(\n  [\n    \"flex w-full min-w-0 text-on-surface caret-primary motion-m3 focus-ring\",\n    \"placeholder:text-on-surface-variant\",\n    // Native file picker button as an M3 tonal button (review iter2 N-13).\n    \"file:mr-3 file:h-8 file:cursor-pointer file:rounded-corner-full file:border-0 file:bg-secondary file:px-3 file:text-(length:--sd-typescale-label-large-size) file:font-medium file:text-secondary-foreground\",\n    \"disabled:cursor-not-allowed state-disabled-content disabled:placeholder:text-on-surface/38\",\n    \"aria-invalid:caret-destructive\",\n  ],\n  {\n    variants: {\n      variant: {\n        outlined: [\n          \"rounded-corner-xs border border-outline bg-transparent\",\n          \"hover:border-on-surface\",\n          \"focus-visible:border-primary focus-visible:shadow-[inset_0_0_0_1px_var(--primary)]\",\n          \"data-[state=open]:border-primary data-[state=open]:shadow-[inset_0_0_0_1px_var(--primary)]\",\n          \"aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)]\",\n          \"aria-invalid:hover:border-destructive aria-invalid:focus-visible:border-destructive\",\n        ],\n        filled: [\n          \"rounded-t-corner-xs rounded-b-none border-0 border-b border-outline bg-surface-container-highest\",\n          \"hover:border-on-surface\",\n          \"focus-visible:border-primary focus-visible:shadow-[0_1px_0_0_var(--primary)]\",\n          \"data-[state=open]:border-primary data-[state=open]:shadow-[0_1px_0_0_var(--primary)]\",\n          \"aria-invalid:border-destructive aria-invalid:shadow-[0_1px_0_0_var(--destructive)]\",\n          \"aria-invalid:hover:border-destructive aria-invalid:focus-visible:border-destructive\",\n          \"disabled:bg-on-surface/4!\",\n        ],\n      },\n      size: {\n        default: \"h-14 px-4 py-2 sd-type-body-large\",\n        sm: \"h-10 px-3 py-1 sd-type-body-medium\",\n      },\n    },\n    defaultVariants: {\n      variant: \"outlined\",\n      size: \"default\",\n    },\n  }\n)\n\ntype InputProps = Omit<React.ComponentProps<\"input\">, \"size\"> &\n  VariantProps<typeof inputVariants>\n\nconst Input = React.forwardRef<HTMLInputElement, InputProps>(\n  ({ className, type, variant, size, ...props }, ref) => {\n    return (\n      <input\n        type={type}\n        data-slot=\"input\"\n        className={cn(inputVariants({ variant, size }), className)}\n        ref={ref}\n        {...props}\n      />\n    )\n  }\n)\nInput.displayName = \"Input\"\n\nexport { Input, inputVariants }\nexport type { InputProps }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

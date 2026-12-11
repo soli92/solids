@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-checkbox",
+  "title": "SoliDS Checkbox",
+  "description": "Solo Checkbox, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-checkbox@^1.3.3",
+    "lucide-react@^1.3.0"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/checkbox/checkbox.tsx",
+      "content": "import * as React from \"react\"\nimport * as CheckboxPrimitive from \"@radix-ui/react-checkbox\"\nimport { Check, Minus } from \"lucide-react\"\n\nimport { cn } from \"@/lib/utils\"\n\n/*\n * 18px box with a 2px outline border. The state layer is a 40px circle\n * centered on the box (::before) and the 48px hit area is ::after.\n * `currentColor` drives the state layer: on-surface when off, primary when on,\n * destructive when invalid.\n */\nconst Checkbox = React.forwardRef<\n  React.ElementRef<typeof CheckboxPrimitive.Root>,\n  React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>\n>(({ className, ...props }, ref) => (\n  <CheckboxPrimitive.Root\n    ref={ref}\n    data-slot=\"checkbox\"\n    className={cn(\n      \"group/checkbox peer grid size-[18px] shrink-0 place-content-center rounded-[2px] border-2 border-outline text-on-surface motion-m3 focus-ring state-layer touch-target\",\n      \"before:absolute! before:inset-auto! before:left-1/2! before:top-1/2! before:size-10! before:-translate-x-1/2! before:-translate-y-1/2! before:rounded-full!\",\n      \"data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary\",\n      \"data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary\",\n      \"aria-invalid:border-destructive aria-invalid:text-destructive aria-invalid:data-[state=checked]:bg-destructive aria-invalid:data-[state=indeterminate]:bg-destructive\",\n      \"disabled:cursor-not-allowed disabled:border-on-surface/38! disabled:text-on-surface/38 disabled:data-[state=checked]:bg-on-surface/38! disabled:data-[state=indeterminate]:bg-on-surface/38!\",\n      className\n    )}\n    {...props}\n  >\n    <CheckboxPrimitive.Indicator className=\"grid place-content-center text-primary-foreground group-aria-invalid/checkbox:text-destructive-foreground group-disabled/checkbox:text-background\">\n      <Check\n        aria-hidden=\"true\"\n        strokeWidth={3}\n        className=\"size-3.5 group-data-[state=indeterminate]/checkbox:hidden\"\n      />\n      <Minus\n        aria-hidden=\"true\"\n        strokeWidth={3}\n        className=\"hidden size-3.5 group-data-[state=indeterminate]/checkbox:block\"\n      />\n    </CheckboxPrimitive.Indicator>\n  </CheckboxPrimitive.Root>\n))\nCheckbox.displayName = CheckboxPrimitive.Root.displayName\n\nexport { Checkbox }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

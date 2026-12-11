@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-collapsible",
+  "title": "SoliDS Collapsible",
+  "description": "Solo Collapsible, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-collapsible@^1.1.12"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/solids/collapsible/collapsible.tsx",
+      "content": "\"use client\"\n\nimport * as CollapsiblePrimitive from \"@radix-ui/react-collapsible\"\n\nconst Collapsible = CollapsiblePrimitive.Root\n\nconst CollapsibleTrigger = CollapsiblePrimitive.CollapsibleTrigger\n\nconst CollapsibleContent = CollapsiblePrimitive.CollapsibleContent\n\nexport { Collapsible, CollapsibleTrigger, CollapsibleContent }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

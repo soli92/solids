@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-split-button",
+  "title": "SoliDS Split Button",
+  "description": "Solo Split Button, con le sue dipendenze.",
+  "dependencies": [
+    "lucide-react@^1.3.0"
+  ],
+  "registryDependencies": [
+    "@solids/solids-button",
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/split-button/split-button.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { ChevronDown } from \"lucide-react\"\n\nimport { cn } from \"@/lib/utils\"\nimport { Button, type ButtonProps } from \"@/components/ui/button\"\n\ntype SplitVariant = \"filled\" | \"tonal\" | \"outlined\" | \"elevated\"\ntype SplitSize = \"xs\" | \"sm\" | \"default\" | \"lg\" | \"xl\"\n\nconst variantMap: Record<SplitVariant, NonNullable<ButtonProps[\"variant\"]>> = {\n  filled: \"default\",\n  tonal: \"secondary\",\n  outlined: \"outline\",\n  elevated: \"elevated\",\n}\n\nconst triggerWidth: Record<SplitSize, string> = {\n  xs: \"w-8\",\n  sm: \"w-8\",\n  default: \"w-12\",\n  lg: \"w-14\",\n  xl: \"w-24\",\n}\n\nconst SplitButtonContext = React.createContext<{\n  variant: SplitVariant\n  size: SplitSize\n}>({ variant: \"filled\", size: \"default\" })\n\ninterface SplitButtonProps extends React.ComponentProps<\"div\"> {\n  variant?: SplitVariant\n  size?: SplitSize\n}\n\n/**\n * M3 split button: a leading action and a trailing menu trigger, 2px apart.\n * Compose with DropdownMenu: `<DropdownMenuTrigger asChild><SplitButtonTrigger />`.\n */\nfunction SplitButton({\n  className,\n  variant = \"filled\",\n  size = \"default\",\n  ...props\n}: SplitButtonProps) {\n  return (\n    <SplitButtonContext.Provider value={{ variant, size }}>\n      <div\n        role=\"group\"\n        data-slot=\"split-button\"\n        className={cn(\n          \"inline-flex w-fit items-stretch gap-0.5\",\n          \"[&>[data-slot=split-button-action]]:rounded-l-corner-full [&>[data-slot=split-button-action]]:rounded-r-corner-xs\",\n          \"[&>[data-slot=split-button-trigger]]:rounded-l-corner-xs [&>[data-slot=split-button-trigger]]:rounded-r-corner-full\",\n          \"[&>[data-slot=split-button-trigger][aria-expanded=true]]:rounded-corner-full\",\n          className\n        )}\n        {...props}\n      />\n    </SplitButtonContext.Provider>\n  )\n}\n\nconst SplitButtonAction = React.forwardRef<\n  HTMLButtonElement,\n  Omit<ButtonProps, \"variant\" | \"size\" | \"shape\">\n>(({ className, ...props }, ref) => {\n  const { variant, size } = React.useContext(SplitButtonContext)\n  return (\n    <Button\n      ref={ref}\n      data-slot=\"split-button-action\"\n      variant={variantMap[variant]}\n      size={size}\n      className={className}\n      {...props}\n    />\n  )\n})\nSplitButtonAction.displayName = \"SplitButtonAction\"\n\n/**\n * Trailing trigger. Needs an accessible name (`aria-label`); the chevron\n * rotates 180deg while `aria-expanded` is true.\n */\nconst SplitButtonTrigger = React.forwardRef<\n  HTMLButtonElement,\n  Omit<ButtonProps, \"variant\" | \"size\" | \"shape\">\n>(({ className, children, ...props }, ref) => {\n  const { variant, size } = React.useContext(SplitButtonContext)\n  return (\n    <Button\n      ref={ref}\n      data-slot=\"split-button-trigger\"\n      variant={variantMap[variant]}\n      size={size}\n      aria-haspopup=\"menu\"\n      aria-expanded={false}\n      className={cn(\n        \"px-0 [&>svg]:motion-m3 [&[aria-expanded=true]>svg]:rotate-180\",\n        triggerWidth[size],\n        className\n      )}\n      {...props}\n    >\n      {children ?? <ChevronDown aria-hidden=\"true\" />}\n    </Button>\n  )\n})\nSplitButtonTrigger.displayName = \"SplitButtonTrigger\"\n\nexport { SplitButton, SplitButtonAction, SplitButtonTrigger }\nexport type { SplitButtonProps }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

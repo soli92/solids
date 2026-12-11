@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-aspect-ratio",
+  "title": "SoliDS Aspect Ratio",
+  "description": "Solo Aspect Ratio, con le sue dipendenze.",
+  "dependencies": [
+    "@radix-ui/react-aspect-ratio@^1.1.8"
+  ],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/solids/aspect-ratio/aspect-ratio.tsx",
+      "content": "import * as AspectRatioPrimitive from \"@radix-ui/react-aspect-ratio\"\n\nconst AspectRatio = AspectRatioPrimitive.Root\n\nexport { AspectRatio }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

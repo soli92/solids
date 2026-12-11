@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "solids-card",
+  "title": "SoliDS Card",
+  "description": "Solo Card, con le sue dipendenze.",
+  "dependencies": [
+    "class-variance-authority@^0.7.1"
+  ],
+  "registryDependencies": [
+    "@solids/solids-utils"
+  ],
+  "files": [
+    {
+      "path": "registry/solids/card/card.tsx",
+      "content": "import * as React from \"react\"\nimport { cva, type VariantProps } from \"class-variance-authority\"\n\nimport { cn } from \"@/lib/utils\"\n\n/**\n * `outlined` (default, resa storica), `elevated` (surface-container-low + elev1),\n * `filled` (surface-container-highest).\n *\n * Card interattiva: aggiungi `state-layer focus-ring cursor-pointer` via className\n * (o usa un elemento figlio `asChild`-like con le stesse classi) e rendi la card un\n * link/button con `tabIndex`/ruolo adeguati.\n */\nconst cardVariants = cva(\n  \"rounded-corner-md text-card-foreground motion-m3\",\n  {\n    variants: {\n      variant: {\n        outlined: \"border border-outline-variant bg-background\",\n        elevated: \"border border-transparent bg-card shadow-sm\",\n        filled: \"border border-transparent bg-surface-container-highest\",\n      },\n    },\n    defaultVariants: { variant: \"outlined\" },\n  }\n)\n\nconst Card = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof cardVariants>\n>(({ className, variant, ...props }, ref) => (\n  <div\n    ref={ref}\n    data-variant={variant ?? \"outlined\"}\n    className={cn(cardVariants({ variant }), className)}\n    {...props}\n  />\n))\nCard.displayName = \"Card\"\n\nconst CardHeader = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement>\n>(({ className, ...props }, ref) => (\n  <div\n    ref={ref}\n    className={cn(\"flex flex-col space-y-1 p-4\", className)}\n    {...props}\n  />\n))\nCardHeader.displayName = \"CardHeader\"\n\nconst CardTitle = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement>\n>(({ className, ...props }, ref) => (\n  <div\n    ref={ref}\n    className={cn(\"sd-type-title-large text-on-surface\", className)}\n    {...props}\n  />\n))\nCardTitle.displayName = \"CardTitle\"\n\nconst CardDescription = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement>\n>(({ className, ...props }, ref) => (\n  <div\n    ref={ref}\n    className={cn(\"sd-type-body-medium text-on-surface-variant\", className)}\n    {...props}\n  />\n))\nCardDescription.displayName = \"CardDescription\"\n\nconst CardContent = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement>\n>(({ className, ...props }, ref) => (\n  <div\n    ref={ref}\n    className={cn(\"sd-type-body-medium p-4 pt-0\", className)}\n    {...props}\n  />\n))\nCardContent.displayName = \"CardContent\"\n\nconst CardFooter = React.forwardRef<\n  HTMLDivElement,\n  React.HTMLAttributes<HTMLDivElement>\n>(({ className, ...props }, ref) => (\n  <div\n    ref={ref}\n    className={cn(\"flex items-center gap-2 p-4 pt-0\", className)}\n    {...props}\n  />\n))\nCardFooter.displayName = \"CardFooter\"\n\nexport {\n  Card,\n  CardHeader,\n  CardFooter,\n  CardTitle,\n  CardDescription,\n  CardContent,\n  cardVariants,\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
