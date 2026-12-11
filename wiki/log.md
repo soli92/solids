@@ -291,3 +291,10 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **pagine wiki aggiornate**: `concepts/component-inventory.md` (nota di aggiornamento 2026-12-11), `index.md` (voci concept e source), `gaps.md` (GAP-027)
 - **gap**: GAP-027 APERTO (non verificati: altri temi, screen reader reali, prestazioni con molte migliaia di righe)
 - **note**: esiti di build, test e controllo del tema scuro dichiarati dalla fonte, non rieseguiti. `src/`, `registry/`, `scripts/` non letti. Nessuna modifica a `raw/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-11] promote | concepts/chat-component.md draft → review
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md review`
+- **files touched**: `wiki/concepts/chat-component.md`: `status: draft` → `review`, `updated: 2026-12-11` (invariato, stessa data); corpo non modificato
+- **note**: transizione legale (draft → review). Nessun cambio di `approved_at:`. Gap GAP-027 non modificato.
