@@ -281,3 +281,13 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **pagine wiki aggiornate**: `index.md` (nuova sezione Sessioni)
 - **gap**: nessuna variazione (GAP-019 chiuso e GAP-023 risolto gia' registrati in `gaps.md`; non riscritti)
 - **note**: decisioni e gap non duplicati, solo rimandi a DA-008, DA-009, `concepts/logo-linee-guida-soli-v1.md`, `syntheses/logo-indice.md`, `gaps.md`. Gli insight (storie generate da `scripts/ui-story-data.mjs`, Release che pubblica Storybook) non hanno una pagina adatta in wiki: annotati solo in `sessions/index.md`. Contenuti dichiarati dalla fonte, non verificati. Nessuna modifica fuori da `wiki/`.
+
+## [2026-12-11] ingest | raw/2026-12-11-componente-chat.md (componente Chat)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest della specifica del nuovo componente `Chat` (branch `feat/chat`, PR #5)
+- **sources**: `raw/2026-12-11-componente-chat.md`
+- **pagine wiki create**: `concepts/chat-component.md` (draft), `sources/componente-chat.md` (draft)
+- **pagine wiki aggiornate**: `concepts/component-inventory.md` (nota di aggiornamento 2026-12-11), `index.md` (voci concept e source), `gaps.md` (GAP-027)
+- **gap**: GAP-027 APERTO (non verificati: altri temi, screen reader reali, prestazioni con molte migliaia di righe)
+- **note**: esiti di build, test e controllo del tema scuro dichiarati dalla fonte, non rieseguiti. `src/`, `registry/`, `scripts/` non letti. Nessuna modifica a `raw/`. Se attivo `wiki_search`, reindex consigliato.

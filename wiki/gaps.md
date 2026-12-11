@@ -482,6 +482,20 @@ Le fonti divergono o tacciono su: simbolo vs wordmark vs monogramma per SoliDS; 
 
 ---
 
+## GAP-027 — Componente Chat: verifiche non eseguite
+
+**Data**: 2026-12-11
+**Fonte**: `raw/2026-12-11-componente-chat.md` §Verifica fatta il 2026-12-11
+**Priorita'**: P3 (Mantenibilita')
+
+La verifica del componente [[chat-component]] dichiara come **non verificati**: altri temi oltre light e dark (SoliDS ne ha 12), screen reader reali (la semantica `role="log"`, `aria-live`, `aria-busy` e' implementata ma non provata con tecnologie assistive) e prestazioni con molte migliaia di righe (la fonte consiglia comunque di limitare o virtualizzare i log oltre qualche migliaio).[^src: raw/2026-12-11-componente-chat.md §Verifica fatta il 2026-12-11]
+
+**Azione raccomandata**: controllo a schermo di `SoliDS/UI/Chat` sugli altri temi (contrasto, DA-007); prova con almeno uno screen reader; misura con un log di decine di migliaia di righe nella story `ConsoleAgentica`.
+
+**Stato**: APERTO
+
+---
+
 ## Findings gia' risolti (per riferimento storico)
 
 ### FINDING #1 — docs/wiki/ ghost schema con alwaysApply:true [RISOLTO]
