@@ -1,3 +1,10 @@
+# [4.2.0](https://github.com/soli92/solids/compare/v4.1.0...v4.2.0) (2026-12-11)
+
+
+### Features
+
+* **ui:** componente Chat per chat bot e console agentiche ([78b3df6](https://github.com/soli92/solids/commit/78b3df60d92c3eae0193af747d6002eb9d0f688d))
+
 # [4.1.0](https://github.com/soli92/solids/compare/v4.0.0...v4.1.0) (2026-12-03)
 
 
