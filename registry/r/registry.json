@@ -206,6 +206,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "registry/solids/chat/chat.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "registry/solids/checkbox/checkbox.tsx",
           "type": "registry:ui"
         },
