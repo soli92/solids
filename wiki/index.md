@@ -134,4 +134,4 @@ Punto d'ingresso: [Logo SoliDS — indice e indicazioni operative](syntheses/log
 
 | Pagina | Stato | Descrizione |
 |--------|-------|-------------|
-| [Indice sessioni](sessions/index.md) | draft | Session-close: 2026-12-03 marchio «Soli» v1 (F0-G6, integrazione DS, release 4.1.0)[^src: raw/sessions/session-2026-12-03-18-2d7c587f.md §Sommario] |
+| [Indice sessioni](sessions/index.md) | draft | Session-close: 2026-12-03 marchio «Soli» v1 (F0-G6, integrazione DS, release 4.1.0)[^src: raw/sessions/session-2026-12-03-18-2d7c587f.md §Sommario]; 2026-12-11 componente Chat (release 4.2.0)[^src: raw/sessions/session-2026-12-11-12-0af5013c.md §Sommario] |

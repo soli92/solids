@@ -339,3 +339,13 @@ outcome: completed
 artifact: raw/sessions/session-2026-12-11-12-0af5013c.md
 context: Componente Chat (chat bot e console agentica), wiki approved, release 4.2.0
 ---
+
+## [2026-12-11 13:49] ingest | raw/sessions/session-2026-12-11-12-0af5013c.md (session-close, componente Chat)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest del documento di fine sessione del 2026-12-11 (`wiki_ingest_policy: on-request`)
+- **sources**: `raw/sessions/session-2026-12-11-12-0af5013c.md`
+- **pagine wiki create**: nessuna
+- **pagine wiki aggiornate**: `sessions/index.md` (voce della sessione 2026-12-11), `index.md` (riga sezione Sessioni)
+- **gap**: nessuna variazione (GAP-027 gia' registrato in `gaps.md`; non riscritto)
+- **note**: decisioni e gap non duplicati, solo rimandi a `concepts/chat-component.md` (approved, non modificata), `sources/componente-chat.md`, `gaps.md`. Gli insight (flex-col/textarea, classi `sd-type-*`, `Children.count`, orchestrator senza Bash, `/wiki-correct` su approved, cache `npm view`, playwright) non hanno una pagina adatta in wiki: annotati solo in `sessions/index.md`. Contenuti dichiarati dalla fonte, non verificati. Nessuna modifica fuori da `wiki/`.
