@@ -298,3 +298,10 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md review`
 - **files touched**: `wiki/concepts/chat-component.md`: `status: draft` → `review`, `updated: 2026-12-11` (invariato, stessa data); corpo non modificato
 - **note**: transizione legale (draft → review). Nessun cambio di `approved_at:`. Gap GAP-027 non modificato.
+
+## [2026-12-11 12:49] promote | concepts/chat-component.md review → approved
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md approved`
+- **files touched**: `wiki/concepts/chat-component.md`: `status: review` → `approved`, `updated: 2026-12-11` (invariato, stessa data), aggiunto `approved_at: 2026-12-11T12:49:51+01:00`; corpo non modificato
+- **note**: transizione legale (review → approved). Pagina riletta dalla sessione principale contro `src/components/ui/chat.tsx`: contenuti corretti; un'imprecisione minore non bloccante nella sezione Accessibilità (`motion-reduce` dichiarato «disattiva lampeggio e animazioni di movimento», nel codice lo spinner delle tool call è solo rallentato). Corpo non corretto (proprietà di wiki-keeper). Gap GAP-027 non modificato.

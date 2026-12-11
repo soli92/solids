@@ -2,9 +2,10 @@
 id: chat-component
 type: concept
 title: "Componente Chat (chat bot e console agentiche)"
-status: review
+status: approved
 created: 2026-12-11
 updated: 2026-12-11
+approved_at: 2026-12-11T12:49:51+01:00
 sources:
   - "raw/2026-12-11-componente-chat.md"
 ---
