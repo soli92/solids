@@ -1,3 +1,10 @@
+# [4.3.0](https://github.com/soli92/solids/compare/v4.2.0...v4.3.0) (2026-12-11)
+
+
+### Features
+
+* **registry:** one shadcn registry item per component ([1c9af2a](https://github.com/soli92/solids/commit/1c9af2ac5eb91caf7392a7b21c9815c02fa8d68a))
+
 # [4.2.0](https://github.com/soli92/solids/compare/v4.1.0...v4.2.0) (2026-12-11)
 
 
