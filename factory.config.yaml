@@ -2,7 +2,7 @@
 project:
   name: solids-design-system
 
-pattern_version: "2.50"
+pattern_version: "2.51"
 topology: custom   # EP-090 test 2026-11-11: dev-agent presenti dopo l'upgrade 2.45; routing fe/docs: agent
 
 code_paths:
@@ -834,3 +834,18 @@ ingest_agent_tools:
 
 settings_paths_check:
   required_from: null   # data del master non propagata: fissala tu
+
+# --- blocchi aggiunti da factory-upgrade (pattern 2.51), tutti spenti ---
+
+private_wiki:
+  enabled: false                    # false: no behaviour changes, nothing reads the path
+  profile: chiuso                   # chiuso (default) | consultabile | custom — presets of the keys below only
+  path: "~/.factory-private/<factory_id>/"   # machine-dependent; never inside the repo; no git: key (operator syncs)
+  factory_id: null                  # null = name of the main checkout's folder (stable across worktrees)
+  egress_guard:
+    mode: block                     # block | warn (warn only with profile custom, permanent lint warning)
+  expose:                           # true only with profile custom, and only from the second increment
+    mcp: false
+    plancia: false
+    tech_site: false
+    graph: false

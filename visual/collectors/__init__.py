@@ -1,30 +1,30 @@
-"""Collettori read-only, uno per fonte. Nessuno apre un file in scrittura."""
-from visual.collectors.ascolto_review import AscoltoReviewCollector
+"""Read-only collectors, one per source. None of them opens a file for writing."""
+from visual.collectors.review_listening import ReviewListeningCollector
 from visual.collectors.base import Collector, Reading
-from visual.collectors.coordinamento import CoordinamentoCollector
+from visual.collectors.coordination import CoordinationCollector
 from visual.collectors.cost_alert import CostAlertCollector
 from visual.collectors.events import EventStoreCollector
-from visual.collectors.flussi_sessioni import FlussiSessioniCollector
-from visual.collectors.flusso import FlussoCollector
+from visual.collectors.session_flows import SessionFlowsCollector
+from visual.collectors.flow import FlowCollector
 from visual.collectors.kanban import SprintCollector
-from visual.collectors.rilievi import RilieviCollector
-from visual.collectors.reparti import RepartiCollector
-from visual.collectors.reparti_letture import RepartiLettureCollector
-from visual.collectors.sessione import SessioneCollector
+from visual.collectors.findings import FindingsCollector
+from visual.collectors.departments import DepartmentsCollector
+from visual.collectors.department_readings import DepartmentReadingsCollector
+from visual.collectors.current_session import CurrentSessionCollector
 from visual.collectors.sessions import SessionCollector
-from visual.collectors.subagenti_in_corso import SubagentiInCorsoCollector
+from visual.collectors.running_subagents import RunningSubagentsCollector
 from visual.collectors.tokens import TokenLedgerCollector
 
-# UNICA fonte dell'elenco dei collettori (la plancia importa questo, non ne ha uno suo).
-# L'ordine e' quello dei riquadri in pagina, dalla domanda piu' urgente: «cosa sta
-# succedendo adesso» viene prima di «cosa e' stato registrato».
-ALL_COLLECTORS = (SessioneCollector, EventStoreCollector, FlussoCollector, SubagentiInCorsoCollector,
-                  FlussiSessioniCollector,
-                  RepartiCollector, RepartiLettureCollector,
+# The SINGLE source of the collectors list (the dashboard imports this, it has none of its own).
+# The order is that of the panels on the page, from the most urgent question: "what is
+# happening now" comes before "what has been recorded".
+ALL_COLLECTORS = (CurrentSessionCollector, EventStoreCollector, FlowCollector, RunningSubagentsCollector,
+                  SessionFlowsCollector,
+                  DepartmentsCollector, DepartmentReadingsCollector,
                   SprintCollector,
-                  CoordinamentoCollector, SessionCollector, TokenLedgerCollector,
-                  CostAlertCollector, AscoltoReviewCollector, RilieviCollector)
+                  CoordinationCollector, SessionCollector, TokenLedgerCollector,
+                  CostAlertCollector, ReviewListeningCollector, FindingsCollector)
 
-__all__ = ["Collector", "Reading", "EventStoreCollector", "FlussoCollector", "FlussiSessioniCollector", "RepartiCollector", "RepartiLettureCollector", "SprintCollector",
-           "TokenLedgerCollector", "CoordinamentoCollector", "CostAlertCollector", "SessioneCollector", "SessionCollector",
-           "AscoltoReviewCollector", "RilieviCollector", "SubagentiInCorsoCollector", "ALL_COLLECTORS"]
+__all__ = ["Collector", "Reading", "EventStoreCollector", "FlowCollector", "SessionFlowsCollector", "DepartmentsCollector", "DepartmentReadingsCollector", "SprintCollector",
+           "TokenLedgerCollector", "CoordinationCollector", "CostAlertCollector", "CurrentSessionCollector", "SessionCollector",
+           "ReviewListeningCollector", "FindingsCollector", "RunningSubagentsCollector", "ALL_COLLECTORS"]

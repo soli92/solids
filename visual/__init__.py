@@ -1,32 +1,32 @@
-"""visual/ — Canale visivo della factory (EP-067, US-279..US-281).
+"""visual/ — the factory's visual channel (EP-067, US-279..US-281).
 
-Gemello di `voice/`. Il contratto e' lo stesso: `voice.runtime.factory_runtime.FactoryRuntime`
-dichiara sette tipi di evento e instrada `Progress`, `Artifact` ed `Error` verso «il canale
-visivo», implementato finora come «stdout strutturato in MVP». Questo pacchetto e' quel canale.
+Twin of `voice/`. The contract is the same: `voice.runtime.factory_runtime.FactoryRuntime`
+declares seven event types and routes `Progress`, `Artifact` and `Error` to «the visual
+channel», implemented so far as «structured stdout in the MVP». This package is that channel.
 
-INVARIANTI (EP-067 §Cosa NON fa, US-288):
+INVARIANTS (EP-067 §What it does NOT do, US-288):
 
-  1. READ-ONLY. Nessun modulo qui apre in scrittura un file sotto `wiki/`,
-     `management/` o `analytics/`. Verificato da test, non solo dichiarato.
-     UNICA ECCEZIONE, nominata: `visual/registro_accessi.py` scrive
-     `analytics/plancia-accessi-AAAAMMGG.jsonl` (timestamp, metodo, rotta normalizzata),
-     solo con `visual_channel.registro_accessi.enabled: true`; spento di default.
-  2. SCRIVE SOLO NEL PERIMETRO DI ADR-EP121-001 (revoca di US-288, 2026-11-26): le azioni
-     deterministiche (direttive dei Rilievi) passano da un solo punto di scrittura che
-     rifiuta un file cambiato dopo la lettura; le azioni col modello sono una `submit()`.
-  3. `Artifact.content` NON raggiunge mai un componente di sintesi vocale. E' l'invariante
-     non negoziabile del contratto, qui ereditata nella direzione opposta.
-  4. MAI ZERO AL POSTO DI «NON LO SO». Una fonte illeggibile produce
-     `Reading(available=False, reason=...)`, non `0`. Le due cose si leggono uguali
-     e significano l'opposto.
+  1. READ-ONLY. No module here opens for writing a file under `wiki/`,
+     `management/` or `analytics/`. Checked by tests, not just declared.
+     ONLY EXCEPTION, named: `visual/access_log.py` writes
+     `analytics/plancia-accessi-YYYYMMDD.jsonl` (timestamp, method, normalised route),
+     only with `visual_channel.registro_accessi.enabled: true`; off by default.
+  2. WRITES ONLY WITHIN THE PERIMETER OF ADR-EP121-001 (revokes US-288, 2026-11-26): the
+     deterministic actions (Findings directives) go through a single write point that
+     refuses a file changed after it was read; model actions are a `submit()`.
+  3. `Artifact.content` NEVER reaches a speech-synthesis component. It is the contract's
+     non-negotiable invariant, inherited here in the opposite direction.
+  4. NEVER ZERO IN PLACE OF «I DON'T KNOW». An unreadable source yields
+     `Reading(available=False, reason=...)`, not `0`. The two read the same
+     and mean the opposite.
 
-Zero dipendenze esterne: solo stdlib.
+Zero external dependencies: stdlib only.
 """
 
 __version__ = "0.1.0"
-# 2.48 (release v2.48.0): suite visiva strict 156 passed dal worktree di release, fumo sul repo reale
-# da ripetere dal checkout principale dopo il merge (0 deroghe d'ambiente). 2.47 verificato il 2026-11-19 sul kanban REALE (non sulla factory sintetica della suite):
-# `collect()` di ogni collettore senza eccezioni, nessun `Reading` non disponibile per motivo
-# inatteso (solo cost_alert, spento da config), 184 anomalie del dato = quelle del motore.
-# Ripetibile: tests/visual/test_fumo_repo_reale.py.
-PATTERN_VERSION_EXPECTED = "2.50"
+# 2.48 (release v2.48.0): strict visual suite 156 passed from the release worktree, smoke on the real repo
+# to be repeated from the main checkout after the merge (0 environment waivers). 2.47 verified on 2026-11-19 on the REAL kanban (not on the suite's synthetic factory):
+# `collect()` of every collector without exceptions, no unavailable `Reading` for an
+# unexpected reason (only cost_alert, off by config), 184 data anomalies = the engine's own.
+# Repeatable: tests/visual/test_fumo_repo_reale.py.
+PATTERN_VERSION_EXPECTED = "2.51"

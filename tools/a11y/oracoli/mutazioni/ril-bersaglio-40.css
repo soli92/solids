@@ -1,6 +1,0 @@
-/* TSK-1222, mutazione di RIL-bersagli (tests/visual/test_rilievi.py): i bottoni delle azioni di un candidato
-   scendono a 40 px di altezza, sotto la soglia di 44. Atteso: rosso (bersaglio sotto 44 px) a ogni larghezza. */
-#pannello-rilievi .ril-azioni button {
-  min-height: 0 !important; height: 40px !important; box-sizing: border-box !important;
-  padding-block: 0 !important;
-}

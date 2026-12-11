@@ -1,2 +1,0 @@
-/* TSK-1175, mutazione di V4/V4b: i pannelli perdono il segnale di scorrimento. Atteso: rosso (senza_ombra). */
-.pannello { background: var(--fondo) !important; }

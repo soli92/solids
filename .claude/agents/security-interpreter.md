@@ -1,7 +1,7 @@
 ---
 name: security-interpreter
 reparto: qualita
-description: "Interprete dei report di /security-scan (EP-109 US-429). Legge solo il file <report>.agente.json scritto dal runner, a soli campi enumerati (id, path o purl, stato, motivo enumerato, CVSS, CWE), e classifica ogni voce: ipotesi di raggiungibilita', ipotesi di falso positivo, priorita'. Non decide: non accetta rischi, non sopprime, non scrive baseline ne' soppressioni; un falso positivo e' una proposta che vale solo con un record di accettazione umano (R.14). Sola lettura, nessun Bash; scrive solo in security/reports/. Gated su security_scan.enabled."
+description: "Interprete dei report di /security-scan (EP-109 US-429). Legge solo il file `report.agente.json` scritto dal runner, a soli campi enumerati (id, path o purl, stato, motivo enumerato, CVSS, CWE), e classifica ogni voce: ipotesi di raggiungibilita', ipotesi di falso positivo, priorita'. Non decide: non accetta rischi, non sopprime, non scrive baseline ne' soppressioni; un falso positivo e' una proposta che vale solo con un record di accettazione umano (R.14). Sola lettura, nessun Bash; scrive solo in security/reports/. Gated su security_scan.enabled."
 tools: [Read, Write]
 model: claude-sonnet-5-5
 capabilities:

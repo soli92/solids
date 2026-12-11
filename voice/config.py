@@ -22,13 +22,22 @@ No-op behavior (US-146 AC2):
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
 # Allowed values for validated fields
 _VALID_PHASES: frozenset[int] = frozenset({1, 2, 3, 4})
 _VALID_LOG_LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARNING"})
+
+DEFAULT_TTS_VOICE = "it_IT-paola-medium"
+
+# Per-machine TTS settings (which voice is downloaded, and where) live outside the
+# shared factory.config.yaml: a gitignored KEY=VALUE file at the factory root.
+LOCAL_ENV_FILE = ".env.voice-local"
+ENV_VOICE = "PIPER_VOICE"
+ENV_MODEL_DIR = "PIPER_MODEL_DIR"
 
 
 # ---------------------------------------------------------------------------
@@ -64,15 +73,16 @@ class STTConfig:
 class TTSConfig:
     """Text-To-Speech configuration (piper-tts)."""
     provider: str = "piper-tts"
-    voice: str = "it_IT-riccardo-medium"
-    model_dir: Optional[str] = None  # override PIPER_MODEL_DIR
+    # Default must exist in the rhasspy/piper-voices catalogue: riccardo ships only x_low.
+    voice: str = DEFAULT_TTS_VOICE
+    model_dir: Optional[str] = None  # per-machine values: see apply_local_overrides()
     playing_watchdog_s: int = 10     # Timeout to reset tts_playing flag on TTS error (US-166 AC6)
 
     @classmethod
     def from_dict(cls, d: dict) -> "TTSConfig":
         return cls(
             provider=str(d.get("provider", "piper-tts")),
-            voice=str(d.get("voice", "it_IT-riccardo-medium")),
+            voice=str(d.get("voice") or DEFAULT_TTS_VOICE),
             model_dir=d.get("model_dir") or None,
             playing_watchdog_s=int(d.get("playing_watchdog_s", 10)),
         )
@@ -422,9 +432,64 @@ def load_config(path: Optional[str] = None) -> VoiceConfig:
         config_path = _find_factory_config()
 
     if config_path is None or not config_path.exists():
-        return VoiceConfig()
+        return apply_local_overrides(VoiceConfig(), None)
 
     with config_path.open("r", encoding="utf-8") as fh:
         raw = yaml.safe_load(fh) or {}
 
-    return VoiceConfig.from_factory_config(raw)
+    return apply_local_overrides(VoiceConfig.from_factory_config(raw), config_path.parent)
+
+
+def read_local_env(root: Optional[Path]) -> dict[str, str]:
+    """Parse <root>/.env.voice-local as KEY=VALUE lines; {} if absent or unreadable.
+
+    No shell interpretation: blank lines and '#' comments are skipped, a leading
+    'export ' and one pair of outer quotes are removed.
+    """
+    if root is None:
+        return {}
+    try:
+        text = (Path(root) / LOCAL_ENV_FILE).read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    values: dict[str, str] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].lstrip()
+        key, _, value = line.partition("=")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key.strip():
+            values[key.strip()] = value
+    return values
+
+
+def apply_local_overrides(
+    cfg: VoiceConfig,
+    root: Optional[Path],
+    environ: Optional[Mapping[str, str]] = None,
+) -> VoiceConfig:
+    """Apply per-machine TTS settings to cfg.tts, in place, and return cfg.
+
+    Precedence for the voice (PIPER_VOICE) and the model folder (PIPER_MODEL_DIR):
+    process environment > <root>/.env.voice-local > factory.config.yaml > code default.
+    Empty values count as unset. The file never overrides a variable already in the
+    environment. Without the file and without the variables nothing changes.
+    """
+    env = os.environ if environ is None else environ
+    local = read_local_env(root)
+
+    def pick(name: str) -> Optional[str]:
+        return (env.get(name) or "").strip() or (local.get(name) or "").strip() or None
+
+    voice = pick(ENV_VOICE)
+    if voice:
+        cfg.tts.voice = voice
+    model_dir = pick(ENV_MODEL_DIR)
+    if model_dir:
+        cfg.tts.model_dir = model_dir
+    return cfg

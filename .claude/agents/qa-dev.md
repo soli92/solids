@@ -54,6 +54,7 @@ Vedi `dev-protocol` e `dev-handoff`. Specifico per QA:
 
 ## Regole
 
+- **Codice in inglese** (EP-129): identificatori, nomi di file, chiavi, commenti, docstring e messaggi nel codice sono in inglese; la regola e' in `CLAUDE.md` §«Codice in inglese», non si ripete qui.
 - **Testi del repo cliente senza riferimenti alla factory** (con `suppress_ai_traces: true`,
   PATTERN §23.9): commenti, docs, test e config spiegano il codice; mai ID kanban, gap, question,
   ADR o regole della factory. Il legame con TSK e decisioni vive solo nel kanban e nella wiki.

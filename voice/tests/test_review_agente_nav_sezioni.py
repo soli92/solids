@@ -2,9 +2,12 @@
 
 Sulla plancia vera la sezione c'e' (link «Flusso degli agenti» del menu Settori) ma non esiste un controllo
 «attiva flusso»: un modello letterale, vedendo un verbo d'azione e nessun controllo con quel nome, risponde
-«nessuna azione». Il modello qui e' finto e letterale: sceglie una sezione solo se l'istruzione di sistema
-gli dice che il nome di una sezione e' una destinazione valida anche con un verbo come attiva o mostra, e
-che una parola in comune con un'altra sezione («grafo») non basta a sceglierla.
+«nessuna azione». Il modello qui e' finto e letterale: con il prompt del primo passo (quello di TSK-1235) non
+sceglie nulla, come il modello reale in 4 prove su 5.
+
+TSK-1323: la correzione non tocca il prompt (la frase sulle sezioni spostava tema e colore su Impostazioni col
+modello reale). Quando il modello non sceglie nulla, il codice apre la sezione del menu Settori che la testa
+del complemento oggetto nomina (`scegli_azione._sezione_nominata`): «flusso», non «grafo».
 """
 from __future__ import annotations
 
@@ -56,9 +59,57 @@ def _modello(monkeypatch, chiamate):
     return modello_claude("claude", env={agente_nav.VARIABILE_ATTIVAZIONE: "1"})
 
 
-@pytest.mark.xfail(strict=True, reason="prompt di TSK-1323 ripristinato il 2026-12-02: col modello reale portava tema e colore su Impostazioni (navigazione-2026-11-26.md §«Dopo TSK-1323»); S005 resta aperta")
 def test_attiva_un_flusso_sceglie_la_sezione(monkeypatch):
     assert scegli_con_claude(FRASE, ELENCO, _modello(monkeypatch, [])) == Scelta("az-4")
+
+
+def test_il_prompt_del_primo_passo_non_cambia(monkeypatch):
+    # la correzione sta nel codice: il modello letterale non ammette sezioni e il prompt resta quello di TSK-1235
+    chiamate = []
+    scegli_con_claude(FRASE, ELENCO, _modello(monkeypatch, chiamate))
+    assert chiamate == [agente_nav.ISTRUZIONE.strip()]
+    assert not ("sezione" in chiamate[0].lower() and "attiva" in chiamate[0].lower())
+
+
+@pytest.mark.parametrize("frase", [
+    "Ok. Imposta tema scuro.",                       # S039
+    "Imposta demoscuro",                             # S041
+    "questo colore non mi convince",                 # X005
+    "il grafo e' un po' confuso",                    # X004: nomina una sezione, ma non chiede nulla
+    "Naviga sulla sezione preferenze.",              # S014: le Preferenze non sono una voce del menu
+])
+def test_le_regressioni_di_tsk_1323_restano_senza_sezione(monkeypatch, frase):
+    assert scegli_con_claude(frase, ELENCO, _modello(monkeypatch, [])).id is None
+
+
+@pytest.mark.parametrize("frase, attesa", [
+    ("Naviga sul grafo della wiki.", "az-3"),                                              # S034
+    ("Dobbiamo ridurre l'alatezza dei comandi, naviga su stato dei dati.", "az-5"),        # S043
+])
+def test_altre_richieste_di_sezione(monkeypatch, frase, attesa):
+    assert scegli_con_claude(frase, ELENCO, _modello(monkeypatch, [])) == Scelta(attesa)
+
+
+def test_conta_la_testa_del_complemento_non_un_altra_parola(monkeypatch):
+    # «grafo» sta nella frase ma non e' il complemento: «mostra il grafo dopo il flusso» va sul grafo
+    assert scegli_con_claude("mostra il grafo dopo il flusso", ELENCO, _modello(monkeypatch, [])) == Scelta("az-3")
+
+
+def test_al_secondo_passo_il_ripiego_non_scatta(monkeypatch):
+    # il secondo passo risponde null quando la sezione era la cosa chiesta: riaprirla sarebbe ripetere il primo
+    assert scegli_con_claude(FRASE, ELENCO, _modello(monkeypatch, []), gia_eseguita="Panoramica").id is None
+
+
+def test_voci_senza_dove_non_entrano(monkeypatch):
+    # menu gia' aperto: le voci non portano `dove`; la regola manca il caso invece di allargarsi a ogni link
+    elenco = {**ELENCO, "azioni": [{k: v for k, v in a.items() if k != "dove"} for a in ELENCO["azioni"]]}
+    assert scegli_con_claude(FRASE, elenco, _modello(monkeypatch, [])).id is None
+
+
+def test_due_sezioni_per_la_stessa_testa_nessuna_azione(monkeypatch):
+    elenco = {**ELENCO, "azioni": ELENCO["azioni"] + [
+        {"id": "az-7", "ruolo": "link", "nome": "Flussi archiviati", "dove": "nel menu Settori"}]}
+    assert scegli_con_claude(FRASE, elenco, _modello(monkeypatch, [])).id is None
 
 
 def test_la_frase_senza_sezione_corrispondente_resta_senza_azione(monkeypatch):

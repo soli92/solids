@@ -100,5 +100,6 @@ Se `ssr_aware.enabled: true AND framework != none`
 
 ## Regole
 
+- **Codice in inglese** (EP-129): identificatori, nomi di file, chiavi, commenti, docstring e messaggi nel codice sono in inglese; la regola e' in `CLAUDE.md` §«Codice in inglese», non si ripete qui.
 - **Comandi di shell portabili**: segui `.claude/skills/shell-portability.md` (POSIX, flag
   comuni a GNU e BSD, Python per il parsing; su Windows tool `Bash`, mai PowerShell).

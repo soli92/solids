@@ -28,12 +28,16 @@ const check = (wcag, target, item, passed, detail) =>
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 await page.emulateMedia({ colorScheme: TEMA === 'scuro' ? 'dark' : 'light' });
+// Pronta = la pagina ha dichiarato `data-pronto` sulla radice; `A11Y_READY_SELECTOR` indica un altro selettore.
+const PRONTA = process.env.A11Y_READY_SELECTOR || 'html[data-pronto]';
+async function paginaPronta() {
+  await page.waitForSelector(PRONTA, { state: 'attached', timeout: 15000 });
+}
 // 'load', non 'networkidle': la plancia fa polling ogni 5 s, quindi la rete non
 // e' MAI inattiva e ogni strumento che attende networkidle va in timeout su di lei.
 // E' una proprieta' reale dell'app, non un dettaglio del test.
 await page.goto(url, { waitUntil: 'load' });
-await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
-await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
+await paginaPronta();
 
 // ───────────────────── US-283 — screen reader ─────────────────────
 
@@ -77,8 +81,7 @@ check('1.3.1', 'screen-reader', 'Il contenuto resta leggibile senza foglio di st
   senzaCss > 200, { caratteri: senzaCss });
 
 await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
-await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
+await paginaPronta();
 
 // ───────────────────── US-284 — motorio ─────────────────────
 
@@ -98,9 +101,15 @@ const dopoTab = await page.evaluate(() => document.activeElement?.tagName || 'BO
 check('2.1.2', 'motorio', 'Nessuna trappola di focus: il giro di Tab si chiude',
   dopoTab !== null, { focusabili, dopo_giro: dopoTab });
 
+// Il bersaglio e' l'area che attiva il controllo, non per forza il suo riquadro visibile: `touch-target` di
+// soli-ds estende l'area con un `::after` assoluto e vuoto (max(100%, 48px)) che riceve il tocco. Si misura il
+// maggiore fra il riquadro e quel `::after`, e solo se e' davvero un'estensione (absolute, contenuto vuoto).
 const misurati = await page.$$eval('button,a[href]', (els) =>
-  els.map((e) => ({ t: e.textContent.trim().slice(0, 24), ...e.getBoundingClientRect().toJSON() }))
-     .filter((r) => r.width > 0));
+  els.map((e) => { const r = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after');
+    const estende = a.content !== 'none' && a.position === 'absolute' && a.display !== 'none';
+    return { t: e.textContent.trim().slice(0, 24), width: Math.max(r.width, estende ? parseFloat(a.width) || 0 : 0),
+             height: Math.max(r.height, estende ? parseFloat(a.height) || 0 : 0), visibile: r.width > 0 }; })
+     .filter((r) => r.visibile));
 const sotto = (n) => misurati.filter((r) => r.width < n || r.height < n)
   .map((r) => `${r.t} ${Math.round(r.width)}x${Math.round(r.height)}`);
 const piccoli = sotto(SOGLIA_BERSAGLIO);
@@ -147,29 +156,42 @@ const luminanza = (c) => {
     .map((v) => { v /= scala; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button',
-  (els) => els.filter((e) => e.textContent.trim() && e.getBoundingClientRect().width > 0)
-              .map((e) => { const s = getComputedStyle(e);
-                let bg = s.backgroundColor, n = e;
-                while ((bg === 'rgba(0, 0, 0, 0)' || !bg) && n.parentElement) {
-                  n = n.parentElement; bg = getComputedStyle(n).backgroundColor; }
-                return { t: e.textContent.trim().slice(0, 28), fg: s.color, bg,
-                         size: parseFloat(s.fontSize), weight: s.fontWeight }; }));
+// Il fondo effettivo si ottiene componendo i fondi semitrasparenti degli antenati (un `bg-x/15` e' un fondo
+// reale, non «nessun fondo»), e ogni colore CSS (rgb, color(srgb), oklab...) si converte in sRGB con un canvas:
+// leggere un `oklab(...)` a mano dava un rapporto di 1.2:1 su un testo scuro su tinta chiara.
+const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button', (els) => {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.canvas.width = ctx.canvas.height = 1;
+  const rgba = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255]; };
+  const sopra = (f, d) => [0, 1, 2].map((i) => f[i] * f[3] + d[i] * (1 - f[3])).concat([1]);
+  const fondo = (el) => { const strati = []; for (let n = el; n; n = n.parentElement) strati.push(rgba(getComputedStyle(n).backgroundColor));
+    return strati.reduceRight((sotto, f) => sopra(f, sotto), [255, 255, 255, 1]); };
+  const css = (c) => `rgb(${c.slice(0, 3).map(Math.round).join(', ')})`;
+  // An inactive control (`disabled`, `aria-disabled`) is exempt from the contrast criteria (WCAG 1.4.3/1.4.6
+  // «inactive user interface component»): the blocked commands of the new page dim by design and say why.
+  return els.filter((e) => e.textContent.trim() && e.getBoundingClientRect().width > 0
+      && !e.closest('[disabled],[aria-disabled="true"]'))
+    .map((e) => { const s = getComputedStyle(e); const bg = fondo(e);
+      return { t: e.textContent.trim().slice(0, 28), fgRaw: s.color, fg: css(sopra(rgba(s.color), bg)), bg: css(bg),
+               size: parseFloat(s.fontSize), weight: s.fontWeight }; });
+});
 const rapporto = (a, b) => { const [x, y] = [luminanza(a), luminanza(b)].sort((p, q) => q - p);
                              return (x + 0.05) / (y + 0.05); };
 // Testo di stato (DECISIONI EP-122, I10 e TSK-1254 Q2): 4.5:1, perche' le tinte di stato nel chiaro sono le
-// primitive vive, scelta del maintainer. Si riconosce dal colore calcolato uguale a un ruolo di stato della
-// mappa di style.css (`--ok`, `--stantio`, `--assente`, `--info`), risolto nella pagina stessa. Il testo
-// corrente resta a 7:1.
-const coloriStato = await page.evaluate(() => ['--ok', '--stantio', '--assente', '--info'].map((v) => {
+// primitive vive, scelta del maintainer. Si riconosce dal colore calcolato uguale a uno dei quattro ruoli di
+// stato di soli-ds (`text-sd-*-text`), risolto nella pagina stessa. Il testo corrente resta a 7:1.
+const RUOLI_STATO = ['--sd-color-intent-success-text', '--sd-color-intent-warning-text',
+  '--sd-color-intent-danger-text', '--sd-color-intent-info-text'];
+const coloriStato = await page.evaluate((ruoli) => ruoli.map((v) => {
   const s = document.createElement('span');
   s.style.color = `var(${v})`;
   document.body.append(s);
   const c = getComputedStyle(s).color;
   s.remove();
   return c;
-}));
-const conRapporto = contrasti.map((c) => ({ ...c, r: rapporto(c.fg, c.bg), stato: coloriStato.includes(c.fg) }));
+}), RUOLI_STATO);
+const conRapporto = contrasti.map((c) => ({ ...c, r: rapporto(c.fg, c.bg), stato: coloriStato.includes(c.fgRaw) }));
 const soglia = (c) => (c.stato || c.size >= 24 || (c.size >= 18.66 && +c.weight >= 700) ? 4.5 : 7);
 const scarsi = conRapporto.filter((c) => c.r < soglia(c)).map((c) => `"${c.t}" ${c.r.toFixed(2)}:1`);
 const minimo = (lista) => {
@@ -214,22 +236,28 @@ check('1.4.12', 'ipovisione', 'La spaziatura del testo imposta dall\'utente non 
 // ───────────────────── US-286 — cognitivo ─────────────────────
 
 await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('#fonti-sintesi[data-letto]', { state: 'attached', timeout: 15000 });
-await page.waitForSelector('#pannello-stato[data-letto]', { state: 'attached', timeout: 15000 });
+await paginaPronta();
 
-// Lo stato per fonte sta nel settore Stato dei dati (TSK-1250): simbolo decorativo piu' parola.
-const marcatori = await page.$$eval('#pannello-stato .stato-parola', (els) =>
-  els.map((e) => ({ testo: e.textContent.trim(), classe: e.className })));
+// Lo stato per fonte sta nel settore Stato dei dati (`[data-segno-stato]`, `li[data-fonte]`, `[data-eta-riga]`);
+// la pagina mostra un settore alla volta, quindi lo si apre prima.
+await page.evaluate(() => { location.hash = '#stato-dati'; });
+await page.waitForSelector('[data-stato-dati][data-letto]', { state: 'attached', timeout: 15000 });
+
+const marcatori = await page.$$eval('[data-stato-dati] [data-segno-stato]', (els) => els.map((e) => ({
+  // la parola e' il testo fuori dal simbolo decorativo (aria-hidden)
+  testo: [...e.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
+    .map((n) => n.textContent).join('').trim(),
+  classe: e.className })));
 check('1.4.1', 'cognitivo', 'Ogni stato porta un testo, non solo un colore',
   marcatori.length > 0 && marcatori.every((m) => m.testo.length > 2),
   { marcatori: marcatori.map((m) => m.testo) });
 
-const fonti = await page.$$eval('#pannello-stato .stato-riga .stato-fonte:not([hidden])', (e) => e.length);
-const riquadri = await page.$$eval('#pannello-stato .stato-riga', (e) => e.length);
+const [fonti, riquadri] = await page.$$eval('[data-stato-dati] li[data-fonte]', (righe) => [
+  righe.filter((r) => r.querySelector('[data-fonte-riga]:not([hidden])')).length, righe.length]);
 check('3.2.4', 'cognitivo', 'Ogni fonte del settore Stato dei dati dichiara la propria provenienza',
   riquadri > 0 && fonti === riquadri, { righe: riquadri, fonti });
 
-const eta = await page.$$eval('.eta, #pannello-stato .stato-eta-riga', (e) => e.length);
+const eta = await page.$$eval('[data-stato-dati] [data-eta-riga]', (e) => e.length);
 check('3.3.2', 'cognitivo', 'Ogni lettura dichiara la propria eta\'', eta > 0, { etichette_eta: eta });
 
 check('2.2.1', 'cognitivo', 'Nessun limite di tempo sulle interazioni',

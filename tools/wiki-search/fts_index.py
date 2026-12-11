@@ -141,14 +141,17 @@ def split_h2(body: str) -> List[Tuple[str, str]]:
     return out
 
 
-def read_pages(wiki_dir: Path, known: Optional[Dict[str, str]] = None) -> Dict[str, dict]:
+def read_pages(wiki_dir: Path, known: Optional[Dict[str, str]] = None,
+               rel_root: Optional[Path] = None) -> Dict[str, dict]:
     """Ritorna {percorso relativo a root: {hash, mtime, title, status, section, chunks}}.
 
     Se `known` ({percorso: hash} dell'indice) contiene la pagina con lo stesso hash, la pagina
     non e' cambiata: non si interpreta il frontmatter e `chunks` resta vuoto (il chiamante la salta).
+    `rel_root` (default: la cartella sopra `wiki_dir`) e' la base dei percorsi restituiti: per un
+    corpus esplicito e' il corpus stesso, cosi' nessun percorso assoluto entra nell'indice.
     """
     pages: Dict[str, dict] = {}
-    root = wiki_dir.parent
+    root = rel_root if rel_root is not None else wiki_dir.parent
     for md in sorted(wiki_dir.rglob("*.md")):
         try:
             data = md.read_bytes()
@@ -204,11 +207,26 @@ def _drop_all(conn: sqlite3.Connection) -> None:
     conn.executescript("DROP TABLE IF EXISTS fts; DROP TABLE IF EXISTS pages; DROP TABLE IF EXISTS meta;")
 
 
-def build(root: Path, full: bool = False, db: Optional[Path] = None) -> dict:
-    """Costruisce o aggiorna l'indice. Ritorna un riepilogo con i contatori."""
+def _corpus(root: Path, corpus: Optional[Path]) -> Tuple[Path, Optional[Path]]:
+    """(cartella dei .md, base dei percorsi relativi). Senza `corpus`: `<root>/wiki` come sempre."""
+    if corpus is None:
+        return root / "wiki", None
+    corpus = Path(corpus)
+    return corpus, corpus
+
+
+def build(root: Path, full: bool = False, db: Optional[Path] = None,
+          corpus: Optional[Path] = None) -> dict:
+    """Costruisce o aggiorna l'indice. Ritorna un riepilogo con i contatori.
+
+    Con `corpus` esplicito si indicizza solo quella cartella e `db` e' obbligatorio: l'indice di un
+    corpus esplicito non cade mai sul DB di default (`.wiki-search/`).
+    """
+    if corpus is not None and db is None:
+        raise ValueError("un corpus esplicito richiede un db esplicito")
     if not fts5_available():
         raise RuntimeError("SQLite senza il modulo FTS5: backend fts5 non utilizzabile")
-    wiki_dir = root / "wiki"
+    wiki_dir, rel_root = _corpus(root, corpus)
     if not wiki_dir.is_dir():
         raise FileNotFoundError(f"cartella wiki non trovata: {wiki_dir}")
     db = db or db_path_for(root)
@@ -228,7 +246,7 @@ def build(root: Path, full: bool = False, db: Optional[Path] = None) -> dict:
         conn.executescript(_DDL)
         conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('schema', ?)", (SCHEMA_VERSION,))
         known = {r["path"]: r["hash"] for r in conn.execute("SELECT path, hash FROM pages")}
-        pages = read_pages(wiki_dir, known)
+        pages = read_pages(wiki_dir, known, rel_root)
         added = changed = unchanged = 0
         for rel, pg in pages.items():
             if rel in known and known[rel] == pg["hash"]:
@@ -304,14 +322,14 @@ def _paths_hash(rel_paths) -> str:
     return h.hexdigest()
 
 
-def wiki_paths_hash(wiki_dir: Path) -> str:
-    root = wiki_dir.parent
+def wiki_paths_hash(wiki_dir: Path, rel_root: Optional[Path] = None) -> str:
+    root = rel_root if rel_root is not None else wiki_dir.parent
     return _paths_hash(md.relative_to(root).as_posix() for md in wiki_dir.rglob("*.md"))
 
 
-def is_stale(root: Path, db: Path) -> bool:
+def is_stale(root: Path, db: Path, corpus: Optional[Path] = None) -> bool:
     """True se una pagina della wiki e' piu' recente dell'ultima costruzione dell'indice."""
-    wiki_dir = root / "wiki"
+    wiki_dir, rel_root = _corpus(root, corpus)
     if not wiki_dir.is_dir():
         return False
     try:
@@ -329,7 +347,7 @@ def is_stale(root: Path, db: Path) -> bool:
         saved = float(row["value"])
     except ValueError:
         return True
-    if prow is None or prow["value"] != wiki_paths_hash(wiki_dir):
+    if prow is None or prow["value"] != wiki_paths_hash(wiki_dir, rel_root):
         return True  # pagina aggiunta o cancellata (o indice senza impronta dei path)
     return wiki_max_mtime(wiki_dir) > saved
 
@@ -354,19 +372,23 @@ def search(
     db: Optional[Path] = None,
     refresh: bool = False,
     read_only: bool = False,
+    corpus: Optional[Path] = None,
 ) -> dict:
     """Ricerca. Se l'indice manca lo costruisce. Ritorna {results, mode, built}.
 
     Con `read_only` non scrive mai: niente ricostruzione, ne' dell'indice stantio ne' di
     quello assente (FileNotFoundError). Una query non scrive l'indice.
+    Con `corpus` esplicito serve anche `db` (vedi `build`).
     """
+    if corpus is not None and db is None:
+        raise ValueError("un corpus esplicito richiede un db esplicito")
     db = db or db_path_for(root)
     built = None
     if read_only and not db.is_file():
         raise FileNotFoundError(db)
     # aggiornamento incrementale automatico: l'indice e' piu' vecchio di una pagina della wiki
-    if not read_only and (not db.is_file() or refresh or is_stale(root, db)):
-        built = build(root, full=False, db=db)
+    if not read_only and (not db.is_file() or refresh or is_stale(root, db, corpus)):
+        built = build(root, full=False, db=db, corpus=corpus)
     terms = normalize_terms(query)
     if not terms:
         return {"results": [], "mode": "empty", "built": built}

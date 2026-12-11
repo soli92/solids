@@ -1,10 +1,10 @@
 ---
 name: review-vocale-verbale
-description: Come la sessione esegue le direttive conferma, riclassifica e scarta ricevute dalla plancia durante la review vocale, e scrive nel verbale solo i rilievi confermati, in parafrasi con id del segmento e ora. Si carica con /review-vocale quando arriva una direttiva «/review-vocale <azione> <id>».
+description: Come la sessione esegue le direttive conferma, riclassifica e scarta ricevute dalla plancia durante la review vocale, e scrive nel verbale solo i rilievi confermati, in parafrasi con id del segmento e ora. Si carica con /review-vocale quando arriva una direttiva «/review-vocale» con azione conferma, riclassifica o scarta e id del rilievo.
 ---
 # Procedura — la sessione scrive nel verbale solo i confermati
 
-Fonti: ADR-EP117-001 (riservatezza), invarianti 1 e 7 di EP-117, `visual/catalogo.py`
+Fonti: ADR-EP117-001 (riservatezza), invarianti 1 e 7 di EP-117, `visual/catalog.py`
 (`direttiva_rilievo`), `voice/review/estrattore.py` (stato dei candidati), modello del verbale
 `deliverables/_template-smaf/modello-verbale-revisione.md` (sezione R2).
 

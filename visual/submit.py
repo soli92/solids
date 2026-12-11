@@ -1,20 +1,20 @@
-"""Le azioni col modello della plancia: una `FactoryRuntime.submit()` per azione, in coda.
+"""The plancia's model actions: one `FactoryRuntime.submit()` per action, queued.
 
-Con ADR-EP121-001 (revoca di US-288) la plancia esegue da se' le azioni deterministiche
-(`visual/rilievi_azioni.py`, dal punto unico `visual/scrittore.py`). Le azioni che richiedono un
-modello restano qui: ognuna diventa una `submit()` al runtime e la esegue la sessione. Questo
-modulo non scrive nessun file: lo verifica un test sull'AST.
+With ADR-EP121-001 (revokes US-288) the plancia itself executes the deterministic actions
+(`visual/findings_actions.py`, from the single point `visual/writer.py`). The actions that need a
+model stay here: each becomes a `submit()` to the runtime and the session executes it. This
+module writes no file: an AST test verifies it.
 
-Coda (EP-121 TSK-1240): un'azione cliccata mentre un'altra e' in corso **non e' rifiutata**, va
-in coda e parte quando la precedente finisce, nell'ordine di arrivo (FIFO). Il clic torna subito.
-In esecuzione ce n'e' sempre una sola: due `submit()` parallele dalla stessa superficie sarebbero
-due richieste concorrenti alla stessa sessione. Ogni azione ha il proprio stato (`in coda`,
-`in corso`, `fatta`, `errore`). Un'azione che non finisce entro `timeout_seconds` scade con un
-errore visibile e libera la coda. Le azioni deterministiche non passano da qui, quindi non
-aspettano mai la coda.
+Queue (EP-121 TSK-1240): an action clicked while another is running is **not refused**, it goes
+into the queue and starts when the previous one ends, in arrival order (FIFO). The click returns
+at once. Exactly one is always running: two parallel `submit()` calls from the same surface would
+be two concurrent requests to the same session. Each action has its own status (`in coda`,
+`in corso`, `fatta`, `errore`). An action that does not end within `timeout_seconds` expires with
+a visible error and frees the queue. The deterministic actions do not go through here, so they
+never wait for the queue.
 
-Runtime non raggiungibile ⇒ **fail-closed in scrittura, fail-open in lettura**: i
-comandi si disabilitano dichiarando la ragione, le viste continuano a funzionare.
+Runtime unreachable ⇒ **fail-closed on writing, fail-open on reading**: the
+commands are disabled declaring the reason, the views keep working.
 """
 from __future__ import annotations
 
@@ -27,122 +27,123 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from visual.catalogo import (_COMANDO, CAPABILITIES, CatalogoErrore, _celle,
-                             _separatore, costruisci)
+from visual.catalog import (_COMMAND, CAPABILITIES, CatalogError, _cells,
+                            _separator, build)
 from visual.channel import VisualChannel
-from visual.parita import Tee
+from visual.parity import Tee
 
-#: Azioni offerte dalla plancia. NON sono hardcoded nel frontend ne' qui: si derivano dal
-#: catalogo dei comandi (`visual/catalogo.py`, da CAPABILITIES.md e `.claude/commands/`) e
-#: dallo stato delle capability in `factory.config.yaml` (US-290 AC1, US-454 AC2/AC4). Ognuna
-#: dichiara se e' difficile da annullare — nel qual caso la conferma deve descrivere la
-#: CONSEGUENZA, non chiedere «sei sicuro».
-STATO_ACCESO = "acceso"
-STATO_SPENTO = "spento"
-STATO_NON_VERIFICABILE = "non verificabile"
+#: Actions offered by the plancia. They are NOT hardcoded in the frontend nor here: they are derived from the
+#: catalog of the commands (`visual/catalog.py`, from CAPABILITIES.md and `.claude/commands/`) and
+#: from the state of the capabilities in `factory.config.yaml` (US-290 AC1, US-454 AC2/AC4). Each
+#: declares whether it is hard to undo — in which case the confirmation must describe the
+#: CONSEQUENCE, not ask «are you sure». The status values are shown to people (Italian).
+STATE_ON = "acceso"
+STATE_OFF = "spento"
+STATE_UNVERIFIABLE = "non verificabile"
 
-#: Conseguenza di un comando che la plancia non sa classificare: mai esecuzione diretta.
-CONSEGUENZA_DEFAULT = ("Questo comando non e' classificato dalla plancia: non si sa cosa "
+#: Consequence of a command the plancia cannot classify: never direct execution. Shown to people (Italian).
+DEFAULT_CONSEQUENCE = ("Questo comando non e' classificato dalla plancia: non si sa cosa "
                        "modifichera'. Parte solo dopo la tua conferma, e la sessione lo "
                        "esegue come lo eseguirebbe da terminale.")
 
-_NESSUNA = object()
+_NONE = object()
 
-#: Eccezioni al gate che il comando dichiara in CAPABILITIES.md (colonna «Sempre attiva?»):
-#: `comando -> (chiave di factory.config.yaml con `enabled: true`, o None se sempre
-#: disponibile, motivazione)`. La regola e' la derivazione dal gate dichiarato; una voce qui
-#: si scrive solo quando quel gate non si legge o e' sbagliato, e porta il perche'. Oggi
-#: nessun comando lo richiede: ogni gate leggibile e' letto, gli altri restano «non
-#: verificabile». Una voce senza motivazione e' un difetto (test).
-ECCEZIONI_GATE: dict[str, tuple[str | None, str]] = {}
+#: Exceptions to the gate the command declares in CAPABILITIES.md (column «Sempre attiva?»):
+#: `command -> (factory.config.yaml key with `enabled: true`, or None if always
+#: available, reason)`. The rule is the derivation from the declared gate; an entry here
+#: is written only when that gate cannot be read or is wrong, and carries the why. Today
+#: no command requires it: every readable gate is read, the others stay «non
+#: verificabile». An entry without a reason is a defect (test).
+GATE_EXCEPTIONS: dict[str, tuple[str | None, str]] = {}
 
 _GATE_ENABLED = re.compile(r"`([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.enabled\b")
-_GIRA_SPENTO = re.compile(r"anche a flag spento|gira anche spent", re.I)
-_APOSTROFO = re.compile(r"(?<![\w'])([A-Za-z]*[aeiou])'(?![\w'])")
-_ACCENTATE = {"a": "à", "e": "è", "i": "ì", "o": "ò", "u": "ù"}
+_RUNS_WHEN_OFF = re.compile(r"anche a flag spento|gira anche spent", re.I)
+_APOSTROPHE = re.compile(r"(?<![\w'])([A-Za-z]*[aeiou])'(?![\w'])")
+_ACCENTED = {"a": "à", "e": "è", "i": "ì", "o": "ò", "u": "ù"}
 _ACUTE = {"perche", "poiche", "affinche", "finche", "benche", "anziche", "giacche", "cosicche",
           "sicche", "purche", "nonche", "ne", "ne'"}
 
 
-def normalizza_apostrofi(testo: str) -> str:
-    """«e'» → «è», «perche'» → «perché», «qualita'» → «qualità»: CAPABILITIES.md scrive
-    l'accento come apostrofo. Tocca solo l'apostrofo che chiude una parola; «po'» e le
-    virgolette singole restano."""
-    def sostituisci(m: re.Match) -> str:
-        parola = m.group(1)
-        if parola.lower() == "po":
+def normalize_apostrophes(text: str) -> str:
+    """«e'» → «è», «perche'» → «perché», «qualita'» → «qualità»: CAPABILITIES.md writes
+    the accent as an apostrophe. It only touches the apostrophe that closes a word; «po'» and
+    single quotes stay."""
+    def replace_match(m: re.Match) -> str:
+        word = m.group(1)
+        if word.lower() == "po":
             return m.group(0)
-        ultima = parola[-1].lower()
-        accento = "é" if ultima == "e" and parola.lower() in _ACUTE else _ACCENTATE[ultima]
-        return parola[:-1] + (accento.upper() if parola[-1].isupper() else accento)
-    return _APOSTROFO.sub(sostituisci, testo)
+        last = word[-1].lower()
+        accent = "é" if last == "e" and word.lower() in _ACUTE else _ACCENTED[last]
+        return word[:-1] + (accent.upper() if word[-1].isupper() else accent)
+    return _APOSTROPHE.sub(replace_match, text)
 
 
-def _famiglia_leggibile(famiglia: str) -> str:
-    testo = normalizza_apostrofi(famiglia).strip()
-    return testo[:1].upper() + testo[1:]
+def _readable_family(family: str) -> str:
+    text = normalize_apostrophes(family).strip()
+    return text[:1].upper() + text[1:]
 
 
 @dataclass(frozen=True)
 class Gate:
-    """Cio' che un comando dichiara su quando e' disponibile."""
-    chiave: str | None            # `analytics.sprint_progress`; None se non c'e' una chiave
-    leggibile: bool               # False: il testo dichiarato non e' un gate che si sa leggere
-    dichiarato: str               # il testo della cella, per la ragione
-    fonte: str                    # `CAPABILITIES.md:56` o l'eccezione
-    anche_spento: bool = False    # il comando dichiara di girare anche a flag spento
+    """What a command declares about when it is available."""
+    key: str | None            # `analytics.sprint_progress`; None if there is no key
+    readable: bool               # False: the declared text is not a gate that can be read
+    declared: str               # the text of the cell, for the reason
+    source: str                    # `CAPABILITIES.md:56` or the exception
+    also_when_off: bool = False    # the command declares it runs even with the flag off
 
 
-def gate_dichiarati(testo: str) -> dict[str, Gate]:
-    """Il gate di ogni comando letto dalla colonna «Sempre attiva?» di CAPABILITIES.md
-    (misurato sul repo reale: 72 comandi su 72 la dichiarano; il frontmatter di
-    `.claude/commands/` ha una chiave di gate solo in 5 e il corpo cita chiavi anche solo
-    di passaggio). Vale la prima riga in cui il comando compare con quella colonna."""
+def declared_gates(text: str) -> dict[str, Gate]:
+    """The gate of each command, read from the «Sempre attiva?» column of CAPABILITIES.md
+    (measured on the real repo: 72 commands out of 72 declare it; the frontmatter of
+    `.claude/commands/` has a gate key in only 5 and the body cites keys even only in
+    passing). The first line where the command appears with that column wins."""
     out: dict[str, Gate] = {}
-    intestazione: list[str] = []
-    for n, riga in enumerate(testo.splitlines(), start=1):
-        if riga.startswith("## "):
-            intestazione = []
+    header: list[str] = []
+    for n, line in enumerate(text.splitlines(), start=1):
+        if line.startswith("## "):
+            header = []
             continue
-        if not riga.lstrip().startswith("|"):
-            if not riga.strip():
-                intestazione = []
+        if not line.lstrip().startswith("|"):
+            if not line.strip():
+                header = []
             continue
-        celle = _celle(riga)
-        if _separatore(celle):
+        cells = _cells(line)
+        if _separator(cells):
             continue
-        if not intestazione:
-            intestazione = [c.lower() for c in celle]
+        if not header:
+            header = [c.lower() for c in cells]
             continue
-        if len(celle) < 3 or len(intestazione) < 3 or not intestazione[2].startswith("sempre"):
+        if len(cells) < 3 or len(header) < 3 or not header[2].startswith("sempre"):
             continue
-        cella = celle[2]
-        chiave = _GATE_ENABLED.search(cella)
-        for nome in dict.fromkeys(_COMANDO.findall(celle[1])):
-            if nome in out:
+        cell = cells[2]
+        key = _GATE_ENABLED.search(cell)
+        for name in dict.fromkeys(_COMMAND.findall(cells[1])):
+            if name in out:
                 continue
-            fonte = f"{CAPABILITIES}:{n}"
-            if chiave:
-                out[nome] = Gate(chiave.group(1), True, cella, fonte,
-                                 bool(_GIRA_SPENTO.search(cella)))
-            elif re.match(r"si\b", cella.strip(), re.I):
-                out[nome] = Gate(None, True, cella, fonte)
+            source = f"{CAPABILITIES}:{n}"
+            if key:
+                out[name] = Gate(key.group(1), True, cell, source,
+                                 bool(_RUNS_WHEN_OFF.search(cell)))
+            elif re.match(r"si\b", cell.strip(), re.I):
+                out[name] = Gate(None, True, cell, source)
             else:
-                out[nome] = Gate(None, False, cella, fonte)
+                out[name] = Gate(None, False, cell, source)
     return out
 
 
-#: Tre classi di conferma (TSK-1253 D8, TSK-1267), derivate dalla conseguenza dichiarata qui:
-#: - solo lettura (`None`): nessuna conferma. Non modifica file versionati ne' sistemi esterni;
-#:   cache e indici locali ricostruibili (indice di ricerca) sono ammessi;
-#: - scrive (testo): conferma con la conseguenza in parole, quella del comportamento di default e
-#:   dei flag che la cambiano. Un comando che puo' scrivere con un flag o un sottocomando sta qui;
-#: - non classificato (`CONSEGUENZA_DEFAULT`): solo se la conseguenza non si puo' dichiarare, con
-#:   la ragione in `NON_CLASSIFICATI`. Un comando nuovo non elencato eredita questa classe, e un
-#:   test lo segnala finche' non viene classificato.
-#: Le conseguenze sono lette dai file `.claude/commands/<nome>.md` (2026-11-27).
-CONSEGUENZE_COMANDI: dict[str, str | None] = {
-    # ── solo lettura ──
+#: Three confirmation classes (TSK-1253 D8, TSK-1267), derived from the consequence declared here:
+#: - read only (`None`): no confirmation. It modifies no versioned file nor external system;
+#:   local caches and rebuildable indexes (search index) are allowed;
+#: - writes (text): confirmation with the consequence in words, that of the default behaviour and
+#:   of the flags that change it. A command that may write with a flag or a subcommand is here;
+#: - unclassified (`DEFAULT_CONSEQUENCE`): only if the consequence cannot be declared, with
+#:   the reason in `UNCLASSIFIED`. A new command not listed inherits this class, and a
+#:   test flags it until it is classified.
+#: The consequences are read from the `.claude/commands/<name>.md` files (2026-11-27).
+#: The consequence texts are shown to people in the confirmation dialog: they stay Italian.
+COMMAND_CONSEQUENCES: dict[str, str | None] = {
+    # ── read only ──
     "run": None,
     "lint": None,
     "sprint-progress": None,
@@ -158,9 +159,9 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
     "prototype-status": None,
     "init-check": None,
     "token-ledger": None,
-    "test": None,   # EP-126: lancia i test; scrive solo log nello scratchpad e la cache delle durate (ADR-EP124-001)
+    "test": None,   # EP-126: runs the tests; writes only logs in the scratchpad and the duration cache (ADR-EP124-001)
     "pattern-view": None,
-    # ── scrive: wiki e sorgenti ──
+    # ── writes: wiki and sources ──
     "promote": "Cambia lo stato di una pagina della wiki. La modifica viene "
                "scritta dalla sessione e finisce nella cronologia del repository.",
     "query": "Salva la risposta come pagina nuova in wiki/query/, salvo con --ephemeral.",
@@ -185,7 +186,7 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
                  "episodica. Non applica nulla da sola.",
     "tavola-rotonda": "Avvia una deliberazione con più agenti, con un costo in token rilevante, e "
                       "scrive il registro della tavola.",
-    # ── scrive: codice e kanban ──
+    # ── writes: code and kanban ──
     "dev": "Un agente di sviluppo implementa il TSK: modifica il codice nel code_path, aggiorna lo "
            "stato del TSK nel kanban e aggiunge una voce a wiki/log.md.",
     "review": "Valuta il codice del TSK e scrive il report in code_quality/reports/. Un verdetto "
@@ -218,7 +219,7 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
     "complexity-budget": "Controlla il budget senza modificare PATTERN.md e scrive il report di audit.",
     "semantic-drift-scan": "Confronta wiki e codice, può chiamare un modello (con un costo) e scrive "
                            "il report del giorno, sostituendo quello precedente.",
-    # ── scrive: report, analisi, documenti ──
+    # ── writes: reports, analyses, documents ──
     "coordinamento": "Scrive il report e la vista dell'avanzamento in analytics/coordinamento/. Non "
                      "modifica il kanban.",
     "digest-settimanale": "Scrive il digest in deliverables/digest/ (HTML, e Word se possibile); "
@@ -238,7 +239,7 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
                         "report in raw/.",
     "release": "Verifica i RUN-REPORT del controllo prima del rilascio e ne mostra l'esito. Non crea "
                "mai il tag: se il controllo passa propone i comandi git da eseguire a mano.",
-    # ── scrive: configurazione, ambiente, processi ──
+    # ── writes: configuration, environment, processes ──
     "compression": "Senza argomenti o con «show» mostra soltanto. Con «set» o «policy» modifica la "
                    "configurazione in factory.config.yaml.",
     "factory-upgrade": "Senza --apply mostra solo il piano. Con --apply modifica la factory indicata "
@@ -251,7 +252,7 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
     "plancia": "Avvia la plancia in un processo locale, con un server sulla porta configurata.",
     "review-vocale": "Avvia la review vocale: la plancia, l'ascolto continuo con il microfono e un "
                      "browser visibile. Con «stop» si ferma tutto.",
-    # ── scrive: dati degli ambienti ──
+    # ── writes: environment data ──
     "log": "Legge i log dell'ambiente in sola lettura, con i dati personali mascherati. Solo "
            "«noise-add» con il token di conferma scrive una regola nel profilo dei log.",
     "db": "Legge il database dell'ambiente in sola lettura lato server. La scrittura è spenta per "
@@ -261,7 +262,7 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
                "passa da prova a vuoto e conferma.",
     "minio": "Come /storage: legge lo storage dell'ambiente; caricare o cancellare è spento per "
              "default e, se acceso, passa da prova a vuoto e conferma.",
-    # ── scrive: verso l'esterno ──
+    # ── writes: towards the outside ──
     "promemoria": "Pubblica il promemoria sul ramo condiviso del repository con un push: lo vedono "
                   "gli altri operatori.",
     "kanban-publish": "Pubblica epiche, storie e TSK sul tool esterno configurato, creando o "
@@ -274,17 +275,17 @@ CONSEGUENZE_COMANDI: dict[str, str | None] = {
                         "sul registro o modifica i manifest dell'ambiente.",
 }
 
-#: Comandi che restano «non classificato», con la ragione: la conseguenza non si puo' dichiarare.
-#: Vuoto il 2026-11-27: ogni comando del catalogo ha una conseguenza dichiarabile.
-NON_CLASSIFICATI: dict[str, str] = {}
+#: Commands that stay «unclassified», with the reason: the consequence cannot be declared.
+#: Empty on 2026-11-27: every command of the catalog has a declarable consequence.
+UNCLASSIFIED: dict[str, str] = {}
 
-CLASSE_SOLO_LETTURA = "solo-lettura"
-CLASSE_SCRIVE = "scrive"
-CLASSE_NON_CLASSIFICATO = "non-classificato"
+CLASS_READ_ONLY = "solo-lettura"
+CLASS_WRITES = "scrive"
+CLASS_UNCLASSIFIED = "non-classificato"
 
 
-#: Etichette leggibili dei comandi gia' noti all'interfaccia; gli altri si chiamano col comando.
-ETICHETTE_COMANDI = {
+#: Readable labels of the commands already known to the interface (shown to people, Italian); the others are called by the command.
+COMMAND_LABELS = {
     "run": "Stato del progetto",
     "lint": "Controllo di salute",
     "sprint-progress": "Avanzamento sprint",
@@ -293,10 +294,10 @@ ETICHETTE_COMANDI = {
 }
 
 
-#: Descrizione mostrata per i comandi noti all'interfaccia. Quelle di CAPABILITIES.md sono
-#: scritte con l'apostrofo al posto dell'accento («e'», «integrita'») e in pagina andrebbero
-#: lette cosi': per gli altri comandi si usa la descrizione del catalogo.
-DESCRIZIONI_COMANDI = {
+#: Description shown for the commands known to the interface. Those of CAPABILITIES.md are
+#: written with the apostrophe in place of the accent («e'», «integrita'») and on the page would
+#: read like that: for the other commands the catalog description is used.
+COMMAND_DESCRIPTIONS = {
     "run": "Mostra lo stato del progetto e il prossimo passo suggerito",
     "lint": "Verifica wiki/ e management/kanban/. Solo report, non corregge nulla",
     "sprint-progress": "Burndown dello sprint corrente",
@@ -306,474 +307,474 @@ DESCRIZIONI_COMANDI = {
 
 
 @dataclass(frozen=True)
-class Azione:
-    nome: str
-    direttiva: str
-    descrizione: str
-    #: `None` = nessuna conferma. Altrimenti e' il testo che dice cosa accadra'.
-    conseguenza: str | None = None
-    #: Flag di `factory.config.yaml` che deve essere acceso perche' l'azione esista.
-    richiede_capability: str | None = None
-    stato: str = STATO_ACCESO
-    #: Perche' non e' «acceso»: dalla config, mai inventata.
-    ragione: str | None = None
-    #: Il gate dichiarato dal comando (o dall'eccezione): da qui si deriva lo stato.
+class Action:
+    name: str
+    directive: str
+    description: str
+    #: `None` = no confirmation. Otherwise it is the text that says what will happen.
+    consequence: str | None = None
+    #: `factory.config.yaml` flag that must be on for the action to exist.
+    requires_capability: str | None = None
+    status: str = STATE_ON
+    #: Why it is not «acceso» (on): from the config, never invented.
+    reason: str | None = None
+    #: The gate declared by the command (or by the exception): the status is derived from here.
     gate: "Gate | None" = None
-    #: Famiglia di CAPABILITIES.md in cui il comando compare («Altri comandi» se in nessuna).
-    famiglia: str = ""
-    #: Argomento dichiarato dal file del comando (`visual/catalogo.Argomento`), None se non ne prende.
-    argomento: Any = None
+    #: CAPABILITIES.md family in which the command appears («Altri comandi» if in none).
+    family: str = ""
+    #: Argument declared by the command file (`visual/catalog.Argument`), None if it takes none.
+    argument: Any = None
 
     @property
-    def difficile_da_annullare(self) -> bool:
-        return self.conseguenza is not None
+    def hard_to_undo(self) -> bool:
+        return self.consequence is not None
 
     @property
-    def classe(self) -> str:
-        """Classe di conferma (TSK-1267): derivata dalla conseguenza, mai scritta a parte."""
-        if self.conseguenza is None:
-            return CLASSE_SOLO_LETTURA
-        return CLASSE_NON_CLASSIFICATO if self.conseguenza == CONSEGUENZA_DEFAULT else CLASSE_SCRIVE
+    def confirmation_class(self) -> str:
+        """Confirmation class (TSK-1267): derived from the consequence, never written separately."""
+        if self.consequence is None:
+            return CLASS_READ_ONLY
+        return CLASS_UNCLASSIFIED if self.consequence == DEFAULT_CONSEQUENCE else CLASS_WRITES
 
     @property
-    def obbligatorio(self) -> bool:
-        return bool(self.argomento and self.argomento.obbligatorio)
+    def required(self) -> bool:
+        return bool(self.argument and self.argument.required)
 
     def as_dict(self) -> dict:
-        return {"nome": self.nome, "direttiva": self.direttiva,
-                "descrizione": self.descrizione, "conseguenza": self.conseguenza,
-                "difficile_da_annullare": self.difficile_da_annullare,
-                "stato": self.stato, "ragione": self.ragione, "famiglia": self.famiglia,
-                "classe": self.classe,
-                "ragione_non_classificato": NON_CLASSIFICATI.get(self.direttiva.lstrip("/")),
-                "argomento": self.argomento.as_dict() if self.argomento else None,
-                "obbligatorio": self.obbligatorio,
-                # In evidenza nel pannello Comandi (TSK-1253, DECISIONI I7): i comandi che l'interfaccia
-                # conosce per nome. Gli altri si raggiungono da «Tutti i comandi» e dalla tavolozza.
-                "in_evidenza": self.direttiva.lstrip("/") in ETICHETTE_COMANDI}
+        return {"name": self.name, "directive": self.directive,
+                "description": self.description, "consequence": self.consequence,
+                "hard_to_undo": self.hard_to_undo,
+                "status": self.status, "reason": self.reason, "family": self.family,
+                "class": self.confirmation_class,
+                "unclassified_reason": UNCLASSIFIED.get(self.directive.lstrip("/")),
+                "argument": self.argument.as_dict() if self.argument else None,
+                "required": self.required,
+                # Highlighted in the Commands panel (TSK-1253, DECISIONI I7): the commands the interface
+                # knows by name. The others are reached from «Tutti i comandi» and from the palette.
+                "highlighted": self.directive.lstrip("/") in COMMAND_LABELS}
 
 
-def _mappa_enabled(testo: str) -> dict[tuple[str, ...], str | None]:
-    """In un solo passaggio: percorso di chiavi (`("a",)` o `("a", "b")`) -> `true`/`false` del suo
-    `enabled:`, `None` se il valore e' altro. Vale la prima occorrenza di ogni percorso.
-    Riconosce solo la forma a uno o due livelli, come `Plancia.capability_attive()`."""
-    mappa: dict[tuple[str, ...], str | None] = {}
-    attuale: list[str] = []   # percorso di chiavi aperto: indice = livello di rientro / 2
-    for riga in testo.splitlines():
-        corpo = riga.split("#")[0].rstrip() if not riga.lstrip().startswith("#") else ""
-        if not corpo.strip():
+def _enabled_map(text: str) -> dict[tuple[str, ...], str | None]:
+    """In a single pass: key path (`("a",)` or `("a", "b")`) -> `true`/`false` of its
+    `enabled:`, `None` if the value is something else. The first occurrence of each path wins.
+    It only recognises the one- or two-level form, like `Dashboard.active_capabilities()`."""
+    mapping: dict[tuple[str, ...], str | None] = {}
+    current: list[str] = []   # open key path: index = indentation level / 2
+    for line in text.splitlines():
+        body = line.split("#")[0].rstrip() if not line.lstrip().startswith("#") else ""
+        if not body.strip():
             continue
-        livello = (len(corpo) - len(corpo.lstrip())) // 2
-        voce = re.match(r"([A-Za-z_][\w.-]*):\s*(.*)$", corpo.strip())
-        if not voce:
+        level = (len(body) - len(body.lstrip())) // 2
+        entry = re.match(r"([A-Za-z_][\w.-]*):\s*(.*)$", body.strip())
+        if not entry:
             continue
-        del attuale[livello:]
-        if livello > len(attuale):
+        del current[level:]
+        if level > len(current):
             continue
-        if voce.group(1) == "enabled":
-            valore = voce.group(2).strip()
-            mappa.setdefault(tuple(attuale), valore if valore in ("true", "false") else None)
-        attuale.append(voce.group(1))
-    return mappa
+        if entry.group(1) == "enabled":
+            value = entry.group(2).strip()
+            mapping.setdefault(tuple(current), value if value in ("true", "false") else None)
+        current.append(entry.group(1))
+    return mapping
 
 
-def _valore_enabled(testo: str, chiave: str) -> str | None:
-    """`true`/`false` dell'`enabled:` di `chiave` (`a` o `a.b`), `None` se non si legge."""
-    return _mappa_enabled(testo).get(tuple(chiave.split(".")))
+def _enabled_value(text: str, key: str) -> str | None:
+    """`true`/`false` of the `enabled:` of `key` (`a` or `a.b`), `None` if it cannot be read."""
+    return _enabled_map(text).get(tuple(key.split(".")))
 
 
-#: Config gia' letta e analizzata, per file: `(st_mtime_ns, st_size) -> (testo, mappa)`. In memoria,
-#: nel processo; si rinnova da sola quando il file cambia (la plancia chiede lo stato ogni 0,25 s).
-_CONFIG_IN_CACHE: dict[str, tuple[tuple[int, int], str, dict]] = {}
+#: Config already read and parsed, per file: `(st_mtime_ns, st_size) -> (text, mapping)`. In memory,
+#: in the process; it renews itself when the file changes (the plancia asks for the state every 0.25 s).
+_CONFIG_CACHE: dict[str, tuple[tuple[int, int], str, dict]] = {}
 _CONFIG_LOCK = threading.Lock()
 
 
-def _config_in_cache(root: Path) -> tuple[str, dict]:
-    """(testo, mappa enabled) di `factory.config.yaml` di `root`. Alza `OSError` se non si legge."""
-    percorso = root / "factory.config.yaml"
-    stato = percorso.stat()
-    chiave = (stato.st_mtime_ns, stato.st_size)
+def _cached_config(root: Path) -> tuple[str, dict]:
+    """(text, enabled map) of the `factory.config.yaml` of `root`. Raises `OSError` if it cannot be read."""
+    path = root / "factory.config.yaml"
+    status = path.stat()
+    key = (status.st_mtime_ns, status.st_size)
     with _CONFIG_LOCK:
-        voce = _CONFIG_IN_CACHE.get(str(percorso))
-    if voce is not None and voce[0] == chiave:
-        return voce[1], voce[2]
-    testo = percorso.read_text(encoding="utf-8", errors="replace")
-    mappa = _mappa_enabled(testo)
+        entry = _CONFIG_CACHE.get(str(path))
+    if entry is not None and entry[0] == key:
+        return entry[1], entry[2]
+    text = path.read_text(encoding="utf-8", errors="replace")
+    mapping = _enabled_map(text)
     with _CONFIG_LOCK:
-        _CONFIG_IN_CACHE[str(percorso)] = (chiave, testo, mappa)
-    return testo, mappa
+        _CONFIG_CACHE[str(path)] = (key, text, mapping)
+    return text, mapping
 
 
-def stato_capability(root: Path, chiave: str, testo: str | dict | None = None) -> tuple[str, str | None]:
-    """(stato, ragione) di una capability dalla config. Non verificabile e' un esito, non un errore.
-    `testo`: la config gia' letta, come testo o come mappa di `_config_in_cache` (chi valuta molti
-    comandi la legge una volta sola)."""
+def capability_state(root: Path, key: str, text: str | dict | None = None) -> tuple[str, str | None]:
+    """(status, reason) of a capability from the config. Unverifiable is an outcome, not an error.
+    `text`: the config already read, as text or as the map of `_cached_config` (whoever evaluates
+    many commands reads it only once)."""
     try:
-        if testo is None:
-            testo = _config_in_cache(root)[1]
-    except OSError as problema:
-        return STATO_NON_VERIFICABILE, f"factory.config.yaml non leggibile: {problema.strerror or problema}"
-    mappa = testo if isinstance(testo, dict) else _mappa_enabled(testo)
-    valore = mappa.get(tuple(chiave.split(".")))
-    if valore == "true":
-        return STATO_ACCESO, None
-    if valore == "false":
-        return STATO_SPENTO, f"`{chiave}.enabled: false` in factory.config.yaml (serve true)"
-    return STATO_NON_VERIFICABILE, (f"`{chiave}.enabled` non trovato in factory.config.yaml "
+        if text is None:
+            text = _cached_config(root)[1]
+    except OSError as problem:
+        return STATE_UNVERIFIABLE, f"factory.config.yaml non leggibile: {problem.strerror or problem}"
+    mapping = text if isinstance(text, dict) else _enabled_map(text)
+    value = mapping.get(tuple(key.split(".")))
+    if value == "true":
+        return STATE_ON, None
+    if value == "false":
+        return STATE_OFF, f"`{key}.enabled: false` in factory.config.yaml (serve true)"
+    return STATE_UNVERIFIABLE, (f"`{key}.enabled` non trovato in factory.config.yaml "
                                     "come true o false a uno o due livelli")
 
 
 @dataclass
-class Turno:
-    """Un'azione col modello: in coda, in corso o conclusa. In esecuzione ce n'e' una sola alla
-    volta, di proposito: due turni paralleli dalla stessa superficie sarebbero due richieste
-    concorrenti alla stessa sessione. Le altre aspettano in coda (TSK-1240)."""
+class Turn:
+    """A model action: queued, running or finished. Exactly one runs at a time, on
+    purpose: two parallel turns from the same surface would be two concurrent requests to the
+    same session. The others wait in the queue (TSK-1240)."""
 
     id: str
-    direttiva: str
-    avviato_a: float = field(default_factory=time.time)
-    concluso: bool = False
-    errore: str | None = None
-    accodato_a: float = field(default_factory=time.time)
-    partito: bool = False
+    directive: str
+    started_at: float = field(default_factory=time.time)
+    finished: bool = False
+    error: str | None = None
+    queued_at: float = field(default_factory=time.time)
+    started: bool = False
 
     @property
-    def stato(self) -> str:
-        if not self.partito:
+    def status(self) -> str:
+        if not self.started:
             return "in coda"
-        if not self.concluso:
+        if not self.finished:
             return "in corso"
-        return "errore" if self.errore else "fatta"
+        return "errore" if self.error else "fatta"
 
     def as_dict(self) -> dict:
-        return {"id": self.id, "direttiva": self.direttiva, "stato": self.stato, "errore": self.errore,
-                "inviato_a": self.accodato_a}
+        return {"id": self.id, "directive": self.directive, "status": self.status, "error": self.error,
+                "sent_at": self.queued_at}
 
 
-class RuntimeNonDisponibile(RuntimeError):
-    """Nessun adapter utilizzabile. Porta con se' la ragione: un comando disabilitato
-    senza spiegazione manda a indovinare."""
+class RuntimeUnavailable(RuntimeError):
+    """No usable adapter. It carries the reason with it: a command disabled
+    without explanation sends people guessing."""
 
 
-def _config_vocale(root: Path, VoiceConfig: Any, load_config: Any) -> Any:
-    """La configurazione del runtime dal `factory.config.yaml` di `root`, o i default."""
-    percorso = root / "factory.config.yaml"
-    if not percorso.is_file():
+def _voice_config(root: Path, VoiceConfig: Any, load_config: Any) -> Any:
+    """The runtime configuration from the `factory.config.yaml` of `root`, or the defaults."""
+    path = root / "factory.config.yaml"
+    if not path.is_file():
         return VoiceConfig()
     try:
-        return load_config(str(percorso))
-    except Exception:  # noqa: BLE001 — una config vocale invalida non spegne la plancia
+        return load_config(str(path))
+    except Exception:  # noqa: BLE001 — an invalid voice config does not switch the plancia off
         return VoiceConfig()
 
 
 class Submitter:
-    """L'unico percorso di scrittura. Non scrive: chiede alla sessione di scrivere."""
+    """The only writing path. It does not write: it asks the session to write."""
 
     def __init__(self, root: Path, channel: VisualChannel, *, runtime: Any | None = None,
                  tee: Tee | None = None, timeout_seconds: int = 300) -> None:
         self.root, self.channel = root, channel
         self.timeout_seconds = timeout_seconds
-        # Un solo flusso, N consumatori. Il canale audio si registra qui con
-        # `tee.aggiungi(...)`: i due canali non hanno due fonti da riconciliare.
+        # One flow, N consumers. The audio channel registers here with
+        # `tee.add(...)`: the two channels do not have two sources to reconcile.
         self.tee = tee or Tee(channel)
         self._runtime = runtime
-        self._turno: Turno | None = None
-        #: Azioni in attesa, nell'ordine di arrivo, e le ultime concluse (per lo stato per azione).
-        self._coda: list[Turno] = []
-        self._concluse: list[Turno] = []
-        #: Traccia in memoria delle direttive inviate. NON e' l'event store: scriverci
-        #: violerebbe US-288, e il record durevole lo produce la sessione quando esegue
-        #: la direttiva. Questa e' la risposta alla domanda «cosa ho chiesto io da qui»,
-        #: che nessuna altra fonte sa dare perche' la sessione registra l'azione, non
-        #: la sua provenienza. Va persa al riavvio, ed e' il prezzo di non scrivere.
-        self.storico: list[dict] = []
+        self._turn: Turn | None = None
+        #: Actions waiting, in arrival order, and the last finished ones (for the per-action status).
+        self._queue: list[Turn] = []
+        self._finished: list[Turn] = []
+        #: In-memory trace of the directives sent. It is NOT the event store: writing there
+        #: would violate US-288, and the durable record is produced by the session when it executes
+        #: the directive. This answers the question «what did I ask from here»,
+        #: which no other source can give because the session records the action, not
+        #: its provenance. It is lost on restart, and that is the price of not writing.
+        self.history: list[dict] = []
         self._lock = threading.Lock()
-        self._motivo_indisponibile: str | None = None
-        self._catalogo_cache: tuple | None = None
-        self.errore_catalogo: str | None = None
+        self._unavailable_reason: str | None = None
+        self._catalog_cache: tuple | None = None
+        self.catalog_error: str | None = None
 
-    # -- disponibilita' -------------------------------------------------------
+    # -- availability ---------------------------------------------------------
     def runtime(self) -> Any:
         if self._runtime is not None:
             return self._runtime
         try:
             from voice.config import VoiceConfig, load_config
             from voice.runtime.claude_code_adapter import ClaudeCodeAdapter
-        except ImportError as mancante:
-            self._motivo_indisponibile = f"adapter non importabile: {mancante}"
-            raise RuntimeNonDisponibile(self._motivo_indisponibile) from mancante
+        except ImportError as missing:
+            self._unavailable_reason = f"adapter non importabile: {missing}"
+            raise RuntimeUnavailable(self._unavailable_reason) from missing
         try:
-            # Si riusa la configurazione del Voice Channel: i due canali parlano allo
-            # stesso runtime, quindi devono parlarci con gli stessi parametri —
-            # `allowed_tools`, timeout, binario. Una seconda configurazione sarebbe una
-            # seconda verita' sullo stesso oggetto, ed e' da li' che nasce la deriva.
-            # Letta davvero dal `factory.config.yaml` della factory osservata: con il solo
-            # `VoiceConfig()` la plancia usava sempre i default del codice e ignorava la config
-            # (2026-11-18, `claude_code_allowed_tools`). Config assente o illeggibile: default.
-            configurazione = _config_vocale(self.root, VoiceConfig, load_config)
-            # Stesso adapter, attesa diversa: il default di 120 s e' tarato su una domanda
-            # parlata, e una direttiva come `/run` non ci sta dentro — il primo test
-            # funzionale e' scaduto esattamente li'. Cambiare il parametro NON e'
-            # modificare il Voice Channel: `git diff voice/` resta a zero.
-            configurazione.runtime.claude_code_timeout = self.timeout_seconds
-            adapter = ClaudeCodeAdapter(configurazione, repo_dir=str(self.root))
+            # The Voice Channel configuration is reused: the two channels talk to the
+            # same runtime, so they must talk to it with the same parameters —
+            # `allowed_tools`, timeout, binary. A second configuration would be a
+            # second truth about the same object, and that is where drift is born.
+            # Actually read from the `factory.config.yaml` of the observed factory: with plain
+            # `VoiceConfig()` the plancia always used the code defaults and ignored the config
+            # (2026-11-18, `claude_code_allowed_tools`). Config missing or unreadable: defaults.
+            configuration = _voice_config(self.root, VoiceConfig, load_config)
+            # Same adapter, different wait: the 120 s default is tuned for a spoken
+            # question, and a directive like `/run` does not fit in it — the first functional
+            # test expired exactly there. Changing the parameter is NOT
+            # modifying the Voice Channel: `git diff voice/` stays at zero.
+            configuration.runtime.claude_code_timeout = self.timeout_seconds
+            adapter = ClaudeCodeAdapter(configuration, repo_dir=str(self.root))
             if getattr(adapter, "_startup_error", ""):
-                self._motivo_indisponibile = adapter._startup_error
-                raise RuntimeNonDisponibile(self._motivo_indisponibile)
+                self._unavailable_reason = adapter._startup_error
+                raise RuntimeUnavailable(self._unavailable_reason)
             self._runtime = adapter
-        except RuntimeNonDisponibile:
+        except RuntimeUnavailable:
             raise
-        except Exception as problema:  # noqa: BLE001
-            self._motivo_indisponibile = f"adapter non inizializzabile: {problema}"
-            raise RuntimeNonDisponibile(self._motivo_indisponibile) from problema
+        except Exception as problem:  # noqa: BLE001
+            self._unavailable_reason = f"adapter non inizializzabile: {problem}"
+            raise RuntimeUnavailable(self._unavailable_reason) from problem
         return self._runtime
 
-    def disponibile(self) -> tuple[bool, str | None]:
-        """(scrittura possibile, ragione se no). Fail-closed: in dubbio, no."""
+    def available(self) -> tuple[bool, str | None]:
+        """(writing possible, reason if not). Fail-closed: when in doubt, no."""
         try:
             self.runtime()
-        except RuntimeNonDisponibile as problema:
-            return False, str(problema)
+        except RuntimeUnavailable as problem:
+            return False, str(problem)
         return True, None
 
-    def catalogo(self) -> tuple[Azione, ...]:
-        """Le azioni derivate da CAPABILITIES.md e `.claude/commands/` (stato non applicato).
-        Catalogo illeggibile: vuoto e ragione in `errore_catalogo`, mai un elenco a mano."""
+    def catalog(self) -> tuple[Action, ...]:
+        """The actions derived from CAPABILITIES.md and `.claude/commands/` (status not applied).
+        Unreadable catalog: empty and reason in `catalog_error`, never a hand-written list."""
         try:
-            chiave = tuple((self.root / f).stat().st_mtime_ns
+            key = tuple((self.root / f).stat().st_mtime_ns
                            for f in ("CAPABILITIES.md", ".claude/commands"))
         except OSError:
-            chiave = None
-        if chiave is not None and self._catalogo_cache and self._catalogo_cache[0] == chiave:
-            return self._catalogo_cache[1]
+            key = None
+        if key is not None and self._catalog_cache and self._catalog_cache[0] == key:
+            return self._catalog_cache[1]
         try:
-            voci = costruisci(self.root).voci
-        except CatalogoErrore as problema:
-            self.errore_catalogo = str(problema)
+            entries = build(self.root).entries
+        except CatalogError as problem:
+            self.catalog_error = str(problem)
             return ()
-        self.errore_catalogo = None
+        self.catalog_error = None
         try:
-            gate = gate_dichiarati((self.root / CAPABILITIES).read_text(encoding="utf-8"))
+            gate = declared_gates((self.root / CAPABILITIES).read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError):
             gate = {}
-        for nome, (chiave, motivo) in ECCEZIONI_GATE.items():
-            gate[nome] = Gate(chiave, True, motivo, "eccezione in visual/submit.py")
-        azioni = tuple(
-            Azione(ETICHETTE_COMANDI.get(v.nome, f"/{v.nome}"), f"/{v.nome}",
-                   normalizza_apostrofi(DESCRIZIONI_COMANDI.get(v.nome, v.descrizione)),
-                   conseguenza=CONSEGUENZE_COMANDI.get(v.nome, CONSEGUENZA_DEFAULT),
-                   richiede_capability=gate[v.nome].chiave if v.nome in gate else None,
-                   gate=gate.get(v.nome), famiglia=_famiglia_leggibile(v.famiglia),
-                   argomento=v.argomento)
-            for v in voci)
-        if chiave is not None:
-            self._catalogo_cache = (chiave, azioni)
-        return azioni
+        for name, (key, reason) in GATE_EXCEPTIONS.items():
+            gate[name] = Gate(key, True, reason, "eccezione in visual/submit.py")
+        actions = tuple(
+            Action(COMMAND_LABELS.get(v.name, f"/{v.name}"), f"/{v.name}",
+                   normalize_apostrophes(COMMAND_DESCRIPTIONS.get(v.name, v.description)),
+                   consequence=COMMAND_CONSEQUENCES.get(v.name, DEFAULT_CONSEQUENCE),
+                   requires_capability=gate[v.name].key if v.name in gate else None,
+                   gate=gate.get(v.name), family=_readable_family(v.family),
+                   argument=v.argument)
+            for v in entries)
+        if key is not None:
+            self._catalog_cache = (key, actions)
+        return actions
 
-    def _con_stato(self, azione: Azione, attive: set[str] | None,
-                   config: str | dict | None = None) -> Azione:
-        gate = azione.gate
+    def _with_status(self, action: Action, active: set[str] | None,
+                   config: str | dict | None = None) -> Action:
+        gate = action.gate
         if gate is None:
-            return replace(azione, stato=STATO_NON_VERIFICABILE,
-                           ragione=f"nessun gate dichiarato per {azione.direttiva} in "
+            return replace(action, status=STATE_UNVERIFIABLE,
+                           reason=f"nessun gate dichiarato per {action.directive} in "
                                    f"{CAPABILITIES}: lo stato non si puo' verificare")
-        if not gate.leggibile:
-            return replace(azione, stato=STATO_NON_VERIFICABILE,
-                           ragione=f"il gate dichiarato ({gate.fonte}) non e' una chiave "
-                                   f"`enabled` che la plancia sa leggere: «{gate.dichiarato}»")
-        chiave = gate.chiave
-        if chiave is None or (attive is not None and chiave in attive):
-            return azione
-        stato, ragione = stato_capability(self.root, chiave, config)
-        if stato == STATO_ACCESO and attive is not None:
-            # la config dice acceso ma chi ha chiamato no: non si sceglie
-            stato, ragione = (STATO_NON_VERIFICABILE,
-                              f"`{chiave}` e' acceso in factory.config.yaml ma non fra le capability attive")
-        elif stato == STATO_SPENTO and gate.anche_spento:
-            stato, ragione = (STATO_NON_VERIFICABILE,
-                              f"`{chiave}.enabled` e' false ma il comando dichiara di girare "
-                              f"anche a flag spento ({gate.fonte}): il flag non decide se parte")
-        return replace(azione, stato=stato, ragione=ragione)
+        if not gate.readable:
+            return replace(action, status=STATE_UNVERIFIABLE,
+                           reason=f"il gate dichiarato ({gate.source}) non e' una chiave "
+                                   f"`enabled` che la plancia sa leggere: «{gate.declared}»")
+        key = gate.key
+        if key is None or (active is not None and key in active):
+            return action
+        status, reason = capability_state(self.root, key, config)
+        if status == STATE_ON and active is not None:
+            # the config says on but the caller says no: we do not choose
+            status, reason = (STATE_UNVERIFIABLE,
+                              f"`{key}` e' acceso in factory.config.yaml ma non fra le capability attive")
+        elif status == STATE_OFF and gate.also_when_off:
+            status, reason = (STATE_UNVERIFIABLE,
+                              f"`{key}.enabled` e' false ma il comando dichiara di girare "
+                              f"anche a flag spento ({gate.source}): il flag non decide se parte")
+        return replace(action, status=status, reason=reason)
 
-    def azioni(self, capability_attive: set[str] | None = None, *, tutte: bool = False) -> list[dict]:
-        """Le azioni derivate dal catalogo e dallo stato delle capability. Di default solo quelle
-        accese (cio' che si puo' lanciare); con `tutte=True` anche spente e non verificabili,
-        ciascuna con la propria ragione. `capability_attive=None`: lo stato viene dalla config."""
+    def actions(self, active_capabilities: set[str] | None = None, *, include_all: bool = False) -> list[dict]:
+        """The actions derived from the catalog and from the state of the capabilities. By default only
+        the ones that are on (what can be launched); with `include_all=True` also off and unverifiable,
+        each with its own reason. `active_capabilities=None`: the state comes from the config."""
         try:
-            config = _config_in_cache(self.root)[1]
+            config = _cached_config(self.root)[1]
         except OSError:
-            config = None   # stato_capability lo rilegge e dichiara «non leggibile»
-        out = [self._con_stato(a, capability_attive, config) for a in self.catalogo()]
-        # le ragioni sono lette in pagina: l'accento scritto come apostrofo si rende come accento
-        return [{**a.as_dict(), "ragione": normalizza_apostrofi(a.ragione) if a.ragione else None}
-                for a in out if tutte or a.stato == STATO_ACCESO]
+            config = None   # capability_state re-reads it and declares «non leggibile»
+        out = [self._with_status(a, active_capabilities, config) for a in self.catalog()]
+        # the reasons are read on the page: the accent written as an apostrophe is rendered as an accent
+        return [{**a.as_dict(), "reason": normalize_apostrophes(a.reason) if a.reason else None}
+                for a in out if include_all or a.status == STATE_ON]
 
-    # -- invio ----------------------------------------------------------------
-    def invia(self, direttiva: str, *, conferma: bool = False) -> dict:
-        """Manda una direttiva al runtime. Non tocca nessun file della factory."""
-        parole = direttiva.split()
-        azione = next((a for a in self.catalogo() if parole and a.direttiva == parole[0]), None)
-        # Argomento obbligatorio assente: rifiutato dal server, prima di ogni conferma (TSK-1266).
-        if azione is not None and azione.obbligatorio and len(parole) < 2:
-            return {"stato": "argomento-mancante", "direttiva": direttiva,
-                    "argomento": azione.argomento.as_dict(),
-                    "ragione": f"{azione.direttiva} richiede l'argomento «{azione.argomento.nome}» "
-                               f"({azione.argomento.descrizione})"}
-        # Un comando che il catalogo non conosce non parte mai da solo: da confermare.
-        conseguenza = azione.conseguenza if azione else CONSEGUENZA_DEFAULT
-        if conseguenza is not None and not conferma:
-            return {"stato": "conferma-richiesta", "conseguenza": conseguenza,
-                    "direttiva": direttiva}
+    # -- sending --------------------------------------------------------------
+    def send(self, directive: str, *, confirm: bool = False) -> dict:
+        """Sends a directive to the runtime. It touches no file of the factory."""
+        words = directive.split()
+        action = next((a for a in self.catalog() if words and a.directive == words[0]), None)
+        # Required argument missing: refused by the server, before any confirmation (TSK-1266).
+        if action is not None and action.required and len(words) < 2:
+            return {"status": "argomento-mancante", "directive": directive,
+                    "argument": action.argument.as_dict(),
+                    "reason": f"{action.directive} richiede l'argomento «{action.argument.name}» "
+                               f"({action.argument.description})"}
+        # A command the catalog does not know never starts on its own: it must be confirmed.
+        consequence = action.consequence if action else DEFAULT_CONSEQUENCE
+        if consequence is not None and not confirm:
+            return {"status": "conferma-richiesta", "consequence": consequence,
+                    "directive": directive}
 
-        ok, ragione = self.disponibile()
+        ok, reason = self.available()
         if not ok:
-            # Fail-closed in scrittura: si rifiuta dichiarando la ragione, non si prova.
-            return {"stato": "non-disponibile", "ragione": ragione}
+            # Fail-closed on writing: it is refused declaring the reason, not attempted.
+            return {"status": "non-disponibile", "reason": reason}
 
-        turno = Turno(id=str(uuid.uuid4())[:8], direttiva=direttiva)
+        turn = Turn(id=str(uuid.uuid4())[:8], directive=directive)
         with self._lock:
-            self.storico.append({"turno": turno.id, "direttiva": direttiva,
-                                 "origine": "canale-visivo", "a": turno.accodato_a})
-            del self.storico[:-50]
-            if self._turno and not self._turno.concluso:
-                self._coda.append(turno)
-                return {"stato": "in-coda", "turno": turno.id, "direttiva": direttiva,
-                        "posizione": len(self._coda),
-                        "ragione": "un'altra azione è in corso: questa parte quando finisce (ordine di arrivo)"}
-            self._avvia(turno)
-        return {"stato": "avviato", "turno": turno.id, "direttiva": direttiva}
+            self.history.append({"turn": turn.id, "directive": directive,
+                                 "origin": "canale-visivo", "queued_at": turn.queued_at})
+            del self.history[:-50]
+            if self._turn and not self._turn.finished:
+                self._queue.append(turn)
+                return {"status": "in-coda", "turn": turn.id, "directive": directive,
+                        "position": len(self._queue),
+                        "reason": "un'altra azione è in corso: questa parte quando finisce (ordine di arrivo)"}
+            self._start(turn)
+        return {"status": "avviato", "turn": turn.id, "directive": directive}
 
-    def _avvia(self, turno: Turno) -> None:
+    def _start(self, turn: Turn) -> None:
         """Mette in esecuzione `turno`. Va chiamata con `self._lock` preso."""
-        turno.partito, turno.avviato_a = True, time.time()
-        self._turno = turno
+        turn.started, turn.started_at = True, time.time()
+        self._turn = turn
         self.channel.begin_turn()
-        threading.Thread(target=self._consuma, args=(turno,), daemon=True).start()
+        threading.Thread(target=self._consume, args=(turn,), daemon=True).start()
 
-    def _prossimo(self, concluso: Turno) -> None:
-        """Turno concluso (fatto, errore o scaduto): lo segna concluso, lo archivia e avvia il primo
-        della coda, tutto sotto lo stesso lock (il passaggio e' atomico per `stato()`)."""
+    def _next(self, finished: Turn) -> None:
+        """Turn finished (done, error or expired): marks it finished, archives it and starts the first
+        of the queue, all under the same lock (the handover is atomic for `status()`)."""
         with self._lock:
-            concluso.concluso = True
-            if concluso not in self._concluse:
-                self._concluse.append(concluso)
-                del self._concluse[:-10]
-            if self._turno is concluso and self._coda:
-                self._avvia(self._coda.pop(0))
+            finished.finished = True
+            if finished not in self._finished:
+                self._finished.append(finished)
+                del self._finished[:-10]
+            if self._turn is finished and self._queue:
+                self._start(self._queue.pop(0))
 
-    def _consuma(self, turno: Turno) -> None:
-        """Consuma gli eventi del runtime nel canale visivo. Nessuna scrittura su disco."""
+    def _consume(self, turn: Turn) -> None:
+        """Consumes the runtime events into the visual channel. No writing to disk."""
         from voice.runtime.factory_runtime import Done, Error
 
-        async def scorri() -> None:
-            async for evento in self.runtime().submit(turno.direttiva, turno.id):
-                self.tee.dispatch(evento)
-                if isinstance(evento, (Done, Error)):
-                    # `concluso` lo mette `_prossimo`, insieme alla partenza del successivo:
-                    # nessun istante in cui la plancia risulta libera con la coda piena.
-                    turno.errore = getattr(evento, "message", None)
+        async def stream() -> None:
+            async for event in self.runtime().submit(turn.directive, turn.id):
+                self.tee.dispatch(event)
+                if isinstance(event, (Done, Error)):
+                    # `finished` is set by `_next`, together with the start of the next one:
+                    # there is no instant in which the plancia looks free with the queue full.
+                    turn.error = getattr(event, "message", None)
 
-        async def con_scadenza() -> None:
-            # Un'azione appesa non tiene ferma la coda: scade dopo il timeout dichiarato.
-            await asyncio.wait_for(scorri(), timeout=self.timeout_seconds)
+        async def with_deadline() -> None:
+            # A hung action does not hold the queue: it expires after the declared timeout.
+            await asyncio.wait_for(stream(), timeout=self.timeout_seconds)
 
         try:
-            asyncio.run(con_scadenza())
+            asyncio.run(with_deadline())
         except asyncio.TimeoutError:
-            frase = (f"azione scaduta dopo {self.timeout_seconds} s senza risposta dalla sessione: "
+            sentence = (f"azione scaduta dopo {self.timeout_seconds} s senza risposta dalla sessione: "
                      "la coda riparte con la successiva")
-            self.tee.dispatch(Error(frase))
-            turno.errore = frase
-        except Exception as problema:  # noqa: BLE001
-            from voice.runtime.factory_runtime import Error as ErroreRuntime
-            self.tee.dispatch(ErroreRuntime(f"{type(problema).__name__}: {problema}"))
-            turno.errore = str(problema)
+            self.tee.dispatch(Error(sentence))
+            turn.error = sentence
+        except Exception as problem:  # noqa: BLE001
+            from voice.runtime.factory_runtime import Error as RuntimeErrorEvent
+            self.tee.dispatch(RuntimeErrorEvent(f"{type(problem).__name__}: {problem}"))
+            turn.error = str(problem)
         finally:
-            self._prossimo(turno)
+            self._next(turn)
 
-    def attivita_del_turno(self, turno: Turno) -> list[dict]:
-        """Cosa sta facendo la sessione che esegue la direttiva, adesso.
+    def turn_activity(self, turn: Turn) -> list[dict]:
+        """What the session executing the directive is doing, right now.
 
-        Non e' telemetria nuova: e' il transcript che il runtime scrive comunque, e che
-        nessuno stava leggendo. Read-only, come tutto il resto.
+        It is not new telemetry: it is the transcript the runtime writes anyway, and that
+        nobody was reading. Read-only, like everything else.
         """
         try:
-            from visual.collectors.sessione import azioni_da, transcript_del_turno
-            azioni: list[dict] = []
-            for percorso in transcript_del_turno(self.root, turno.avviato_a):
-                azioni += azioni_da(percorso, self.root, turno.avviato_a)
-            azioni.sort(key=lambda a: a["a"])
-            return azioni[-12:][::-1]
-        except Exception:  # noqa: BLE001 — il dettaglio e' un di piu', non deve rompere il turno
+            from visual.collectors.current_session import actions_since, turn_transcripts
+            actions: list[dict] = []
+            for path in turn_transcripts(self.root, turn.started_at):
+                actions += actions_since(path, self.root, turn.started_at)
+            actions.sort(key=lambda a: a["at"])
+            return actions[-12:][::-1]
+        except Exception:  # noqa: BLE001 — the detail is an extra, it must not break the turn
             return []
 
-    def rispondi(self, testo: str) -> dict:
-        """Risponde all'agente: a un `Question` esplicito **o** a un turno concluso.
+    def reply(self, text: str) -> dict:
+        """Replies to the agent: to an explicit `Question` **or** to a finished turn.
 
-        **Perche' non basta il `Question`.** Il tipo esiste nel contratto dal 2026-07-08 e
-        lo emette **un solo adapter su sei** (quello di Claude Code, e solo quando c'e' una
-        domanda): verificato il 2026-11-19 con `grep -c 'yield Question' voice/runtime/*.py`,
-        che da' 1 in `claude_code_adapter.py` e 0 negli altri. Una domanda dell'agente
-        arriva dentro il `SpokenSummary` — «Palla a te: approvi Wave 1?» — e il turno si chiude
-        come qualunque altro.
+        **Why `Question` is not enough.** The type has existed in the contract since 2026-07-08 and
+        is emitted by **only one adapter out of six** (the Claude Code one, and only when there is a
+        question): verified on 2026-11-19 with `grep -c 'yield Question' voice/runtime/*.py`,
+        which gives 1 in `claude_code_adapter.py` and 0 in the others. An agent's question
+        arrives inside the `SpokenSummary` — «Palla a te: approvi Wave 1?» — and the turn closes
+        like any other.
 
-        Fino al 2026-09-24 questo metodo rifiutava la risposta con «nessun gate aperto»:
-        la domanda finiva in un vicolo cieco, e la plancia diceva «Il lavoro si e' concluso»
-        mentre l'agente aspettava. US-289 era verde perche' il suo test usava un runtime
-        finto che `Question` lo emetteva — il difetto che questa factory chiama **handle
-        falso**, introdotto qui da chi scriveva il test.
+        Until 2026-09-24 this method refused the reply with «nessun gate aperto»:
+        the question ended in a dead end, and the plancia said «Il lavoro si e' concluso»
+        while the agent was waiting. US-289 was green because its test used a fake runtime
+        that emitted `Question` — the defect this factory calls a **false
+        handle**, introduced here by whoever wrote the test.
 
-        Il rimedio non e' indovinare se la sintesi contenga una domanda: e' **non far
-        dipendere la risposta da un evento che nessuno produce**. Si risponde quando c'e'
-        un turno concluso, perche' proseguire una conversazione e' sempre legittimo. Il
-        `Question` esplicito resta trattato come tale — piu' prominente, con il focus —
-        quando un adapter comincera' a emetterlo.
+        The remedy is not to guess whether the summary contains a question: it is **to not make the
+        reply depend on an event nobody produces**. It replies when there is a finished
+        turn, because continuing a conversation is always legitimate. The explicit
+        `Question` is still treated as such — more prominent, with the focus —
+        once an adapter starts emitting it.
         """
-        istantanea = self.channel.snapshot()
-        if istantanea.get("question"):
+        snapshot = self.channel.snapshot()
+        if snapshot.get("question"):
             self.channel.answer_question()
-        elif istantanea.get("phase") == "inattivo":
-            return {"stato": "nessun-turno",
-                    "ragione": "non c'è nessun lavoro a cui rispondere: avvia prima un comando"}
-        return self.invia(testo, conferma=True)
+        elif snapshot.get("phase") == "inattivo":
+            return {"status": "nessun-turno",
+                    "reason": "non c'è nessun lavoro a cui rispondere: avvia prima un comando"}
+        return self.send(text, confirm=True)
 
-    def coda(self) -> list[dict]:
+    def queue(self) -> list[dict]:
         with self._lock:
-            corrente = [self._turno] if self._turno and not self._turno.concluso else []
-            return [t.as_dict() for t in self._concluse[-5:] + corrente + self._coda]
+            current_one = [self._turn] if self._turn and not self._turn.finished else []
+            return [t.as_dict() for t in self._finished[-5:] + current_one + self._queue]
 
-    def stato(self) -> dict:
+    def status(self) -> dict:
         with self._lock:
-            turno = self._turno
-        ok, ragione = self.disponibile()
+            turn = self._turn
+        ok, reason = self.available()
         return {
-            "scrittura_disponibile": ok,
-            "ragione_indisponibile": ragione,
-            "timeout_secondi": self.timeout_seconds,
-            "turno_in_corso": None if turno is None or turno.concluso else {
-                "id": turno.id, "direttiva": turno.direttiva,
-                "da_secondi": round(time.time() - turno.avviato_a, 1),
-                # La scadenza e' DICHIARATA mentre si attende, non rivelata quando scatta.
-                # Serviva perche' l'adapter non era streaming e fra l'acknowledgment e la
-                # fine non arrivava nulla; da TSK-689 gli avanzamenti arrivano, ma la
-                # scadenza resta comunque un'informazione che l'utente deve avere PRIMA
-                # che scatti, non dopo.
-                "scade_fra_secondi": max(0, round(
-                    turno.avviato_a + self.timeout_seconds - time.time())),
-                # Il dettaglio di cosa sta facendo, letto dal transcript della sessione
-                # FIGLIA. Nato perche' il contratto non emetteva `Progress`; da TSK-689
-                # `ClaudeCodeAdapter` lo emette, e **questa lettura resta lo stesso** —
-                # decisione esplicita, non inerzia:
-                #   - vale per i cinque adapter che NON fanno streaming, che altrimenti
-                #     tornerebbero alla pagina ferma su una riga;
-                #   - da la storia ORDINATA delle azioni, mentre `turn.progress` tiene solo
-                #     l'ultima: sono due informazioni diverse, non due copie della stessa;
-                #   - non dipende dal formato di output della CLI, che e' cambiato una volta
-                #     e puo' cambiare ancora.
-                "attivita": self.attivita_del_turno(turno)},
-            "storico": self.storico[-10:][::-1],
-            # Stato per azione (TSK-1240): le concluse piu' recenti, quella in corso, poi la coda
-            # nell'ordine in cui partira'.
-            "coda": self.coda(),
-            "parita": self.tee.stato(),
+            "write_available": ok,
+            "unavailable_reason": reason,
+            "timeout_seconds": self.timeout_seconds,
+            "current_turn": None if turn is None or turn.finished else {
+                "id": turn.id, "directive": turn.directive,
+                "elapsed_seconds": round(time.time() - turn.started_at, 1),
+                # The deadline is DECLARED while waiting, not revealed when it fires.
+                # It was needed because the adapter was not streaming and between the acknowledgment
+                # and the end nothing arrived; since TSK-689 progress arrives, but the
+                # deadline remains information the user must have BEFORE
+                # it fires, not after.
+                "expires_in_seconds": max(0, round(
+                    turn.started_at + self.timeout_seconds - time.time())),
+                # The detail of what it is doing, read from the transcript of the CHILD
+                # session. Born because the contract did not emit `Progress`; since TSK-689
+                # `ClaudeCodeAdapter` emits it, and **this reading stays the same** —
+                # an explicit decision, not inertia:
+                #   - it holds for the five adapters that do NOT stream, which would otherwise
+                #     return to the page stuck on one line;
+                #   - it gives the ORDERED history of the actions, while `turn.progress` keeps only
+                #     the last: two different pieces of information, not two copies of the same;
+                #   - it does not depend on the CLI output format, which changed once
+                #     and may change again.
+                "activity": self.turn_activity(turn)},
+            "history": self.history[-10:][::-1],
+            # Per-action status (TSK-1240): the most recent finished ones, the running one, then the queue
+            # in the order in which it will start.
+            "queue": self.queue(),
+            "parity": self.tee.status(),
         }

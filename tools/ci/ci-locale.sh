@@ -54,7 +54,7 @@ suite_pytest() {
   local out="$base/pytest.out" rc n
   set +e
   python tools/tests/suite.py --tutte --jobs "${CI_LOCALE_JOBS:-4}" --log "$out" -- \
-    --ignore=tests/visual/test_accessibilita.py --ignore=tests/visual/test_mascotte_e_parita.py
+    --ignore=tests/visual/test_accessibility.py --ignore=tests/visual/test_mascot_and_parity.py
   rc=$?
   set -e
   n="$(saltati_visivi "$out")"
@@ -73,7 +73,7 @@ git -C "$clone" config user.email "github-actions[bot]@users.noreply.github.com"
 . "$base/venv/bin/activate"
 python -m pip install --quiet --upgrade pip
 python -m pip install --quiet pyyaml pytest numpy
-# pillow: lo importa test_mascotte_e_parita (confronto delle immagini); senza, due test si saltano
+# pillow: lo importa test_mascot_and_parity (confronto delle immagini); senza, due test si saltano
 python -m pip install --quiet pillow
 
 cd "$clone"
@@ -95,14 +95,19 @@ if [ "${CI_LOCALE_SENZA_BROWSER:-}" != 1 ]; then
   [ -d "$nm" ] && ln -s "$nm" "$clone/node_modules"
   browser() {
     local out; out="$(FACTORY_STRICT_VISUAL=1 python -m pytest -q -p no:cacheprovider -rs \
-      tests/visual/test_accessibilita.py tests/visual/test_mascotte_e_parita.py 2>&1)"; local rc=$?
+      tests/visual/test_accessibility.py tests/visual/test_mascot_and_parity.py 2>&1)"; local rc=$?
     if [ $rc -eq 0 ]; then echo "$out" | tail -5; else echo "$out"; fi
     [ $rc -eq 0 ] && ! echo "$out" | grep -qE '[0-9]+ skipped'
   }
   passo "Test browser in strict (axe, mascotte), 0 skip" browser
 fi
 
-printf '\n=== RIEPILOGO  rev %s  python %s  load %s\n' "${rev:0:8}" \
+if [ "${CI_LOCALE_SENZA_BROWSER:-}" != 1 ]; then
+  # Job `plancia-bundle` della CI: serve Node 22 e la rete (npm ci); senza, l'esito e' "non osservabile" = FAIL.
+  passo "Bundle della plancia = sorgente (Node 22)" python tools/lint/check-plancia-bundle.py --twice
+fi
+
+printf '\n=== RIEPILOGO rev %s  python %s  load %s\n' "${rev:0:8}" \
   "$(python -c 'import platform;print(platform.python_version())')" "$(uptime | sed 's/.*load averages*: //')"
 printf '%s\n' "${esiti[@]}"
 rm -rf "$base"

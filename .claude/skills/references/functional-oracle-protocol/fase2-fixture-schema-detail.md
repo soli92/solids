@@ -73,7 +73,7 @@ Sonda vera → si prosegue. Sonda falsa → verdetto `skip` dichiarato con il mo
 mai `pass` né `reject`: le righe che dipendono dalla fixture sono `non_applicabile` (contratto §1) e il conteggio va
 nell'esito. Senza `probe:` la fixture resta valida (compatibilità), ma l'esito dichiara «fixture non sondata».
 
-Esempio reale: la radice di `tests/visual/_servi_stati.py` serviva la pagina con il Grafo spento; l'intera colonna
+Esempio reale: la radice di `tests/visual/_served_states.py` serviva la pagina con il Grafo spento; l'intera colonna
 `grafo-wiki` misurò un pannello vuoto (TSK-1128). Con una sonda sull'endpoint del Grafo (`campo: ok`) il lancio si
 sarebbe chiuso `skip` «Grafo spento», invece di un verde o un rosso sul nulla.
 

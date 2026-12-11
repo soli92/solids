@@ -637,3 +637,41 @@ def search_wiki(
         )
         for r in result.get("results", [])
     ]
+
+
+# ---------------------------------------------------------------------------
+# Linear scan over an explicit root (R.WS1 for a corpus given by the caller)
+# ---------------------------------------------------------------------------
+
+def linear_scan(corpus_dir: Path, query: str, top_k: int = DEFAULT_TOP_K) -> list[dict]:
+    """Term-frequency scan of the `.md` files under `corpus_dir` and nothing else.
+
+    Deterministic last resort when no index is usable: it walks only the folder it is given,
+    never the repository around it, and writes nothing. Paths are relative to `corpus_dir`.
+    """
+    terms = [t for t in re.findall(r"\w+", query.lower()) if t]
+    corpus_dir = Path(corpus_dir)
+    if not terms or not corpus_dir.is_dir():
+        return []
+    scored = []
+    for md in sorted(corpus_dir.rglob("*.md")):
+        try:
+            text = md.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        low = text.lower()
+        score = sum(low.count(t) for t in terms)
+        if score <= 0:
+            continue
+        first = min((low.find(t) for t in terms if t in low), default=0)
+        snippet = re.sub(r"\s+", " ", text[max(0, first - 60): first + 120]).strip()
+        scored.append({
+            "path": md.relative_to(corpus_dir).as_posix(),
+            "title": md.stem.replace("-", " ").title(),
+            "section": "_root",
+            "status": "unknown",
+            "score": float(score),
+            "snippet": snippet,
+        })
+    scored.sort(key=lambda r: (-r["score"], r["path"]))
+    return scored[:top_k]

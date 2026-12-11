@@ -91,6 +91,39 @@ def _richiesta_senza_controllo(frase: str, elenco: dict) -> str | None:
     return None
 
 
+_DI_ARTICOLATE = {"dei", "degli", "delle", "dello"}
+_FUORI_DAL_NOME = _GENERICHE | _DI_ARTICOLATE
+MENU_SETTORI = "nel menu Settori"
+
+
+def _sezione_nominata(frase: str, elenco: dict) -> str | None:
+    """L'id della sezione che il complemento oggetto di una richiesta nomina, oppure None (TSK-1323).
+
+    Ripiego del codice quando il modello non sceglie nulla. Il primo passo del modello resta quello di
+    TSK-1235: quattro varianti del prompt (e la frase sulle sezioni di TSK-1323) spostavano tema e colore
+    su Impostazioni. Qui la regola e' stretta: un pezzo di frase che comincia (dopo i riempitivi) con un
+    verbo di richiesta; la testa del complemento, cioe' la prima parola piena dopo il verbo, deve
+    corrispondere a UNA sola voce del menu Settori (`dove`). «attiva un flusso ... sul grafo» -> la testa e'
+    «flusso», non «grafo»; «imposta tema scuro» -> «tema», nessuna sezione. Le voci del menu senza `dove`
+    (menu gia' aperto) non entrano: la regola manca un caso piuttosto che allargarsi."""
+    sezioni = [(a["id"], [n for n in _normalizza(a["nome"]).split() if n not in _FUORI_DAL_NOME])
+               for a in elenco["azioni"] if a.get("ruolo") == "link" and a.get("dove") == MENU_SETTORI]
+    if not sezioni:
+        return None
+    for pezzo in re.split(r"[.!?;,]+", frase):
+        parole = _normalizza(pezzo).split()
+        while parole and parole[0] in _RIEMPITIVI:
+            parole = parole[1:]
+        if not parole or parole[0] not in _VERBI_RICHIESTA:
+            continue
+        oggetto = [p for p in parole[1:] if p not in _FUORI_DAL_NOME and p not in _VERBI_RICHIESTA]
+        if not oggetto:
+            continue
+        trovate = [i for i, nome in sezioni if _corrisponde(oggetto[0], nome)]
+        return trovate[0] if len(trovate) == 1 else None
+    return None
+
+
 def _ids(risposta: Any) -> list[str] | None:
     """Estrae gli id dalla risposta del modello; None se la forma non e' quella attesa."""
     if not isinstance(risposta, dict):
@@ -117,6 +150,9 @@ def scegli(frase: str, elenco: dict, modello: Callable[[dict], Any], gia_eseguit
         manca = isinstance(risposta, dict) and risposta.get("manca") is True
         if manca:
             return Scelta(None, NESSUN_CONTROLLO)
+        sezione = None if gia_eseguita else _sezione_nominata(frase, elenco)
+        if sezione:
+            return Scelta(sezione)
         oggetto = _richiesta_senza_controllo(frase, elenco)   # il codice, non solo il modello, dice «non c'e'»
         return Scelta(None, f'nessun controllo "{oggetto}"' if oggetto else NESSUNA_RICHIESTA)
     per_id = {a["id"]: a for a in elenco["azioni"]}

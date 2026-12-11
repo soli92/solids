@@ -28,7 +28,7 @@ TSK-1174 (precondizione «riquadro aperto»).
 **§4 — I dati di prova accendono la funzione misurata.** Prima del giudizio una sonda verifica che la funzione
 sia accesa e abbia contenuto (l'endpoint risponde `ok`, l'elemento esiste e ha uno stato). L'esistenza del file
 della fixture non basta. Fixture spenta → `non_applicabile` dichiarato, mai un verde o un rosso.
-Fonte: TSK-1128, la radice di `tests/visual/_servi_stati.py` con il Grafo spento (l'intera colonna `grafo-wiki`
+Fonte: TSK-1128, la radice di `tests/visual/_served_states.py` con il Grafo spento (l'intera colonna `grafo-wiki`
 aveva misurato un pannello vuoto).
 
 **§5 — Attesa: segnale, non tempo.** Si aspetta, in quest'ordine:

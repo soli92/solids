@@ -9,7 +9,7 @@
 
 ## §0 — Identità & versione
 <!-- profiles: minimal, standard, full -->
-Pattern version: **2.50**. (authoritative source: `factory.config.yaml#pattern_version`)
+Pattern version: **2.51**. (authoritative source: `factory.config.yaml#pattern_version`)
 Origine: llm-wiki (Karpathy) + estensione PM/Arch + memory tree cross-conversazione + adapter `thin agents, fat skills` + execution layer L5. Ogni capability aggiunta sopra questa baseline e' normata nella propria sezione del modulo pertinente (tabella §Moduli in fondo a questo file) — §13 topology, §14 stack modes, §15 VCS, §16 sync adapters multi-sorgente, §17 publisher adapters, §18 parallel scheduling, §19 code quality review, §20 compression layer, §21 versioning, §22 release governance, §23 complexity budget & deprecations, §24 design intelligence, §25 semantic drift, §26 runtime contextual suggestions, §27 prototype generation, §28 tavola rotonda, §29 scalability patterns, §30 voice channel, §31 hybrid wiki search, §32 content share, §33 code intelligence, §34 semantic purpose, §35 wiki keeper 2.0, §36 fleet health, §37 session observability — piu' gli oracoli FE (§3, `fe_correctness`), a11y/UX-UI e analytics (§3, flag omonimi). **La cronologia per versione vive in `CHANGELOG.md`, fonte unica: non e' duplicata qui.** (GAP-DOC-001)
 Scope: knowledge-base eseguibile **e** (opzionale) produzione codice tramite dev-agent o consumo umano dei task; integrazione esplicita con git per layout monorepo/submodule/sibling/external; ingestione L1 da fonti eterogenee tramite sub-agent Sync dedicati (incluso reverse-engineering di repo esistenti via `repo-sync`); pubblicazione opzionale di L3/L4 su tool esterni di project tracking tramite sub-agent Publisher (provider-agnostic); orchestrazione parallela di operazioni indipendenti sui livelli L1→L5 con safety-by-default (single-committer e conflict detection su `code_path`); valutazione qualitativa del codice prodotto a valle di Develop (idiomaticità, design, robustezza) tramite Code Reviewer opzionale con loop evaluator-optimizer bounded.
 Progetto host: **Soli Multi-Agents Factory** (`owner: soli92`, `language: it`).
@@ -30,6 +30,8 @@ Cascata: ogni layer è derivato dal precedente. L'aggiornamento di Lk rende Lk+1
 Ogni runtime mappa questi ruoli ai propri costrutti (agenti, assistant, modes, …).
 
 **Principio**: `wiki/` è **read-universal** (ogni agente la legge), **write-restricted** (solo `wiki-keeper` scrive contenuto; eccezioni puntuali sotto). Tutti gli agenti L3+ possono e devono leggere `wiki/` per contesto, anche se la loro citazione formale resta cascade (Arch cita storie, non concept; ma può aprire il concept per capire cosa significa).
+
+**Nota (EP-131)**: `wiki/**` non comprende il path privato dell'operatore. La porzione privata sta fuori dal repo e la condivisa non la nomina mai: gli scope di questa tabella restano su `wiki/**`, e che gli agenti non escano dallo scope resta testo, non una garanzia. Decisione: ADR-EP131-001. Che cosa garantisce e che cosa no: `CAPABILITIES.md` §Wiki privata dell'operatore.
 
 | Ruolo | Legge | Scrive | Trigger |
 |---|---|---|---|
@@ -457,6 +459,8 @@ Consumati dalla skill `temporal-budget-governor` (§18.8) quando `temporal.budge
 18. **Compression layer mai sugli artefatti** (v2.14, §20). Se `compression.output.enabled: true` in `factory.config.yaml`, la compressione (Caveman) si applica **solo** ai canali di messaging agent-to-agent / agent-to-tool / tool-to-agent. **Mai** sugli artefatti scritti su filesystem (`wiki/**`, `management/kanban/**`, `<code_path>/**`, `design_&_architecture/**`, `code_quality/**`, `memory/**`), **mai** sull'output verso l'utente finale, **mai** sul flow di `propagate-resolution` (§3 — coerenza referenze cross-page). Questi invarianti (`to_user`, `to_artifact`, `propagate_resolution` → sempre `off`) non sono mai overridabili neppure in `policy_profile: custom`. Vedi §20.4 R.C1–R.C6 per il dettaglio.
 
 **Nota EP-011 (v2.18)**: EP-011 (Temporal Awareness Layer) NON introduce una nuova invariante §7. Il conteggio rimane **18**. Le tre operazioni temporali (Context Injection, Handoff Block, State Tracking) sono capability opt-in trasversali (R.P3): a flag spento sono no-op e la factory si comporta identica a v2.17. Coerente con il pattern delle capability opt-in v2.17+ (Visual Oracle, A11y, UX/UI, Analytics non aggiungono invarianti §7). Vedi ADR-028 / ADR-029 / ADR-030 / ADR-031.
+
+**Nota EP-131 (invariante gemello della r.11)**: la privata non è né `wiki/` né `memory/`. `memory/semantic/` è condivisa per definizione e non ospita contenuto privato. Non è una regola numerata: il conteggio rimane **18**. Dettaglio e limiti: `CAPABILITIES.md` §Wiki privata dell'operatore, ADR-EP131-001.
 
 ## §8 — State derivation (single source of truth)
 <!-- profiles: full -->

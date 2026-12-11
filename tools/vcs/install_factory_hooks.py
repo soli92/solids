@@ -25,6 +25,10 @@ HOOK INSTALLATI:
                       blocca con severita' ERROR (FAIL, e NON_VERIFICABILE salvo un
                       record di deroga sul ref protetto, EP-108 US-423). Previene nel percorso cooperativo, rileva
                       negli altri (--no-verify e core.hooksPath la aggirano).
+                      Poi la barriera di uscita della wiki privata sull'intero diff in staging
+                      (tools/private_wiki/egress_guard.py --hook): no-op silenzioso con
+                      `private_wiki.enabled` spento; accesa rifiuta una firma privata nel diff,
+                      fail-closed (cartella privata assente o blocco malformato = commit rifiutato).
                       Installato sempre (la guardia dei marcatori non ha flag).
   - pre-push       -> 1. marcatori di conflitto nei file in coda dei commit da pubblicare
                          (conflict_markers_check.py --pre-push): BLOCCANTE, ferma anche un commit
@@ -107,7 +111,8 @@ POST_CHECKOUT_HOOK = (
 )
 
 # pre-commit: catena di guardie in sequenza; il fallimento di una blocca il commit (exit 1).
-# 1) guardia del log (solo se wiki/log.md e' in stage), 2) guardia dei segreti sui file staged:
+# 1) guardia del log (solo se wiki/log.md e' in stage), 2) guardia dei segreti sui file staged,
+# 3) barriera della wiki privata (egress_guard, no-op a flag spento). Per la 2:
 # l'oracolo con --hook non fa nulla se `secrets_guard.enabled` non e' true e blocca solo con
 # severita' ERROR. Senza python o senza gli script la guardia corrispondente e' saltata:
 # un ambiente incompleto non deve impedire i commit.
@@ -138,6 +143,12 @@ PRE_COMMIT_HOOK = (
     '    echo "[pre-commit] guardia segreti: commit bloccato (previene nel percorso cooperativo, rileva negli altri)." >&2\n'
     "    exit 1\n"
     "  }\n"
+    "fi\n"
+    "# --- 3. firme della wiki privata nel diff in staging (egress_guard; no-op con private_wiki spento) ---\n"
+    "# Fail-closed se accesa: cartella privata assente o blocco malformato rifiutano il commit. Il messaggio\n"
+    "# porta solo file:riga e indice della firma. --no-verify la aggira senza traccia.\n"
+    'if [ -f "$ROOT/tools/private_wiki/egress_guard.py" ]; then\n'
+    '  "$PY" "$ROOT/tools/private_wiki/egress_guard.py" --hook --root "$ROOT" || exit 1\n'
     "fi\n"
     "exit 0\n"
 )

@@ -62,8 +62,8 @@ def probe(root: Path) -> dict:
         "reason": ragione or None,
         "sources_dir": str(sorgenti.relative_to(root)) if sorgenti.exists() else None,
         # La degradazione non e' un guasto: la mascotte inclusa e' disegnata in codice
-        # (SVG in visual/static/mascotte.js) e non richiede ne' questo backend ne' rete.
-        "fallback": "mascotte SVG inclusa in visual/static/mascotte.js — nessun prerequisito",
+        # (SVG in visual/web/src/features/mascot/) e non richiede ne' questo backend ne' rete.
+        "fallback": "mascotte SVG inclusa in visual/web/src/features/mascot/ — nessun prerequisito",
     }
 
 
@@ -136,7 +136,7 @@ def reproduce(root: Path) -> dict:
 
     E' il controllo che a monte non esiste e la cui assenza ha prodotto 41 artefatti su
     58 fuori sync. Qui nulla di binario e' versionato: la mascotte inclusa e' **codice**
-    (SVG generato da `visual/static/mascotte.js`), quindi la proprieta' vale per
+    (SVG generato da `visual/web/src/features/mascot/`), quindi la proprieta' vale per
     costruzione. Il controllo esiste perche' continui a valere.
     """
     artefatti = sorted((root / "visual/static").rglob("*.webp")) + \

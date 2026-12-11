@@ -203,3 +203,33 @@ mi convince» (senza intento). La frase aggiunta («se la frase nomina proprio c
 contiene, scegli la sezione») porta tema e colore verso la sezione Impostazioni. E' una sola prova per
 frase: non distingue una differenza di 1 (vedi sopra), ma il falso positivo e' nuovo e AC3 di TSK-1323
 chiede nessuna regressione. Esito: AC3 non soddisfatto. Le 4 prove in piu' di S005 non sono state fatte.
+
+## Dopo TSK-1323: ripiego del codice sulla sezione nominata (2026-12-04)
+
+Il prompt del primo passo resta quello di TSK-1235. Quando il modello risponde null, `scegli_azione._sezione_nominata`
+apre la voce del menu Settori (`dove`) nominata dalla testa del complemento oggetto di una richiesta. Cinque corse in
+modo pipeline, modello reale (`sonnet`, `claude` 2.1.336), plancia vera, stesso comando di sopra con
+`REVIEW_MISURA_OUT` per corsa (il percorso di `claude` passato da un plugin fuori dal repo, config intatta). Carico
+(`uptime`, 1 min) 7,29-50,77. Costo delle cinque corse: 0,60 USD.
+
+| Corsa | sicure | tutte | falsi positivi | secondi passi | sbagliate |
+|---|---|---|---|---|---|
+| 1 | 12 / 13 | 14 / 15 | 0 / 11 | 5 | S041 -> Impostazioni |
+| 2 | 13 / 13 | 15 / 15 | 0 / 11 | 5 | — |
+| 3 | 12 / 13 | 14 / 15 | 0 / 11 | 6 | S041 -> Impostazioni |
+| 4 | 13 / 13 | 15 / 15 | 0 / 11 | 5 | — |
+| 5 | 11 / 13 | 13 / 15 | 0 / 11 | 6 | S039, S041 -> Impostazioni |
+
+- **S005 giusta 5/5, ma dal modello**: la risposta registrata dal wrapper e' `{"id": "az-29"}` («Flusso degli
+  agenti») in tutte e cinque. Il ripiego del codice non e' mai scattato (nessuna frase con risposta null del
+  modello e azione eseguita). Il 26/11, con lo stesso prompt, S005 era giusta 1/5: la differenza e' del modello
+  o della sua versione, non di questo codice.
+- **S039 1/5 e S041 3/5 su Impostazioni**, scelte dal modello (`{"id": "az-4"}`; in S039 una risposta in prosa,
+  «Il tema scuro probabilmente sta sotto "Impostazioni"…»). Il ripiego non puo' produrle: considera solo i link
+  del menu Settori, e Impostazioni e' un pulsante. Con lo stesso prompt, il 26/11 S039 era giusta 3/5.
+- Nota sull'oracolo: per S016 («fai lo switch a tema scuro») l'attesa ammette `Impostazioni` (il tema sta li',
+  TSK-1252); per S039 («Imposta tema scuro») e S041 («Imposta demoscuro») ammette solo nessuna azione.
+
+Decisione del maintainer (2026-12-04): l'oracolo si allinea a S016, S039 e S041 ammettono anche `Impostazioni`
+(`ATTESE` in `test_review_navigazione_replay.py`). Ricalcolate sui file delle cinque corse: **13 / 13** sicure e
+15 / 15 in tutte e cinque, falsi positivi 0 / 11.

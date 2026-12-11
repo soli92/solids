@@ -1,13 +1,13 @@
-"""`Reading` — il tipo che impedisce di mostrare un numero senza la sua provenienza.
+"""`Reading` — the type that prevents showing a number without its provenance.
 
-US-281 chiede tre cose che in una dashboard normale si dimenticano una per volta:
-ogni numero dichiara la propria fonte, ogni numero dichiara la propria eta', e una
-fonte illeggibile produce «non osservabile» e **mai** uno zero.
+US-281 asks for three things that an ordinary dashboard forgets one at a time:
+every number declares its source, every number declares its age, and an unreadable
+source produces "not observable" and **never** a zero.
 
-Sono garantite dal tipo invece che dalla disciplina: non esiste un costruttore che
-restituisca un valore senza `source`, e l'unico modo di dire «non lo so» e'
-`Reading.unavailable(...)`, che porta `value=None` — non `0`. Uno zero nella resa
-puo' allora venire solo da una misura che vale davvero zero.
+They are guaranteed by the type rather than by discipline: there is no constructor that
+returns a value without `source`, and the only way to say "I do not know" is
+`Reading.unavailable(...)`, which carries `value=None` — not `0`. A zero in the output
+can then only come from a measure that is really zero.
 """
 from __future__ import annotations
 
@@ -22,54 +22,54 @@ from typing import Any
 log = logging.getLogger("visual.collectors")
 
 
-class GuastoDiLettura(Exception):
-    """Un guasto gia' spiegato a parole: il suo testo e' la ragione che va in pagina."""
+class ReadFailure(Exception):
+    """A failure already explained in words: its text is the reason that goes on the page."""
 
 
-class FonteAssente(GuastoDiLettura, FileNotFoundError):
-    """Il file della fonte manca: la frase nomina un percorso RELATIVO alla radice."""
+class MissingSource(ReadFailure, FileNotFoundError):
+    """The source file is missing: the sentence names a path RELATIVE to the root."""
 
 
-def ragione_del_guasto(problema: BaseException, nome: str) -> str:
-    """La ragione in pagina per un'eccezione inattesa.
+def failure_reason(problem: BaseException, name: str) -> str:
+    """The reason on the page for an unexpected exception.
 
-    Un guasto spiegato (`GuastoDiLettura`) porta la propria frase. Per ogni altro il testo
-    grezzo di Python (nome del tipo, percorsi della macchina) resta nel log del server:
-    in pagina va una frase senza gergo.
+    An explained failure (`ReadFailure`) carries its own sentence. For every other one the raw
+    Python text (type name, machine paths) stays in the server log: the page gets a sentence
+    without jargon.
     """
-    if isinstance(problema, GuastoDiLettura):
-        return str(problema)
-    log.warning("lettura di %s non riuscita: %s: %s", nome, type(problema).__name__, problema)
-    return f"{nome}: lettura non riuscita (dettaglio nel log del server)"
+    if isinstance(problem, ReadFailure):
+        return str(problem)
+    log.warning("lettura di %s non riuscita: %s: %s", name, type(problem).__name__, problem)
+    return f"{name}: lettura non riuscita (dettaglio nel log del server)"
 
 
-def spenta_in_config(root: Path, sezione: str, blocco: str) -> bool:
-    """True solo se `<sezione>.<blocco>.enabled: false` e' scritto esplicitamente in
-    factory.config.yaml. Si legge PRIMA di qualsiasi lavoro della fonte: una capability spenta
-    e' «spenta», non un guasto, anche quando il suo strumento sarebbe lento (spento non e'
-    guasto). Senza dipendenze: stessa lettura per righe di `flussi_sessioni._hook_spento`."""
+def disabled_in_config(root: Path, section: str, block: str) -> bool:
+    """True only if `<section>.<block>.enabled: false` is explicitly written in
+    factory.config.yaml. It is read BEFORE any work of the source: a disabled capability
+    is "off", not a failure, even when its tool would be slow (off is not a failure).
+    No dependencies: same line-based reading as `session_flows._hook_disabled`."""
     try:
-        testo = (Path(root) / "factory.config.yaml").read_text(encoding="utf-8", errors="replace")
+        text = (Path(root) / "factory.config.yaml").read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
-    in_sezione = in_blocco = False
-    for riga in testo.splitlines():
-        if not riga.strip() or riga.lstrip().startswith("#"):
+    in_section = in_block = False
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
-        if re.match(r"^[A-Za-z_]", riga):
-            in_sezione = bool(re.match(rf"^{sezione}:\s*(#.*)?$", riga))
-            in_blocco = False
+        if re.match(r"^[A-Za-z_]", line):
+            in_section = bool(re.match(rf"^{section}:\s*(#.*)?$", line))
+            in_block = False
             continue
-        if not in_sezione:
+        if not in_section:
             continue
-        if re.match(rf"^  {blocco}:\s*(#.*)?$", riga):
-            in_blocco = True
+        if re.match(rf"^  {block}:\s*(#.*)?$", line):
+            in_block = True
             continue
-        if re.match(r"^  [A-Za-z_]", riga):
-            in_blocco = False
+        if re.match(r"^  [A-Za-z_]", line):
+            in_block = False
             continue
-        if in_blocco:
-            m = re.match(r"^\s+enabled:\s*[\"']?(\w+)", riga)
+        if in_block:
+            m = re.match(r"^\s+enabled:\s*[\"']?(\w+)", line)
             if m:
                 return m.group(1).lower() == "false"
     return False
@@ -77,7 +77,7 @@ def spenta_in_config(root: Path, sezione: str, blocco: str) -> bool:
 
 @dataclass(frozen=True)
 class Reading:
-    """Una misura, con provenienza ed eta'. Mai un numero nudo."""
+    """A measure, with provenance and age. Never a bare number."""
 
     key: str
     value: Any
@@ -87,41 +87,41 @@ class Reading:
     reason: str | None = None
     unit: str = ""
     detail: dict = field(default_factory=dict)
-    #: Quando risale il DATO, non la lettura. Sono due eta' diverse e confonderle e' il
-    #: difetto che questa riga esiste per chiudere: l'event store di questo repo era fermo
-    #: da due giorni e la plancia lo mostrava come «letto 0 s fa» — vero, e inutile. Chi
-    #: guardava vedeva una fonte fresca su un dato morto. `None` = il collettore non sa
-    #: datare cio' che ha letto, ed e' diverso da «e' appena successo».
+    #: When the DATA dates from, not the reading. They are two different ages and mixing them up is
+    #: the defect this line exists to close: this repo's event store had been still for two days and
+    #: the dashboard showed it as "read 0 s ago" — true, and useless. Whoever looked saw a fresh
+    #: source over a dead datum. `None` = the collector cannot date what it read, which is different
+    #: from "it has just happened".
     data_at: float | None = None
 
-    #: Come si chiama un elemento quando non ce ne sono: «nessuna sessione attiva» e non
-    #: «nessuna sessioni». L'accordo grammaticale non si deduce da `unit` al plurale, e
-    #: comporlo nel frontend produce esattamente quell'errore.
-    vuoto: str = ""
-    #: Come si chiama questa misura per una persona. Sta nel tipo per la stessa ragione
-    #: per cui ci sta la provenienza: se l'etichetta vivesse nel frontend, una misura
-    #: nuova comparirebbe in pagina col proprio nome di variabile — ed e' esattamente
-    #: cio' che e' successo, con `events.by_state` e `sprint.tsk_by_status` letti da un
-    #: umano. Chi produce la misura sa come si chiama; chi la disegna no.
+    #: What an element is called when there are none: "nessuna sessione attiva" and not
+    #: "nessuna sessioni". The grammatical agreement cannot be deduced from `unit` in the plural,
+    #: and composing it in the frontend produces exactly that error.
+    empty: str = ""
+    #: What this measure is called for a person. It lives in the type for the same reason
+    #: provenance does: if the label lived in the frontend, a new measure would appear on the
+    #: page with its own variable name — which is exactly what happened, with `events.by_state`
+    #: and `sprint.tsk_by_status` read by a human. Whoever produces the measure knows what it is
+    #: called; whoever draws it does not.
     label: str = ""
 
     @classmethod
     def ok(cls, key: str, value: Any, source: str, *, unit: str = "", label: str = "",
-           vuoto: str = "", data_at: float | None = None, **detail: Any) -> "Reading":
+           empty: str = "", data_at: float | None = None, **detail: Any) -> "Reading":
         return cls(key, value, source, time.time(), True, None, unit, detail,
-                   data_at, vuoto, label or key)
+                   data_at, empty, label or key)
 
     @classmethod
     def unavailable(cls, key: str, source: str, reason: str, *, label: str = "") -> "Reading":
-        # value=None, mai 0: «non osservabile» e «zero» non devono poter collidere.
+        # value=None, never 0: "not observable" and "zero" must not be able to collide.
         return cls(key, None, source, time.time(), False, reason, label=label or key)
 
     def age_seconds(self) -> float:
-        """Da quanto e' stata fatta la LETTURA."""
+        """How long ago the READING was made."""
         return max(0.0, time.time() - self.observed_at)
 
     def data_age_seconds(self) -> float | None:
-        """Da quanto risale il DATO. `None` se il collettore non sa datarlo."""
+        """How long ago the DATA dates from. `None` if the collector cannot date it."""
         return None if self.data_at is None else max(0.0, time.time() - self.data_at)
 
     def is_stale(self, after_seconds: int) -> bool:
@@ -141,40 +141,41 @@ class Reading:
             "data_age_seconds": (None if self.data_age_seconds() is None
                                  else round(self.data_age_seconds(), 1)),
             "label": self.label or self.key,
-            "vuoto": self.vuoto,
+            "empty_label": self.empty,
             "detail": self.detail,
         }
 
 
 class Collector:
-    """Un collettore per fonte. `read()` non solleva mai: un guasto e' una `Reading`.
+    """One collector per source. `read()` never raises: a failure is a `Reading`.
 
-    Fail-open in lettura (un riquadro rotto non abbatte gli altri), fail-loud nel
-    contenuto (il riquadro dice *perche'* non ha potuto leggere).
+    Fail-open in reading (a broken panel does not take down the others), fail-loud in the
+    content (the panel says *why* it could not read).
 
-    `deadline_seconds` esiste perche' «rotto» non e' l'unico modo di non rispondere.
-    Un collettore LENTO e' indistinguibile da uno rotto per chi guarda la pagina, e
-    se le letture sono sequenziali ne blocca anche gli altri: il ledger dei token,
-    che lancia un sottoprocesso, teneva ferma l'intera vista per venti secondi e
-    l'unico sintomo era una pagina vuota. La scadenza trasforma la lentezza in cio'
-    che gia' sappiamo trattare — una `Reading.unavailable` con la sua ragione.
+    `deadline_seconds` exists because "broken" is not the only way of not answering.
+    A SLOW collector is indistinguishable from a broken one for whoever looks at the page,
+    and if the readings are sequential it blocks the others too: the token ledger, which
+    launches a subprocess, held the whole view still for twenty seconds and the only symptom
+    was an empty page. The deadline turns slowness into what we already know how to treat —
+    a `Reading.unavailable` with its reason.
     """
 
     key = "collector"
     source = "?"
-    #: Titolo del riquadro e riga che spiega cosa ci si guarda. Stessa ragione di `label`.
-    titolo = "Fonte"
-    descrizione = ""
+    #: Title of the panel and the line that explains what one is looking at. Same reason as `label`.
+    #: Both are shown to people, so the values stay in Italian.
+    title = "Fonte"
+    description = ""
 
-    #: Quanto la vista attende QUESTO collettore prima di dichiararlo non pervenuto.
-    #: E' una scadenza individuale, misurata dall'inizio della richiesta: un collettore
-    #: paziente non deve poter imporre la propria attesa a tutti gli altri.
+    #: How long the view waits for THIS collector before declaring it unreachable.
+    #: It is an individual deadline, measured from the start of the request: a patient collector
+    #: must not be able to impose its wait on all the others.
     deadline_seconds = 2.0
 
-    #: Ogni quanto rileggere davvero. `0` = sempre. Per una fonte costosa si serve
-    #: l'ultima lettura riuscita — che NON e' una bugia, perche' `Reading` porta con se'
-    #: `observed_at`: la vista la mostra con la sua eta' vera e la marca stantia da sola.
-    #: E' la ragione per cui la provenienza sta nel tipo e non in una convenzione.
+    #: How often to really re-read. `0` = always. For an expensive source the last successful
+    #: reading is served — which is NOT a lie, because `Reading` carries `observed_at` with it:
+    #: the view shows it with its true age and marks it stale by itself.
+    #: It is the reason why provenance lives in the type and not in a convention.
     refresh_seconds = 0.0
 
     def __init__(self, root: Path) -> None:
@@ -183,15 +184,15 @@ class Collector:
     def read(self) -> list[Reading]:
         try:
             return self.collect()
-        except Exception as problem:  # noqa: BLE001 — un guasto e' un dato, non un crash
-            return [Reading.unavailable(self.key, self.source, ragione_del_guasto(problem, self.key))]
+        except Exception as problem:  # noqa: BLE001 — a failure is a datum, not a crash
+            return [Reading.unavailable(self.key, self.source, failure_reason(problem, self.key))]
 
     def collect(self) -> list[Reading]:
         raise NotImplementedError
 
-    # -- helper condivisi, in sola lettura -------------------------------------
+    # -- shared helpers, read-only ----------------------------------------------
     def _require(self, relative: str) -> Path:
         path = self.root / relative
         if not path.exists():
-            raise FonteAssente(f"{relative} non esiste sotto la radice della factory")
+            raise MissingSource(f"{relative} non esiste sotto la radice della factory")
         return path

@@ -51,10 +51,17 @@ pip install -e ".[voice]"
 Dipendenze chiave incluse: `faster-whisper`, `piper-tts>=1.4`, `sounddevice`, `torch`, `openWakeWord>=0.6.0`, `anthropic`.
 
 ### Step 1.3 — Modello TTS italiano
-Verifica che la voce configurata (`tts.voice`) sia presente nella `PIPER_MODEL_DIR`:
+La voce e la cartella dei modelli sono **per macchina**: si leggono con la stessa precedenza
+del codice (env > `.env.voice-local` > `factory.config.yaml` > predefinito `it_IT-paola-medium`):
 ```bash
-ls "${PIPER_MODEL_DIR:-$HOME/.local/share/piper/voices}" 2>/dev/null | grep -i "it_IT" || echo "MISSING"
+python3 -c "
+from voice.config import load_config; import os
+c = load_config(); d = os.path.expanduser(c.tts.model_dir or os.environ.get('PIPER_MODEL_DIR', '') or '.')
+print(c.tts.voice, d, 'OK' if os.path.isfile(os.path.join(d, c.tts.voice + '.onnx')) else 'MISSING')
+"
 ```
+La voce deve esistere nel catalogo rhasspy/piper-voices: `it_IT-riccardo-medium` **non esiste**
+(riccardo c'e' solo `x_low`).
 Se MISSING: mostra il comando di download e chiedi conferma:
 ```bash
 export PIPER_MODEL_DIR="$HOME/.local/share/piper/voices"
@@ -63,7 +70,7 @@ python3 -c "
 from piper.download import ensure_voice_exists, find_voice, get_voices
 data_dir = '$PIPER_MODEL_DIR'
 voices_info = get_voices(data_dir, update_voices=True)
-key = 'it_IT-paola-medium'
+key = 'it_IT-paola-medium'   # o la voce scelta dall'utente
 *voice_name_parts, quality = key.split('-')
 voice_name = '-'.join(voice_name_parts)
 ensure_voice_exists(voice_name, [data_dir], data_dir, voices_info)
@@ -88,14 +95,20 @@ GIT_SSL_NO_VERIFY=true git clone https://github.com/snakers4/silero-vad \
 ```
 Se MISSING: WARN (non blocca). La chiave può essere fornita all'installazione del servizio (Fase 4).
 
-### Step 1.6 — PIPER_MODEL_DIR
-Verifica che sia esportata o aggiunta al profilo shell. Se assente: WARN + mostra:
+### Step 1.6 — `.env.voice-local` (voce e cartella di questa macchina)
+Scrivi alla radice della factory il file personale `.env.voice-local` (gitignorato, modello in
+`.env.voice-local.example`) con la voce **effettivamente scaricata** allo Step 1.3 e la sua cartella.
+Mostra il contenuto e chiedi conferma prima di scrivere (INV-VC-3); se il file esiste, aggiorna
+solo le due chiavi:
 ```bash
-echo 'export PIPER_MODEL_DIR="$HOME/.local/share/piper/voices"' >> ~/.zshrc
-source ~/.zshrc
+printf 'PIPER_VOICE=%s\nPIPER_MODEL_DIR=%s\n' it_IT-paola-medium "$HOME/.local/share/piper/voices" > .env.voice-local
+git check-ignore -q .env.voice-local && echo "gitignorato OK" || echo "ERROR: non gitignorato"
 ```
+Non serve esportare `PIPER_MODEL_DIR` nel profilo shell: una variabile d'ambiente resta valida e
+vince sul file. **Non** proporre di modificare `voice_channel.tts.voice` in `factory.config.yaml`:
+e' condiviso fra tutte le macchine, mentre la voce dipende da cosa c'e' su ogni macchina.
 
-**Verdict Fase 1**: OK se tutti gli step critici (1.1, 1.2, 1.3, 1.4) passano. WARN se 1.5/1.6 mancano.
+**Verdict Fase 1**: OK se tutti gli step critici (1.1, 1.2, 1.3, 1.4) passano. WARN se 1.5 manca o se 1.6 non e' stato scritto.
 
 ---
 
@@ -109,12 +122,13 @@ Raccoglie le opzioni utente e prepara la patch per `voice_channel:`.
 |---|---|---|
 | `enabled` | Abilitare il canale vocale? | `true` |
 | `stt.model` | Modello Whisper STT | `small` (tiny/base/small/medium/large) |
-| `tts.voice` | Voce piper italiana | `it_IT-paola-medium` |
 | `runtime.provider` | Provider LLM | `anthropic` (anthropic/ollama/mock) |
 | `runtime.llm_model` | Modello LLM | `claude-sonnet-5-5` |
 | `wake_word.enabled` | Attivare wake word "Prometeus"? | `true` |
 | `wake_word.keyword` | Parola chiave | `prometeus` |
 | `wake_word.sensitivity` | Soglia similarity (0.0–1.0) | `0.75` |
+
+La voce TTS **non** e' fra queste domande: e' per macchina e sta in `.env.voice-local` (Step 1.6).
 
 ### Mostra il blocco YAML finale all'utente per conferma prima di scrivere.
 
@@ -168,8 +182,7 @@ ANTHROPIC_API_KEY="<key>" bash voice/tools/install-service.sh
 Se no: mostra il comando manuale per avviare il canale:
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-export PIPER_MODEL_DIR="$HOME/.local/share/piper/voices"
-python3 -m voice.app
+python3 -m voice.app          # voce e cartella da .env.voice-local
 ```
 
 ---

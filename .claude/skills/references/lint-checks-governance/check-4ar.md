@@ -13,8 +13,10 @@ auto-fix qui equivarrebbe a cancellare una capability senza decisione.
 **Esenzioni**: `CHANGELOG.md` (release history storica per natura), `meta-prompts/` e
 `archive/` (snapshot immutabili), `wiki/decisions/` (registri di deliberazione),
 `management/kanban/` + `raw/` + `validation/` (artefatti che *parlano* di annotazioni
-senza portarle), e ogni riga che contiene il marker `SUNSET-EXEMPT` (§23.8 esenzione
-dichiarata).
+senza portarle), `.factory-upgrade-backup/` e, in un repo git, ogni path che il `.gitignore`
+della factory ignora (copie e cache, non governano nulla: TSK-1345, 2 ERROR finti dopo ogni
+upgrade; i file tracciati restano letti), e ogni riga che contiene il marker `SUNSET-EXEMPT`
+(§23.8 esenzione dichiarata).
 **Audience**: maintainer che producono release.
 
 **Provenienza**: Tavola Rotonda TR-9b4e7c02 (2026-09-17). Reperto misurato: §23.8 è stato

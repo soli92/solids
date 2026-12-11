@@ -1,19 +1,18 @@
-"""Il canale visivo del contratto `FactoryRuntime` (US-280).
+"""The visual channel of the `FactoryRuntime` contract (US-280).
 
-`wiki/concepts/voice-channel-factory.md` §Principio cardine elenca *Visivo
-(schermo/editor/terminale)* come canale di pari rango, e l'invariante su `Artifact`
-in §Interfaccia FactoryRuntime dichiara che il contenuto «raggiunga esclusivamente il
-canale visivo (stdout strutturato in MVP)». Questo modulo sostituisce quella
-parentesi: il canale smette di essere un segnaposto.
+`wiki/concepts/voice-channel-factory.md` §Principio cardine lists *Visual
+(screen/editor/terminal)* as a channel of equal rank, and the invariant on `Artifact`
+in §Interfaccia FactoryRuntime states that the content «reaches only the visual
+channel (structured stdout in the MVP)». This module replaces that parenthesis: the
+channel stops being a placeholder.
 
-Il contratto NON si modifica. Qui si importa e si consuma; `git diff voice/` deve
-restare vuoto in ogni TSK di questa epica.
+The contract is NOT modified. It is imported and consumed here; `git diff voice/` must
+stay empty in every task of this epic.
 
-INVARIANTE EREDITATA, nella direzione opposta: `Artifact.content` non esce mai da
-qui verso un componente di sintesi vocale. Il canale audio ha un router che lo
-impedisce a monte; questo canale non offre un percorso di ritorno. `tts_payload()`
-esiste apposta per rendere la regola eseguibile invece che sperata, ed e' verificata
-da un test di regressione.
+INHERITED INVARIANT, in the opposite direction: `Artifact.content` never leaves here
+towards a speech-synthesis component. The audio channel has a router that prevents it
+upstream; this channel offers no way back. `tts_payload()` exists precisely to make the
+rule executable instead of hoped for, and is checked by a regression test.
 """
 from __future__ import annotations
 
@@ -29,10 +28,10 @@ from voice.runtime.factory_runtime import (
 
 MAX_TIMELINE = 200
 
-#: Tipi che il contratto instrada al canale visivo in modo esclusivo.
+#: Types the contract routes exclusively to the visual channel.
 VISUAL_ONLY = (Artifact,)
 
-#: Tipi che il contratto instrada (anche) al TTS.
+#: Types the contract routes (also) to the TTS.
 SPEAKABLE = (Acknowledgment, SpokenSummary, Question, Error)
 
 
@@ -41,11 +40,11 @@ def kind_of(event: Any) -> str:
 
 
 def tts_payload(event: Any) -> str | None:
-    """Cosa di questo evento puo' essere pronunciato. `None` = nulla.
+    """What of this event may be spoken. `None` = nothing.
 
-    Unico punto in cui il canale visivo decide cosa sarebbe legittimo passare al TTS.
-    Per `Artifact` la risposta e' `None` **sempre**, e il test di regressione di
-    US-280 fallisce se questa funzione ne restituisce il contenuto.
+    The only place where the visual channel decides what would be legitimate to pass to
+    the TTS. For `Artifact` the answer is `None` **always**, and the US-280 regression
+    test fails if this function returns its content.
     """
     if isinstance(event, Artifact):
         return None
@@ -56,7 +55,7 @@ def tts_payload(event: Any) -> str | None:
 
 @dataclass
 class TurnState:
-    """Stato osservabile di un turno, cosi' come lo vede lo schermo."""
+    """Observable state of a turn, as the screen sees it."""
 
     acknowledged_at: float | None = None
     acknowledgment: str | None = None
@@ -79,7 +78,7 @@ class TurnState:
         if self.error:
             return "errore"
         if self.question:
-            return "attesa-risposta"     # il gate umano: lo stato piu' importante
+            return "attesa-risposta"     # the human gate: the most important state
         if self.done:
             return "concluso"
         if self.progress or self.acknowledgment:
@@ -88,17 +87,17 @@ class TurnState:
 
 
 class VisualChannel:
-    """Consumatore dei sette `RuntimeEvent`. Thread-safe, senza I/O su disco."""
+    """Consumer of the seven `RuntimeEvent` types. Thread-safe, no disk I/O."""
 
     def __init__(self, max_timeline: int = MAX_TIMELINE) -> None:
         self._lock = threading.Lock()
         self._turn = TurnState()
         self._timeline: deque[dict] = deque(maxlen=max_timeline)
-        self._ultimo_a: float | None = None
+        self._last_at: float | None = None
 
-    # -- ingestione -----------------------------------------------------------
+    # -- ingestion ------------------------------------------------------------
     def consume(self, event: Any) -> dict:
-        """Assorbe un evento e ne restituisce la resa visiva."""
+        """Absorbs an event and returns its visual rendering."""
         now = time.time()
         rendered: dict = {"kind": kind_of(event), "at": now, "speakable": tts_payload(event)}
 
@@ -110,8 +109,8 @@ class VisualChannel:
                 rendered["text"] = event.text
 
             elif isinstance(event, Progress):
-                # pct=None -> avanzamento INDETERMINATO. Una barra ferma a zero direbbe
-                # «nessun avanzamento», che e' un'altra cosa.
+                # pct=None -> INDETERMINATE progress. A bar stuck at zero would say
+                # «no progress», which is something else.
                 turn.progress = {"text": event.text, "pct": event.pct,
                                  "indeterminate": event.pct is None}
                 rendered.update(turn.progress)
@@ -124,7 +123,7 @@ class VisualChannel:
                 item = {"kind": event.kind, "content": event.content, "at": now}
                 turn.artifacts.append(item)
                 rendered.update({"artifact_kind": event.kind, "content": event.content})
-                rendered["speakable"] = None   # esplicito: non pronunciabile, mai
+                rendered["speakable"] = None   # explicit: never speakable
 
             elif isinstance(event, Question):
                 turn.question = event.text
@@ -142,7 +141,7 @@ class VisualChannel:
                 rendered["text"] = repr(event)
 
             self._timeline.append(rendered)
-            self._ultimo_a = now
+            self._last_at = now
         return rendered
 
     def begin_turn(self) -> None:
@@ -150,11 +149,11 @@ class VisualChannel:
             self._turn = TurnState()
 
     def answer_question(self) -> None:
-        """Il gate e' stato sciolto. Wave C lo colleghera' a una `submit()`."""
+        """The gate has been resolved. Wave C will link it to a `submit()`."""
         with self._lock:
             self._turn.question = None
 
-    # -- osservazione ---------------------------------------------------------
+    # -- observation ----------------------------------------------------------
     def snapshot(self) -> dict:
         with self._lock:
             turn = self._turn
@@ -169,8 +168,8 @@ class VisualChannel:
                 "done": turn.done,
                 "artifacts": list(turn.artifacts),
                 "artifact_count": len(turn.artifacts),
-                # Ritardo dichiarato: un canale indietro rispetto all'altro lo dice,
-                # invece di mostrarsi aggiornato (US-295).
-                "ritardo_s": None if self._ultimo_a is None else round(time.time() - self._ultimo_a, 2),
+                # Declared delay: a channel that lags behind the other says so,
+                # instead of looking up to date (US-295).
+                "delay_s": None if self._last_at is None else round(time.time() - self._last_at, 2),
                 "timeline": list(self._timeline)[-40:][::-1],
             }

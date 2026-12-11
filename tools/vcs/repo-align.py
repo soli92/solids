@@ -36,6 +36,7 @@ Argomenti:
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import json
 import os
@@ -44,6 +45,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 # ---------------------------------------------------------------------------
 # Tipi
@@ -308,19 +310,73 @@ def _resolve_token(token_env: Optional[str], env_file: Optional[Path] = None) ->
     return None
 
 
+# Chiave segnaposto dell'header di autenticazione: _ls_remote la sostituisce con la chiave legata
+# all'URL del remote (http.<scheme>://<host>/.extraHeader). Un http.extraHeader generico varrebbe per
+# ogni host contattato dal processo git, compresi redirect e remote diversi da quello del token.
+_AUTH_HEADER_KEY_PLACEHOLDER = "http.extraHeader"
+
+
+def _auth_header_env(token: str) -> dict:
+    """Variabili GIT_CONFIG_* con l'header Basic del token; la chiave va legata all'URL prima dell'uso."""
+    encoded = base64.b64encode(f":{token}".encode()).decode()
+    return {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": _AUTH_HEADER_KEY_PLACEHOLDER,
+        "GIT_CONFIG_VALUE_0": f"Authorization: Basic {encoded}",
+    }
+
+
+def _url_scope(url: str) -> Optional[str]:
+    """scheme://host[:port]/ di un URL http(s), senza credenziali; None per ssh, file o URL non leggibili."""
+    try:
+        parts = urlsplit(url.strip())
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    host = parts.hostname + (f":{port}" if port else "")
+    return f"{parts.scheme}://{host}/"
+
+
+def _remote_url(repo_path: str, remote: str = "origin") -> Optional[str]:
+    """URL del remote, None se il repo o il remote non ci sono."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", repo_path, "remote", "get-url", remote],
+            capture_output=True, text=True, timeout=10, encoding="utf-8", errors="replace",
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else None
+
+
+def _scope_auth_env(auth_env: Optional[dict], remote_url: Optional[str]) -> dict:
+    """
+    Lega l'header di autenticazione all'host del remote. Senza un URL http(s) l'header non si invia:
+    meglio un auth_failure che il token su un host diverso.
+    """
+    if not auth_env:
+        return {}
+    scope = _url_scope(remote_url) if remote_url else None
+    if auth_env.get("GIT_CONFIG_KEY_0") != _AUTH_HEADER_KEY_PLACEHOLDER:
+        return dict(auth_env)
+    if not scope:
+        return {k: v for k, v in auth_env.items() if not k.startswith("GIT_CONFIG_")}
+    scoped = dict(auth_env)
+    scoped["GIT_CONFIG_KEY_0"] = f"http.{scope}.extraHeader"
+    return scoped
+
+
 def _git_env_for_auth(auth_entry: Optional[dict]) -> dict:
     """Costruisce env vars per git con auth opzionale."""
     env = os.environ.copy()
     if auth_entry and auth_entry.get("token_env"):
         token = _resolve_token(auth_entry["token_env"])
         if token:
-            # GIT_ASKPASS non-interattivo: inietta credenziali via env
-            # Usiamo http.extraHeader tramite GIT_CONFIG_COUNT
-            env["GIT_CONFIG_COUNT"] = "1"
-            import base64
-            encoded = base64.b64encode(f":{token}".encode()).decode()
-            env["GIT_CONFIG_KEY_0"] = "http.extraHeader"
-            env["GIT_CONFIG_VALUE_0"] = f"Authorization: Basic {encoded}"
+            # header via GIT_CONFIG_*: niente token negli argomenti; la chiave va legata all'URL
+            # con _scope_auth_env prima di lanciare git
+            env.update(_auth_header_env(token))
     return env
 
 # ---------------------------------------------------------------------------
@@ -336,7 +392,7 @@ def _ls_remote(repo_path: str, branch: str, auth_env: Optional[dict] = None) -> 
     """
     env = dict(os.environ)
     if auth_env:
-        env.update(auth_env)
+        env.update(_scope_auth_env(auth_env, _remote_url(repo_path)))
 
     try:
         result = subprocess.run(
@@ -746,11 +802,7 @@ def _resolve_targets(
             if not token:
                 auth_missing = auth_entry["token_env"]
             if token:
-                import base64
-                encoded = base64.b64encode(f":{token}".encode()).decode()
-                auth_env_extra["GIT_CONFIG_COUNT"] = "1"
-                auth_env_extra["GIT_CONFIG_KEY_0"] = "http.extraHeader"
-                auth_env_extra["GIT_CONFIG_VALUE_0"] = f"Authorization: Basic {encoded}"
+                auth_env_extra = _auth_header_env(token)
 
         branch = entry.get("base_branch") or (auth_entry or {}).get("branch")
 

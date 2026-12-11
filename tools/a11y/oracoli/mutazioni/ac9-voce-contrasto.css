@@ -1,4 +1,0 @@
-/* TSK-1128/1175, mutazione di AC9-cassetto: la prima voce del cassetto a 2,32:1 (#aaa su bianco), sotto 4,5:1.
-   Non un colore uguale al fondo: a ~1:1 axe sospetta testo nascosto e lo mette fra gli `incomplete`, non fra
-   le violazioni (misurato con axe.run isolato, 2026-11-24). Atteso: rosso (color-contrast nel cassetto). */
-#nav-ul li:first-child a { color: #aaaaaa !important; background-color: #ffffff !important; }

@@ -1,3 +1,0 @@
-/* TSK-1175, mutazione di REG-cassetto-tocco: il velo dietro il cassetto non c'e', quindi il tocco sullo sfondo
-   non lo chiude. Atteso: rosso (riga scritta, non un timeout senza righe). */
-#scrim { display: none !important; }
