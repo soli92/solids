@@ -15,6 +15,8 @@ updated: 2026-06-15
 
 > Aggiornamento 2026-12-02 (EP-007): i componenti seguono M3 Expressive con API shadcn invariate; nuovi `Fab`, `SplitButton`, `Toolbar`, `NavigationBar`, `NavigationRail`, `LoadingIndicator`; `Button` con size xs..2xl e prop `shape`. Vedi [[m3-expressive-shadcn]] e [[da-006-rilascio-4-0-0-cambi-di-default]]. Il conteggio e le righe sotto sono pre-EP-007.
 
+> Aggiornamento 2026-12-11: nuovo componente `Chat` (`chat.tsx`, un solo file con parti `Chat*` e hook `useChat`, `useStickToBottom`, `useCopyToClipboard`), varianti `default` e `console` per chat bot e console agentiche; registry `registry/solids/chat/chat.tsx`. PR #5 non ancora unita a quella data. Vedi [[chat-component]] e [[sources/componente-chat]]. Il conteggio e le tabelle sotto non lo includono.[^src: raw/2026-12-11-componente-chat.md §Dove sta]
+
 ### Layout & Contenitori
 
 | Componente | File | Note |

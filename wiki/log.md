@@ -289,3 +289,43 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **sources**: `tools/factory-upgrade-apply.py --apply` dal master (tag `v2.51.0` 0e386b87; checkout del master a ba4ccf1c, che aggiunge solo il fix di `repo-align`); delta `meta-prompts/v2-51/factory-bootstrap.md`; backup `.factory-upgrade-backup/2.50-to-2.51-20261211-1147/` (ignorato)
 - **files touched**: COPY 246 (plancia React: `visual/web/` e bundle `visual/static/dist/`, moduli di `visual/` con nomi inglesi, `visual/NAMES.md`, `visual/contract-keys.md`; `tools/private_wiki/`, check `check-plancia-bundle`, `check_visual_english`, `check-private-wiki`, `tools/visual/check_contract_keys.py` e test; `.env.voice-local.example`), STALE 56 sostituiti dal master (mai toccati dalla factory), REPLACE `PATTERN.md`, `PATTERN-governance.md`, `PATTERN-capabilities.md`; `factory.config.yaml` (`pattern_version` 2.51, blocco `private_wiki` spento); `.gitignore` (`.env.voice-local` e `!visual/static/dist/`, perche' la regola `dist` di soli-ds ignorava il bundle committato della plancia); rimossi 226 file della plancia vecchia e di `tools/a11y/` che il master ha tolto in 2.51 (tutti identici al blob di `v2.50.0`, nessuno modificato dalla factory, nessun riferimento da file propri)
 - **note**: CONFLICT 0, ENTRAMBI 0. Nessun codice proprio legge le chiavi italiane dell'API della plancia o importa `visual.<modulo italiano>` (grep). Le SUNSET della factory non sono toccate. Indice: i file di `code_quality/reports/_adhoc/` restano tracciati (decisione del maintainer). Verifiche: config letta da yaml (2.51, private_wiki false); `check-kanban-integrity.py --strict` 0 ERROR; `run-deterministic.py --strict` 52 ERROR / 88 WARNING identici a origin/main prima dell'upgrade (4bm modelli fuori registro, 4ar SUNSET v2.46, link rotti in wiki/runbooks); `check_contract_keys` 0 missing; `check_visual_english` 0 finding; `check-plancia-bundle` bundle = sorgente; test wiki privata e bundle 117 passati; `voice/tests` 9 rossi preesistenti (manca `deliverables/_template-smaf/`), identici su origin/main. Hook della barriera (`install_factory_hooks.py`) non installati dal worktree: passo manuale nel checkout principale. Il CHANGELOG npm (release-please) non e' toccato.
+
+## [2026-12-11] ingest | raw/2026-12-11-componente-chat.md (componente Chat)
+
+- **entry_type**: ingest
+- **trigger**: richiesta del maintainer: ingest della specifica del nuovo componente `Chat` (branch `feat/chat`, PR #5)
+- **sources**: `raw/2026-12-11-componente-chat.md`
+- **pagine wiki create**: `concepts/chat-component.md` (draft), `sources/componente-chat.md` (draft)
+- **pagine wiki aggiornate**: `concepts/component-inventory.md` (nota di aggiornamento 2026-12-11), `index.md` (voci concept e source), `gaps.md` (GAP-027)
+- **gap**: GAP-027 APERTO (non verificati: altri temi, screen reader reali, prestazioni con molte migliaia di righe)
+- **note**: esiti di build, test e controllo del tema scuro dichiarati dalla fonte, non rieseguiti. `src/`, `registry/`, `scripts/` non letti. Nessuna modifica a `raw/`. Se attivo `wiki_search`, reindex consigliato.
+
+## [2026-12-11] promote | concepts/chat-component.md draft → review
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md review`
+- **files touched**: `wiki/concepts/chat-component.md`: `status: draft` → `review`, `updated: 2026-12-11` (invariato, stessa data); corpo non modificato
+- **note**: transizione legale (draft → review). Nessun cambio di `approved_at:`. Gap GAP-027 non modificato.
+
+## [2026-12-11 12:49] promote | concepts/chat-component.md review → approved
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md approved`
+- **files touched**: `wiki/concepts/chat-component.md`: `status: review` → `approved`, `updated: 2026-12-11` (invariato, stessa data), aggiunto `approved_at: 2026-12-11T12:49:51+01:00`; corpo non modificato
+- **note**: transizione legale (review → approved). Pagina riletta dalla sessione principale contro `src/components/ui/chat.tsx`: contenuti corretti; un'imprecisione minore non bloccante nella sezione Accessibilità (`motion-reduce` dichiarato «disattiva lampeggio e animazioni di movimento», nel codice lo spinner delle tool call è solo rallentato). Corpo non corretto (proprietà di wiki-keeper). Gap GAP-027 non modificato.
+
+## [2026-12-11] correct | «`motion-reduce` disattiva lampeggio e animazioni di movimento» → «`motion-reduce` toglie il lampeggio del caret e la pulsazione dell'indicatore live, porta i puntini di `ChatThinking` da rimbalzo a pulsazione di opacità e rallenta lo spinner delle tool call in esecuzione (un giro ogni 3 s) senza fermarlo»
+
+- **entry_type**: correct
+- **autorevole**: [[chat-component]] (modo: aggiornamenti)
+- **ripetizioni**: nessuna
+- **storiche preservate**: 0
+- **fonte**: src/components/ui/chat.tsx
+- **token**: 43fd06b9f9dc17b6
+
+## [2026-12-11 12:52] promote | concepts/chat-component.md approved → approved (riconferma)
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): riconferma di `/promote wiki/concepts/chat-component.md approved` dopo la correzione `correct` 2026-12-11 (token 43fd06b9f9dc17b6) sullo spinner con `motion-reduce`; check 4bq «approvazione non corrente» (EP-127)
+- **files touched**: `wiki/concepts/chat-component.md`: `approved_at: 2026-12-11T12:49:51+01:00` → `2026-12-11T12:52:08+01:00`; `updated: 2026-12-11` (invariato, stessa data); `status: approved` invariato; corpo non modificato
+- **note**: riconferma dopo la correzione della sezione `## Aggiornamenti (v2026-12-11)`, riletta dalla sessione principale contro `src/components/ui/chat.tsx`. Gap GAP-027 non modificato.

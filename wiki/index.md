@@ -30,6 +30,8 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [Material 3 Expressive sul modello shadcn (EP-007)](concepts/m3-expressive-shadcn.md) | draft | Componenti M3 Expressive con API shadcn invariate: ruoli colore `--sd-color-role-*` su 12 temi, state layer, focus 3px, nuovi Fab/SplitButton/Toolbar/NavigationBar/NavigationRail/LoadingIndicator; rilascio 4.0.0 in attesa; GAP-016 chiuso, GAP-017 aperto |
 | [Material 3 Expressive (2026)](concepts/material-3-expressive-2026.md) | draft | Riferimento esterno: breakpoint, spaziatura 8dp, densita', motion a molle, shape, typography; stato in soli-ds: 2.1.0 additivo + 3.0.0 default M3 (EP-002) + 3.1.0 typescale/scaffold/overlay (EP-003) + 3.2.0 language height/scaffold completo (EP-004) + 3.3.0 interlinee ufficiali, scaffold React, difetti plancia (EP-005) + 3.4.0 spessori bordo e focus 3px (EP-006); GAP-006..015 chiusi |
 
+| [Componente Chat](concepts/chat-component.md) | draft | `Chat` (2026-12-11): varianti default/console, parti `Chat*` e hook, auto-scroll, streaming, composer, a11y, verifiche e limiti; GAP-027 aperto |
+
 ### Sources
 
 | Pagina | Stato | Descrizione |
@@ -50,6 +52,7 @@ Design system personale @soli92/solids — token semantici (light/dark), shadcn/
 | [Logo — decisioni di brand](sources/logo-decisioni-brand.md) | draft | Decisioni D1 (ambito) e D2 (struttura) dell'autore, protocollo adottato, contrasto dell'oro |
 | [Logo — adozione del marchio v1](sources/logo-adozione-marchio-v1.md) | draft | Chiusura F0-F5: segno Ṡ, colore Verderame, misure, consegna, rischi accettati |
 | [Logo — linee guida e integrazione F6](sources/logo-linee-guida-integrazione.md) | draft | Linee guida del marchio v1, integrazione nel pacchetto, verifiche G6, GAP-019 chiuso |
+| [Componente Chat](sources/componente-chat.md) | draft | Specifica del componente `Chat` (`raw/2026-12-11-componente-chat.md`, PR #5) |
 
 ### Logo (tema, 2026-12-03)
 
