@@ -5,7 +5,7 @@ title: "Componente Chat (chat bot e console agentiche)"
 status: approved
 created: 2026-12-11
 updated: 2026-12-11
-approved_at: 2026-12-11T12:49:51+01:00
+approved_at: 2026-12-11T12:52:08+01:00
 sources:
   - "raw/2026-12-11-componente-chat.md"
 ---
@@ -92,3 +92,7 @@ Una sola API, due varianti sul root (`variant`, letta dai figli via context):[^s
 ## Pagine correlate
 
 [[component-inventory]], [[m3-expressive-shadcn]], [[registry-model-1]], [[sources/componente-chat]].
+
+## Aggiornamenti (v2026-12-11)
+
+- **Fatto corretto**: «`motion-reduce` disattiva lampeggio e animazioni di movimento» → «`motion-reduce` toglie il lampeggio del caret e la pulsazione dell'indicatore live, porta i puntini di `ChatThinking` da rimbalzo a pulsazione di opacità e rallenta lo spinner delle tool call in esecuzione (un giro ogni 3 s) senza fermarlo» [^src: src/components/ui/chat.tsx]. Corpo non riscritto (§7 r.7, status: approved).

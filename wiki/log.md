@@ -305,3 +305,19 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **trigger**: richiesta del maintainer (2026-12-11): comando `/promote wiki/concepts/chat-component.md approved`
 - **files touched**: `wiki/concepts/chat-component.md`: `status: review` → `approved`, `updated: 2026-12-11` (invariato, stessa data), aggiunto `approved_at: 2026-12-11T12:49:51+01:00`; corpo non modificato
 - **note**: transizione legale (review → approved). Pagina riletta dalla sessione principale contro `src/components/ui/chat.tsx`: contenuti corretti; un'imprecisione minore non bloccante nella sezione Accessibilità (`motion-reduce` dichiarato «disattiva lampeggio e animazioni di movimento», nel codice lo spinner delle tool call è solo rallentato). Corpo non corretto (proprietà di wiki-keeper). Gap GAP-027 non modificato.
+
+## [2026-12-11] correct | «`motion-reduce` disattiva lampeggio e animazioni di movimento» → «`motion-reduce` toglie il lampeggio del caret e la pulsazione dell'indicatore live, porta i puntini di `ChatThinking` da rimbalzo a pulsazione di opacità e rallenta lo spinner delle tool call in esecuzione (un giro ogni 3 s) senza fermarlo»
+
+- **entry_type**: correct
+- **autorevole**: [[chat-component]] (modo: aggiornamenti)
+- **ripetizioni**: nessuna
+- **storiche preservate**: 0
+- **fonte**: src/components/ui/chat.tsx
+- **token**: 43fd06b9f9dc17b6
+
+## [2026-12-11 12:52] promote | concepts/chat-component.md approved → approved (riconferma)
+
+- **entry_type**: promote
+- **trigger**: richiesta del maintainer (2026-12-11): riconferma di `/promote wiki/concepts/chat-component.md approved` dopo la correzione `correct` 2026-12-11 (token 43fd06b9f9dc17b6) sullo spinner con `motion-reduce`; check 4bq «approvazione non corrente» (EP-127)
+- **files touched**: `wiki/concepts/chat-component.md`: `approved_at: 2026-12-11T12:49:51+01:00` → `2026-12-11T12:52:08+01:00`; `updated: 2026-12-11` (invariato, stessa data); `status: approved` invariato; corpo non modificato
+- **note**: riconferma dopo la correzione della sezione `## Aggiornamenti (v2026-12-11)`, riletta dalla sessione principale contro `src/components/ui/chat.tsx`. Gap GAP-027 non modificato.
