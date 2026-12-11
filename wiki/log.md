@@ -329,3 +329,13 @@ context: Marchio «Soli» v1: protocollo logo F0-G6, integrazione nel DS, releas
 - **trigger**: richiesta del maintainer (2026-12-11): riconferma di `/promote wiki/concepts/chat-component.md approved` dopo la correzione `correct` 2026-12-11 (token 43fd06b9f9dc17b6) sullo spinner con `motion-reduce`; check 4bq «approvazione non corrente» (EP-127)
 - **files touched**: `wiki/concepts/chat-component.md`: `approved_at: 2026-12-11T12:49:51+01:00` → `2026-12-11T12:52:08+01:00`; `updated: 2026-12-11` (invariato, stessa data); `status: approved` invariato; corpo non modificato
 - **note**: riconferma dopo la correzione della sezione `## Aggiornamenti (v2026-12-11)`, riletta dalla sessione principale contro `src/components/ui/chat.tsx`. Gap GAP-027 non modificato.
+
+---
+date: 2026-12-11
+type: session-close
+session_label: session-2026-12-11-12-0af5013c
+operator: soli92
+outcome: completed
+artifact: raw/sessions/session-2026-12-11-12-0af5013c.md
+context: Componente Chat (chat bot e console agentica), wiki approved, release 4.2.0
+---

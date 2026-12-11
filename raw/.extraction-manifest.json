@@ -15,5 +15,22 @@
       "secrets_redacted": 0,
       "payload_truncated": false
     }
+  },
+  "raw/sessions/session-2026-12-11-12-0af5013c": {
+    "source": "session",
+    "extracted_at": "2026-12-11T12:40:00Z",
+    "primary_artifact": "raw/sessions/session-2026-12-11-12-0af5013c.md",
+    "extractor": "session-sync",
+    "extraction_metadata": {
+      "operator": "soli92",
+      "context": "Componente Chat (chat bot e console agentica), wiki approved, release 4.2.0",
+      "outcome": "completed",
+      "outcome_source": "auto-derived",
+      "factory_version": "2.51",
+      "ingest_hint": "full-page",
+      "status": "success",
+      "secrets_redacted": 0,
+      "payload_truncated": false
+    }
   }
 }
