@@ -1,19 +1,18 @@
-"""Token ledger — riuso di `tools/analytics/statusline-ledger.py --json` (EP-022/EP-059).
+"""Token ledger — reuse of `tools/analytics/statusline-ledger.py --json` (EP-022/EP-059).
 
-Il tool esistente e' l'unico lettore autorizzato del transcript: qui lo si invoca,
-non lo si riscrive. Se non c'e' o fallisce, lo si dichiara — degradazione gia'
-prevista dal tool stesso (exit 0 con riga vuota).
+The existing tool is the only authorized reader of the transcript: here it is invoked,
+not rewritten. If it is not there or it fails, that is declared — a degradation already
+foreseen by the tool itself (exit 0 with an empty line).
 
-`stdin=DEVNULL` NON e' pulizia: e' necessario. `statusline-ledger.py` e' una
-statusline di Claude Code e legge il proprio input JSON **da stdin**; se stdin resta
-aperto — ed e' cio' che succede a un sottoprocesso lanciato da un servizio — la
-lettura non vede mai EOF e il processo **non termina piu'**. Dal terminale il difetto
-non si manifesta (stdin da' EOF subito), quindi si vede solo in servizio, e si vede
-come lentezza a intermittenza invece che come blocco: il riquadro usciva «non
-osservabile» a caso, il che e' peggio che uscire rotto sempre. Misurato: pipe aperta
--> timeout oltre 6 s; `DEVNULL` -> 0,10 s.
+`stdin=DEVNULL` is NOT tidiness: it is necessary. `statusline-ledger.py` is a Claude Code
+statusline and reads its own JSON input **from stdin**; if stdin stays open — which is what
+happens to a subprocess launched by a service — the read never sees EOF and the process
+**never terminates**. From the terminal the defect does not show (stdin gives EOF at once),
+so it only shows in service, and it shows as intermittent slowness rather than as a hang: the
+panel came out "not observable" at random, which is worse than coming out broken every time.
+Measured: open pipe -> timeout beyond 6 s; `DEVNULL` -> 0.10 s.
 
-Vale per chiunque nella factory invochi questo tool da un sottoprocesso.
+It holds for anyone in the factory who invokes this tool from a subprocess.
 """
 from __future__ import annotations
 
@@ -22,35 +21,35 @@ import subprocess
 import sys
 
 from visual.collectors.base import Collector, Reading
-from visual.collectors.parole_costi import riscrivi_ragioni
+from visual.collectors.cost_words import rewrite_reasons
 
-# Il costo reale con stdin chiuso e' ~0,1 s. Il margine e' largo perche' il tool legge
-# il transcript e cresce con la sessione, non perche' ci si aspetti che sia lento.
+# The real cost with stdin closed is ~0.1 s. The margin is wide because the tool reads
+# the transcript and grows with the session, not because it is expected to be slow.
 TIMEOUT = 10
 
 
-
-def _ragione_leggibile(ragione: str | None) -> str:
-    """Il motivo del ledger in parole dell'interfaccia (TSK-971): lo strumento parla di «transcript»,
-    la plancia no — il glossario non lo definisce e un utente non sa cosa sia."""
-    if not ragione:
+def _readable_reason(reason: str | None) -> str:
+    """The ledger's reason in interface words (TSK-971): the tool talks about "transcript",
+    the dashboard does not — the glossary does not define it and a user does not know what it is."""
+    if not reason:
         return "il conteggio dei token non ha dati"
-    if "transcript" in ragione:
+    if "transcript" in reason:
         return "nessuna registrazione della sessione da cui contare i token"
-    return ragione
+    return reason
+
 
 class TokenLedgerCollector(Collector):
     key = "tokens"
-    titolo = "Costo della sessione"
-    descrizione = "Token e costo riportati da Claude Code."
+    title = "Costo della sessione"
+    description = "Token e costo riportati da Claude Code."
     deadline_seconds = 1.0
-    # Il ledger rilegge il transcript: costa secondi. Rileggerlo a ogni ciclo da 5s
-    # significherebbe pagarlo per sempre, per un numero che cambia lentamente.
+    # The ledger re-reads the transcript: it costs seconds. Re-reading it on every 5 s cycle
+    # would mean paying for it forever, for a number that changes slowly.
     refresh_seconds = 30.0
     source = "tools/analytics/statusline-ledger.py --json"
 
     def collect(self) -> list[Reading]:
-        return riscrivi_ragioni(self._collect())
+        return rewrite_reasons(self._collect())
 
     def _collect(self) -> list[Reading]:
         tool = self.root / "tools/analytics/show-session-tokens.py"
@@ -61,7 +60,7 @@ class TokenLedgerCollector(Collector):
         try:
             done = subprocess.run([sys.executable, str(tool), "--json"], capture_output=True,
                                   text=True, timeout=TIMEOUT, cwd=str(self.root),
-                                  stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")   # vedi il docstring: obbligatorio
+                                  stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")   # see the docstring: mandatory
         except subprocess.TimeoutExpired:
             return [Reading.unavailable(self.key, self.source, f"il ledger non ha risposto entro {TIMEOUT}s")]
 
@@ -74,22 +73,22 @@ class TokenLedgerCollector(Collector):
         except json.JSONDecodeError:
             return [Reading.unavailable(self.key, self.source, "il ledger non ha restituito JSON")]
 
+        # `disponibile` / `ragione`: keys of the JSON the tool prints (its own contract, not renamed).
         if not data.get("disponibile"):
-            return [Reading.unavailable(self.key, self.source, _ragione_leggibile(data.get("ragione")))]
+            return [Reading.unavailable(self.key, self.source, _readable_reason(data.get("ragione")))]
 
-        etichette = {"input": "Token in ingresso", "output": "Token in uscita",
-                     "cost_usd": "Costo stimato (USD)",
-                     "cache_savings_usd": "Risparmio da cache (USD)"}
-        # Un valore `None` NON e' una lettura: e' un'assenza, e presentarla come dato e'
-        # esattamente cio' che questo riquadro vieta. Il difetto era reale e visibile in
-        # pagina — «Costo stimato (USD): null» con il pannello che si dichiarava
-        # osservabile — perche' la fonte precedente (`statusline-ledger.py`) legge il
-        # contesto di sessione da stdin, e un servizio deve chiuderglielo per non
-        # restare appeso: rispondeva `null` su ogni campo, e il collettore quei `null`
-        # li impacchettava in `Reading.ok`.
+        labels = {"input": "Token in ingresso", "output": "Token in uscita",
+                  "cost_usd": "Costo stimato (USD)",
+                  "cache_savings_usd": "Risparmio da cache (USD)"}
+        # A `None` value is NOT a reading: it is an absence, and presenting it as a datum is
+        # exactly what this panel forbids. The defect was real and visible on the page —
+        # "Costo stimato (USD): null" with the panel declaring itself observable — because the
+        # previous source (`statusline-ledger.py`) reads the session context from stdin, and a
+        # service must close it to avoid hanging: it answered `null` on every field, and the
+        # collector packed those `null`s into `Reading.ok`.
         readings = [Reading.ok(f"tokens.{name}", data[name], self.source,
-                               label=etichetta)
-                    for name, etichetta in etichette.items()
+                               label=label)
+                    for name, label in labels.items()
                     if data.get(name) is not None]
         if not readings:
             return [Reading.unavailable(self.key, self.source,

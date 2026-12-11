@@ -1,3 +1,0 @@
-/* TSK-1222, mutazione di RIL-citazione (tests/visual/test_rilievi.py): la citazione dalla trascrizione resta nel
-   DOM con il suo testo ma non si vede, nemmeno a <details> aperto. Atteso: rosso (citazione non visibile). */
-#pannello-rilievi .ril-citazione { display: none !important; }

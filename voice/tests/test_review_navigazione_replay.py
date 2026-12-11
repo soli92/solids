@@ -65,8 +65,8 @@ ATTESE: dict[str, tuple] = {
     "S034": ("Grafo della wiki",),
     "S036": (None,),                            # «Schermo intero» c'e' solo nel grafo, non nella plancia iniziale
     "S038": ("Stato dei dati",),
-    "S039": (None,),
-    "S041": (None,),
+    "S039": (None, "Impostazioni"),            # tema, come S016: il controllo sta nelle Impostazioni (TSK-1323)
+    "S041": (None, "Impostazioni"),            # «demoscuro» = modo scuro, come S039 (decisione del maintainer 2026-12-04)
     "S042": ("Flusso degli agenti",),
     "S043": ("Stato dei dati",),
 }

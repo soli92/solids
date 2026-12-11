@@ -17,7 +17,10 @@
 const { apri, elenca } = require('./azioni_pagina.cjs');
 
 const ATTESA_EFFETTO_MS = 1500;   // tetto dell'attesa di una condizione, non un tempo fisso
-const ATTESA_CLIC_MS = 1500;
+// Cap on Playwright's actionability wait (visible, stable, receives events), not a fixed time. The list only
+// offers controls that are visible now, so the cap matters only for a control that never becomes clickable.
+// At 1.5 s a slow page timed the click out and a reachable control came back «non eseguita» (TSK-1346).
+const ATTESA_CLIC_MS = 10000;
 
 // Fotografia osservabile della pagina, eseguita nella pagina. `controllata`: id della regione che il
 // controllo azionato dichiara in `aria-controls`; se c'e', se ne legge il titolo.

@@ -1,7 +1,7 @@
-"""Sprint corrente e conteggio TSK — `management/kanban/`.
+"""Current sprint and TSK count — `management/kanban/`.
 
-Conta i frontmatter `status:` dei TSK dello sprint dichiarato in `sprint.md`.
-Nessuna interpretazione: se `sprint_current:` manca, lo dice invece di indovinare.
+Counts the `status:` frontmatter of the TSKs of the sprint declared in `sprint.md`.
+No interpretation: if `sprint_current:` is missing, it says so instead of guessing.
 """
 from __future__ import annotations
 
@@ -14,64 +14,64 @@ from visual.collectors.base import Collector, Reading
 
 _STATUS = re.compile(r"^status:\s*([a-z-]+)", re.M)
 
-#: Stessa ragione di `STATI_IT` in events.py: `done` e `todo` sono valori dello schema
-#: del kanban, non parole per chi guarda.
-STATI_IT = {"done": "fatti", "todo": "da fare", "in-progress": "in corso",
+#: Same reason as `STATE_LABELS` in events.py: `done` and `todo` are values of the kanban
+#: schema, not words for whoever looks. The values are UI text.
+STATE_LABELS = {"done": "fatti", "todo": "da fare", "in-progress": "in corso",
             "blocked": "bloccati", "review": "in revisione", "senza-status": "senza stato"}
 _SPRINT = re.compile(r"^sprint:\s*(\d+)", re.M)
-_CHIUSURA = re.compile(r"^---[ \t]*$", re.M)
+_CLOSING = re.compile(r"^---[ \t]*$", re.M)
 
 
 def _frontmatter(text: str) -> str:
-    """Il frontmatter fino alla riga `---` di chiusura, senza limite di lunghezza.
+    """The frontmatter up to the closing `---` line, with no length limit.
 
-    Un taglio a lunghezza fissa perde i campi che cadono oltre. Senza frontmatter
-    (o senza chiusura) si torna al testo intero: nessun campo si perde in silenzio.
+    A fixed-length cut loses the fields that fall beyond it. Without frontmatter
+    (or without a closing line) the whole text is returned: no field is lost silently.
     """
     if not text.startswith("---"):
         return text
-    chiusura = _CHIUSURA.search(text, 3)
-    return text[:chiusura.start()] if chiusura else text
+    closing = _CLOSING.search(text, 3)
+    return text[:closing.start()] if closing else text
 
 
-#: Memoria del processo: percorso -> (impronta, (sprint, stato)). L'impronta `(mtime_ns, size)` e'
-#: quella del file: un file cambiato, cancellato o nuovo si rilegge, gli altri no. Mai a tempo.
+#: Process memory: path -> (fingerprint, (sprint, state)). The `(mtime_ns, size)` fingerprint is
+#: the file's: a changed, deleted or new file is re-read, the others are not. Never by time.
 _MEMO: dict[str, tuple[tuple[int, int], tuple[str | None, str]]] = {}
 _MEMO_LOCK = threading.Lock()
 
 
-def _campi(path, st) -> tuple[str | None, str]:
-    """(sprint, stato) del TSK, riletti solo se l'impronta del file e' cambiata."""
-    impronta = (st.st_mtime_ns, st.st_size)
-    chiave = str(path)
+def _fields(path, st) -> tuple[str | None, str]:
+    """(sprint, state) of the TSK, re-read only if the file's fingerprint has changed."""
+    fingerprint = (st.st_mtime_ns, st.st_size)
+    key = str(path)
     with _MEMO_LOCK:
-        noto = _MEMO.get(chiave)
-    if noto and noto[0] == impronta:
-        return noto[1]
+        known = _MEMO.get(key)
+    if known and known[0] == fingerprint:
+        return known[1]
     head = _frontmatter(path.read_text(encoding="utf-8", errors="replace"))
     sprint = _SPRINT.search(head)
     status = _STATUS.search(head)
-    campi = (sprint.group(1) if sprint else None, status.group(1) if status else "senza-status")
+    fields = (sprint.group(1) if sprint else None, status.group(1) if status else "senza-status")
     with _MEMO_LOCK:
-        _MEMO[chiave] = (impronta, campi)
-    return campi
+        _MEMO[key] = (fingerprint, fields)
+    return fields
 
 
 class SprintCollector(Collector):
     key = "sprint"
     source = "management/kanban/sprint.md"
-    #: I conteggi vengono dai file dei task; il numero dello sprint da `sprint.md`.
-    fonte_task = "management/kanban/**/TSK-*.md"
-    titolo = "Sprint corrente"
-    descrizione = "Avanzamento dei task dello sprint dichiarato nel kanban."
+    #: The counts come from the task files; the sprint number from `sprint.md`.
+    task_source = "management/kanban/**/TSK-*.md"
+    title = "Sprint corrente"
+    description = "Avanzamento dei task dello sprint dichiarato nel kanban."
 
-    #: Apre SEICENTO file a ogni lettura: 0,3 s a vuoto, oltre la scadenza su una
-    #: macchina carica. Senza questa riga il costo si ripaga a ogni ciclo e il
-    #: riquadro sfarfalla fra il dato e «lettura in corso» — indistinguibile da un
-    #: guasto per chi guarda. Il board cambia alla velocita' di un commit, non del
-    #: secondo, e la lettura servita porta con se' `observed_at`: la vista ne mostra
-    #: l'eta' vera e la marca stantia da sola. Non e' una cache che nasconde, e'
-    #: una lettura datata.
+    #: It opens SIX HUNDRED files on every reading: 0.3 s when idle, beyond the deadline on a
+    #: loaded machine. Without this line the cost is paid on every cycle and the panel
+    #: flickers between the datum and "lettura in corso" — indistinguishable from a
+    #: failure for whoever looks. The board changes at the speed of a commit, not of a
+    #: second, and the served reading carries `observed_at` with it: the view shows its
+    #: true age and marks it stale by itself. It is not a cache that hides, it is a
+    #: dated reading.
     refresh_seconds = 10.0
 
     def collect(self) -> list[Reading]:
@@ -88,29 +88,29 @@ class SprintCollector(Collector):
         current = int(found.group(1))
 
         states: Counter[str] = Counter()
-        senza_sprint: Counter[str] = Counter()
-        piu_recente = 0.0
-        viste: set[str] = set()
+        without_sprint: Counter[str] = Counter()
+        newest = 0.0
+        seen: set[str] = set()
         for path in board.rglob("TSK-*.md"):
             st = path.stat()
-            piu_recente = max(piu_recente, st.st_mtime)
-            viste.add(str(path))
-            sprint, stato = _campi(path, st)
+            newest = max(newest, st.st_mtime)
+            seen.add(str(path))
+            sprint, state = _fields(path, st)
             if not sprint or sprint in ("null", "None"):
-                # Lavoro che non appartiene a nessuno sprint: senza questa riga
-                # NON COMPARE DA NESSUNA PARTE. Un board con lavoro invisibile e'
-                # peggio di un board vuoto, perche' sembra aggiornato. Trenta TSK
-                # creati in un giorno sono rimasti fuori da ogni pannello cosi'.
-                if stato not in ("done", "cancelled"):
-                    senza_sprint[stato] += 1
+                # Work that belongs to no sprint: without this line it DOES NOT APPEAR
+                # ANYWHERE. A board with invisible work is worse than an empty board,
+                # because it looks up to date. Thirty TSKs created in one day stayed out
+                # of every panel that way.
+                if state not in ("done", "cancelled"):
+                    without_sprint[state] += 1
                 continue
             if int(sprint) != current:
                 continue
-            states[stato] += 1
+            states[state] += 1
 
-        radice = str(board) + os.sep
-        with _MEMO_LOCK:   # i file spariti dalla bacheca escono dalla memoria
-            for k in [k for k in _MEMO if k.startswith(radice) and k not in viste]:
+        board_prefix = str(board) + os.sep
+        with _MEMO_LOCK:   # files gone from the board leave the memory
+            for k in [k for k in _MEMO if k.startswith(board_prefix) and k not in seen]:
                 del _MEMO[k]
 
         total = sum(states.values())
@@ -119,14 +119,14 @@ class SprintCollector(Collector):
             Reading.ok("sprint.current", current, self.source,
                        label="Numero sprint", data_at=plan.stat().st_mtime),
             Reading.ok("sprint.tsk_by_status",
-                       {STATI_IT.get(k, k): v for k, v in states.most_common()}, self.fonte_task,
-                       unit="task", label="Task per stato", data_at=piu_recente or None),
-            Reading.ok("sprint.total", total, self.fonte_task, unit="task", label="Task nello sprint"),
+                       {STATE_LABELS.get(k, k): v for k, v in states.most_common()}, self.task_source,
+                       unit="task", label="Task per stato", data_at=newest or None),
+            Reading.ok("sprint.total", total, self.task_source, unit="task", label="Task nello sprint"),
             Reading.ok("sprint.senza_sprint",
-                       {STATI_IT.get(k, k): v for k, v in senza_sprint.most_common()}, self.fonte_task,
+                       {STATE_LABELS.get(k, k): v for k, v in without_sprint.most_common()}, self.task_source,
                        unit="task", label="Aperti fuori da ogni sprint",
-                       vuoto="nessuno: tutto il lavoro aperto è pianificato",
-                       data_at=piu_recente or None),
+                       empty="nessuno: tutto il lavoro aperto è pianificato",
+                       data_at=newest or None),
             Reading.ok("sprint.done_pct", round(100 * done / total, 1) if total else 0.0,
-                       self.fonte_task, unit="%", label="Completamento", done=done, total=total),
+                       self.task_source, unit="%", label="Completamento", done=done, total=total),
         ]

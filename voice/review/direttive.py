@@ -1,7 +1,7 @@
 """Direttive dei rilievi (conferma, riclassifica, scarta) eseguite dalla sessione.
 
 Arrivano dalla plancia come testo (`/review-vocale <azione> <id> [classe=<A-D>] [motivo: <testo>]`,
-costruito da `visual.catalogo.direttiva_rilievo`). La plancia non scrive: scrive questo modulo, e
+costruito da `visual.catalog.direttiva_rilievo`). La plancia non scrive: scrive questo modulo, e
 solo sul gesto di una persona. Un candidato `proposto` non entra mai nel verbale.
 
 - `conferma` / `riclassifica`: assegna il primo Cn libero in R2, segna lo stato locale e scrive in R2

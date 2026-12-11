@@ -1,7 +1,7 @@
-"""`python3 -m visual` — avvio della plancia (US-279).
+"""`python3 -m visual` — starts the plancia (US-279).
 
-A capability non configurata esce con codice **0** e spiega come abilitarla: un
-fallback esplicito, non un errore. E' la stessa convenzione di `/kanban-status`.
+With the capability not configured it exits with code **0** and explains how to enable it: an
+explicit fallback, not an error. Same convention as `/kanban-status`.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not config.enabled and not args.force:
         print(HINT)
-        return 0                      # fallback esplicito, non un errore
+        return 0                      # explicit fallback, not an error
 
     try:
         serve(root, config)

@@ -1,8 +1,8 @@
-"""Lettura del gate `visual_channel:` da factory.config.yaml.
+"""Reads the `visual_channel:` gate from factory.config.yaml.
 
-PyYAML se disponibile, fallback regex altrimenti — stessa convenzione di
-`tools/analytics/sprint-progress.py`. Il gate e' opt-in: assente o `false`
-significa spento, e spento significa che il comando esce con codice 0.
+PyYAML when available, regex fallback otherwise — same convention as
+`tools/analytics/sprint-progress.py`. The gate is opt-in: missing or `false`
+means off, and off means the command exits with code 0.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 def project_root(start: Path | None = None) -> Path:
-    """Risale finche' trova factory.config.yaml. Fallback: cwd."""
+    """Walks up until factory.config.yaml is found. Fallback: cwd."""
     here = (start or Path(__file__)).resolve()
     for candidate in (here, *here.parents):
         if (candidate / "factory.config.yaml").is_file():
@@ -28,23 +28,23 @@ class VisualConfig:
     stale_after_seconds: int
     runtime_timeout_seconds: int
     pattern_version: str
-    #: Nome mostrato in testa alla pagina. Default «Plancia» (vedi `_DEFAULTS`).
-    titolo: str = "Plancia"
-    #: Report PM del coordinamento (EP-070). Config dell'operatore, relativa alla root:
-    #: vuota = `analytics/coordinamento/config-<git user.name>.json`. `fonte`: `worktree`
-    #: (vede anche i `status:` non ancora committati) o `commit` (solo HEAD).
-    coordinamento_config: str = ""
-    coordinamento_fonte: str = "worktree"
+    #: Name shown at the top of the page. Default «Plancia» (see `_DEFAULTS`).
+    title: str = "Plancia"
+    #: PM coordination report (EP-070). Operator config, relative to the root: empty =
+    #: `analytics/coordinamento/config-<git user.name>.json`. Source (config key `fonte`):
+    #: `worktree` (also sees `status:` values not yet committed) or `commit` (HEAD only).
+    coordination_config: str = ""
+    coordination_source: str = "worktree"
 
     @property
     def address(self) -> str:
         return f"http://{self.host}:{self.port}"
 
 
-#: `titolo` e' il nome che la pagina porta in testa e nel titolo della scheda. Il default
-#: resta «Plancia», cosi' una factory che non lo dichiara non cambia comportamento; chi lo
-#: dichiara ci mette il nome del proprio progetto, che e' cio' che una persona riconosce
-#: aprendo la pagina. «Plancia» descrive lo strumento, non il lavoro che ci si guarda dentro.
+#: `titolo` (the config key, kept Italian: it is part of factory.config.yaml) is read into the
+#: `title` field: the name the page carries at the top and in the tab title. The default stays «Plancia», so a factory that does not declare it keeps its behaviour;
+#: whoever declares it puts the project name there, which is what a person recognises on opening
+#: the page. «Plancia» describes the tool, not the work being looked at.
 _DEFAULTS = {"enabled": False, "host": "127.0.0.1", "port": 8756, "stale_after_seconds": 120,
              "runtime_timeout_seconds": 300, "titolo": "Plancia"}
 
@@ -61,14 +61,14 @@ def _parse_with_yaml(text: str) -> dict | None:
 
 
 def _parse_block_with_regex(text: str, block: str) -> dict:
-    """Estrae le coppie `chiave: valore` di un blocco top-level, senza YAML."""
+    """Extracts the `key: value` pairs of a top-level block, without YAML."""
     out: dict = {}
     match = re.search(rf"^{re.escape(block)}:\s*$", text, re.M)
     if not match:
         return out
     for line in text[match.end():].splitlines():
         if line.strip() and not line.startswith((" ", "\t")):
-            break  # fine del blocco: nuova chiave top-level
+            break  # end of block: new top-level key
         pair = re.match(r"\s+([a-z_]+):\s*([^#\n]+)", line)
         if pair:
             out[pair.group(1)] = pair.group(2).strip()
@@ -108,11 +108,12 @@ def load(root: Path | None = None) -> VisualConfig:
         pattern = found.group(1) if found else ""
 
     values = _coerce(raw if isinstance(raw, dict) else {})
-    # Sotto-blocco annidato: lo legge solo PyYAML. Senza, valgono i default — il
-    # fallback regex appiattisce i blocchi e non distingue `config:` da altre chiavi.
+    values["title"] = values.pop("titolo")   # config key `titolo` -> field `title`
+    # Nested sub-block: only PyYAML reads it. Without it the defaults apply — the regex
+    # fallback flattens blocks and cannot tell `config:` from other keys.
     coord = raw.get("coordinamento") if isinstance(raw, dict) and parsed is not None else None
     coord = coord if isinstance(coord, dict) else {}
     return VisualConfig(pattern_version=pattern,  # type: ignore[arg-type]
-                        coordinamento_config=str(coord.get("config") or ""),
-                        coordinamento_fonte=str(coord.get("fonte") or "worktree"),
+                        coordination_config=str(coord.get("config") or ""),
+                        coordination_source=str(coord.get("fonte") or "worktree"),
                         **values)

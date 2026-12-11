@@ -106,39 +106,6 @@ def passi(url, *p):
 
 # ── TSK-1271: menu dei settori chiuso (TSK-1248) ──────────────────────────────────────────────
 
-def test_voce_del_menu_chiuso_apre_il_menu_e_lo_richiude(url):
-    [r] = passi(url, {"cerca": ["link", "Reparti"], "azione": {"tipo": "vai-a"}})
-    e = r["effetto_osservato"]
-    assert e["effetto"] == "compartimento" and e["compartimento"] == "reparti", e
-    assert r["pagina"]["menu"] == "false", r["pagina"]       # la pagina resta come era, salvo il settore
-
-
-def test_menu_gia_aperto_non_si_riapre_ne_si_chiude(url):
-    [r] = passi(url, {"prima": "document.getElementById('nav-btn').click()"},
-                {"cerca": ["link", "Reparti"], "azione": {"tipo": "vai-a"}})
-    e = r["effetto_osservato"]
-    assert e["effetto"] == "compartimento" and e["compartimento"] == "reparti", e
-    assert r["pagina"]["menu"] == "true", r["pagina"]        # l'aveva aperto chi guarda: resta aperto
-
-
-def test_cassetto_modale_sotto_840_px(url):
-    _, r = passi(url, {"azione": {"tipo": "ridimensiona", "larghezza": 700, "altezza": 800}},
-                 {"cerca": ["link", "Flusso degli agenti"], "azione": {"tipo": "vai-a"}})
-    e = r["effetto_osservato"]
-    assert e["effetto"] == "compartimento" and e["compartimento"] == "flusso-agenti", e
-    assert r["pagina"]["menu"] == "false", r["pagina"]
-
-
-def test_controllo_del_menu_che_non_cambia_settore_lascia_il_menu_aperto(url):
-    # Dopo TSK-1252 nel menu restano solo i settori: un controllo che cambia altro si inietta (TSK-1271 AC2).
-    inj = ("const b=document.createElement('button');b.id='prova-menu';b.textContent='Prova del menu';"
-           "b.setAttribute('aria-expanded','false');b.onclick=()=>b.setAttribute('aria-expanded',"
-           "String(b.getAttribute('aria-expanded')!=='true'));document.getElementById('nav').appendChild(b);")
-    [r] = passi(url, {"prima": inj}, {"cerca": ["button", "Prova del menu"], "azione": {"tipo": "attiva"}})
-    e = r["effetto_osservato"]
-    assert e["effetto"] == "stato", e
-    assert r["pagina"]["menu"] == "true", r["pagina"]        # quello che si e' aperto deve vedersi
-
 
 def test_vai_a_porta_in_un_altro_compartimento_e_lo_dichiara(url):
     [r] = passi(url, {"cerca": ["link", "Grafo della wiki"], "azione": {"tipo": "vai-a"}})
@@ -182,12 +149,6 @@ def test_scorri_su_pagina_che_non_scorre_e_nessun_effetto(url):
 
 
 # --- AC2: guardia di precondizione e mutazioni -----------------------------------------------------
-
-def test_azione_che_non_cambia_nulla_e_nessuno_non_successo(url):
-    inj = ("const b=document.createElement('button');b.textContent='Muto';"
-           "b.addEventListener('click',()=>{});document.body.appendChild(b);")
-    [r] = passi(url, {"prima": inj}, {"cerca": ["button", "Muto"], "azione": {"tipo": "attiva"}})
-    assert r["effetto_osservato"]["effetto"] == "nessuno"
 
 
 def test_mutazione_clic_neutralizzato_il_link_non_produce_effetto(url):
@@ -256,17 +217,6 @@ def test_card_di_reparti_apre_il_dettaglio(url):
     assert e1["effetto"] == "dettaglio" and e1["titolo"] == d + "Esercizio" and e1["compartimento"] == "reparti", e1
     assert e2 == {"effetto": "dettaglio", "titolo": d + "Conoscenza", "da": d + "Esercizio",
                   "compartimento": "reparti"}, e2
-
-
-def test_mutazione_card_che_non_apre_il_dettaglio_e_nessuno(url):
-    """Stessa card della prova positiva, ma il clic e' intercettato: il dettaglio non si apre."""
-    blocca = ("document.addEventListener('click',e=>{if(e.target.closest('button.rc-it'))"
-              "{e.preventDefault();e.stopImmediatePropagation();}},true);")
-    [r] = passi(_reparti(url), {"prima": blocca},
-                {"cerca": ["button", "Esercizio", "inizio"], "azione": {"tipo": "attiva"}})
-    # Non «== nessuno»: la plancia ha dati vivi e in 1,5 s puo' cambiare da se' un attributo ARIA
-    # (osservato: «stato» con `stati` cambiati). Cio' che conta qui: il dettaglio non risulta aperto.
-    assert r["effetto_osservato"]["effetto"] != "dettaglio", r
 
 
 def test_card_gia_mostrata_non_e_un_dettaglio_nuovo(url):

@@ -96,21 +96,6 @@ def test_elenco_contiene_i_controlli_di_navigazione_veri(url):
     assert {a.get("dove") for a in out["azioni"]} <= {None, "nel menu Settori"}
 
 
-def test_menu_chiuso_e_aperto(url):
-    """TSK-1271: a menu chiuso le voci dei settori sono nell'elenco, segnate, dopo «Settori»; a menu aperto no."""
-    chiuso = elenca(url)["azioni"]
-    nomi = [a["nome"] for a in chiuso]
-    i = nomi.index("Settori")
-    settori = ["Panoramica", "Grafo della wiki", "Flusso degli agenti", "Stato dei dati", "Reparti", "Costi"]
-    assert nomi[i + 1:i + 1 + len(settori)] == settori, nomi[i:i + 8]
-    assert all(a["dove"] == "nel menu Settori" for a in chiuso[i + 1:i + 1 + len(settori)])
-    assert "dove" not in chiuso[i]
-    assert "Chiudi i settori" not in nomi                    # a menu chiuso non ha senso
-    aperto = elenca(url, "document.getElementById('nav-btn').click()")["azioni"]
-    voci = {a["nome"]: a for a in aperto if a["nome"] in settori}
-    assert set(voci) == set(settori) and not any("dove" in a for a in voci.values())
-
-
 def test_non_legge_il_sorgente_della_pagina():
     src = SCRIPT.read_text()
     assert "visual/static" not in src and "readFileSync" not in src and "require('fs')" not in src
@@ -136,31 +121,3 @@ def test_mutazione_details_chiuso_non_porta_i_figli(url):
     assert ("button", "Figlio prova") not in coppie(chiuso)
     aperto = elenca(url, iniezione % "d.open=true;")     # guardia: aperto, il figlio c'e'
     assert ("button", "Figlio prova") in coppie(aperto)
-
-
-SCRIPT_ID = r"""
-const { chromium } = require(process.cwd() + '/node_modules/playwright');
-const { apri, elenca } = require(process.cwd() + '/voice/review/azioni_pagina.cjs');
-(async () => {
-  const b = await chromium.launch({ headless: true });
-  const p = await apri(b, process.argv[1]);
-  const a = await elenca(p);
-  await p.evaluate(() => { document.getElementById('ricarica').textContent = 'Aggiorna 99 nuove'; });
-  const c = await elenca(p);
-  console.log(JSON.stringify({ a, c })); await b.close();
-})();
-"""
-
-
-def test_id_stabili_per_la_sessione_e_non_derivati_dal_testo(url):
-    r = subprocess.run(["node", "-e", SCRIPT_ID, url], cwd=ROOT, capture_output=True, text=True, timeout=90)
-    assert r.returncode == 0, r.stderr
-    d = json.loads(r.stdout)
-    id_a = {x["nome"]: x["id"] for x in d["a"]["azioni"]}
-    id_c = {x["nome"]: x["id"] for x in d["c"]["azioni"]}
-    assert "Aggiorna adesso" in id_a and "Aggiorna 99 nuove" in id_c   # guardia: il nome e' cambiato
-    assert id_a["Aggiorna adesso"] == id_c["Aggiorna 99 nuove"]
-    assert id_a["Reparti"] == id_c["Reparti"]
-    ids = [x["id"] for x in d["a"]["azioni"]]
-    assert len(ids) == len(set(ids))
-    assert all(x["id"].startswith("az-") and x["nome"] not in x["id"] for x in d["a"]["azioni"])

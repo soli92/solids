@@ -1927,6 +1927,29 @@
       "description": "Promemoria fra operatori su un ramo condiviso (EP-089, /promemoria). Opt-in; ogni push passa da un gate di conferma.",
       "properties": { "enabled": { "type": "boolean" } }
     },
+    "private_wiki": {
+      "type": "object",
+      "description": "Wiki privata dell'operatore (EP-131, ADR-EP131-001): corpus fuori dal repo, collegato solo privato -> condiviso, barriera di uscita sul diff in staging. Spenta nel master (D-b). Non protegge dalla parafrasi ne' da --no-verify.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false, "description": "false: nessun comportamento cambia e nessuna funzione legge il path" },
+        "profile": { "type": "string", "enum": ["chiuso", "consultabile", "custom"], "default": "chiuso", "description": "Preset delle sole chiavi di questo blocco: chiuso e consultabile forzano egress_guard.mode block ed expose.* false" },
+        "path": { "type": "string", "default": "~/.factory-private/<factory_id>/", "description": "Radice del corpus privato, fuori dal repo; ~ e <factory_id> espansi da tools/private_wiki/config.py" },
+        "factory_id": { "type": ["string", "null"], "default": null, "description": "Identificativo nel path; null = nome della cartella del checkout principale (stabile fra i worktree)" },
+        "egress_guard": {
+          "type": "object",
+          "properties": { "mode": { "type": "string", "enum": ["block", "warn"], "default": "block", "description": "warn solo col profilo custom" } }
+        },
+        "expose": {
+          "type": "object",
+          "properties": {
+            "mcp": { "type": "boolean", "default": false },
+            "plancia": { "type": "boolean", "default": false },
+            "tech_site": { "type": "boolean", "default": false },
+            "graph": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
     "secrets_guard": {
       "type": "object",
       "description": "Guardia dei segreti (gitleaks come oracolo). Previene nel percorso cooperativo, rileva negli altri: --no-verify e core.hooksPath la aggirano. Senza gitleaks l'esito e' NON_VERIFICABILE.",

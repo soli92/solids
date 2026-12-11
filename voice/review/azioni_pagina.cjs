@@ -63,9 +63,17 @@ async function elenca(page) {
       const ruolo = n.role && n.role.value;
       if (n.ignored || !RUOLI.has(ruolo) || !n.backendDOMNodeId) continue;
       const nome = ((n.name && n.name.value) || '').replace(/\s+/g, ' ').trim();
-      const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: n.backendDOMNodeId });
-      const r = await cdp.send('Runtime.callFunctionOn', {
-        objectId: object.objectId, functionDeclaration: sulNodo.toString(), returnByValue: true });
+      // The tree is a snapshot: the page can remove a node before it is resolved (a re-render, TSK-1346).
+      // A node that is gone is not reachable now, so it is left out of the list, not retried.
+      let r;
+      try {
+        const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: n.backendDOMNodeId });
+        r = await cdp.send('Runtime.callFunctionOn', {
+          objectId: object.objectId, functionDeclaration: sulNodo.toString(), returnByValue: true });
+      } catch (e) {
+        if (/No node with given id|Could not find node|Cannot find context/.test(String(e.message))) continue;
+        throw e;
+      }
       if (!r.result.value || !r.result.value.visibile) continue;
       const { chiave } = r.result.value;
       if (!registro.has(chiave)) registro.set(chiave, 'az-' + (registro.size + 1));

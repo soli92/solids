@@ -1,11 +1,11 @@
-"""Servizio locale della plancia (US-279). Solo stdlib.
+"""Local service of the plancia (US-279). Stdlib only.
 
-Nessun file di lock, nessuno stato su disco: il processo E' lo stato. Un `kill -9`
-non lascia niente da ripulire, e il riavvio immediato riesce — che e' un criterio di
-accettazione, non una comodita'.
+No lock file, no state on disk: the process IS the state. A `kill -9`
+leaves nothing to clean up, and an immediate restart succeeds — which is an
+acceptance criterion, not a convenience.
 
-Il legame col resto: `visual.channel` rende il contratto `FactoryRuntime`,
-`visual.collectors` legge le fonti gia' esistenti. Questo modulo li serve e basta.
+The link with the rest: `visual.channel` renders the `FactoryRuntime` contract,
+`visual.collectors` reads the already existing sources. This module serves them and that is all.
 """
 from __future__ import annotations
 
@@ -19,20 +19,20 @@ from pathlib import Path
 
 from visual import __version__
 from visual import api
+from visual import dist
 from visual.collectors import ALL_COLLECTORS
 from visual.config import VisualConfig
-from visual.plancia import GRAFO_CAPABILITY, Plancia  # noqa: F401 — ri-esportate
+from visual.dashboard import GRAPH_CAPABILITY, Dashboard  # noqa: F401 — re-exported
 
-# L'ordine e' quello delle domande, dalla piu' urgente: «cosa sta succedendo adesso»
-# viene prima di «cosa e' stato registrato». Per una giornata intera la plancia non aveva
-# la prima, e mostrava la seconda ferma a due giorni prima.
-COLLECTORS = ALL_COLLECTORS   # alias: l'elenco vive in `visual.collectors`, uno solo
-STATIC = Path(__file__).parent / "static"
+# The order is that of the questions, from the most urgent: «what is happening right now»
+# comes before «what has been recorded». For a whole day the plancia lacked the
+# first, and showed the second stuck two days back.
+COLLECTORS = ALL_COLLECTORS   # alias: the list lives in `visual.collectors`, only one
 PORT_SEARCH = 20
 
 
 def free_port(host: str, start: int, span: int = PORT_SEARCH) -> int | None:
-    """Prima porta libera da `start`. `None` se nessuna nella finestra."""
+    """First free port from `start`. `None` if none in the window."""
     for port in range(start, start + span):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -44,28 +44,28 @@ def free_port(host: str, start: int, span: int = PORT_SEARCH) -> int | None:
     return None
 
 
-def query_di(percorso: str) -> dict:
-    """Parametri della query string, decodificati a mano: il test «nessuna chiamata di rete»
-    vieta ogni import di `urllib` sotto `visual/`, anche del solo `urllib.parse`."""
-    if "?" not in percorso:
+def query_params(path: str) -> dict:
+    """Query string parameters, decoded by hand: the «no network calls» test
+    forbids any import of `urllib` under `visual/`, even of `urllib.parse` alone."""
+    if "?" not in path:
         return {}
     out = {}
-    for coppia in percorso.split("?", 1)[1].split("&"):
-        chiave, _, valore = coppia.partition("=")
-        grezzo = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)),
-                        valore.replace("+", " "))
-        try:      # i byte UTF-8 percent-encoded tornano caratteri
-            grezzo = grezzo.encode("latin-1").decode("utf-8")
+    for pair in path.split("?", 1)[1].split("&"):
+        key, _, value = pair.partition("=")
+        raw_value = re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)),
+                        value.replace("+", " "))
+        try:      # percent-encoded UTF-8 bytes turn back into characters
+            raw_value = raw_value.encode("latin-1").decode("utf-8")
         except (UnicodeEncodeError, UnicodeDecodeError):
             pass
-        out.setdefault(chiave, grezzo)
+        out.setdefault(key, raw_value)
     return out
 
 
 class PortBusy(RuntimeError):
-    """La porta e' occupata. Porta l'alternativa con se': un errore che non propone
-    un rimedio costringe l'utente a cercarlo, ed e' esattamente cio' che US-279
-    chiede di non fare."""
+    """The port is busy. It carries the alternative with it: an error that proposes
+    no remedy forces the user to look for one, which is exactly what US-279
+    asks not to do. The messages are printed to a person (Italian)."""
 
     def __init__(self, host: str, port: int, alternative: int | None) -> None:
         self.host, self.port, self.alternative = host, port, alternative
@@ -79,13 +79,13 @@ class PortBusy(RuntimeError):
 
 class Handler(BaseHTTPRequestHandler):
     server_version = f"plancia/{__version__}"
-    plancia: Plancia = None  # type: ignore[assignment]
+    dashboard: Dashboard = None  # type: ignore[assignment]
 
-    def log_message(self, fmt: str, *args) -> None:  # silenzio su stderr; il registro e' opt-in
+    def log_message(self, fmt: str, *args) -> None:  # silence on stderr; the access log is opt-in
         pass
 
-    def _registra(self, metodo: str, route: str) -> None:
-        self.plancia.registro.registra(metodo, route)
+    def _record_access(self, method: str, route: str) -> None:
+        self.dashboard.access_log.record(method, route)
 
     def _send(self, code: int, body: bytes, mime: str) -> None:
         self.send_response(code)
@@ -99,123 +99,145 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(payload, ensure_ascii=False, default=str).encode(),
                    "application/json; charset=utf-8")
 
-    def _grafo_spento(self) -> None:
+    def _graph_off(self) -> None:
         self._send(404, ("il grafo della conoscenza e' spento: accendi "
                          "`grafo_conoscenza.enabled` in factory.config.yaml").encode(),
                    "text/plain; charset=utf-8")
 
-    def _instrada_grafo(self, route: str) -> bool:
-        """Gate delle rotte `/api/grafo/*`: a capability spenta rispondono 404 con la ragione.
-        `True` se ha risposto. Le rotte del router rispondono da se', anche «spento»."""
-        if route in api.ROTTE_GET:
-            return False   # le rotte del router rispondono da se', anche «spento» (mai 404)
+    def _route_graph(self, route: str) -> bool:
+        """Gate of the `/api/grafo/*` routes: with the capability off they answer 404 with the reason.
+        `True` if it answered. The router's routes answer by themselves, even «off»."""
+        if route in api.ROUTES_GET:
+            return False   # the router's routes answer by themselves, even «off» (never 404)
         if route.startswith("/api/grafo/"):
-            if self.plancia.grafo_acceso():
-                self._grafo(route)
+            if self.dashboard.graph_enabled():
+                self._graph(route)
             else:
-                self._grafo_spento()
+                self._graph_off()
             return True
         return False
 
-    def _statico(self, route: str) -> None:
-        name = "index.html" if route == "/" else route.lstrip("/")
-        target = (STATIC / name).resolve()
-        if STATIC.resolve() not in target.parents or not target.is_file():
-            return self._send(404, b"non trovato", "text/plain; charset=utf-8")
-        mime = {"html": "text/html", "css": "text/css", "js": "text/javascript"}.get(
-            target.suffix.lstrip("."), "application/octet-stream")
-        self._send(200, target.read_bytes(), f"{mime}; charset=utf-8")
+    def _redirect(self, location: str) -> None:
+        self.send_response(301)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
-    def do_GET(self) -> None:  # noqa: N802 — firma imposta da BaseHTTPRequestHandler
-        route = self.path.split("?")[0].rstrip("/") or "/"
-        self._registra("GET", route)
-        if self._instrada_grafo(route):
+    def _dist(self, rel: str) -> None:
+        """Serves a file of the committed bundle (`/` and `/assets/*`); read-only, no-cache + ETag."""
+        target = dist.resolve(rel)
+        if target is None:
+            return self._send(404, b"not found", "text/plain; charset=utf-8")
+        body = target.read_bytes()
+        etag = dist.etag_of(body)
+        fresh = self.headers.get("If-None-Match") == etag
+        self.send_response(304 if fresh else 200)
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "no-cache")
+        if not fresh:
+            self.send_header("Content-Type", dist.mime_of(target))
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if not fresh:
+            self.wfile.write(body)
+
+    def do_GET(self) -> None:  # noqa: N802 — signature imposed by BaseHTTPRequestHandler
+        raw = self.path.split("?")[0]
+        route = raw.rstrip("/") or "/"
+        self._record_access("GET", route)
+        if route == dist.PREVIOUS_PREFIX:   # the former address of the new page: a bookmark goes to `/`
+            return self._redirect("/")
+        if route.startswith(dist.PREVIOUS_PREFIX + "/"):
+            return self._send(404, b"not found", "text/plain; charset=utf-8")
+        if dist.is_bundle_route(route):
+            return self._dist(route.lstrip("/"))
+        if self._route_graph(route):
             return
-        risposta = api.ROTTE_GET.get(route)
-        if risposta is not None:
-            return risposta(self)
-        self._statico(route)
+        response = api.ROUTES_GET.get(route)
+        if response is not None:
+            return response(self)
+        self._send(404, b"not found", "text/plain; charset=utf-8")
 
-    def _grafo(self, route: str) -> None:
-        """Sola lettura: due GET. `aggiorna=1` ricostruisce il grafo IN MEMORIA, non scrive nulla."""
-        q = query_di(self.path)
-        primo = lambda chiave: q.get(chiave, "")  # noqa: E731
-        forza = primo("aggiorna") == "1"
+    def _graph(self, route: str) -> None:
+        """Read only: two GETs. `refresh=1` rebuilds the graph IN MEMORY, writes nothing."""
+        q = query_params(self.path)
+        first = lambda key: q.get(key, "")  # noqa: E731
+        force = first("refresh") == "1"
         if route == "/api/grafo/cerca":
-            return self._json(self.plancia.grafo.cerca(primo("q"), forza))
+            return self._json(self.dashboard.graph.search(first("q"), force))
         if route == "/api/grafo/nodo":
-            ident = primo("id")
-            if not ident:
-                return self._json({"errore": "parametro `id` mancante"}, 400)
-            if primo("hop") not in ("", "1", "2"):
-                return self._json({"errore": "`hop` ammette solo 1 o 2"}, 400)
-            risposta = self.plancia.grafo.nodo(ident, int(primo("hop") or 1), forza)
-            return self._json(risposta, 404 if risposta.get("nodo_trovato") is False else 200)
-        return self._json({"errore": f"nessuna risorsa del grafo su {route}"}, 404)
+            node_id = first("id")
+            if not node_id:
+                return self._json({"error": "parametro `id` mancante"}, 400)
+            if first("hop") not in ("", "1", "2"):
+                return self._json({"error": "`hop` ammette solo 1 o 2"}, 400)
+            response = self.dashboard.graph.node(node_id, int(first("hop") or 1), force)
+            return self._json(response, 404 if response.get("node_found") is False else 200)
+        return self._json({"error": f"nessuna risorsa del grafo su {route}"}, 404)
 
     def do_POST(self) -> None:  # noqa: N802
-        """I verbi di scrittura dichiarati in `visual/api/` (ROTTE_POST).
+        """The write verbs declared in `visual/api/` (ROUTES_POST).
 
-        `/api/invia`, `/api/rispondi` e `/api/voce` finiscono in `FactoryRuntime.submit()` o nel
-        ciclo di vita del canale vocale. `/api/rilievi/azione` esegue la direttiva dei Rilievi
-        nella plancia (ADR-EP121-001, revoca di US-288), e scrive solo dal punto unico
-        `visual/scrittore.py`. Ogni altro POST risponde 404.
+        `/api/invia`, `/api/rispondi` and `/api/voce` end up in `FactoryRuntime.submit()` or in the
+        lifecycle of the voice channel. `/api/rilievi/azione` executes the Findings directive
+        in the plancia (ADR-EP121-001, revokes US-288), and writes only from the single point
+        `visual/writer.py`. Every other POST answers 404.
         """
         route = self.path.split("?")[0].rstrip("/") or "/"
-        self._registra("POST", route)
+        self._record_access("POST", route)
 
-        scrivi = api.ROTTE_POST.get(route)
-        if scrivi is None:
-            return self._json({"errore": f"nessun verbo di scrittura su {route}"}, 404)
-        return scrivi(self)
+        write = api.ROUTES_POST.get(route)
+        if write is None:
+            return self._json({"error": f"nessun verbo di scrittura su {route}"}, 404)
+        return write(self)
 
 
-def build(root: Path, config: VisualConfig) -> tuple[ThreadingHTTPServer, Plancia]:
+def build(root: Path, config: VisualConfig) -> tuple[ThreadingHTTPServer, Dashboard]:
     port = config.port
     if free_port(config.host, port, 1) is None:
         raise PortBusy(config.host, port, free_port(config.host, port + 1))
-    plancia = Plancia(root, config)
-    handler = type("BoundHandler", (Handler,), {"plancia": plancia})
+    dashboard = Dashboard(root, config)
+    handler = type("BoundHandler", (Handler,), {"dashboard": dashboard})
     server = ThreadingHTTPServer((config.host, port), handler)
-    server.daemon_threads = True   # nessun thread sopravvive all'arresto
-    return server, plancia
+    server.daemon_threads = True   # no thread survives shutdown
+    return server, dashboard
 
 
 def serve(root: Path, config: VisualConfig) -> None:
-    """Avvia, serve, e rilascia la porta su Ctrl-C **o su SIGTERM**.
+    """Starts, serves, and releases the port on Ctrl-C **or on SIGTERM**.
 
-    Tre difetti trovati facendola girare davvero, non in un test:
+    Three defects found by actually running it, not in a test:
 
-    1. `print()` su stdout rediretto e' bufferizzato, quindi l'indirizzo non compariva
-       mai quando la plancia veniva avviata in background — che e' il modo normale di
-       avviarla. `flush=True` ovunque.
+    1. `print()` on a redirected stdout is buffered, so the address never appeared
+       when the plancia was started in the background — which is the normal way to
+       start it. `flush=True` everywhere.
 
-    2. Si gestiva solo `KeyboardInterrupt`. Un `kill` ordinario (SIGTERM) lasciava la
-       porta occupata, e il test in-process non poteva accorgersene perche' chiamava
-       `shutdown()` direttamente invece di inviare un segnale.
+    2. Only `KeyboardInterrupt` was handled. An ordinary `kill` (SIGTERM) left the
+       port busy, and the in-process test could not notice because it called
+       `shutdown()` directly instead of sending a signal.
 
-    3. I gestori si installavano **dopo** `build()`, cioe' dopo che il socket era gia'
-       in ascolto. Fra il `bind` e l'installazione c'era una finestra di millisecondi in
-       cui un SIGTERM trovava il comportamento predefinito di Python e **uccideva** il
-       processo: uscita `-15` invece di `0`, niente «porta rilasciata», nessuno shutdown
-       pulito. Si vedeva come un test intermittente al 25%, e la porta si liberava lo
-       stesso — la libera il sistema operativo — quindi l'unico sintomo era il codice di
-       uscita. Ora i gestori si installano **prima** di aprire il socket: non esiste piu'
-       un istante in cui la plancia e' raggiungibile e non sa morire.
+    3. The handlers were installed **after** `build()`, i.e. after the socket was already
+       listening. Between the `bind` and the installation there was a window of milliseconds in
+       which a SIGTERM found Python's default behaviour and **killed** the
+       process: exit `-15` instead of `0`, no «porta rilasciata», no clean shutdown. It showed
+       up as an intermittent test at 25%, and the port was freed anyway — the operating
+       system frees it — so the only symptom was the exit code. Now the handlers are installed
+       **before** opening the socket: there is no longer an instant in which the plancia is
+       reachable and cannot die.
     """
     say = lambda line: print(line, flush=True)  # noqa: E731
-    fermati = threading.Event()
+    stopped = threading.Event()
 
-    def congeda(signum, _frame):
+    def handle_signal(signum, _frame):
         say(f"\n  segnale {signal.Signals(signum).name}, arresto…")
-        fermati.set()
+        stopped.set()
 
-    # PRIMA del bind: vedi il punto 3 del docstring.
+    # BEFORE the bind: see point 3 of the docstring.
     for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, congeda)
+        signal.signal(sig, handle_signal)
 
-    server, plancia = build(root, config)
-    identity = plancia.identity()
+    server, dashboard = build(root, config)
+    identity = dashboard.identity()
     say(f"  plancia {identity['plancia_version']} · pattern {identity['pattern_version']} · scrive nel perimetro di ADR-EP121-001")
     if identity["pattern_version_drift"]:
         say(f"  ATTENZIONE: plancia attesa su pattern {identity['pattern_version_expected']}, "
@@ -224,11 +246,11 @@ def serve(root: Path, config: VisualConfig) -> None:
 
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        # wait() invece di join(): un Event si sveglia dal gestore di segnale,
-        # un join() su un thread daemon no.
-        while not fermati.wait(0.25):
+        # wait() instead of join(): an Event wakes from the signal handler,
+        # a join() on a daemon thread does not.
+        while not stopped.wait(0.25):
             pass
-    except KeyboardInterrupt:   # se il gestore non e' installabile (thread non principale)
+    except KeyboardInterrupt:   # if the handler cannot be installed (non-main thread)
         say("\n  arresto…")
     finally:
         server.shutdown()

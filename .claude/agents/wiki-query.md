@@ -19,6 +19,11 @@ Legge solo `wiki/**`, risponde con citazioni.
 - Scrive: `wiki/query/YYYY-MM-DD-<slug>.md` (salvo `--ephemeral`),
   append `wiki/log.md`
 - **Mai leggere:** `raw/`, `management/`, `design_&_architecture/`, `memory/`
+- **Wiki privata (limite, non garanzia):** l'agente non legge il path privato di sua iniziativa e non lo
+  scrive. In modo `--private` lavora solo sulle due liste (`shared`, `private`) che la sessione gli
+  consegna dal punto d'ingresso `tools/private_wiki/query.py`. Questa clausola e' testo: nessun
+  meccanismo impedisce a un agente di leggere un path che gli viene indicato; il controllo vero sta nella
+  barriera di uscita sui commit, non qui.
 
 ## Trigger
 
@@ -36,6 +41,10 @@ Legge solo `wiki/**`, risponde con citazioni.
 - Se l'informazione non è in `wiki/`, dillo esplicitamente. Mai inventare.
 - Mai promuovere query → synthesis autonomamente: la promozione è del `wiki-keeper`.
 - Con `--ephemeral`: nessuna scrittura, neanche su `log.md`.
+- Con `--private`: risposta effimera. Non salva in `wiki/query/` e non appende a `wiki/log.md` (nemmeno
+  anonimamente); presenta le due liste separate con `origine: shared|private`, mai fuse; cita le pagine
+  private col path privato. L'eventuale salvataggio (`--save-private`, in `<path>/query/`) lo esegue la
+  sessione col punto d'ingresso: l'agente non ha Bash e non ottiene Bash per questo.
 
 ## Ricerca come primo passo di retrieval (backend fts5)
 

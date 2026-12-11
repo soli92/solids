@@ -883,3 +883,78 @@ class TestIntegrationRealRepo:
             sha_key = "local_sha" if result["mode"] != "submodule" else "gitlink_sha"
             assert result.get(sha_key) is not None, \
                 f"SHA mancante per target factory: {result}"
+
+
+# ---------------------------------------------------------------------------
+# Header di autenticazione legato all'URL del remote
+# ---------------------------------------------------------------------------
+
+class TestAuthHeaderScope:
+    """L'header col token vale solo per l'host del remote, mai come http.extraHeader generico."""
+
+    def test_url_scope_https_senza_credenziali(self):
+        assert ra._url_scope("https://user:pw@dev.azure.com/Org/Proj/_git/repo") == "https://dev.azure.com/"
+
+    def test_url_scope_http_con_porta_e_utente(self):
+        assert ra._url_scope("http://simone@gitlab.devops-lab.local:8080/g/p.git") == \
+            "http://gitlab.devops-lab.local:8080/"
+
+    @pytest.mark.parametrize("url", ["git@github.com:o/r.git", "ssh://git@host/r.git",
+                                     "file:///tmp/r", "/tmp/r", "", "https://", "http://h:notaport/"])
+    def test_url_scope_non_http_o_illeggibile(self, url):
+        assert ra._url_scope(url) is None
+
+    def test_scope_auth_env_lega_la_chiave_all_host(self):
+        env = ra._scope_auth_env(ra._auth_header_env("segreto"), "https://dev.azure.com/Org/_git/r")
+        assert env["GIT_CONFIG_KEY_0"] == "http.https://dev.azure.com/.extraHeader"
+        assert env["GIT_CONFIG_VALUE_0"].startswith("Authorization: Basic ")
+        assert env["GIT_CONFIG_COUNT"] == "1"
+
+    def test_scope_auth_env_senza_url_non_invia_il_token(self):
+        for url in (None, "git@github.com:o/r.git"):
+            env = ra._scope_auth_env(ra._auth_header_env("segreto"), url)
+            assert not any(k.startswith("GIT_CONFIG_") for k in env)
+            assert "segreto" not in json.dumps(env)
+
+    def test_scope_auth_env_senza_auth(self):
+        assert ra._scope_auth_env(None, "https://h/r") == {}
+
+    def test_ls_remote_passa_l_header_legato_al_remote(self, tmp_path, monkeypatch):
+        repo = tmp_path / "r"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, timeout=30)
+        subprocess.run(["git", "-C", str(repo), "remote", "add", "origin",
+                        "https://tok@example.invalid/g/r.git"], check=True, timeout=30)
+        seen = {}
+        real_run = subprocess.run
+
+        def fake_run(cmd, *a, **kw):
+            if "ls-remote" in cmd:
+                seen.update(kw.get("env") or {})
+                return subprocess.CompletedProcess(cmd, 0, stdout="a" * 40 + "\trefs/heads/main\n", stderr="")
+            return real_run(cmd, *a, **kw)
+
+        monkeypatch.setattr(ra.subprocess, "run", fake_run)
+        monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+        sha, reason = ra._ls_remote(str(repo), "main", ra._auth_header_env("segreto"))
+        assert (sha, reason) == ("a" * 40, "")
+        assert seen["GIT_CONFIG_KEY_0"] == "http.https://example.invalid/.extraHeader"
+
+    def test_ls_remote_senza_remote_non_invia_il_token(self, tmp_path, monkeypatch):
+        repo = tmp_path / "r"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, timeout=30)
+        seen = {}
+        real_run = subprocess.run
+
+        def fake_run(cmd, *a, **kw):
+            if "ls-remote" in cmd:
+                seen.update(kw.get("env") or {})
+                return subprocess.CompletedProcess(cmd, 128, stdout="",
+                                                   stderr="fatal: 'origin' does not appear to be a git repository")
+            return real_run(cmd, *a, **kw)
+
+        monkeypatch.setattr(ra.subprocess, "run", fake_run)
+        monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
+        monkeypatch.delenv("GIT_CONFIG_KEY_0", raising=False)
+        sha, reason = ra._ls_remote(str(repo), "main", ra._auth_header_env("segreto"))
+        assert (sha, reason) == (None, "no_remote")
+        assert "GIT_CONFIG_KEY_0" not in seen

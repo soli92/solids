@@ -129,7 +129,7 @@ Segui la skill `ux-ui-review-protocol` (US-028, 5 step) come **procedura operati
 vivono solo nella skill e nelle sue references, non qui:
 
 - `rubric_ref`, `rubric_strict`, oggettivo vs preferenza, `open_questions`: skill Step 3 e
-  `references/ux-ui-review/report-standard.md`.
+  `.claude/skills/references/ux-ui-review/report-standard.md`.
 - guard «oracolo» (rimisura di ogni difetto, esito `senza_difetto`), sezioni `peggiorato[]`,
   `non_verificato[]`, `conflitti`: skill Step 5 e `report-standard.md`.
 - verdetto `conditional-loop` / `conditional-chiuso`: skill §Esito della review.

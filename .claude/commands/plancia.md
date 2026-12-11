@@ -52,6 +52,9 @@ visibilità è al ciclo di scrittura dei claim, quindi **minuti, non secondi**.
 
 ## Uso
 
+Per **usare** la plancia si lancia solo `python3 -m visual` (con `--force` finche' `visual_channel.enabled` e'
+`false`): niente Node e niente build. Il frontend e' una pagina React (Vite, React 19, TypeScript, Tailwind v4, shadcn/ui da `@solids` 4.1.0), servita come bundle committato in `visual/static/dist/`: Node serve solo a chi sviluppa la plancia.
+
 ```bash
 python3 -m visual                      # avvia sulla porta configurata
 python3 -m visual --check              # configurazione risolta, senza avviare
@@ -63,7 +66,7 @@ python3 -m visual --force              # avvia anche a gate spento
 ## Azioni
 
 Le azioni offerte sono **derivate dalle capability dichiarate**, non da un elenco scritto a
-mano, in due passi (`visual/catalogo.py`, `visual/submit.py`):
+mano, in due passi (`visual/catalog.py`, `visual/submit.py`):
 
 1. **Quali comandi esistono**: il catalogo si costruisce da `CAPABILITIES.md` (famiglie =
    intestazioni `## Quando ...`) e da `.claude/commands/`. Un comando citato in
@@ -77,7 +80,7 @@ mano, in due passi (`visual/catalogo.py`, `visual/submit.py`):
    dichiarato, o con un gate che non e' una chiave `enabled` leggibile, e' «non verificabile»; lo
    e' anche uno spento che dichiara di girare anche a flag spento. Ogni stato porta la sua
    ragione. Il pannello «Tutti i comandi» mostra l'intero catalogo con i tre stati e una ricerca
-   senza tetto di risultati (`vista/pannelli/comandi.js`); l'elenco delle azioni di default
+   senza tetto di risultati (pannello `commands`, `visual/web/src/panels/commands/`); l'elenco delle azioni di default
    offre solo le accese (`Submitter.azioni(tutte=False)`).
 
 Ogni azione difficile da annullare richiede una conferma che **descrive la conseguenza** — non
@@ -150,64 +153,53 @@ diretto: `/#grafo=<id>&hop=2`.
 
 ## Come e' fatta la pagina e come si aggiorna
 
-> **Stato di questo testo: 2026-11-23, su `main` a fine giornata di attuazione di EP-118
-> (plancia a pannelli).** Descrive cio' che il codice fa oggi; i limiti ancora aperti sono
-> dichiarati dove compaiono.
+> **Stato di questo testo: 2026-12-09.** Descrive la pagina che `python3 -m visual` serve su `/`: il bundle
+> committato `visual/static/dist/`, costruito dal sorgente `visual/web/src/` (Vite, React 19, TypeScript,
+> Tailwind v4, shadcn/ui da `@solids` di soli-ds 4.1.0). Per usarla non serve Node ne' build; il contratto del
+> frontend per chi lo modifica e' in [`visual/web/README.md`](../../visual/web/README.md). I limiti ancora aperti
+> sono dichiarati dove compaiono.
 
-**Compartimenti.** La navigazione laterale ha cinque voci (`visual/static/index.html`,
-`vista/guscio.js`): Plancia, Grafo della wiki, Flusso degli agenti, Stato dei dati, Reparti.
-La scelta e' nel frammento dell'indirizzo (`#plancia`, `#grafo-wiki`, `#flusso-agenti`,
-`#stato-dati`, `#reparti`); sotto i 64 rem la navigazione e' un cassetto modale. Il caricatore
-`vista/pannelli.js` legge l'elenco dei moduli da `GET /api/vista/pannelli`: un pannello e' un
-file `vista/pannelli/*.js`. Moduli presenti oggi: `plancia` (il **Resoconto**: i fatti dei
-collettori con gravita', fonte ed eta', disposti dal compositore `visual/composizione.py`, con
-il verificatore del confine `vista/verificatore.js` che confronta il DOM con `/api/fatti`),
-`gate` («Serve qualcuno?»), `comandi` («Tutti i comandi»), `grafo` (mappa del corpus della wiki,
-vicinato su telefono, liste «Cosa cita» e «Chi la cita») e `preferenze`.
-Anche i compartimenti **Flusso degli agenti** (`vista/pannelli/flusso.js`: nodi e archi
-dell'event store, un arco solo dove un evento porta `parent_id`), **Stato dei dati**
-(`vista/pannelli/stato.js`, da `/api/stato-dati`: una riga per fonte, guasti e spenti contati
-a parte) e **Reparti** (`vista/pannelli/reparti.js`: elenco dei reparti, dettaglio nella forma
-del reparto con le quattro letture lente di `collectors/reparti_letture.py` — soglia, esiti,
-gate, documenti — che all'inizio arrivano «in lettura») hanno ora un modulo. Il segnaposto
-«non mostra ancora dati» in `index.html` resta nel sorgente ma si nasconde da solo quando il
-compartimento ha contenuto (`css/guscio.css`, `css/stato.css`).
+**Settori.** La navigazione ha cinque voci (`visual/web/src/lib/sectors.ts`): Panoramica, Grafo della wiki, Flusso
+degli agenti, Stato dei dati, Reparti. La scelta e' nel frammento dell'indirizzo (`#panoramica`, `#grafo-wiki`,
+`#flusso-agenti`, `#stato-dati`, `#reparti`); `#plancia` e un frammento sconosciuto aprono la Panoramica, e
+l'indirizzo si riscrive sul frammento del settore aperto. Sotto i 64 rem la navigazione e' un cassetto modale.
 
-**Aggiornamento.** Il percorso normale e' il **canale SSE**: il client (`vista/canale.js`,
-`EventSource` su `GET /api/eventi`) riceve i messaggi `stato` (alla connessione), `pannello`
-(una fonte riletta), `contorno` (turno, scrittura, concorrenza, voce), `battito` (ogni 5 s) e
-`chiusura` (`visual/api/eventi.py`, solo stdlib). Un chip dice lo stato del canale
-(`connesso`, `riconnessione`, `caduto`, in parole e con un'icona); a canale non connesso i
-fatti portano l'avvertenza «stantio: canale ... da N s» e i comandi sono disattivati
-(`permetteInvio()`: nessuna richiesta POST parte). Il **polling di `GET /api/state` ogni 5 s
-(`INTERVALLO_MS`) e' il ripiego dichiarato**: parte solo mentre il canale non e' connesso
-(`static/app.js`). Il pulsante «Aggiorna adesso» forza una lettura. Le fonti si rileggono
-quando cambia il file da cui leggono (`visual/invalidazione.py`, polling di `stat()`, non
-eventi del sistema operativo) e solo mentre c'e' almeno un client collegato.
-Al ridisegno la pagina **conserva** cio' che la persona stava facendo: l'elemento col fuoco,
-il valore dei campi, i gruppi aperti, lo scorrimento (`vista/conserva.js`; gli elementi si
-riconoscono per chiave, uno senza chiave non si conserva). Gli annunci dello **stato delle
-fonti** sono un flusso: il primo esce subito, quelli che arrivano entro 15 s si raccolgono e
-escono insieme in un solo messaggio (`vista/annunci.js`, `FINESTRA_ANNUNCI_MS`); chi agisce
-(esito di un comando, cambio di compartimento) parla subito. **Limite dichiarato:** la prova
-«25 s fermi» dell'assestamento delle fonti sulla radice sintetica non e' verde in modo stabile;
-il TSK che la riguarda e' stato chiuso con una **deroga del maintainer**, non per verifica, e
-la causa e' tracciata a parte.
+**Pannelli.** Un pannello e' una cartella `visual/web/src/panels/<id>/` con un `index.tsx` che dichiara il settore
+e l'ordine: aggiungerne uno non tocca nessun file condiviso. Oggi: `report` (il **Resoconto**: i fatti dei collettori
+con gravita', fonte ed eta', disposti dal compositore `visual/composition.py`, con il verificatore del confine che
+confronta la pagina con `/api/fatti`), `gate` («Serve qualcuno?»), `commands` («Tutti i comandi»), `rilievi` e
+`rilievi-notice` (i candidati della review vocale e l'avviso), `facts`, `wiki-map`, `wiki-page` e `wiki-flows` (mappa
+della wiki, vicinato e liste «Cosa cita» e «Chi la cita», riproduzione dei flussi), `agent-flow` (nodi e archi
+dell'event store, un arco solo dove un evento porta `parent_id`), `data-status` (da `/api/stato-dati`: una riga per
+fonte, guasti e spenti contati a parte), `departments` (elenco dei reparti e dettaglio nella forma del reparto, con le
+quattro letture lente di `collectors/department_details/`: soglia, esiti, gate, documenti, che all'inizio arrivano
+«in lettura») e `costs`.
 
-**Latenza (misura, non garanzia).** Sul canale SSE, con `tools/a11y/latenza-sse.mjs`, su una
-radice sintetica temporanea, in locale (loopback), a macchina carica: eventi nuovi nel DOM al
-massimo in 131-154 ms su tre serie da 20; token e costo a regime in 203-230 ms. Non misurati:
-rete non locale e agenti attivi. Sul «prima» (polling a 5 s) la stessa misura dava ~11 s.
-Il limite dell'osservatore di file resta quello di `visual/invalidazione.py`: il kanban entro
-~2 s piu' la lettura.
+**Aggiornamento.** Il percorso normale e' il **canale SSE**: il client (`lib/channel.ts`, `EventSource` su
+`GET /api/eventi`) riceve i messaggi `stato` (alla connessione), `pannello` (una fonte riletta), `contorno` (turno,
+scrittura, concorrenza, voce), `battito` (ogni 5 s) e `chiusura` (`visual/api/events.py`, solo stdlib). Un chip dice
+lo stato del canale (`connesso`, `riconnessione`, `caduto`, in parole e con un'icona); a canale non connesso i fatti
+portano l'avvertenza «stantio» e i comandi sono disattivati (restano focalizzabili, descritti dalla ragione: nessuna
+richiesta POST parte). Il **polling di `GET /api/state` ogni 5 s (`FALLBACK_INTERVAL_MS`) e' il ripiego
+dichiarato**: parte solo mentre il canale non e' connesso. Le fonti si rileggono quando cambia il file da cui
+leggono (`visual/invalidation.py`, polling di `stat()`, non eventi del sistema operativo) e solo mentre c'e' almeno
+un client collegato. Al ridisegno la pagina **conserva** cio' che la persona stava facendo: il fuoco, il testo dei
+campi, i gruppi aperti, lo scorrimento (`lib/kept-ui.ts`, `features/kept-details.tsx`, `features/scroll-region.tsx`;
+React non rifa' i nodi). Gli annunci dello **stato delle fonti** sono un flusso: il primo esce subito, quelli che
+arrivano entro 15 s (`FLOW_WINDOW_MS`, `lib/announce.ts`) si raccolgono e escono insieme in un solo messaggio; chi
+agisce (esito di un comando, cambio di settore) parla subito. **Limite dichiarato:** la prova «25 s fermi»
+dell'assestamento delle fonti sulla radice sintetica non e' verde in modo stabile; il TSK che la riguardava e' stato
+chiuso con una **deroga del maintainer**, non per verifica. La latenza dell'evento fino al DOM non ha oggi una misura
+sulla pagina nuova: la misura della pagina precedente (131-154 ms in loopback, a macchina carica) non vale per questa.
+Il limite dell'osservatore di file resta quello di `visual/invalidation.py`: il kanban entro ~2 s piu' la lettura.
 
 Una fonte **spenta** non oscilla: l'esito piu' recente di un collettore vince, anche dopo un
 guasto, e un collettore spento (es. `cost_alert`) non lancia lo strumento
-(`visual/plancia.py`, `_noto`).
+(`visual/dashboard.py`, `_known`).
 
 Un `git` che non risponde entro 10 s nel collettore `coordinamento` e' una fonte **non
 osservabile** con la ragione («git non ha risposto entro 10 s»), non un riquadro vuoto
-(`visual/collectors/coordinamento.py`, `GuastoDiLettura`).
+(`visual/collectors/coordination.py`, `ReadFailure`).
 
 Altre rotte di sola lettura: `/api/identity`, `/api/stato-dati` (una riga per fonte, con stati
 `letta`, `stantia`, `guasta`, `spenta`, `in_lettura`), `/api/fatti` (fatti del Resoconto),
@@ -224,20 +216,22 @@ Due regole sono scelte non ancora decise e sono marcate come tali nel codice e i
 - **Gravita' `info` per default**: per le letture che non sono di coordinamento la gravita' e'
   `info`, assegnata dal collettore che dichiara la lettura (o dal livello che la lettura
   stessa porta in `detail.gravita`), mai dalla composizione (`REGOLA_GRAVITA` in
-  `visual/collectors/reparti.py` e in `visual/fatti.py`). Per `coordinamento.qualita_livelli`
+  `visual/collectors/reparti.py` e in `visual/facts.py`). Per `coordinamento.qualita_livelli`
   vale la scala del motore `ERRORE/AVVISO/INFO`. Una fonte illeggibile e' `non_osservabile`,
   fuori scala, mai `info`.
 
-### Preferenze nella navigazione
+### Impostazioni
 
-Il **canale vocale** e la **mascotte** stanno in una voce compatta «Preferenze» della
-navigazione laterale (`index.html`: `#preferenze-btn`, `#preferenze-pannello`; logica di
-apertura in `vista/pannelli/preferenze.js`): il pulsante apre un piccolo pannello con i due
-interruttori (`#voce-toggle`, `#mascotte-toggle`) e la nota `#voce-stato`. Gli interruttori
-hanno la logica di sempre (`vista/eventi.js`, `vista/comandi.js`); il modulo governa solo
-l'apertura. Esc, e il Tab che uscirebbe dal pannello, riportano il fuoco al pulsante; il
-pannello sta dentro la navigazione, quindi sotto i 64 rem resta nel ciclo del fuoco del
-cassetto. La mascotte resta nascosta alle tecnologie assistive.
+Il **canale vocale**, la **mascotte** e il **tema** stanno nelle **Impostazioni**, che hanno sostituito le
+Preferenze: un pulsante a icona sulla barra (`#impostazioni-btn`) apre il foglio (`features/settings/`), modale sotto
+gli 840 px e non modale da 840 px; Esc riporta il fuoco al pulsante. Il tema segue il sistema o e' light o dark di
+soli-ds; la scelta si ricorda nel browser (`lib/theme.ts`) e si applica prima del disegno. La mascotte resta nascosta
+alle tecnologie assistive e spegnerla non perde nessuna informazione.
+
+### Rilievi della review vocale
+
+`GET /api/rilievi` elenca i candidati a rilievo; `POST /api/rilievi/azione` esegue la direttiva (conferma,
+riclassifica, scarta) dal punto unico di scrittura di ADR-EP121-001, che rifiuta un file cambiato dopo la lettura.
 
 ## Configurazione
 
@@ -266,10 +260,10 @@ Il canale audio non è un secondo sistema: è **lo stesso flusso di eventi** let
 secondo consumatore, agganciato al `Tee` costruito per la parità (US-295). Voce e schermo
 non hanno due verità da riconciliare — hanno una sequenza e due rese.
 
-Si accende dalla plancia, dalle **Preferenze** nella navigazione, oppure:
+Si accende dalla plancia, dalle **Impostazioni**, oppure:
 
 ```bash
-curl -X POST -H 'Content-Type: application/json' -d '{"attiva":true}' \
+curl -X POST -H 'Content-Type: application/json' -d '{"enable":true}' \
      http://127.0.0.1:8756/api/voce
 ```
 
@@ -282,10 +276,41 @@ Il modello TTS si carica alla **prima attivazione**, non all'avvio: chi non usa 
 ne paga il costo, e la plancia parte in un secondo anche su una macchina senza. Se manca un
 prerequisito il comando è disabilitato e dice **quale**.
 
+### Dove si sceglie la voce
+
+La voce dipende da cosa è scaricato su **ciascuna macchina**, quindi non sta nella config
+condivisa: si sceglie nel file personale `.env.voice-local` alla radice della factory
+(gitignorato; modello commentato in `.env.voice-local.example`, lo scrive `/voice-install`).
+
+```bash
+PIPER_VOICE=it_IT-paola-medium                 # nome della voce, senza .onnx
+PIPER_MODEL_DIR=~/.local/share/piper/voices    # cartella con <voce>.onnx e <voce>.onnx.json
+```
+
+Precedenza, uguale per le due chiavi: **variabile d'ambiente > `.env.voice-local` >
+`voice_channel.tts` in `factory.config.yaml` > predefinito del codice** (`it_IT-paola-medium`).
+Il file non sovrascrive una variabile già presente nell'ambiente; senza file e senza
+variabili vale quello che c'era prima. `it_IT-riccardo-medium` non esiste nel catalogo
+piper (riccardo c'è solo `x_low`).
+
+### Con quale Python avviare la plancia
+
+piper deve essere installato **nel Python con cui gira la plancia**. Se è in un venv (per
+esempio `~/.local/share/soli-voice/venv`), avvia la plancia con quell'interprete:
+
+```bash
+~/.local/share/soli-voice/venv/bin/python -m visual    # dalla radice della factory
+```
+
+Altrimenti la plancia dice «manca il programma che legge ad alta voce» e nomina il Python
+che ha usato: lì va installato `piper-tts` (`pip install piper-tts`), oppure si cambia
+interprete. piper-tts 1.9 ha rinominato il modulo in `piper_tts`: la plancia accetta
+entrambi i nomi.
+
 ## Mascotte
 
 Indicatore di stato **non testuale e ridondante**: nove stati della factory su nove
-espressioni, tabella dichiarata in `visual/static/mascotte.js`.
+espressioni, tabella dichiarata in `visual/web/src/features/mascot/mascot-states.ts`.
 
 **Non è un canale di accesso.** È sempre `aria-hidden` — per uno screen reader la
 mascotte non esiste, ed è il trattamento corretto per contenuto decorativo. Ogni stato che

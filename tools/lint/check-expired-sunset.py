@@ -22,11 +22,13 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 # File esclusi: la release history contiene annotazioni storiche per natura.
 EXCLUDED_NAMES = {"CHANGELOG.md"}
-EXCLUDED_DIRS = {".git", "node_modules", "__pycache__", "archive", "decisions", "meta-prompts"}
+EXCLUDED_DIRS = {".git", "node_modules", "__pycache__", "archive", "decisions", "meta-prompts",
+                 ".factory-upgrade-backup"}  # backup di factory-upgrade: copia di file vecchi, gitignorata
 # Prefissi di path esclusi: un artefatto di pianificazione *parla* di annotazioni,
 # non le porta. Un TSK il cui titolo cita `SUNSET: v2.36` descrive il lavoro di
 # risolverla — flaggarlo significa che il check accusa la propria remediation.
@@ -50,7 +52,28 @@ def read_pattern_version(root: pathlib.Path) -> tuple[int, int] | None:
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+def _gitignorati(root: pathlib.Path, rels: list[str]) -> set[str]:
+    """Path che il .gitignore della factory ignora e git non traccia (vuoto se non e' un repo git).
+    Un file tracciato resta scansionato anche se un pattern lo coprirebbe."""
+    if not rels or not (root / ".git").exists():
+        return set()
+    try:
+        r = subprocess.run(["git", "-C", str(root), "check-ignore", "--stdin"], input="\n".join(rels),
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError:
+        return set()
+    return {l for l in r.stdout.splitlines() if l.strip()}
+
+
 def iter_files(root: pathlib.Path):
+    cand = list(_iter_candidates(root))
+    ignorati = _gitignorati(root, [p.relative_to(root).as_posix() for p in cand])
+    for path in cand:
+        if path.relative_to(root).as_posix() not in ignorati:
+            yield path
+
+
+def _iter_candidates(root: pathlib.Path):
     # Visita con potatura: le directory escluse non vengono mai attraversate.
     # Il filtro storico guardava anche gli antenati della root: lo si conserva.
     if EXCLUDED_DIRS & set(p.name for p in (root, *root.parents)):

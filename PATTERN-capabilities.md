@@ -894,7 +894,7 @@ voice_channel:
     language: it
   tts:
     provider: piper-tts         # motore TTS locale
-    voice: it_IT-riccardo-medium
+    voice: it_IT-paola-medium     # per macchina: PIPER_VOICE in .env.voice-local
   audio:
     input_device: null          # null = default di sistema
     output_device: null

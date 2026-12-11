@@ -10,7 +10,7 @@ description: >-
 
 > **DEPRECATA** (PATTERN-governance §23.2, TSK-1191). Sostituita da `references/contratto-di-misura.md` (TSK-1180).
 > Verifica la presenza di un oracolo, non la sua esecuzione. Non rimossa: la rimozione e' TSK-1194 (human).
-> # SUNSET: v2.51
+> Scadenza SUNSET (v2.51) tolta il 2026-12-11 (ADR-EP132-001): nessuna data di rimozione, la skill resta deprecata.
 
 Riferimenti: ADR-010 §Decisione (euristica 4 segnali per la condizione (d), schema output,
 logging), ADR-012 §C (skill path) + §A (frontmatter `interaction_test_spec` / `visual_reference`)

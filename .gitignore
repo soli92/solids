@@ -87,3 +87,8 @@ security/reports/
 *.proxy.local.ts
 ~$*
 .factory-cache/
+
+# --- voci aggiunte da factory-upgrade (pattern 2.51), dal .gitignore del master ---
+.env.voice-local
+# plancia della factory: bundle committato (pattern 2.51, EP-129), da non confondere con la build di soli-ds
+!visual/static/dist/

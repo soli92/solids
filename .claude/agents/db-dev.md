@@ -49,6 +49,7 @@ Vedi `dev-protocol` e `dev-handoff`.
 
 ## Regole
 
+- **Codice in inglese** (EP-129): identificatori, nomi di file, chiavi, commenti, docstring e messaggi nel codice sono in inglese; la regola e' in `CLAUDE.md` §«Codice in inglese», non si ripete qui.
 - **Migration reversibili** per default (up + down). Eccezione solo se il TSK
   esplicitamente dichiara migration one-way.
 - **Niente schema-drift dal design.** Se il TSK richiede un campo non in

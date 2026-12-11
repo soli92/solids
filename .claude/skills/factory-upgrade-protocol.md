@@ -99,7 +99,8 @@ Implementazione deterministica: `python3 tools/factory-upgrade-apply.py <factory
 default: piano + STOP; `--dry-run` accettato, senza effetto; scrive solo con `--apply`, che il
 dry-run stampa in coda come comando pronto) (riga `PATTERN [...]`). Una sezione locale che collide per numero con una sezione del
 master **non** e' locale: vince il master (verbatim), e il piano la mostra fra i REPLACE.
-Le **note della factory** dentro un file del PATTERN (righe proprie in sezioni comuni) vanno in una
+Le righe che il master aveva al tag `v<from>.0` non sono della factory (TSK-1345): il replace le cambia perche'
+le ha cambiate il master. Le **note della factory** dentro un file del PATTERN (righe proprie in sezioni comuni) vanno in una
 sezione `## Locale — <titolo>`: e' conservata nel suo file come una §N assente nel master. Righe
 locali lasciate dentro sezioni comuni il piano le elenca e `--apply` le salva solo nel backup
 (`righe-locali-PATTERN.md`): da riunire a mano. Le §N locali collidono con le §N future del master:
@@ -208,8 +209,17 @@ storia git, senza leggere il seed: blob della derivata con fine riga normalizzat
 |---|---|---|
 | **STALE** | il blob compare nella storia del master per lo stesso path (`git log --all --raw`): la derivata non l'ha toccato | sovrascritto con `--apply`, copia in `stale/` del backup |
 | **SOLO_LOCALE** | base (blob del primo commit della derivata che contiene il file) == master di oggi | **SKIP**: e' della derivata |
-| **ENTRAMBI** | base diversa dal master di oggi | proposta `git merge-file` con quella base (il piano dice se si fonde senza conflitti); con `--apply` proposta e base in `merge-proposte/` del backup. **Mai applicata**: gate umano |
+| **ENTRAMBI** | base diversa dal master di oggi | proposta `git merge-file` con quella base (il piano dice se si fonde senza conflitti, e da dove viene la base); con `--apply` proposta e base in `merge-proposte/` del backup. **Mai applicata**: gate umano |
 | **CONFLICT** | residuo: derivata o master senza git, file mai committato nella derivata | a mano, con il motivo |
+
+**Base** (TSK-1345). La base e' una versione del master: fra il blob al tag `v<from>.0` e le versioni del master
+che la derivata ha avuto vince la piu' vicina al file della derivata (righe non appaiate), a parita' il tag. Il
+primo commit della derivata e' solo il ripiego, quando nessuna versione del master c'e': se la derivata e' nata
+con righe proprie, quelle righe sembrano cancellate dal master. Misurato su soli-pc-factory 2.48 → 2.50: primo
+commit 35 ENTRAMBI (e 2 righe locali perse in una fusione a mano), solo tag 46, versione piu' vicina 9 con 42
+SOLO_LOCALE e lo stesso contenuto finale. Il comando `cat-file` del piano punta al repo che ha la base. Un
+JSON fuso senza conflitti di riga si rilegge: testo non valido o chiave duplicata (aggiunta da entrambi i lati
+in punti diversi) li dichiara il piano.
 
 STALE dipende solo dalla storia del master: vale anche per una derivata senza git, dove il resto degrada a
 CONFLICT dichiarato. CONFLICT non e' lavoro da fare: e' una decisione da prendere.
@@ -275,6 +285,10 @@ Se `mode == dry-run` → **termina qui** con `status: planned`.
      e' ERROR nel piano e con `--apply` **nessun file** si scrive (fusione e validazione si
      calcolano prima di ogni copia; piano completo, exit 1); gli errori gia'
      presenti nella derivata si elencano e non bloccano.
+     Le annotazioni `# SUNSET:` che il master ha rinnovato dentro un blocco gia' presente nella derivata
+     (TSK-1345) si propagano quando la derivata ha ancora quelle del master al tag `v<from>.0`; se le ha
+     cambiate, o il tag manca, il piano le elenca «a mano». Un blocco senza annotazioni nella derivata
+     non si tocca.
    - **PATCH**: inserisci la sezione delta nel punto documentato dal delta seed (es.
      «Fase 4-bis» in `dev-protocol`), solo se il file è ancora == canonico-precedente.
 3. **Bump** `factory.config.yaml.pattern_version` → `<v_to numerico>` (es. `"2.18"`).

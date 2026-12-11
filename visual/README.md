@@ -6,8 +6,25 @@ factory: sprint, avanzamento, sessioni, costo, flusso degli agenti, reparti. Si 
 [`.claude/commands/plancia.md`](../.claude/commands/plancia.md), che e' il testo da leggere
 per **usarla**. Questo file descrive il **contratto del pacchetto** per chi la modifica.
 
-> Stato: 2026-11-23, durante l'attuazione della plancia a pannelli. Descrive il codice di
-> `main` a quella data. I limiti ancora aperti sono dichiarati dove compaiono.
+> Stato: 2026-12-09. Descrive il codice di `main` a quella data, con i **nomi attuali** di moduli, rotte e
+> chiavi (in italiano): li rinominano in inglese US-485 e US-486 di EP-129, e ogni TSK che rinomina riallinea
+> questo file. I limiti ancora aperti sono dichiarati dove compaiono.
+
+**Il frontend** e' una pagina Vite, React 19, TypeScript, Tailwind v4 e shadcn/ui dal registry `@solids` di soli-ds
+4.1.0 (ADR-EP129-001, nella `wiki/decisions/` del master): sorgente in `visual/web/` (struttura e regole in
+[`web/README.md`](web/README.md)), bundle in `visual/static/dist/`, **committato**.
+
+**Il bundle e' la plancia su `/`.** `python3 -m visual` serve `static/dist/` su `/` (la pagina e `/assets/*`); `/next/`, dove il bundle stava
+prima dello scambio, rimanda a `/`; ogni altro indirizzo che non sia una rotta dell'API risponde 404. Gli indirizzi
+sono quelli che vede chi apre la pagina, per questo restano in italiano.
+I nomi dei file del bundle **non** hanno hash (nomi stabili, per la riproducibilita'): per questo `index.html` e gli
+asset escono con `Cache-Control: no-cache` e un `ETag` (il browser rivalida a ogni richiesta e riceve un 304 se nulla e'
+cambiato), mai con una cache lunga. Tipi MIME espliciti; `..` (anche codificato), backslash, NUL e link simbolici che
+escono da `dist/` sono rifiutati con 404. Il server non invoca mai Node ne' npm; l'aggiunta e' di sola lettura e il
+perimetro di scrittura non cambia.
+
+**Per usare la plancia basta `python3 -m visual`** (con `--force` finche' `visual_channel.enabled` e' `false`): niente
+Node, niente build. Node serve solo a chi sviluppa il frontend.
 
 ## Invarianti
 
@@ -16,7 +33,7 @@ Sono verificate da test, non solo dichiarate (`tests/visual/`).
 1. **Scrive solo nel perimetro di ADR-EP121-001** (revoca di US-288). Le azioni deterministiche
    (direttive dei Rilievi) le esegue la plancia da un solo punto di scrittura, che rifiuta un
    file cambiato dopo la lettura. Nessun modulo scrive in `wiki/`, `management/` o `analytics/`:
-   le azioni col modello sono una `FactoryRuntime.submit()` (`visual/submit.py`). Altra eccezione nominata: `visual/registro_accessi.py`, opt-in e spento
+   le azioni col modello sono una `FactoryRuntime.submit()` (`visual/submit.py`). Altra eccezione nominata: `visual/access_log.py`, opt-in e spento
    per impostazione, scrive `analytics/plancia-accessi-AAAAMMGG.jsonl` (orario, metodo, rotta
    normalizzata; mai contenuti, percorsi o IP).
 2. **Ogni dato ha una fonte e un'eta'.** Ogni lettura porta la fonte, l'eta' della lettura e
@@ -24,7 +41,7 @@ Sono verificate da test, non solo dichiarate (`tests/visual/`).
 3. **Fonte illeggibile = «non osservabile», mai 0.** Una lettura non disponibile porta la
    ragione; «misurato, ed e' zero» e «non lo so» si leggono uguali e significano l'opposto.
 4. **Spento non e' guasto.** Una capability spenta da configurazione e' uno stato (`spenta`,
-   con la ragione), contato a parte dai guasti (`visual/stato_dati.py`). Le rotte del grafo,
+   con la ragione), contato a parte dai guasti (`visual/data_status.py`). Le rotte del grafo,
    a capability spenta, rispondono 200 con `stato: "spento"`, non 404.
 5. **Non arbitra la concorrenza.** Dichiara le altre sessioni con l'eta' dell'osservazione;
    nessun lock, nessun lease, nessun arbitro. Non impedisce la doppia presa e non garantisce
@@ -42,40 +59,42 @@ Sono verificate da test, non solo dichiarate (`tests/visual/`).
 | Modulo | Ruolo |
 |---|---|
 | `__main__.py`, `config.py` | avvio e lettura del blocco `visual_channel:` (spento = esce 0 e spiega) |
-| `server.py` | server HTTP locale (`ThreadingHTTPServer`), file statici, instradamento |
-| `plancia.py` | `Plancia`: legge i collettori, compone lo stato, concorrenza, identita', iscritti al canale |
+| `server.py` | server HTTP locale (`ThreadingHTTPServer`), instradamento |
+| `dist.py` | serve il bundle committato `static/dist/` su `/` e `/assets/` (sola lettura, nessun percorso fuori da `dist/`); dichiara il vecchio `/next` |
+| `dashboard.py` | `Dashboard`: legge i collettori, compone lo stato, concorrenza, identita', iscritti al canale |
 | `collectors/` | un collettore per fonte, sola lettura (vedi sotto) |
-| `invalidazione.py` | rilettura guidata dai file sorgente (polling di `stat()`), solo con almeno un client |
-| `channel.py`, `parita.py`, `voce.py` | implementazione del canale del contratto `FactoryRuntime`, `Tee` voce/schermo, canale vocale |
-| `submit.py`, `catalogo.py` | azioni: catalogo da `CAPABILITIES.md` e `.claude/commands/`, stato da `factory.config.yaml` |
-| `fatti.py`, `stato_dati.py` | funzioni pure sui pannelli: fatti del Resoconto con gravita'; stato per fonte |
-| `composizione.py` | compositore a regole del Resoconto: sceglie la disposizione dei fatti, mai le affermazioni |
-| `grafo.py` | grafo della wiki e del kanban, in memoria (opt-in `grafo_conoscenza`) |
-| `api/` | una rotta per modulo: `ROTTE_GET` e `ROTTE_POST` |
-| `static/` | pagina, foglio di stile, mascotte; `static/vista/` i moduli ES della vista |
+| `invalidation.py` | rilettura guidata dai file sorgente (polling di `stat()`), solo con almeno un client |
+| `channel.py`, `parity.py`, `voice_channel.py` | implementazione del canale del contratto `FactoryRuntime`, `Tee` voce/schermo, canale vocale |
+| `submit.py`, `catalog.py` | azioni: catalogo da `CAPABILITIES.md` e `.claude/commands/`, stato da `factory.config.yaml` |
+| `facts.py`, `data_status.py` | funzioni pure sui pannelli: fatti del Resoconto con gravita'; stato per fonte |
+| `composition.py` | compositore a regole del Resoconto: sceglie la disposizione dei fatti, mai le affermazioni |
+| `graph.py` | grafo della wiki e del kanban, in memoria (opt-in `grafo_conoscenza`) |
+| `api/` | una rotta per modulo: `ROUTES_GET` e `ROUTES_POST` |
+| `web/` | sorgente del frontend (Vite, React, TypeScript); `static/dist/` e' il suo bundle committato |
 
 ## Endpoint
 
 Solo loopback. Letture (GET): `/api/state`, `/api/identity`, `/api/eventi` (SSE),
-`/api/stato-dati`, `/api/fatti`, `/api/vista/pannelli`, `/api/grafo/mappa`,
-`/api/grafo/ricerca`, `/api/grafo/citazioni`, `/api/grafo/nodo`, `/api/grafo/cerca`,
-`/coordinamento/vista`. Scritture (POST), tutte verso il runtime o il ciclo di vita della
-voce: `/api/invia`, `/api/rispondi`, `/api/voce`. L'elenco autorevole e' il dizionario
-`ROTTE_GET`/`ROTTE_POST` di ogni modulo in `api/`.
+`/api/stato-dati`, `/api/fatti`, `/api/grafo/mappa`,
+`/api/grafo/ricerca`, `/api/grafo/citazioni`, `/api/grafo/nodo` e `/api/grafo/cerca` (instradate in `server.py`), `/healthz`, `/coordinamento/vista`, `/api/rilievi` (i candidati
+della review vocale, `api/findings.py`). Scritture (POST): verso il runtime o il ciclo di vita della
+voce, `/api/invia`, `/api/rispondi`, `/api/voce`; e `/api/rilievi/azione`, la direttiva sul candidato
+(conferma, riclassifica, scarta), eseguita dalla plancia dal punto unico di scrittura di ADR-EP121-001. L'elenco autorevole e' il dizionario
+`ROUTES_GET`/`ROUTES_POST` di ogni modulo in `api/`.
 
 **Aggiornamento.** Il percorso normale e' il canale push `GET /api/eventi`
 (`text/event-stream`): `stato`, `pannello`, `contorno`, `battito`, `chiusura`; non attende
 alcuna lettura alla connessione e chiude i client che non tengono il passo. Il client e'
-`static/vista/canale.js` (`EventSource`). `GET /api/state` e' il **ripiego dichiarato**: lo
-stato completo a ogni richiesta, interrogato ogni 5 s solo mentre il canale non e' connesso
-(`static/app.js`). A canale non connesso i comandi sono disattivati e i fatti marcati
-«stantio». Al ridisegno si conservano fuoco, valori dei campi, gruppi aperti e scorrimento
-(`vista/conserva.js`); gli annunci dello stato delle fonti si riassumono in una finestra di 15 s
-(`vista/annunci.js`). **Limite dichiarato:** la prova «25 s fermi» sulla radice sintetica non e'
-stabile, e il suo TSK e' chiuso con una deroga del maintainer, non per verifica. **Latenza**
-(`tools/a11y/latenza-sse.mjs`, radice sintetica, loopback, macchina carica): eventi 131-154 ms,
-token e costo 203-230 ms a regime; rete non locale e agenti attivi non misurati. Una fonte spenta
-non oscilla: vince l'esito piu' recente (`plancia.py`, `_noto`).
+`web/src/lib/channel.ts` (`EventSource`). `GET /api/state` e' il **ripiego dichiarato**: lo
+stato completo a ogni richiesta, interrogato ogni 5 s solo mentre il canale non e' connesso. A
+canale non connesso i comandi sono disattivati e i fatti marcati «stantio». Al ridisegno si
+conservano fuoco, testo dei campi, gruppi aperti e scorrimento (`web/src/lib/kept-ui.ts`); gli
+annunci dello stato delle fonti si riassumono in una finestra di 15 s (`web/src/lib/announce.ts`).
+**Limite dichiarato:** la prova «25 s fermi» sulla radice sintetica non e' stabile, e il suo TSK e'
+chiuso con una deroga del maintainer, non per verifica. **Latenza:** sulla pagina servita oggi non
+c'e' una misura del tempo fra l'evento scritto e il DOM; il comportamento del canale e' provato da
+`tests/visual/test_next_channel.py`, non il tempo. Una fonte spenta non oscilla: vince l'esito piu'
+recente (`dashboard.py`, `_known`).
 
 ## Collettori
 
@@ -86,21 +105,28 @@ non oscilla: vince l'esito piu' recente (`plancia.py`, `_noto`).
 | `flusso` | `analytics/events/*.jsonl`: gli archi nascono solo da un `parent_id` dichiarato |
 | `flussi_sessioni` | `analytics/events/*.jsonl`: la sequenza di sub-agenti per sessione (`parent_id` e' la sessione) |
 | `reparti` | campo `reparto:` di `.claude/agents/*.md` + event store |
-| `reparti_letture` | le quattro forme di dettaglio dei Reparti (soglia, esiti, gate, documenti) di `collectors/letture_reparti/`; lente, con cache |
+| `reparti_letture` | le quattro forme di dettaglio dei Reparti (soglia, esiti, gate, documenti) di `collectors/department_details/`; lente, con cache |
 | `sprint` | `management/kanban/sprint.md` |
 | `coordinamento` | `tools/coordinamento/run.py` (numeri del motore, gia' verificati) |
 | `sessions` | registro sessioni locale al clone |
 | `tokens` | `tools/analytics/statusline-ledger.py --json` |
 | `cost_alert` | `tools/analytics/cost_alert.py check --json` |
+| `subagenti_in_corso` | transcript dei sub-agenti in `~/.claude/projects/<slug>/<sessione>/subagents/` (sub-agenti in corso e finiti di recente) |
+| `ascolto_review` | `<trascrizione>.stato.json` dell'ascolto della review vocale: stato, fase, segmenti, eta'; mai il testo |
+| `rilievi` | `<trascrizione>.estrattore.json`: i candidati a rilievo della review vocale |
+
+`cost_attribution` (costo per TSK, epica e reparto, dall'event store del mese) e `cost_words` (le ragioni dei
+costi nelle parole della plancia) sono **moduli di supporto** di `cost_alert` e `tokens`, non collettori registrati
+in `ALL_COLLECTORS`.
 
 L'elenco e l'ordine sono in `collectors/__init__.py` (`ALL_COLLECTORS`), una sola volta.
 
 ## Regole provvisorie (da confermare dal committente)
 
 - **Dato dominante di un reparto**: la lettura piu' grave, a parita' la piu' recente
-  (`collectors/reparti.py`, `REGOLA_DOMINANTE`).
+  (`collectors/departments.py`, `DOMINANT_RULE`).
 - **Gravita' `info` per default** per le letture che non sono di coordinamento, assegnata dal
-  collettore che le dichiara, mai dalla composizione (`collectors/reparti.py`, `fatti.py`).
+  collettore che le dichiara, mai dalla composizione (`collectors/departments.py`, `facts.py`).
   Per `coordinamento.qualita_livelli` vale la scala del motore `ERRORE/AVVISO/INFO`; una fonte
   illeggibile e' `non_osservabile`, fuori scala.
 
@@ -111,58 +137,44 @@ kanban, config dell'operatore, store, `factory.config.yaml`, data). L'impronta *
 comprende `tools/coordinamento/`: se in sviluppo cambia solo il motore (o il formato del suo
 RIEPILOGO), la pagina mostra l'esito precedente. **Riavviare la plancia dopo ogni modifica al
 motore.** Non e' un difetto da correggere: si dichiara
-(`collectors/coordinamento.py`, `_impronta`).
+(`collectors/coordination.py`, `_fingerprint`).
 
-## Navigazione, pannelli e Preferenze
+## Navigazione, pannelli e Impostazioni
 
-Cinque settori scelti dal frammento dell'indirizzo (`static/vista/guscio.js`): Panoramica
-(`#panoramica`; `#plancia` e' il nome vecchio e apre la Panoramica), Grafo della wiki, Flusso degli
+Cinque settori scelti dal frammento dell'indirizzo (`web/src/lib/sectors.ts`): Panoramica
+(`#panoramica`; `#plancia` e' un nome alternativo e apre la Panoramica), Grafo della wiki, Flusso degli
 agenti, Stato dei dati, Reparti; sotto i 64 rem la navigazione e' un cassetto modale. Nomi:
-`wiki/concepts/dizionario-plancia.md`; nel codice il settore si chiama ancora «compartimento». Un pannello e' un file di `static/vista/pannelli/` (elenco servito da
-`/api/vista/pannelli`). Oggi: `plancia` (Resoconto, con il verificatore del confine
-`vista/verificatore.js`), `gate`, `comandi`, `grafo`, `flusso`, `stato`, `reparti`, `preferenze`. Le Preferenze (canale
-vocale, mascotte) sono una voce compatta della navigazione che apre un piccolo pannello;
-Esc riporta il fuoco al pulsante.
+`wiki/concepts/dizionario-plancia.md`. Un pannello e' una cartella di `web/src/panels/<id>/`, scoperta dal
+bundler: aggiungerne uno non tocca file condivisi. Oggi: `report` (Resoconto, con il verificatore del confine),
+`gate`, `commands`, `wiki-map`, `wiki-page`, `wiki-flows`, `agent-flow`, `data-status`, `departments`, `rilievi`,
+`rilievi-notice`, `costs`, `facts`. Le Impostazioni (canale vocale, mascotte, tema; `web/src/features/settings/`)
+sostituiscono le Preferenze: un pulsante sulla barra apre un foglio, modale sotto gli 840 px; Esc riporta il
+fuoco al pulsante.
 
 ## soli-ds
 
-La plancia usa gli strati CSS di [soli-ds](https://soli92.github.io/solids/) (`@soli92/solids`, MIT):
-`variables.css`, `themes.css`, `base.css`, `utilities.css`, copiati senza modifiche in
-`static/vendor/solids/<versione>/` con `PROVENIENZA.md` (versione, hash del tarball, SHA-256 per file). Niente
-React, niente Tailwind, niente build: la pagina li carica in locale prima dei propri fogli (TSK-1258).
+La plancia usa [soli-ds](https://soli92.github.io/solids/) (`@soli92/solids`, MIT) 4.1.0: i componenti shadcn/ui
+del registry `@solids` stanno in `web/src/components/ui/` (non si modificano: si aggiunge un componente di
+funzionalita') e i token (`--sd-*`) arrivano compilati nel bundle, che non ha indirizzi esterni da raggiungere.
 
-- **Colori**: la mappa sta in testa a `static/style.css` (`--fondo`, `--testo`, `--ok`, … su `--sd-*`). Fuori da
-  quella mappa, e dai colori del grafo in `css/grafo-mappa.css`, nessun colore e' scritto a mano. Dove un token
-  semantico di soli-ds scende sotto la soglia della plancia (AAA sul testo, 3:1 sui bordi) si usa una primitiva
-  della stessa palette, e il commento della mappa dice perche'. Da soli-ds 3.3.0 (TSK-1264) i bordi forti
-  usano `border-strong`. Soglie (DECISIONI EP-122, I10): **7:1 sul testo corrente, 4,5:1 sul testo di stato**.
-  Il testo di stato nel chiaro usa tinte vive (TSK-1254 Q2: primitive 700, verde e ambra miscelate al 10% con
-  la 900 per stare sopra 4,5 anche sul pannello); nello scuro `intent-*-text`. `target-checks.mjs` riconosce il
-  testo di stato dal colore calcolato uguale a `--ok`, `--stantio`, `--assente` o `--info`.
-- **Segno di stato** (TSK-1254, DECISIONI I5): uno solo per tutta la plancia, `css/segno-stato.css`:
-  `<span class="segno-stato" data-stato="letta|stantia|guasta|spenta|in_lettura">parola</span>`. Parola,
-  simbolo (✓ ▲ ✕ ○ ↻, fuori dal nome accessibile) e forma del bordo; campitura `intent-*-bg` per i tre stati
-  con un esito. Spessori su `--sd-border-width-*` (soli-ds 3.4.0).
-- **Temi**: light e dark di soli-ds. Senza `data-theme` segue il sistema (`prefers-color-scheme`); con
-  `data-theme="light"` o `"dark"` e' quello. La scelta di chi guarda si ricorda nel browser (chiave
-  `plancia-tema`): `tema-iniziale.js` la applica prima del disegno, `vista/tema.js` la legge e la cambia
-  (`impostaTema('sistema'|'light'|'dark')`) e fa seguire le altre schede aperte. Il controllo sta nelle
-  Impostazioni (TSK-1252). Gli altri temi di soli-ds non sono esposti.
-- **Bersagli**: `--sd-layout-touch-target-min` (48 px); `tools/a11y/target-checks.mjs` misura con la stessa
-  soglia.
+- **Colori e misure**: solo token di soli-ds, nessun colore scritto a mano (lo prova `tests/visual/test_next_guards.py`
+  sul sorgente e sul bundle). Dove un token semantico scende sotto la soglia della plancia (7:1 sul testo corrente,
+  4,5:1 sul testo di stato, 3:1 sui bordi) si usa quello che la supera, e il commento dice perche'. Mappa del
+  testo in [`web/README.md`](web/README.md).
+- **Segno di stato**: uno solo per tutta la plancia (`web/src/features/state-mark.tsx`): parola, simbolo
+  (decorativo, fuori dal nome accessibile) e forma del bordo, per `letta`, `stantia`, `guasta`, `spenta`,
+  `in_lettura`.
+- **Temi**: light e dark di soli-ds. Senza scelta segue il sistema (`prefers-color-scheme`); la scelta di chi guarda
+  si ricorda nel browser e si applica prima del disegno (`web/src/lib/theme.ts`); il controllo sta nelle
+  Impostazioni. Gli altri temi di soli-ds non sono esposti.
+- **Bersagli**: `--sd-layout-touch-target-min` (48 px); `tools/a11y/target-checks.mjs` misura con la stessa soglia,
+  e il contrasto, su ogni settore in chiaro e scuro.
 
-**Come si aggiorna** (nuova versione = nuova cartella, mai una modifica sul posto):
-
-1. `npm view @soli92/solids version` per la versione; `npm pack @soli92/solids@<versione>` in una cartella
-   temporanea, e lo SHA-1 del tarball confrontato con `npm view @soli92/solids@<versione> dist.shasum`.
-2. I quattro strati e `LICENSE` in `static/vendor/solids/<versione>/`, con un `PROVENIENZA.md` nuovo (SHA-256
-   per file); `index.html` e `VERSIONE` di `tests/visual/test_solids_vendor.py` puntano alla cartella nuova; la
-   vecchia si toglie nello stesso commit.
-3. Il CHANGELOG di soli-ds per i token rinominati o cambiati di valore; la mappa di `style.css` si riallinea.
-4. Si rieseguono gli oracoli, prima e dopo, su entrambi i temi: `node tools/a11y/target-checks.mjs <url>
-   --tema=chiaro|scuro` (contrasto AAA, bersagli), `tools/a11y/oracoli/ac9.js` (axe), `v12.js` (archi del grafo,
-   sulla radice vera), piu' `pytest tests/visual` con `FACTORY_STRICT_VISUAL=1`. Un contrasto che scende sotto
-   soglia si corregge nella mappa con un'altra primitiva, non abbassando la soglia.
+**Come si aggiorna** soli-ds: si porta la nuova versione in `web/package.json` e si rigenera il bundle (`npm run
+build` in `visual/web/`, poi il bundle si committa), si legge il CHANGELOG di soli-ds per i token rinominati o
+cambiati di valore, e si rieseguono prima e dopo `FACTORY_STRICT_VISUAL=1 python3 tools/tests/suite.py --capability
+plancia` e `node tools/a11y/target-checks.mjs <url>/#<settore> --tema=chiaro|scuro`. Un contrasto che scende sotto
+soglia si corregge scegliendo un altro token, non abbassando la soglia.
 
 ## Architettura e disegno
 

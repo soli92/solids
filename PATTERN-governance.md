@@ -194,7 +194,7 @@ Pattern parallelo a Rust `#[deprecated]` e al deprecation lifecycle delle Python
 
 ### Skill `oracle-precheck` (`.claude/skills/oracle-precheck.md`)
 - Deprecata da: v2.49 (prossima release dopo v2.48.0; TSK-1191, EP-120, 2026-11-25)
-- Rimozione attesa: v2.51 (`sunset_date`: N=3 release dalla deprecazione, §23.8; rimozione con TSK-1194, `consumer: human`)
+- Rimozione: nessuna data. La scadenza v2.51 (`sunset_date`: N=3 release dalla deprecazione, §23.8) e' stata tolta il 2026-12-11 per decisione del maintainer (ADR-EP132-001); la rimozione resta TSK-1194, `consumer: human`, senza premessa di scadenza
 - Motivazione: verifica la presenza di un oracolo, non la sua esecuzione; la condizione (a) e' sempre vera; 0 riferimenti in EP-117/EP-118
 - Sostituita da: contratto di misura (TSK-1180, `.claude/skills/references/contratto-di-misura.md`)
 - Migration: nessuna — rimozione netta

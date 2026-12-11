@@ -50,6 +50,7 @@ SYNC_PATHS = [
     "analytics/alert-rules.yaml",           # soglie di esempio: la derivata le tara
     "analytics/velocity/config.example.json",
     "analytics/coordinamento/config-schema.json",
+    ".env.voice-local.example",  # template of the per-machine TTS voice (voice/config.py)
 ]
 
 # Unita' del solo meta-framework: lo strumento di upgrade, i test della sua struttura, il
