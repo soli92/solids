@@ -447,6 +447,8 @@ const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
             }}
             className={cn(
               "absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md",
+              // default: 48x48 visible, like the send button (WCAG 2.5.8, M3 target)
+              !isConsole && "size-12",
               isAtBottom
                 ? "pointer-events-none scale-90 opacity-0"
                 : "scale-100 opacity-100"
