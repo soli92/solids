@@ -1,3 +1,10 @@
+## [4.3.2](https://github.com/soli92/solids/compare/v4.3.1...v4.3.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **chat:** 48px send target and a 3px focus ring on the composer ([#7](https://github.com/soli92/solids/issues/7)) ([0ef6cfd](https://github.com/soli92/solids/commit/0ef6cfdc72968b1c0243b25cc4acddbc8483825f))
+
 ## [4.3.1](https://github.com/soli92/solids/compare/v4.3.0...v4.3.1) (2026-12-14)
 
 
