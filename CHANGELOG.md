@@ -1,3 +1,10 @@
+## [4.3.3](https://github.com/soli92/solids/compare/v4.3.2...v4.3.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **chat:** 48px jump-to-latest button in the default variant ([#8](https://github.com/soli92/solids/issues/8)) ([990c24c](https://github.com/soli92/solids/commit/990c24c9ce47547bc8a66d55586703f4fff1d824))
+
 ## [4.3.2](https://github.com/soli92/solids/compare/v4.3.1...v4.3.2) (2026-12-14)
 
 

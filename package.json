@@ -1,6 +1,6 @@
 {
   "name": "@soli92/solids",
-  "version": "4.3.2",
+  "version": "4.3.3",
   "description": "SoliDS – agnostic design system foundations (tokens + CSS) with shadcn/ui compatibility.",
   "license": "MIT",
   "repository": {
