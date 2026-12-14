@@ -95,16 +95,26 @@ function useStickToBottom({
   const jumping = React.useRef(false)
   const [isAtBottom, setIsAtBottom] = React.useState(true)
 
+  // While following, the browser must not anchor the scroll: when old items
+  // leave the top of a capped list, scroll anchoring moves the view up and
+  // that would read as the reader scrolling up. Away from the bottom
+  // anchoring stays on, so what the reader is looking at does not drift.
+  const setStuck = React.useCallback((value: boolean) => {
+    stuck.current = value
+    const el = scrollRef.current
+    if (el) el.style.overflowAnchor = value ? "none" : ""
+  }, [])
+
   const scrollToBottom = React.useCallback(
     (behavior: ScrollBehavior = "auto") => {
       const el = scrollRef.current
       if (!el) return
-      stuck.current = true
+      setStuck(true)
       jumping.current = behavior === "smooth"
       setIsAtBottom(true)
       el.scrollTo({ top: el.scrollHeight, behavior })
     },
-    []
+    [setStuck]
   )
 
   React.useEffect(() => {
@@ -120,10 +130,10 @@ function useStickToBottom({
       if (jumping.current) {
         if (near) jumping.current = false
       } else if (near) {
-        stuck.current = true
+        setStuck(true)
       } else if (el.scrollTop < lastTop) {
         // Moved up by the reader: stop following.
-        stuck.current = false
+        setStuck(false)
       }
       lastTop = el.scrollTop
       setIsAtBottom(near)
@@ -145,13 +155,14 @@ function useStickToBottom({
     ro.observe(content)
     ro.observe(el)
     el.addEventListener("scroll", onScroll, { passive: true })
+    setStuck(stuck.current)
     if (enabled) el.scrollTop = el.scrollHeight
 
     return () => {
       ro.disconnect()
       el.removeEventListener("scroll", onScroll)
     }
-  }, [enabled, threshold])
+  }, [enabled, threshold, setStuck])
 
   return { scrollRef, contentRef, isAtBottom, scrollToBottom }
 }
@@ -213,6 +224,14 @@ function ChatTime({
     )
   }
   return <span className={cn("tabular-nums", className)}>{value}</span>
+}
+
+/**
+ * Pause between adjacent parts of one line (time, level, source, text) for
+ * screen readers and copied text; the layout already separates them visually.
+ */
+function ChatSep() {
+  return <span className="sr-only">, </span>
 }
 
 /* -------------------------------------------------------------------------- */
@@ -344,6 +363,11 @@ type ChatMessagesProps = React.ComponentProps<"div"> & {
   scrollToBottomLabel?: string | null
   /** Classes for the inner content column (width, padding). */
   contentClassName?: string
+  /**
+   * How new items are announced (`aria-live` of the log). Default `polite`;
+   * `off` for a fast stream that would flood a screen reader.
+   */
+  live?: "polite" | "assertive" | "off"
 }
 
 const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
@@ -354,6 +378,7 @@ const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
       autoScroll = true,
       threshold,
       scrollToBottomLabel = "Scroll to latest",
+      live = "polite",
       children,
       ...props
     },
@@ -362,6 +387,16 @@ const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
     const { variant, registerScroller } = React.useContext(ChatContext)
     const { scrollRef, contentRef, isAtBottom, scrollToBottom } =
       useStickToBottom({ enabled: autoScroll, threshold })
+    const jumpRef = React.useRef<HTMLButtonElement>(null)
+
+    // The jump button hides once the list is at the bottom: if it holds the
+    // focus then, the focus moves to the list instead of staying on a hidden,
+    // unreachable control.
+    React.useEffect(() => {
+      if (isAtBottom && jumpRef.current === document.activeElement) {
+        scrollRef.current?.focus({ preventScroll: true })
+      }
+    }, [isAtBottom, scrollRef])
 
     React.useEffect(() => {
       registerScroller(scrollToBottom)
@@ -384,7 +419,7 @@ const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
           <div
             ref={contentRef}
             role="log"
-            aria-live="polite"
+            aria-live={live}
             aria-relevant="additions"
             data-slot="chat-messages-content"
             className={cn(
@@ -399,13 +434,17 @@ const ChatMessages = React.forwardRef<HTMLDivElement, ChatMessagesProps>(
         </div>
         {scrollToBottomLabel !== null && (
           <Button
+            ref={jumpRef}
             type="button"
             variant="elevated"
             size={isConsole ? "icon-sm" : "icon"}
             aria-label={scrollToBottomLabel}
             tabIndex={isAtBottom ? -1 : 0}
             aria-hidden={isAtBottom}
-            onClick={() => scrollToBottom("smooth")}
+            onClick={() => {
+              scrollRef.current?.focus({ preventScroll: true })
+              scrollToBottom("smooth")
+            }}
             className={cn(
               "absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md",
               isAtBottom
@@ -499,6 +538,7 @@ const ChatMessage = React.memo(
             {name != null && (
               <span className="font-medium text-on-surface">{name}</span>
             )}
+            {name != null && timestamp != null && <ChatSep />}
             {timestamp != null && <ChatTime value={timestamp} />}
           </ChatMessageHeader>
         ) : null
@@ -623,7 +663,7 @@ const ChatMessageContent = React.forwardRef<
         isConsole && from === "user" && "text-primary",
         status === "error" &&
           (isConsole
-            ? "text-destructive"
+            ? "text-sd-danger-text"
             : "rounded-corner-md bg-destructive-container px-4 py-3 text-destructive-container-foreground"),
         status === "streaming" && caretClasses,
         className
@@ -737,7 +777,7 @@ const toolStatusIcon: Record<ChatToolStatus, React.ReactNode> = {
     <LoaderCircle className="animate-spin text-primary motion-reduce:animate-[spin_3s_linear_infinite]" />
   ),
   success: <CircleCheck className="text-sd-success-text" />,
-  error: <CircleAlert className="text-destructive" />,
+  error: <CircleAlert className="text-sd-danger-text" />,
 }
 
 const toolStatusLabel: Record<ChatToolStatus, string> = {
@@ -806,10 +846,13 @@ const ChatToolCall = React.forwardRef<HTMLDetailsElement, ChatToolCallProps>(
           )}
         >
           {timestamp != null && (
-            <ChatTime
-              value={timestamp}
-              className="shrink-0 text-on-surface-variant opacity-70"
-            />
+            <>
+              <ChatTime
+                value={timestamp}
+                className="shrink-0 text-on-surface-variant"
+              />
+              <ChatSep />
+            </>
           )}
           <span
             role="img"
@@ -821,15 +864,18 @@ const ChatToolCall = React.forwardRef<HTMLDetailsElement, ChatToolCallProps>(
           >
             {toolStatusIcon[status]}
           </span>
+          <ChatSep />
           <span className="shrink-0 font-mono font-medium text-on-surface">
             {name}
           </span>
+          {summary != null && <ChatSep />}
           {summary != null && (
             <span className="min-w-0 truncate font-mono text-on-surface-variant">
               {summary}
             </span>
           )}
           <span className="ml-auto flex shrink-0 items-center gap-2 text-on-surface-variant">
+            {meta != null && <ChatSep />}
             {meta != null && <span className="tabular-nums text-xs">{meta}</span>}
             {hasBody && (
               <ChevronRight
@@ -934,7 +980,7 @@ const eventLevel: Record<
   info: { icon: <Info />, className: "text-sd-info-text" },
   success: { icon: <CircleCheck />, className: "text-sd-success-text" },
   warning: { icon: <TriangleAlert />, className: "text-sd-warning-text" },
-  error: { icon: <CircleAlert />, className: "text-destructive" },
+  error: { icon: <CircleAlert />, className: "text-sd-danger-text" },
 }
 
 type ChatEventProps = React.ComponentProps<"div"> & {
@@ -964,32 +1010,41 @@ const ChatEvent = React.memo(
           data-level={level}
           className={cn(
             "flex min-w-0 items-start gap-2 font-mono text-[13px] leading-6 [contain-intrinsic-size:auto_24px] [content-visibility:auto]",
-            level === "error" && "text-destructive",
+            level === "error" && "text-sd-danger-text",
             level === "debug" && "text-on-surface-variant",
             className
           )}
           {...props}
         >
           {timestamp != null && (
-            <ChatTime
-              value={timestamp}
-              className="shrink-0 text-on-surface-variant opacity-70"
-            />
+            <>
+              <ChatTime
+                value={timestamp}
+                className="shrink-0 text-on-surface-variant"
+              />
+              <ChatSep />
+            </>
           )}
           {icon !== null && (
-            <span
-              role="img"
-              aria-label={level}
-              className={cn(
-                "flex h-6 shrink-0 items-center [&_svg]:size-3.5",
-                lvl.className
-              )}
-            >
-              {icon ?? lvl.icon}
-            </span>
+            <>
+              <span
+                role="img"
+                aria-label={level}
+                className={cn(
+                  "flex h-6 shrink-0 items-center [&_svg]:size-3.5",
+                  lvl.className
+                )}
+              >
+                {icon ?? lvl.icon}
+              </span>
+              <ChatSep />
+            </>
           )}
           {source != null && (
-            <span className="shrink-0 font-medium text-primary">{source}</span>
+            <>
+              <span className="shrink-0 font-medium text-primary">{source}</span>
+              <ChatSep />
+            </>
           )}
           <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
             {children}
