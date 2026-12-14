@@ -1251,7 +1251,8 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>(
         title={showStop ? stopLabel : sendLabel}
         disabled={showStop ? false : !canSend}
         onClick={showStop ? onStop : undefined}
-        className="shrink-0"
+        // default: 48x48 visible, not only a 48px touch area around a 40px button (WCAG 2.5.8, M3 target)
+        className={cn("shrink-0", !isConsole && "size-12")}
       >
         {showStop ? <Square className="fill-current" /> : <ArrowUp />}
       </Button>
@@ -1277,9 +1278,12 @@ const ChatComposer = React.forwardRef<HTMLTextAreaElement, ChatComposerProps>(
         <div
           className={cn(
             "flex min-w-0",
+            // The textarea draws no outline: the box shows the same 3px ring as focus-ring while it has keyboard
+            // focus (WCAG 2.4.7, 2.4.13), outside the card, inside the console row (the Chat clips its edges).
+            "has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-[length:var(--sd-focus-indicator-thickness)] has-[textarea:focus-visible]:outline-[color:var(--ring)]",
             isConsole
-              ? "items-start gap-2"
-              : "flex-col gap-2 rounded-corner-xl border border-outline-variant bg-surface-container-high p-3 motion-m3 has-[textarea:focus-visible]:border-outline",
+              ? "items-start gap-2 rounded-corner-xs has-[textarea:focus-visible]:outline-offset-[calc(var(--sd-focus-indicator-thickness)*-1)]"
+              : "flex-col gap-2 rounded-corner-xl border border-outline-variant bg-surface-container-high p-3 motion-m3 has-[textarea:focus-visible]:border-outline has-[textarea:focus-visible]:outline-offset-[var(--sd-focus-indicator-outer-offset)]",
             disabled && "opacity-60"
           )}
         >
