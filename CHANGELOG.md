@@ -1,3 +1,10 @@
+## [4.3.1](https://github.com/soli92/solids/compare/v4.3.0...v4.3.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **chat:** follow under scroll anchoring, focus of the jump button, text contrast, line separators, live setting ([#6](https://github.com/soli92/solids/issues/6)) ([00d5ba6](https://github.com/soli92/solids/commit/00d5ba676e07fbcd566bd90243886eb3747503d2))
+
 # [4.3.0](https://github.com/soli92/solids/compare/v4.2.0...v4.3.0) (2026-12-11)
 
 
