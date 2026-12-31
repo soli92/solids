@@ -25,11 +25,11 @@
  ],
  [
   "log",
-  "FSM: cattura in corso (VAD endpointing)..."
+  "FSM: capture in progress (VAD endpointing)..."
  ],
  [
   "log",
-  "FSM: fine-turno VAD rilevato"
+  "FSM: VAD end of turn detected"
  ],
  [
   "capture",
@@ -61,7 +61,7 @@
  ],
  [
   "log",
-  "FSM: testo trascritto → 'vorrei lo stato del progetto'"
+  "FSM: text transcribed → 'vorrei lo stato del progetto'"
  ],
  [
   "file",
@@ -159,11 +159,11 @@
  ],
  [
   "log",
-  "FSM: cattura in corso (VAD endpointing)..."
+  "FSM: capture in progress (VAD endpointing)..."
  ],
  [
   "log",
-  "FSM: fine-turno VAD rilevato"
+  "FSM: VAD end of turn detected"
  ],
  [
   "capture",
@@ -195,7 +195,7 @@
  ],
  [
   "log",
-  "FSM: testo trascritto → 'attiva handsfree'"
+  "FSM: text transcribed → 'attiva handsfree'"
  ],
  [
   "file",
@@ -207,7 +207,7 @@
  ],
  [
   "log",
-  "FSM: handsfree_mode attivata"
+  "FSM: handsfree_mode activated"
  ],
  [
   "tts",

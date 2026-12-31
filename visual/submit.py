@@ -25,7 +25,7 @@ import time
 import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from visual.catalog import (_COMMAND, CAPABILITIES, CatalogError, _cells,
                             _separator, build)
@@ -437,13 +437,22 @@ class Turn:
     error: str | None = None
     queued_at: float = field(default_factory=time.time)
     started: bool = False
+    #: Stopped by a person (`Submitter.stop`): its own state, not an error.
+    stopped: bool = False
+    #: Thread to continue, asked when the turn starts (the previous turn of the thread may still be
+    #: queued when this one is sent). `None`: a fresh conversation (EP-134, ADR-EP134-001).
+    thread_from: Callable[[], str | None] | None = field(default=None, repr=False, compare=False)
+    #: Called with each runtime event of the turn, then with `None` once the turn is finished.
+    observer: Callable[["Turn", Any], None] | None = field(default=None, repr=False, compare=False)
 
     @property
     def status(self) -> str:
-        if not self.started:
+        if not self.started and not self.finished:
             return "in coda"
         if not self.finished:
             return "in corso"
+        if self.stopped:
+            return "fermata"
         return "errore" if self.error else "fatta"
 
     def as_dict(self) -> dict:
@@ -610,8 +619,14 @@ class Submitter:
                 for a in out if include_all or a.status == STATE_ON]
 
     # -- sending --------------------------------------------------------------
-    def send(self, directive: str, *, confirm: bool = False) -> dict:
-        """Sends a directive to the runtime. It touches no file of the factory."""
+    def send(self, directive: str, *, confirm: bool = False,
+             thread_from: Callable[[], str | None] | None = None,
+             observer: Callable[[Turn, Any], None] | None = None) -> dict:
+        """Sends a directive to the runtime. It touches no file of the factory.
+
+        `thread_from` and `observer` are for the conversation (EP-134): the thread to continue, asked when
+        the turn starts, and a callback for each event of the turn. Same queue, same confirmation, same
+        deadline as the commands: a message is a turn like any other."""
         words = directive.split()
         action = next((a for a in self.catalog() if words and a.directive == words[0]), None)
         # Required argument missing: refused by the server, before any confirmation (TSK-1266).
@@ -631,7 +646,7 @@ class Submitter:
             # Fail-closed on writing: it is refused declaring the reason, not attempted.
             return {"status": "non-disponibile", "reason": reason}
 
-        turn = Turn(id=str(uuid.uuid4())[:8], directive=directive)
+        turn = Turn(id=str(uuid.uuid4())[:8], directive=directive, thread_from=thread_from, observer=observer)
         with self._lock:
             self.history.append({"turn": turn.id, "directive": directive,
                                  "origin": "canale-visivo", "queued_at": turn.queued_at})
@@ -659,16 +674,70 @@ class Submitter:
             if finished not in self._finished:
                 self._finished.append(finished)
                 del self._finished[:-10]
+            # Before the next turn starts: a thread continued by the next one is the one this turn
+            # declared (`thread_from` is asked when the next turn starts). The observer must not take
+            # this lock.
+            self._observe(finished, None)
             if self._turn is finished and self._queue:
                 self._start(self._queue.pop(0))
+
+    @staticmethod
+    def _observe(turn: Turn, event: Any) -> None:
+        """The turn's observer, if any; a broken observer never breaks the turn nor the queue."""
+        if turn.observer is None:
+            return
+        try:
+            turn.observer(turn, event)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def find(self, turn_id: str) -> Turn | None:
+        """The running, queued or recently finished turn with this id."""
+        with self._lock:
+            pool = ([self._turn] if self._turn else []) + self._queue + self._finished
+        return next((t for t in pool if t.id == turn_id), None)
+
+    def stop(self, turn_id: str) -> dict:
+        """Stops a turn: a queued one leaves the queue, a running one gets `FactoryRuntime.cancel()`.
+
+        A stopped turn ends as «fermata», not as an error. The queue moves on as after any other end."""
+        with self._lock:
+            index = next((i for i, t in enumerate(self._queue) if t.id == turn_id), None)
+            queued = self._queue[index] if index is not None else None
+            if queued is not None:
+                del self._queue[index]
+                queued.stopped, queued.finished = True, True
+                self._finished.append(queued)
+                del self._finished[:-10]
+            running = self._turn if self._turn and self._turn.id == turn_id and not self._turn.finished else None
+            if running is not None:
+                running.stopped = True
+        if queued is not None:
+            self._observe(queued, None)
+            return {"status": "fermata", "turn": turn_id, "reason": "tolta dalla coda prima di partire"}
+        if running is None:
+            return {"status": "nessun-turno", "turn": turn_id,
+                    "reason": "nessuna azione in coda o in corso con questo id"}
+        try:
+            asyncio.run(self.runtime().cancel(turn_id))
+        except Exception as problem:  # noqa: BLE001
+            return {"status": "non-disponibile", "turn": turn_id, "reason": f"fermo non riuscito: {problem}"}
+        return {"status": "in-arresto", "turn": turn_id,
+                "reason": "richiesta di fermo inviata: la sessione si ferma alla prossima riga che legge"}
 
     def _consume(self, turn: Turn) -> None:
         """Consumes the runtime events into the visual channel. No writing to disk."""
         from voice.runtime.factory_runtime import Done, Error
 
         async def stream() -> None:
-            async for event in self.runtime().submit(turn.directive, turn.id):
+            runtime = self.runtime()
+            thread = turn.thread_from() if turn.thread_from else None
+            # The thread goes only when there is one: a runtime written before the argument still works.
+            events = (runtime.submit(turn.directive, turn.id, thread=thread) if thread
+                      else runtime.submit(turn.directive, turn.id))
+            async for event in events:
                 self.tee.dispatch(event)
+                self._observe(turn, event)
                 if isinstance(event, (Done, Error)):
                     # `finished` is set by `_next`, together with the start of the next one:
                     # there is no instant in which the plancia looks free with the queue full.
@@ -684,10 +753,13 @@ class Submitter:
             sentence = (f"azione scaduta dopo {self.timeout_seconds} s senza risposta dalla sessione: "
                      "la coda riparte con la successiva")
             self.tee.dispatch(Error(sentence))
+            self._observe(turn, Error(sentence))
             turn.error = sentence
         except Exception as problem:  # noqa: BLE001
             from voice.runtime.factory_runtime import Error as RuntimeErrorEvent
-            self.tee.dispatch(RuntimeErrorEvent(f"{type(problem).__name__}: {problem}"))
+            failure = RuntimeErrorEvent(f"{type(problem).__name__}: {problem}")
+            self.tee.dispatch(failure)
+            self._observe(turn, failure)
             turn.error = str(problem)
         finally:
             self._next(turn)

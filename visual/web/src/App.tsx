@@ -6,6 +6,7 @@ import { ChannelChip, ChannelReason } from "@/features/channel-status";
 import { Announcer } from "@/features/announcer";
 import { SectorNav } from "@/features/sector-nav";
 import { FactoryStatus } from "@/features/factory-status";
+import { ConversationSheet } from "@/features/conversation/conversation-sheet";
 import { SettingsSheet } from "@/features/settings/settings-sheet";
 import { usePageReady } from "@/lib/page-ready";
 import { panelsFor } from "@/panels/registry";
@@ -129,6 +130,7 @@ export function App() {
         </div>
         <FactoryStatus channel={channel} />
         <ChannelChip channel={channel} />
+        <ConversationSheet channel={channel} />
         <SettingsSheet channel={channel} />
       </header>
       <div className="px-4 pt-2">

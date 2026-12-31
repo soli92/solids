@@ -72,8 +72,8 @@ except ImportError:
     _httpx = None  # type: ignore[assignment]
     _HTTPX_AVAILABLE = False
     logger.debug(
-        "OllamaAdapter: httpx non disponibile — attivato fallback urllib.request. "
-        "Per prestazioni migliori: pip install httpx"
+        "OllamaAdapter: httpx not available — urllib.request fallback enabled. "
+        "For better performance: pip install httpx"
     )
 
 
@@ -111,13 +111,13 @@ class OllamaAdapter(FactoryRuntime):
         """
         Initialize adapter with configuration read from factory.config.yaml.
 
-        I parametri base_url e model vengono sovrascrittti se config ha un campo
-'runtime' field (dict or object with attributes) specifying them, allowing
+        The base_url and model parameters are overridden if config has a
+        'runtime' field (dict or object with attributes) specifying them, allowing
         centralized configuration via factory.config.yaml without passing
         constructor arguments.
 
         Args:
-            config: VoiceConfig con i parametri del canale vocale.
+            config: VoiceConfig with the voice channel parameters.
             base_url: Ollama server base URL. Default: http://localhost:11434.
                       Precedence: config.runtime.base_url > parameter > default.
             model: Ollama model name. Default: llama3.2.
@@ -159,20 +159,20 @@ class OllamaAdapter(FactoryRuntime):
     # ------------------------------------------------------------------
 
     async def submit(  # type: ignore[override]
-        self, text: str, session_id: str
+        self, text: str, session_id: str, thread: str | None = None
     ) -> AsyncGenerator[RuntimeEvent, None]:
         """
         Send directive to Ollama runtime and iterate response events.
 
-        Sequenza eventi emessi:
+        Sequence of emitted events:
           1. Acknowledgment("ci sto lavorando con Ollama...") — immediate (contract §7.2).
           2. ndjson stream from POST /api/chat: accumulate chunks in full_text.
              Check cancel each chunk to support barge-in (Phase 3, US-144 AC6).
           3. A done=true:
              - SpokenSummary(full_text[:300]) — spoken summary (first 300 chars, truncated).
              - Artifact(kind="text", content=full_text) — full text for visual channel.
-               INVARIANTE: Artifact.content NON viene passato a TTS (contratto §4.2 + US-145 AC3).
-          4. Done() — chiude il turno.
+               INVARIANT: Artifact.content is NOT passed to the TTS (contract §4.2 + US-145 AC3).
+          4. Done() — closes the turn.
 
         On connection error (Ollama not started):
           Error("Ollama non raggiungibile. Avvia Ollama con: ollama serve")
@@ -188,14 +188,14 @@ class OllamaAdapter(FactoryRuntime):
         # Initialize (or reset) cancel flag for this session
         self._cancelled[session_id] = False
         logger.debug(
-            "OllamaAdapter.submit: avvio sessione=%s model=%s", session_id, self._model
+            "OllamaAdapter.submit: starting session=%s model=%s", session_id, self._model
         )
 
-        # --- 1. Acknowledgment immediato (contratto §7.2) ---
+        # --- 1. Immediate Acknowledgment (contract §7.2) ---
         yield Acknowledgment("ci sto lavorando con Ollama...")
         if self._cancelled.get(session_id):
             logger.info(
-                "OllamaAdapter: sessione %s cancellata dopo Acknowledgment", session_id
+                "OllamaAdapter: session %s cancelled after Acknowledgment", session_id
             )
             return
 
@@ -218,7 +218,7 @@ class OllamaAdapter(FactoryRuntime):
                         # Check cancel before each yield (barge-in support)
                         if self._cancelled.get(session_id):
                             logger.info(
-                                "OllamaAdapter: sessione %s cancellata durante stream",
+                                "OllamaAdapter: session %s cancelled during stream",
                                 session_id,
                             )
                             return
@@ -226,7 +226,7 @@ class OllamaAdapter(FactoryRuntime):
                             data = json.loads(line)
                         except json.JSONDecodeError:
                             logger.warning(
-                                "OllamaAdapter: linea ndjson non valida ignorata: %r", line
+                                "OllamaAdapter: invalid ndjson line ignored: %r", line
                             )
                             continue
                         chunk = data.get("message", {}).get("content", "")
@@ -245,13 +245,13 @@ class OllamaAdapter(FactoryRuntime):
             except asyncio.CancelledError:
                 # asyncio.CancelledError must not be swallowed — clean exit
                 logger.info(
-                    "OllamaAdapter: CancelledError per sessione %s — terminazione pulita",
+                    "OllamaAdapter: CancelledError for session %s — clean termination",
                     session_id,
                 )
                 return
             except Exception as exc:
                 logger.error(
-                    "OllamaAdapter: errore inatteso [%s] %s: %s",
+                    "OllamaAdapter: unexpected error [%s] %s: %s",
                     session_id,
                     type(exc).__name__,
                     exc,
@@ -274,13 +274,13 @@ class OllamaAdapter(FactoryRuntime):
                 if result is None:
                     # Cancelled before thread start (lambda returned True)
                     logger.info(
-                        "OllamaAdapter: sessione %s cancellata (fallback urllib)", session_id
+                        "OllamaAdapter: session %s cancelled (urllib fallback)", session_id
                     )
                     return
                 full_text = result
             except (ConnectionRefusedError, OSError) as exc:
                 logger.error(
-                    "OllamaAdapter: errore connessione urllib [%s]: %s", session_id, exc
+                    "OllamaAdapter: urllib connection error [%s]: %s", session_id, exc
                 )
                 yield Error(
                     "Ollama non raggiungibile. Avvia Ollama con: ollama serve"
@@ -288,13 +288,13 @@ class OllamaAdapter(FactoryRuntime):
                 return
             except asyncio.CancelledError:
                 logger.info(
-                    "OllamaAdapter: CancelledError (fallback urllib) sessione %s — terminazione pulita",
+                    "OllamaAdapter: CancelledError (urllib fallback) session %s — clean termination",
                     session_id,
                 )
                 return
             except Exception as exc:
                 logger.error(
-                    "OllamaAdapter: errore inatteso urllib [%s] %s: %s",
+                    "OllamaAdapter: unexpected urllib error [%s] %s: %s",
                     session_id,
                     type(exc).__name__,
                     exc,
@@ -306,14 +306,14 @@ class OllamaAdapter(FactoryRuntime):
 
         if self._cancelled.get(session_id):
             logger.info(
-                "OllamaAdapter: sessione %s cancellata dopo stream", session_id
+                "OllamaAdapter: session %s cancelled after stream", session_id
             )
             return
 
         # --- 3. SpokenSummary (first 300 chars) + Artifact (full text for visual) ---
         # SpokenSummary: truncate to 300 chars for compatibility with TTS engines that have
         # increasing latency on long text. Full text available via Artifact.
-        # INVARIANTE (contratto §4.2 + US-145 AC3): Artifact.content NON deve mai raggiungere TTS.
+        # INVARIANT (contract §4.2 + US-145 AC3): Artifact.content must NEVER reach the TTS.
         spoken = full_text[:300].strip() if full_text else "elaborazione completata"
         yield SpokenSummary(spoken)
         if full_text:
@@ -322,7 +322,7 @@ class OllamaAdapter(FactoryRuntime):
         # --- 4. Done — closes turn ---
         yield Done()
         logger.debug(
-            "OllamaAdapter.submit: sessione=%s completata (%d chars)",
+            "OllamaAdapter.submit: session=%s completed (%d chars)",
             session_id,
             len(full_text),
         )
@@ -345,7 +345,7 @@ class OllamaAdapter(FactoryRuntime):
             session_id: session identifier to interrupt.
         """
         self._cancelled[session_id] = True
-        logger.debug("OllamaAdapter.cancel: richiesto per sessione=%s", session_id)
+        logger.debug("OllamaAdapter.cancel: requested for session=%s", session_id)
 
     # ------------------------------------------------------------------
     # aclose() — resource release, idempotent
@@ -427,7 +427,7 @@ def _urllib_post_ollama(
                     parsed = json.loads(line)
                 except json.JSONDecodeError:
                     logger.warning(
-                        "_urllib_post_ollama: linea ndjson non valida ignorata: %r", line
+                        "_urllib_post_ollama: invalid ndjson line ignored: %r", line
                     )
                     continue
                 chunk = parsed.get("message", {}).get("content", "")

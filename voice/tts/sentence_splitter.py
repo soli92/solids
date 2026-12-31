@@ -1,29 +1,29 @@
-"""voice/tts/sentence_splitter.py — split testo in frasi per sintesi progressiva.
+"""voice/tts/sentence_splitter.py — split text into sentences for progressive synthesis.
 
-Nessuna dipendenza esterna: solo stdlib.
+No external dependencies: stdlib only.
 """
 
 import re
 
 
 def split_into_sentences(text: str) -> list[str]:
-    """Divide il testo in frasi per la sintesi progressiva (latenza ridotta).
+    """Split text into sentences for progressive synthesis (reduced latency).
 
-    Splitta su fine frase ('.', '!', '?') seguita da spazio, oppure su
-    doppio newline ('\\n\\n' o piu').  Rimuove frasi vuote dopo la pulizia
-    degli spazi iniziali/finali.
+    Splits on sentence end ('.', '!', '?') followed by whitespace, or on
+    a double newline ('\\n\\n' or more).  Removes empty sentences after trimming
+    leading/trailing whitespace.
 
-    Utile per sintetizzare e riprodurre una frase alla volta:
+    Useful to synthesize and play one sentence at a time:
         for sentence in split_into_sentences(full_text):
             audio = await asyncio.to_thread(tts.synthesize, sentence)
             playback.play(audio)
 
     Args:
-        text: Testo grezzo da dividere.
+        text: Raw text to split.
 
     Returns:
-        Lista di frasi non vuote, ognuna ripulita da spazi iniziali/finali.
+        List of non-empty sentences, each stripped of leading/trailing whitespace.
     """
-    # Split su fine frase (.!?) seguita da spazio bianco, o su doppio newline
+    # Split on sentence end (.!?) followed by whitespace, or on a double newline
     parts = re.split(r'(?<=[.!?])\s+|\n{2,}', text.strip())
     return [s.strip() for s in parts if s.strip()]

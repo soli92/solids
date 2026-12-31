@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
 """
-session_doc.py — modulo di supporto per session-sync (EP-069 US-313 TSK-719).
+session_doc.py — support module for session-sync (EP-069 US-313 TSK-719).
 
-Offre tre primitive riutilizzabili:
+It offers reusable primitives:
 
   scan_secrets(text)          -> list[dict]
-      Ricerca pattern di secret nel testo. Ritorna una lista di match con
+      Search secret patterns in the text. Return a list of matches with
       {pattern_name, start, end, replacement}.
 
   redact_secrets(text)        -> tuple[str, int]
-      Applica redazione in-place. Ritorna (text_redatto, n_match).
+      Apply in-place redaction. Return (redacted_text, n_match).
 
   load_manifest(path)         -> dict
-      Carica raw/.extraction-manifest.json. Ritorna {} se assente o malformato.
+      Load raw/.extraction-manifest.json. Return {} if absent or malformed.
 
   update_manifest(path, key, entry) -> None
-      Merge non distruttivo: legge il JSON, aggiunge/sovrascrive la chiave,
-      riscrive l'intero file. Non tocca le entry altrui.
+      Non-destructive merge: read the JSON, add/overwrite the key,
+      rewrite the whole file. It does not touch other people's entries.
 
   check_integrity(md_text)    -> tuple[bool, str]
-      Verifica frontmatter parseable + 7 header obbligatori nell'ordine atteso.
-      Ritorna (ok: bool, detail: str).
+      Check parseable frontmatter + 7 mandatory headers in the expected order.
+      Return (ok: bool, detail: str).
 
   check_duplicate(manifest, fs_dir, session_label) -> str | None
-      Controlla dedup doppio (manifest + filesystem).
-      Ritorna None se ok, oppure un messaggio di errore da restituire al chiamante.
+      Check double dedup (manifest + filesystem).
+      Return None if ok, or an error message to give back to the caller.
 
-Stdlib pura: no dipendenze esterne.
-Cross-platform: nessun ':' in nomi file generati.
+Pure stdlib: no external dependencies.
+Cross-platform: no ':' in generated file names.
 """
 from __future__ import annotations
 
@@ -39,8 +39,8 @@ from pathlib import Path
 from typing import Any
 
 
-def _carica_serializza():
-    """Importa serializza() dal driver di merge del manifest: unica fonte del formato."""
+def _load_serialize():
+    """Import serializza() from the manifest merge driver: single source of the format."""
     driver = Path(__file__).resolve().parent.parent / "wiki" / "manifest_union_driver.py"
     spec = importlib.util.spec_from_file_location("_manifest_union_driver", driver)
     mod = importlib.util.module_from_spec(spec)
@@ -48,7 +48,7 @@ def _carica_serializza():
     return mod.serializza
 
 
-serializza = _carica_serializza()
+serializza = _load_serialize()
 
 # ---------------------------------------------------------------------------
 # Secret scan
@@ -67,11 +67,11 @@ _REDACTION = "[secret redatto]"
 
 def scan_secrets(text: str) -> list[dict]:
     """
-    Ricerca tutti i pattern di secret nel testo.
+    Search all the secret patterns in the text.
 
-    Ritorna una lista di dict:
+    Return a list of dicts:
         {pattern_name: str, start: int, end: int, matched: str}
-    ordinati per posizione nel testo (start crescente).
+    sorted by position in the text (ascending start).
     """
     results: list[dict] = []
     for name, pattern in _SECRET_PATTERNS:
@@ -90,18 +90,18 @@ def scan_secrets(text: str) -> list[dict]:
 
 def redact_secrets(text: str) -> tuple[str, int]:
     """
-    Sostituisce i secret trovati con `[secret redatto]`.
+    Replace the secrets found with `[secret redatto]`.
 
-    Applica la sostituzione partendo dalla fine del testo per non spostare
-    gli offset dei match precedenti.
+    The replacement starts from the end of the text so as not to shift
+    the offsets of the previous matches.
 
-    Ritorna (text_redatto, n_match).
+    Return (redacted_text, n_match).
     """
     matches = scan_secrets(text)
     if not matches:
         return (text, 0)
 
-    # Sostituisci partendo dal match piu' tardo
+    # Replace starting from the latest match
     for m in reversed(matches):
         text = text[: m["start"]] + _REDACTION + text[m["end"] :]
     return (text, len(matches))
@@ -113,8 +113,8 @@ def redact_secrets(text: str) -> tuple[str, int]:
 
 def load_manifest(path: str | Path) -> dict:
     """
-    Carica il manifest JSON. Ritorna {} se assente o malformato.
-    Non lancia eccezioni.
+    Load the JSON manifest. Return {} if absent or malformed.
+    It does not raise exceptions.
     """
     p = Path(path)
     if not p.exists():
@@ -130,11 +130,11 @@ def load_manifest(path: str | Path) -> dict:
 
 def update_manifest(path: str | Path, key: str, entry: dict) -> None:
     """
-    Aggiunge o aggiorna la chiave `key` nel manifest JSON.
-    Merge non distruttivo: non tocca le entry altrui.
-    Riscrive l'intero file.
+    Add or update the `key` key in the JSON manifest.
+    Non-destructive merge: it does not touch other people's entries.
+    Rewrites the whole file.
 
-    Lancia OSError se la scrittura fallisce.
+    Raise OSError if the write fails.
     """
     p = Path(path)
     manifest = load_manifest(p)
@@ -160,13 +160,13 @@ _REQUIRED_H2 = [
 
 def check_integrity(md_text: str) -> tuple[bool, str]:
     """
-    Verifica integrità del documento prodotto da session-sync.
+    Check the integrity of the document produced by session-sync.
 
-    Controlli:
-      A. Frontmatter YAML parseable (delimitato da '---').
-      B. I 7 header ## obbligatori presenti nell'ordine atteso.
+    Checks:
+      A. Parseable YAML frontmatter (delimited by '---').
+      B. The 7 mandatory ## headers present in the expected order.
 
-    Ritorna (True, "") se tutto ok, oppure (False, "<dettaglio errore>").
+    Return (True, "") if all is ok, or (False, "<error detail>").
     """
     # A. Frontmatter
     if md_text.startswith("---"):
@@ -174,7 +174,7 @@ def check_integrity(md_text: str) -> tuple[bool, str]:
             parts = md_text.split("---", 2)
             if len(parts) >= 3:
                 fm_text = parts[1]
-                # Verifica parseable con mini-parser YAML (solo chiave: valore)
+                # Check parseability with a mini YAML parser (key: value only)
                 _parse_simple_yaml(fm_text)
             else:
                 return (False, "Frontmatter non chiuso: mancano i delimitatori '---'.")
@@ -187,7 +187,7 @@ def check_integrity(md_text: str) -> tuple[bool, str]:
     body_lines = md_text.split("\n")
     h2_found = [ln.rstrip() for ln in body_lines if ln.startswith("## ")]
 
-    # Verifica ordine: ogni header richiesto deve apparire nell'ordine giusto
+    # Check order: every required header must appear in the right order
     h2_iter = iter(h2_found)
     for required in _REQUIRED_H2:
         found = False
@@ -203,10 +203,10 @@ def check_integrity(md_text: str) -> tuple[bool, str]:
 
 def _parse_simple_yaml(text: str) -> dict:
     """
-    Parser YAML minimale: accetta solo `chiave: valore` e liste semplici.
-    Usato solo per verificare che il frontmatter sia parseable senza lanci di
-    eccezioni da librerie esterne.
-    Lancia ValueError se trova una struttura non parseable (es. tab in YAML).
+    Minimal YAML parser: accepts only `key: value` and simple lists.
+    Used only to verify that the frontmatter is parseable without raising
+    exceptions from external libraries.
+    Raise ValueError if it finds a non-parseable structure (e.g. tab in YAML).
     """
     result: dict[str, Any] = {}
     for line in text.splitlines():
@@ -227,11 +227,11 @@ def _parse_simple_yaml(text: str) -> dict:
 
 def check_duplicate(manifest: dict, sessions_dir: str | Path, session_label: str) -> str | None:
     """
-    Controlla dedup doppio (Accordo #8):
+    Check double dedup (Agreement #8):
       Layer A — manifest lookup
       Layer B — filesystem check
 
-    Ritorna None se ok (nessun duplicato), oppure una stringa di errore.
+    Return None if ok (no duplicate), or an error string.
     """
     manifest_key = f"raw/sessions/{session_label}"
 
@@ -268,24 +268,24 @@ def _main() -> None:
     )
     sub = parser.add_subparsers(dest="cmd")
 
-    scan_p = sub.add_parser("scan", help="Scansiona i secret in un file")
-    scan_p.add_argument("file", help="Percorso del file da scansionare")
+    scan_p = sub.add_parser("scan", help="Scan a file for secrets")
+    scan_p.add_argument("file", help="Path of the file to scan")
 
-    check_p = sub.add_parser("check", help="Verifica integrità di un file sessione")
-    check_p.add_argument("file", help="Percorso del file .md da verificare")
+    check_p = sub.add_parser("check", help="Check the integrity of a session file")
+    check_p.add_argument("file", help="Path of the .md file to check")
 
-    manifest_p = sub.add_parser("manifest", help="Mostra il manifest")
-    manifest_p.add_argument("path", help="Percorso del manifest JSON")
+    manifest_p = sub.add_parser("manifest", help="Show the manifest")
+    manifest_p.add_argument("path", help="Path of the JSON manifest")
 
     upd_p = sub.add_parser(
         "update-manifest",
-        help="Aggiunge/aggiorna una entry nel manifest nel formato canonico",
+        help="Add/update an entry in the manifest in the canonical format",
     )
-    upd_p.add_argument("path", help="Percorso del manifest JSON")
-    upd_p.add_argument("key", help="Chiave della entry")
+    upd_p.add_argument("path", help="Path of the JSON manifest")
+    upd_p.add_argument("key", help="Key of the entry")
     grp = upd_p.add_mutually_exclusive_group(required=True)
-    grp.add_argument("--entry-json", help="Entry come stringa JSON (oggetto)")
-    grp.add_argument("--entry-file", help="File contenente la entry in JSON")
+    grp.add_argument("--entry-json", help="Entry as a JSON string (object)")
+    grp.add_argument("--entry-file", help="File containing the entry in JSON")
 
     args = parser.parse_args()
 

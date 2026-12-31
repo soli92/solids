@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAgo, channelStaleNote } from "@/lib/age";
 import { announce } from "@/lib/announce";
 import type { ChannelView } from "@/lib/use-channel";
 import { Group } from "./group";
@@ -59,11 +59,11 @@ export function Unavailable({ source, subject, nowMs }: { source: Source<unknown
 function staleNote(channel: ChannelView): string | null {
   return channel.commandsEnabled
     ? null
-    : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channel.status, channel.notConnectedForS);
 }
 
 function Age({ seconds, label }: { seconds: number | null; label: string }) {
-  return <span className="sd-type-body-small text-on-surface-variant">{seconds === null ? "età non databile" : `${label} ${seconds} s fa`}</span>;
+  return <span className="sd-type-body-small text-on-surface-variant">{seconds === null ? "età non databile" : `${label} ${humanAgo(seconds)}`}</span>;
 }
 
 function RowSource({ source, ageS }: { source: string; ageS: number | null }) {
@@ -103,7 +103,7 @@ export function RunningNow({ source, channel }: { source: Source<RunningAgent>; 
           <SourceLine
             source={source.reading?.source ?? panel?.source}
             ageS={readAge}
-            note={`ciclo di lettura ${detail.cycle_seconds ?? "non dichiarato"} s`}
+            note={`ciclo di lettura ${typeof detail.cycle_seconds === "number" ? `${detail.cycle_seconds} s` : "non dichiarato"}`}
           />
           <ul aria-label="Sub-agenti in corso e recenti" className="flex flex-col gap-2">
             {source.items.map((agent) => {

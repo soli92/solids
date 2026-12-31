@@ -30,12 +30,14 @@ Motivi di NON_VERIFICABILE (codice stabile, messaggio per umani):
 
 Cosa si hasha (AC2), per tipo di scanner (tabella COSA_SI_HASHA):
     binario           gitleaks, osv-scanner, trivy: il file risolto con realpath
-    entrypoint-python semgrep da pip, pipx o Homebrew: digest composto di quattro artefatti,
-                      ciascuno col proprio sha256: lo script di avvio (realpath), l'interprete del
-                      suo shebang (realpath; lo shebang con `env` non e' identificabile), il motore
-                      `semgrep/bin/semgrep-core` e il RECORD del dist-info, o METADATA dove manca
-                      (Homebrew). Trovati sul filesystem accanto al percorso dello shebang, senza
-                      eseguire nulla.
+    entrypoint-python semgrep from pip, pipx or Homebrew: composite digest of four artifacts, each
+                      with its own sha256: the launch script (realpath; on Windows the pip .exe
+                      launcher, with the shebang appended at its end), the interpreter of its
+                      shebang (realpath; a shebang with `env`, or an empty interpreter such as a
+                      Microsoft Store app execution alias, is not identifiable), the engine
+                      `semgrep/bin/semgrep-core` (`semgrep-core.exe` on Windows) and the dist-info
+                      RECORD, or METADATA where it is missing (Homebrew). Found on the filesystem next
+                      to the shebang path (or, on Windows, next to Scripts/), without running anything.
 
 La versione si legge eseguendo lo scanner solo DOPO che lo sha256 coincide: un binario non
 identificato non si esegue. Se il pin dichiara una versione, versione diversa o illeggibile =
@@ -63,9 +65,12 @@ import argparse
 import glob
 import hashlib
 import json
+import ntpath
 import os
+import posixpath
 import re
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -92,6 +97,8 @@ EXIT_CODES = {IDENTIFICATO: 0, NON_VERIFICABILE: 3}
 PINS_DEFAULT = "security/scanner-pins.json"
 REF_PROTETTO_DEFAULT = "origin/main"
 TIMEOUT_VERSIONE = 20
+# pip .exe launchers on Windows are a few hundred KiB: anything larger is not a launcher and is not read
+LAUNCHER_MAX_BYTES = 4 * 1024 * 1024
 
 BINARIO = "binario"
 ENTRYPOINT_PYTHON = "entrypoint-python"
@@ -199,12 +206,21 @@ def leggi_pins(root):
     return voci, "pin letti da %s al merge-base con %s (%s)" % (path, ref, mb[:8])
 
 
+def _is_absolute(p):
+    """True for an absolute POSIX path (`/...`) or a Windows path with a drive (`C:\\...`), on any OS.
+
+    The pin file is shared by all machines: a Windows pin read on macOS (or a macOS pin read on
+    Windows, where from Python 3.13 `/opt/...` is no longer absolute) must stay valid and only be
+    skipped because the path does not exist, without invalidating the other pins of the scanner."""
+    return posixpath.isabs(p) or (ntpath.isabs(p) and bool(ntpath.splitdrive(p)[0]))
+
+
 def _pin_valido(voce):
     """None se la voce e' un pin completo, altrimenti il motivo per cui non lo e'."""
     if not isinstance(voce, dict):
         return "voce non e' un oggetto"
     p = voce.get("path")
-    if not isinstance(p, str) or not os.path.isabs(p):
+    if not isinstance(p, str) or not _is_absolute(p):
         return "path mancante o non assoluto"
     s = voce.get("sha256")
     if not isinstance(s, str) or not _SHA.match(s.strip().lower()):
@@ -225,38 +241,88 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+def _launcher_shebang(script):
+    """The `#!...` line of a pip (distlib) .exe launcher on Windows, or None.
+
+    The launcher is an executable followed by the shebang line and by a zip archive holding the
+    script. Zip offsets are relative to the start of the archive, so start = EOCD - central directory
+    size - central directory offset; the shebang line ends there. Same computation as the launcher
+    itself, without running it."""
+    try:
+        if os.path.getsize(script) > LAUNCHER_MAX_BYTES:
+            return None
+        with open(script, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return None
+    if not data.startswith(b"MZ"):
+        return None
+    eocd = data.rfind(b"PK\x05\x06")
+    if eocd < 0 or eocd + 22 > len(data):
+        return None
+    cd_size, cd_offset = struct.unpack("<II", data[eocd + 12:eocd + 20])
+    zip_start = eocd - cd_size - cd_offset
+    if zip_start <= 0:
+        return None
+    head = data[:zip_start]
+    pos = head.rfind(b"#!")
+    if pos < 0:
+        return None
+    return head[pos:].rstrip(b"\r\n")
+
+
 def _interprete_shebang(script):
     """(percorso dello shebang, percorso risolto) dell'interprete, o (None, None).
 
     Il percorso dello shebang serve a trovare il site-packages (in un venv o con pipx `bin/python` e'
     un symlink verso il Python di sistema, ma il pacchetto sta nel venv); quello risolto e' il file
-    che si hasha."""
-    try:
-        with open(script, "rb") as fh:
-            prima = fh.readline(4096)
-    except OSError:
-        return None, None
+    che si hasha. On Windows pip installs an .exe launcher with the shebang at its end
+    (_launcher_shebang)."""
+    prima = _launcher_shebang(script)
+    if prima is None:
+        try:
+            with open(script, "rb") as fh:
+                prima = fh.readline(4096)
+        except OSError:
+            return None, None
     if not prima.startswith(b"#!"):
         return None, None
-    parti = prima[2:].decode("utf-8", "replace").strip().split()
+    line = prima[2:].decode("utf-8", "replace").strip()
+    if line.startswith('"'):
+        # Windows: the path is quoted when it contains spaces (`#!"C:\Program Files\...\python.exe"`)
+        end = line.find('"', 1)
+        parti = [line[1:end]] if end > 0 else []
+    else:
+        parti = line.split()
     if not parti:
         return None, None
-    if os.path.basename(parti[0]) == "env" or not os.path.isabs(parti[0]):
+    if os.path.basename(parti[0]).lower() in ("env", "env.exe") or not os.path.isabs(parti[0]):
         # `#!/usr/bin/env python3` sceglie l'interprete dal PATH al momento dell'esecuzione: l'identita'
         # misurata non sarebbe quella eseguita (D7), quindi l'entrypoint non e' identificabile
         return None, None
     return parti[0], os.path.realpath(parti[0])
 
 
-def _dist_info(interpreti, dist):
-    """Cartella `dist-*.dist-info` nel site-packages del prefisso di uno degli interpreti (cartella sopra
-    bin/): prima il percorso dello shebang (venv, pipx, Homebrew libexec), poi quello risolto. None se non
-    trovata o ambigua."""
-    for interprete in interpreti:
-        prefisso = os.path.dirname(os.path.dirname(os.path.abspath(interprete)))
+def _dist_info(interpreti, dist, entrypoint=None):
+    """The `dist-*.dist-info` folder in the site-packages of a prefix, or None if not found or ambiguous.
+
+    Prefixes, in order: the interpreters' prefix (the folder above bin/; first the shebang path: venv,
+    pipx, Homebrew libexec; then the resolved one), the interpreter's own folder (Windows: python.exe
+    sits in the root, next to Lib/), then the folder above the entrypoint's (Windows: venv\\Scripts next
+    to Lib\\site-packages; per-user install PythonXY\\Scripts next to PythonXY\\site-packages)."""
+    prefixes = [os.path.dirname(os.path.dirname(os.path.abspath(i))) for i in interpreti]
+    prefixes += [os.path.dirname(os.path.abspath(i)) for i in interpreti]
+    if entrypoint:
+        prefixes.append(os.path.dirname(os.path.dirname(os.path.abspath(entrypoint))))
+    seen = set()
+    for prefisso in prefixes:
+        if prefisso in seen:
+            continue
+        seen.add(prefisso)
         candidati = sorted(set(
             glob.glob(os.path.join(prefisso, "lib", "python*", "site-packages", "%s-*.dist-info" % dist))
-            + glob.glob(os.path.join(prefisso, "Lib", "site-packages", "%s-*.dist-info" % dist))))
+            + glob.glob(os.path.join(prefisso, "Lib", "site-packages", "%s-*.dist-info" % dist))
+            + glob.glob(os.path.join(prefisso, "site-packages", "%s-*.dist-info" % dist))))
         if len(candidati) == 1:
             return candidati[0]
         if len(candidati) > 1:
@@ -279,7 +345,13 @@ def misura(scanner, path):
         return real, None, [], ("shebang di %s non identificabile: con `env` (o un percorso relativo) "
                                 "l'interprete lo sceglie il PATH al momento dell'esecuzione (D7), oppure "
                                 "non porta a un interprete leggibile" % real)
-    dist_info = _dist_info([shebang, interprete], SCANNER[scanner]["dist"])
+    if os.path.getsize(interprete) == 0:
+        # an empty file is not the interpreter that runs: on Windows it is typically an app execution
+        # alias (Microsoft Store Python) pointing to an executable that cannot be read from here
+        return real, None, [], ("interpreter %s is empty (an app execution alias, e.g. the Microsoft Store "
+                                "Python): the interpreter that runs cannot be identified; install semgrep "
+                                "with a Python from python.org or with pipx" % interprete)
+    dist_info = _dist_info([shebang, interprete], SCANNER[scanner]["dist"], entrypoint=real)
     if not dist_info:
         return real, None, [], ("dist-info %s-* non trovato (o ambiguo) accanto a %s"
                                 % (SCANNER[scanner]["dist"], shebang))
@@ -287,6 +359,8 @@ def misura(scanner, path):
     manifest = next((os.path.join(dist_info, m) for m in ("RECORD", "METADATA")
                      if os.path.isfile(os.path.join(dist_info, m))), None)
     core = os.path.join(os.path.dirname(dist_info), SCANNER[scanner]["dist"], "bin", SCANNER[scanner]["motore"])
+    if not os.path.isfile(core) and os.path.isfile(core + ".exe"):
+        core += ".exe"   # Windows
     if not manifest or not os.path.isfile(core):
         return real, None, [], ("pacchetto %s incompleto: manca %s" % (
             SCANNER[scanner]["dist"], "RECORD/METADATA" if not manifest else core))

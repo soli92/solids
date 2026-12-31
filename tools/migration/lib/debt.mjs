@@ -1,18 +1,19 @@
-// debt.mjs — Registro dei debiti di migrazione (lettura e template).
+// debt.mjs — Registry of migration debts (reading and template).
 //
-// Il registro e' un markdown factory-side, versionato: accumula DECISIONI UMANE e quindi
-// non e' rigenerabile. Il verdetto lo legge come gate d'ingresso: una voce `open` e
-// `bloccante: si` che tocca un file impedisce il `consolidated` di quel file.
+// The registry is a factory-side, versioned markdown: it accumulates HUMAN DECISIONS and is therefore
+// not regenerable. The verdict reads it as an entry gate: an entry `open` and
+// `bloccante: si` that touches a file prevents the `consolidated` of that file.
 //
-// Formato di una voce (i campi in grassetto sono quelli letti dal tool):
+// Format of an entry (the bold fields are those read by the tool; the field names stay Italian,
+// they are the format of the registry kept by people):
 //
-//   ## DEBT-001 — titolo breve
+//   ## DEBT-001 — short title
 //   - **stato:** open            (open | in-analysis | resolved | wontfix)
 //   - **bloccante:** si          (si | no)
-//   - **categoria:** <libera>
+//   - **categoria:** <free>
 //   - **file:** src/a.ts, src/b.ts
-//   - **decisione:** —           (chi, quando, quale opzione: la chiusura e' umana)
-//   - **verifica:** —            (comando o test che dimostra la chiusura)
+//   - **decisione:** —           (who, when, which option: the closure is human)
+//   - **verifica:** —            (command or test that proves the closure)
 
 import fs from 'node:fs';
 
@@ -25,7 +26,7 @@ function yes(v) {
 }
 
 /**
- * Parsa il testo di un registro.
+ * Parse the text of a registry.
  * @param {string} text
  * @returns {{ entries: object[], problems: string[] }}
  */
@@ -35,7 +36,7 @@ export function parseDebtRegistry(text) {
   let cur = null;
   const push = () => {
     if (!cur) return;
-    if (!DEBT_STATES.includes(cur.stato)) problems.push(`${cur.id}: stato non valido "${cur.stato ?? ''}"`);
+    if (!DEBT_STATES.includes(cur.status)) problems.push(`${cur.id}: stato non valido "${cur.status ?? ''}"`);
     if (cur.bloccante === undefined) problems.push(`${cur.id}: campo bloccante mancante`);
     if (!cur.files.length) problems.push(`${cur.id}: campo file mancante`);
     entries.push(cur);
@@ -44,7 +45,7 @@ export function parseDebtRegistry(text) {
     const h = /^##\s+(DEBT-[A-Za-z0-9-]+)\s*(?:[—\-:]\s*(.*))?$/.exec(line);
     if (h) {
       push();
-      cur = { id: h[1], title: (h[2] ?? '').trim(), stato: undefined, bloccante: undefined, files: [] };
+      cur = { id: h[1], title: (h[2] ?? '').trim(), status: undefined, bloccante: undefined, files: [] };
       continue;
     }
     if (!cur) continue;
@@ -52,7 +53,7 @@ export function parseDebtRegistry(text) {
     if (!f) continue;
     const key = f[1].toLowerCase();
     const val = f[2].replace(/<!--.*?-->/g, '').trim();
-    if (key === 'stato') cur.stato = val.split(/\s+/)[0].toLowerCase();
+    if (key === 'stato') cur.status = val.split(/\s+/)[0].toLowerCase();
     else if (key === 'bloccante') cur.bloccante = yes(val.split(/\s+/)[0]);
     else if (key === 'file') cur.files = val.split(',').map((s) => s.trim().replace(/^`|`$/g, '')).filter(Boolean);
     else cur[key] = val;
@@ -82,10 +83,10 @@ export function readDebtRegistry(file) {
 
 /** Voci bloccanti aperte che toccano `file`. `in-analysis` conta come aperta. */
 export function blockingOpenFor(entries, file) {
-  return entries.filter((e) => e.bloccante && (e.stato === 'open' || e.stato === 'in-analysis') && e.files.includes(file));
+  return entries.filter((e) => e.bloccante && (e.status === 'open' || e.status === 'in-analysis') && e.files.includes(file));
 }
 
-/** Template di un registro vuoto. */
+/** Template of an empty registry. */
 export function debtTemplate({ oracle, target }) {
   return [
     '---',

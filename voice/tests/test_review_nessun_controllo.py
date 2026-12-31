@@ -17,7 +17,7 @@ from pathlib import Path
 from voice.review import agente_nav
 from voice.review.agente_nav import (ISTRUZIONE, ISTRUZIONE_SECONDO_PASSO, istruzione, modello_claude,
                                      scegli_con_claude)
-from voice.review.scegli_azione import NESSUN_CONTROLLO, NESSUNA_RICHIESTA, STESSA_AZIONE, Scelta, payload, scegli
+from voice.review.choose_action import NO_CONTROL, NO_REQUEST, SAME_ACTION, Choice, payload, choose
 
 ROOT = Path(__file__).resolve().parents[2]
 S009 = "fammi vedere quanto stiamo spendendo per fare questa review"
@@ -39,26 +39,26 @@ def risponde(r):
 
 
 def test_richiesta_senza_controllo_nessuna_azione_col_motivo_distinto():
-    s = scegli(S009, ELENCO, risponde({"id": None, "manca": True}))
-    assert s == Scelta(None, NESSUN_CONTROLLO)
-    assert NESSUN_CONTROLLO != NESSUNA_RICHIESTA
+    s = choose(S009, ELENCO, risponde({"id": None, "manca": True}))
+    assert s == Choice(None, NO_CONTROL)
+    assert NO_CONTROL != NO_REQUEST
 
 
 def test_id_null_senza_manca_resta_nessuna_richiesta():
-    assert scegli("il grafo e' un po' confuso", ELENCO, risponde({"id": None})) == Scelta(None, NESSUNA_RICHIESTA)
+    assert choose("il grafo e' un po' confuso", ELENCO, risponde({"id": None})) == Choice(None, NO_REQUEST)
 
 
 def test_manca_non_booleano_non_vale_come_manca():
     # S009 e' una richiesta senza controllo: il motivo lo da' ora la guardia del codice, non il «manca» del modello
-    m = scegli(S009, ELENCO, risponde({"id": None, "manca": "si"})).motivo
-    assert m != NESSUN_CONTROLLO and m.startswith("nessun controllo ")
+    m = choose(S009, ELENCO, risponde({"id": None, "manca": "si"})).reason
+    assert m != NO_CONTROL and m.startswith("nessun controllo ")
     # una frase che non e' una richiesta resta «nessuna richiesta» anche con manca non booleano
-    assert scegli("il grafo e' un po' confuso", ELENCO, risponde({"id": None, "manca": "si"})).motivo == NESSUNA_RICHIESTA
+    assert choose("il grafo e' un po' confuso", ELENCO, risponde({"id": None, "manca": "si"})).reason == NO_REQUEST
 
 
 def test_un_id_valido_si_esegue_anche_con_manca():
     # «manca» conta solo senza id: un id dell'elenco resta un'azione, validata come sempre
-    assert scegli(S009, ELENCO, risponde({"id": "az-4", "manca": True})) == Scelta("az-4")
+    assert choose(S009, ELENCO, risponde({"id": "az-4", "manca": True})) == Choice("az-4")
 
 
 def test_primo_passo_invariato_secondo_passo_con_istruzione_separata():
@@ -81,7 +81,7 @@ def _claude_finto(tmp_path: Path, risultato: str) -> Path:
 def test_busta_di_claude_con_manca(tmp_path):
     exe = _claude_finto(tmp_path, '{"id": null, "manca": true}')
     m = modello_claude(str(exe), env={agente_nav.VARIABILE_ATTIVAZIONE: "1"})
-    assert scegli_con_claude(S009, ELENCO, m) == Scelta(None, NESSUN_CONTROLLO)
+    assert scegli_con_claude(S009, ELENCO, m) == Choice(None, NO_CONTROL)
 
 
 def test_il_ponte_del_navigatore_esce_con_nessuna_azione_e_il_motivo(tmp_path):
@@ -94,11 +94,11 @@ def test_il_ponte_del_navigatore_esce_con_nessuna_azione_e_il_motivo(tmp_path):
                        input=json.dumps({"frase": S009, "elenco": ELENCO}), capture_output=True, text=True,
                        cwd=ROOT, env=env, timeout=60)
     assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == {"id": None, "motivo": NESSUN_CONTROLLO}
+    assert json.loads(r.stdout) == {"id": None, "motivo": NO_CONTROL}
 
 
 # --- secondo passo: S009 da #flusso-agenti ----------------------------------------------------------
-# Nomi dagli elenchi reali di `azioni_pagina.cjs` sulla plancia (AC1, 2026-11-26), ridotti.
+# Nomi dagli elenchi reali di `page_actions.cjs` sulla plancia (AC1, 2026-11-26), ridotti.
 FLUSSO = {"compartimento": "flusso-agenti", "azioni": [
     {"id": "az-1", "ruolo": "link", "nome": "Salta al contenuto"},
     {"id": "az-4", "ruolo": "link", "nome": "Panoramica"},
@@ -128,16 +128,16 @@ def finto_due_passi(chiamate):
 
 def test_s009_da_flusso_due_passi_arriva_al_costo_della_sessione():
     ch = []
-    primo = scegli(S009, FLUSSO, finto_due_passi(ch))
-    assert primo == Scelta("az-4")
+    primo = choose(S009, FLUSSO, finto_due_passi(ch))
+    assert primo == Choice("az-4")
     nome = next(a["nome"] for a in FLUSSO["azioni"] if a["id"] == primo.id)
-    secondo = scegli(S009, PLANCIA, finto_due_passi(ch), gia_eseguita=nome)
-    assert secondo == Scelta("az-68")
+    secondo = choose(S009, PLANCIA, finto_due_passi(ch), already_run=nome)
+    assert secondo == Choice("az-68")
     assert "gia_eseguita" not in ch[0] and ch[1]["gia_eseguita"] == "Panoramica"
 
 
 def test_secondo_passo_che_ripete_la_prima_azione_non_si_esegue():
-    assert scegli(S009, PLANCIA, risponde({"id": "az-4"}), gia_eseguita="Panoramica") == Scelta(None, STESSA_AZIONE)
+    assert choose(S009, PLANCIA, risponde({"id": "az-4"}), already_run="Panoramica") == Choice(None, SAME_ACTION)
 
 
 def test_al_secondo_passo_al_modello_va_in_piu_solo_il_nome_gia_eseguito():
@@ -160,4 +160,4 @@ def test_il_ponte_passa_gia_eseguita_al_modello(tmp_path):
     r2 = subprocess.run([sys.executable, "-m", "voice.review.scegli_agente", "--claude", str(exe2)],
                         input=json.dumps({"frase": S009, "elenco": PLANCIA, "gia_eseguita": "Panoramica"}),
                         capture_output=True, text=True, cwd=ROOT, env=env, timeout=60)
-    assert json.loads(r2.stdout) == {"id": None, "motivo": STESSA_AZIONE}
+    assert json.loads(r2.stdout) == {"id": None, "motivo": SAME_ACTION}

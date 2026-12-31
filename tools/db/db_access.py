@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
-"""Accesso ai database PostgreSQL con le credenziali di un file .env locale (capability db_access, opt-in).
+"""Access to PostgreSQL databases with the credentials of a local .env file (db_access capability, opt-in).
 
-Sottocomandi (output JSON su stdout, diagnostica su stderr):
+Subcommands (JSON output on stdout, diagnostics on stderr):
 
-  targets [--env ENV]                       registro + stato credenziali, nessuna connessione
-  locate  ENV TERMINE [--live]              dove sta un microservizio, uno schema o una tabella:
-                                            mappa del registro e, con --live, cataloghi dei DB
-  databases ENV                             database presenti sugli host dell'ambiente
-  check   ENV TARGET                        utente, server, privilegi effettivi per schema
-  tables  ENV TARGET [PATTERN] [--schema S] tabelle e viste con righe stimate e dimensione
-  describe ENV TARGET NOME                  colonne, vincoli, indici (e definizione delle viste)
+  targets [--env ENV]                       registry + credentials status, no connection
+  locate  ENV TERM [--live]                 where a microservice, schema or table is:
+                                            registry map and, with --live, DB catalogs
+  databases ENV                             databases present on the environment hosts
+  check   ENV TARGET                        user, server, effective privileges per schema
+  tables  ENV TARGET [PATTERN] [--schema S] tables and views with estimated rows and size
+  describe ENV TARGET NAME                  columns, constraints, indexes (and view definition)
   query   ENV TARGET (--sql S | --file F) [--explain] [--accept-cost]
-                                            lettura: solo SELECT/WITH/TABLE/VALUES, funzioni con
-                                            effetti collaterali rifiutate, LIMIT dentro la query,
-                                            transazione READ ONLY, sempre ROLLBACK
+                                            read: only SELECT/WITH/TABLE/VALUES, functions with
+                                            side effects rejected, LIMIT inside the query,
+                                            READ ONLY transaction, always ROLLBACK
   write   ENV TARGET (--sql S | --file F) --dry-run
-                                            esegue in transazione, conta le righe, ROLLBACK,
-                                            registra il dry-run pendente e stampa il token
+                                            runs in a transaction, counts the rows, ROLLBACK,
+                                            records the pending dry-run and prints the token
   write   ENV TARGET (--sql S | --file F) --commit --token T [--confirm-env ENV]
-                                            riesegue lo stesso SQL, COMMIT solo se le righe
-                                            toccate coincidono con il dry-run
+                                            reruns the same SQL, COMMIT only if the rows
+                                            touched match the dry-run
 
-Il percorso di scrittura e' SPENTO per default (`db_access.write.enabled: false`): `write` rifiuta con
-`write_disabled` prima di leggere SQL o registro. Gli ambienti in `read_only_envs` (prod) sono in sola lettura
-senza eccezioni, anche a scrittura accesa: `write` vi e' rifiutato prima di connettersi, dry-run compreso. Sul percorso di lettura una scrittura e' rifiutata dal tool
-prima di connettersi e, se sfugge, dal server (SQLSTATE 25006) -> exit 3. Il gate umano fra dry-run e commit
-lo gestisce chi invoca (skill db-access-protocol, gate umano obbligatorio): questo tool garantisce solo che il commit
-riguardi esattamente l'SQL provato, entro il TTL, e che i dati non siano cambiati nel mezzo.
+The write path is OFF by default (`db_access.write.enabled: false`): `write` refuses with
+`write_disabled` before reading SQL or registry. Environments in `read_only_envs` (prod) are read-only
+with no exceptions, even with write on: `write` is refused there before connecting, dry-run included. On the read path a write is refused by the tool
+before connecting and, if it slips through, by the server (SQLSTATE 25006) -> exit 3. The human gate between dry-run and commit
+is handled by whoever invokes (skill db-access-protocol, mandatory human gate): this tool only guarantees that the commit
+concerns exactly the SQL tried, within the TTL, and that the data did not change in between.
 
-Timeout per ambiente: `statement_timeout_ms` e `lock_timeout_ms` valgono per tutti gli ambienti; `env_overrides`
-li ristringe per ambiente (default prod 15000/3000). Il valore effettivo e' nell'output di `query` (`timeouts`).
+Timeout per environment: `statement_timeout_ms` and `lock_timeout_ms` apply to all the environments; `env_overrides`
+narrows them per environment (default prod 15000/3000). The effective value is in the `query` output (`timeouts`).
 
-Controllo di costo: sugli ambienti in `cost_gate.envs` (default prod) `query` esegue prima `EXPLAIN (FORMAT JSON)`
-(mai ANALYZE) sulla stessa query con il LIMIT. Sopra `cost_gate.max_total_cost` o `cost_gate.max_plan_rows` la query
-non parte: exit 4, errore `cost_gate`, costo e righe stimate. `--accept-cost` la fa partire (una sola esecuzione,
-registrata nell'audit): si usa solo dopo il si' esplicito dell'utente, mai per default.
+Cost control: on the environments in `cost_gate.envs` (default prod) `query` first runs `EXPLAIN (FORMAT JSON)`
+(never ANALYZE) on the same query with the LIMIT. Above `cost_gate.max_total_cost` or `cost_gate.max_plan_rows` the query
+does not start: exit 4, error `cost_gate`, estimated cost and rows. `--accept-cost` makes it start (a single execution,
+recorded in the audit): it is used only after the user's explicit yes, never by default.
 
-Exit code: 0 ok | 1 uso/config | 2 connessione/autenticazione | 3 scrittura su percorso di
-lettura | 4 gate (token, TTL, conferma ambiente, righe divergenti) | 5 errore SQL | 6 timeout
+Exit code: 0 ok | 1 usage/config | 2 connection/authentication | 3 write on the read
+path | 4 gate (token, TTL, environment confirmation, diverging rows) | 5 SQL error | 6 timeout
 """
 
 from __future__ import annotations
@@ -57,11 +57,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-# Segreti nell'output: un solo insieme di pattern per log e database (EP-108 US-421).
+# Secrets in the output: a single set of patterns for logs and databases (EP-108 US-421).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "logs"))
 import log_mask  # noqa: E402
 
-MASCHERAMENTO = ("segreti mascherati con tools/logs/log_mask.py (mask_secrets): chiavi private, JWT, "
+MASKING_NOTE = ("segreti mascherati con tools/logs/log_mask.py (mask_secrets): chiavi private, JWT, "
                  "Bearer/Basic, password e chiavi in chiaro, password negli URI, token opachi; "
                  "dati personali NON mascherati")
 
@@ -80,23 +80,23 @@ DEFAULTS: dict[str, Any] = {
     "env_file": ".env.db",
     "registry": "tools/db/db-targets.yaml",
     "protected_envs": ["prod"],
-    "read_only_envs": ["prod"],         # nessuna scrittura, nemmeno il dry-run
+    "read_only_envs": ["prod"],         # no write, not even the dry-run
     "default_limit": 200,
     "max_limit_protected": 500,
     "statement_timeout_ms": 30000,
     "lock_timeout_ms": 5000,
-    # Ristringe i timeout globali per ambiente; gli ambienti non indicati ereditano il globale.
+    # Narrows the global timeouts per environment; environments not listed inherit the global one.
     "env_overrides": {"prod": {"statement_timeout_ms": 15000, "lock_timeout_ms": 3000}},
-    # Stima di costo (EXPLAIN senza ANALYZE) prima di una lettura: sopra soglia serve la conferma dell'utente.
+    # Cost estimate (EXPLAIN without ANALYZE) before a read: above the threshold the user's confirmation is required.
     "cost_gate": {"envs": ["prod"], "max_total_cost": 1000000, "max_plan_rows": 1000000},
     "connect_timeout_s": 10,
     "pending_ttl_minutes": 30,
     "state_dir": ".db-access-state",
     "audit_log": "deliverables/db-access/audit-scritture.jsonl",
-    # verify-full: cifratura + verifica di catena e nome host. Valori piu' deboli (prefer, require, ...) solo se
-    # dichiarati ESPLICITAMENTE (qui o con `sslmode:` sull'host del registro) e sempre con un avviso.
+    # verify-full: encryption + chain and hostname verification. Weaker values (prefer, require, ...) only if
+    # declared EXPLICITLY (here or with `sslmode:` on the registry host) and always with a warning.
     "sslmode": "verify-full",
-    # La scrittura e' una scelta esplicita: spenta per default.
+    # Writing is an explicit choice: off by default.
     "write": {"enabled": False},
     "application_name": "db-access",
 }
@@ -106,9 +106,9 @@ STRONG_SSLMODES = ("verify-ca", "verify-full")
 WEAK_SSL_ADVICE = ("sslmode '{mode}' non verifica il certificato del server (nessuna protezione da "
                    "intercettazione): usare verify-full dove possibile")
 
-# Prima parola delle istruzioni che chiudono o aprono transazioni o cambiano la modalita'
-# read-only: permetterebbero di uscire dalla transazione di lettura o di rendere permanente
-# un dry-run. COPY e' escluso perche' puo' leggere/scrivere file e programmi lato server.
+# First word of the statements that close or open transactions or change the read-only
+# mode: they would allow leaving the read transaction or making a dry-run
+# permanent. COPY is excluded because it can read/write files and programs on the server side.
 _BLOCKED_FIRST = {"BEGIN", "START", "COMMIT", "END", "ROLLBACK", "ABORT", "SAVEPOINT",
                   "RELEASE", "DISCARD", "RESET", "COPY"}
 _BLOCKED_SET_MARKERS = ("TRANSACTION", "SESSION CHARACTERISTICS", "READ_ONLY")
@@ -118,8 +118,8 @@ _READ_START = {"SELECT", "WITH", "TABLE", "VALUES"}
 _WRITE_WORDS = {"INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE", "CREATE", "DROP", "ALTER", "GRANT",
                 "REVOKE", "COPY", "VACUUM", "REINDEX", "CLUSTER", "REFRESH", "CALL", "DO", "LOCK", "COMMENT",
                 "SECURITY", "IMPORT"}
-# Funzioni con effetti collaterali o che escono dalla transazione: dblink apre una connessione verso un altro
-# DB, dove la sola lettura della sessione non vale. Sul percorso di scrittura nextval/setval restano ammesse.
+# Functions with side effects or that leave the transaction: dblink opens a connection to another
+# DB, where the session's read-only mode does not apply. On the write path nextval/setval remain allowed.
 _SIDE_EFFECT_CALLS = (
     r"dblink\w*|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile\w*|pg_sleep\w*"
     r"|pg_advisory\w*|pg_try_advisory\w*|lo_\w+|pg_read_\w*file|pg_ls_\w+|pg_stat_file|pg_notify|set_config"
@@ -127,8 +127,8 @@ _SIDE_EFFECT_CALLS = (
     r"|pg_import_system_collations|query_to_xml\w*|cursor_to_xml\w*")
 _DENIED_CALL_WRITE_RE = re.compile(rf"\b({_SIDE_EFFECT_CALLS})\s*\(")
 _DENIED_CALL_READ_RE = re.compile(rf"\b({_SIDE_EFFECT_CALLS}|txid_current\w*|pg_current_xact_id\w*|nextval|setval)\s*\(")
-_DENIED_PACKAGE_RE = re.compile(r"\b(utl_\w+|dbms_\w+)\s*\.")       # pacchetti in stile Oracle di alcune distribuzioni compatibili: non esistono in PostgreSQL standard
-# Anche dove PostgreSQL le rifiuterebbe comunque (CTE che scrivono, FOR UPDATE in sola lettura): fermarle prima
+_DENIED_PACKAGE_RE = re.compile(r"\b(utl_\w+|dbms_\w+)\s*\.")       # Oracle-style packages of some compatible distributions: they do not exist in standard PostgreSQL
+# Even where PostgreSQL would refuse them anyway (writing CTEs, FOR UPDATE in read-only): stop them first
 _DENIED_READ_KEYWORD_RE = re.compile(
     r"\b(insert|update|delete|merge|truncate|create|drop|alter|grant|revoke|copy|vacuum|reindex|cluster|refresh"
     r"|commit|rollback|savepoint|prepare|execute|deallocate|discard|listen|unlisten|notify|reset|import|lock)\b")
@@ -146,9 +146,9 @@ class ToolError(Exception):
 # ---------------------------------------------------------------------------
 
 def parse_env_file(path: Path) -> dict[str, str]:
-    """KEY=VALUE senza interpretazione shell. Apici singoli o doppi esterni rimossi.
+    """KEY=VALUE without shell interpretation. Outer single or double quotes removed.
 
-    Nessun taglio dei commenti in linea: le password possono contenere '#'.
+    No cutting of inline comments: passwords may contain '#'.
     """
     values: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -168,14 +168,14 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 
 def load_config(root: Path) -> dict[str, Any]:
-    import yaml  # import pigro: il modulo resta leggero all'import
+    import yaml  # lazy import: the module stays light on import
 
     cfg_path = root / "factory.config.yaml"
     data = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
     cfg = copy.deepcopy(DEFAULTS)
     user = data.get("db_access") or {}
     cfg.update(user)
-    # Le chiavi a dizionario si fondono con i default (un override per un ambiente non cancella gli altri).
+    # Dict keys are merged with the defaults (an override for one environment does not erase the others).
     overrides = copy.deepcopy(DEFAULTS["env_overrides"])
     for env, values in (user.get("env_overrides") or {}).items():
         overrides[env] = {**overrides.get(env, {}), **(values or {})}
@@ -190,8 +190,8 @@ def write_enabled(cfg: dict[str, Any]) -> bool:
 
 
 def effective_sslmode(cfg: dict[str, Any], host_def: dict[str, Any] | None = None) -> tuple[str, str | None]:
-    """(sslmode, avviso). Il default e' verify-full; l'host del registro puo' dichiarare un valore proprio.
-    Un valore sconosciuto e' un errore di configurazione; uno debole passa ma con avviso."""
+    """(sslmode, warning). The default is verify-full; the registry host may declare a value of its own.
+    An unknown value is a configuration error; a weak one passes but with a warning."""
     mode = str((host_def or {}).get("sslmode") or cfg.get("sslmode") or "verify-full").strip().lower()
     if mode not in SSLMODES:
         raise ToolError(EXIT_USAGE, "bad_sslmode", f"sslmode non valido: {mode!r}", allowed=list(SSLMODES))
@@ -199,7 +199,7 @@ def effective_sslmode(cfg: dict[str, Any], host_def: dict[str, Any] | None = Non
 
 
 def effective_timeouts(cfg: dict[str, Any], env: str) -> dict[str, int]:
-    """Timeout (ms) dell'ambiente: l'override dell'ambiente se c'e', altrimenti il valore globale."""
+    """Timeout (ms) of the environment: the environment override if present, otherwise the global value."""
     override = (cfg.get("env_overrides") or {}).get(env) or {}
     out = {}
     for key in ("statement_timeout_ms", "lock_timeout_ms"):
@@ -209,7 +209,7 @@ def effective_timeouts(cfg: dict[str, Any], env: str) -> dict[str, int]:
 
 
 def enrich_timeout(err: "ToolError", cfg: dict[str, Any], env: str | None) -> "ToolError":
-    """Un timeout dice quale limite e' scattato (statement o lock) e per quale ambiente."""
+    """A timeout says which limit was hit (statement or lock) and for which environment."""
     sqlstate = err.payload.get("sqlstate")
     if err.code != EXIT_TIMEOUT or sqlstate not in ("57014", "55P03") or not env or "timeout" in err.payload:
         return err
@@ -232,7 +232,7 @@ def load_registry(root: Path, cfg: dict[str, Any]) -> dict[str, Any]:
 
 def resolve_target(registry: dict[str, Any], env_values: dict[str, str], env: str,
                    target: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Endpoint e credenziali di (env, target). Mai i valori segreti nel dict 'public'."""
+    """Endpoint and credentials of (env, target). Never the secret values in the 'public' dict."""
     if env not in registry:
         raise ToolError(EXIT_USAGE, "unknown_env", f"ambiente sconosciuto: {env}",
                         available=sorted(registry))
@@ -281,7 +281,7 @@ def resolve_target(registry: dict[str, Any], env_values: dict[str, str], env: st
         "credential_candidates": [list(p) for p in cred_pairs],
         "credential_vars": list(chosen) if chosen else None,
         "credential_source": f"env-file:{chosen[0]}" if chosen else None,
-        "read_only": None,                      # valorizzato da chi conosce la config (read_only_envs)
+        "read_only": None,                      # set by whoever knows the config (read_only_envs)
         "unverified_database": bool(db.get("unverified")),
     }
     secret = None
@@ -303,9 +303,9 @@ def load_services(root: Path, cfg: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def split_sql(sql: str) -> list[dict[str, str]]:
-    """Divide su ';' fuori da stringhe, identificatori quotati, dollar-quote e commenti.
+    """Split on ';' outside strings, quoted identifiers, dollar-quotes and comments.
 
-    Ritorna [{"text": istruzione originale, "code": testo senza commenti}].
+    Return [{"text": original statement, "code": text without comments}].
     """
     out: list[dict[str, str]] = []
     buf: list[str] = []
@@ -386,10 +386,10 @@ def split_sql(sql: str) -> list[dict[str, str]]:
 
 
 def code_only(sql: str) -> str:
-    """La query senza commenti ne' stringhe: resta il codice su cui cercare parole e funzioni vietate.
+    """The query without comments or strings: what remains is the code on which to search for forbidden words and functions.
 
-    Le stringhe ('...', E'...', $tag$...$tag$) diventano ''; gli identificatori tra virgolette doppie restano
-    come parola (un "pg_sleep"(1) deve essere riconosciuto).
+    Strings ('...', E'...', $tag$...$tag$) become ''; double-quoted identifiers stay
+    as a word (a "pg_sleep"(1) must be recognized).
     """
     result, i, n = [], 0, len(sql)
     while i < n:
@@ -444,7 +444,7 @@ def code_only(sql: str) -> str:
 
 
 def validate_read(statements: list[dict[str, str]], env: str, read_only_env: bool) -> None:
-    """Solo letture: SELECT/WITH/TABLE/VALUES, senza parole di scrittura ne' funzioni con effetti collaterali."""
+    """Reads only: SELECT/WITH/TABLE/VALUES, without write words nor functions with side effects."""
     hint = (f"{env} e' in sola lettura: una correzione si prepara come file .sql per chi ne ha titolo" if read_only_env
             else "istruzione di scrittura: usare `write --dry-run` e il gate di conferma")
     for idx, st in enumerate(statements, 1):
@@ -480,8 +480,8 @@ def validate_write(statements: list[dict[str, str]]) -> None:
 
 
 def wrap_read(text: str, limit: int) -> str:
-    # A capo prima della parentesi: un commento -- in fondo alla query non deve commentare la chiusura.
-    # Il LIMIT dentro la query ferma anche il lavoro del server, non solo le righe restituite.
+    # Newline before the parenthesis: a -- comment at the end of the query must not comment out the closing.
+    # The LIMIT inside the query also stops the server's work, not only the rows returned.
     return f"SELECT * FROM (\n{text}\n) AS q LIMIT {int(limit) + 1}"
 
 
@@ -656,7 +656,7 @@ def run_statements(conn, statements: list[dict[str, str]], limit: int,
 # ---------------------------------------------------------------------------
 
 def _safe(obj: Any) -> Any:
-    """Copia di `obj` con i segreti mascherati in ogni stringa (chiavi comprese)."""
+    """Copy of `obj` with the secrets masked in every string (keys included)."""
     if isinstance(obj, str):
         return log_mask.mask_secrets(obj)
     if isinstance(obj, dict):
@@ -668,7 +668,7 @@ def _safe(obj: Any) -> Any:
 
 def _safe_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Payload in uscita: segreti mascherati e mascheramento dichiarato in testa."""
-    out = {"mascheramento": MASCHERAMENTO}
+    out = {"mascheramento": MASKING_NOTE}
     out.update(_safe(payload))
     return out
 
@@ -686,7 +686,7 @@ def emit(payload: dict[str, Any], *, protected: bool, out_path: Path | None) -> 
         print(text)
         return
     if protected:
-        # ambiente protetto: i dati non vanno mai su file, si tagliano le righe in chat
+        # protected environment: data never goes to files, rows are cut in chat
         for res in payload.get("results", []):
             rows = res.get("rows")
             while rows and len(json.dumps(payload, ensure_ascii=False, default=str)
@@ -797,7 +797,7 @@ def cmd_check(root: Path, cfg: dict[str, Any], args) -> int:
 
 
 def _plan_estimate(value: Any) -> tuple[float, float]:
-    """Costo totale e righe stimate dalla radice del piano di `EXPLAIN (FORMAT JSON)`."""
+    """Total cost and estimated rows from the root of the `EXPLAIN (FORMAT JSON)` plan."""
     if isinstance(value, (bytes, bytearray, memoryview)):
         value = bytes(value).decode("utf-8")
     if isinstance(value, str):
@@ -808,9 +808,9 @@ def _plan_estimate(value: Any) -> tuple[float, float]:
 
 def cost_gate_check(conn, statements: list[dict[str, str]], gate: dict[str, Any],
                     secret: dict[str, str] | None) -> list[dict[str, Any]]:
-    """EXPLAIN (FORMAT JSON), senza ANALYZE, di ogni lettura gia' validata e incapsulata con il LIMIT.
+    """EXPLAIN (FORMAT JSON), without ANALYZE, of every read already validated and wrapped with the LIMIT.
 
-    Non esegue mai la query. Un EXPLAIN che fallisce o non e' leggibile ferma tutto: il costo e' ignoto.
+    It never runs the query. An EXPLAIN that fails or is not readable stops everything: the cost is unknown.
     """
     max_cost, max_rows = float(gate["max_total_cost"]), float(gate["max_plan_rows"])
     cur = conn.cursor()
@@ -820,7 +820,7 @@ def cost_gate_check(conn, statements: list[dict[str, str]], gate: dict[str, Any]
             cur.execute(f"EXPLAIN (FORMAT JSON) {st['text']}")
             row = cur.fetchmany(1)
             total_cost, plan_rows = _plan_estimate(row[0][0])
-        except Exception as exc:  # noqa: BLE001 - classificato e riportato: la query non parte
+        except Exception as exc:  # noqa: BLE001 - classified and reported: the query does not start
             code, kind = _error_class(exc)
             if isinstance(exc, (KeyError, IndexError, TypeError, ValueError)):
                 code, kind = EXIT_SQL, "unreadable_plan"
@@ -837,7 +837,7 @@ def cost_gate_check(conn, statements: list[dict[str, str]], gate: dict[str, Any]
 def _cost_gate_audit(root: Path, cfg: dict[str, Any], args, resolved: dict[str, Any],
                      statements: list[dict[str, str]], estimates: list[dict[str, Any]],
                      gate: dict[str, Any]) -> None:
-    """Registra la conferma del costo (solo hash dell'SQL: l'ambiente e' protetto, niente testo ne' segreti)."""
+    """Record the cost confirmation (only the SQL hash: the environment is protected, no text nor secrets)."""
     _, digest = sql_token(args.env, args.target, args.schema or "", statements)
     pub = resolved["public"]
     entry = {
@@ -853,7 +853,7 @@ def _cost_gate_audit(root: Path, cfg: dict[str, Any], args, resolved: dict[str, 
         with audit.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except OSError as exc:
-        # senza traccia della conferma la lettura su un ambiente protetto non parte
+        # without a trace of the confirmation the read on a protected environment does not start
         raise ToolError(EXIT_GATE, "audit_unwritable",
                         f"conferma del costo non registrabile nell'audit, query non eseguita: {exc}") from exc
 
@@ -898,7 +898,7 @@ def cmd_query(root: Path, cfg: dict[str, Any], args) -> int:
                 gate_info["status"] = "accepted"
         results = run_statements(conn, wrapped, 10000 if args.explain else limit, resolved["secret"])
     finally:
-        conn.rollback()  # la lettura non conferma mai nulla
+        conn.rollback()  # a read never commits anything
         conn.close()
     payload = {"ok": True, "mode": "explain" if args.explain else "read", "target": resolved["public"],
                "protected": protected, "limit": limit, "timeouts": effective_timeouts(cfg, args.env),
@@ -910,7 +910,7 @@ def cmd_query(root: Path, cfg: dict[str, Any], args) -> int:
 
 
 def _catalog(conn, sql: str, params: tuple, secret: dict[str, str] | None) -> list[tuple]:
-    """Interrogazione dei cataloghi con parametri (mai valori dell'utente concatenati nell'SQL)."""
+    """Catalog queries with parameters (never user values concatenated into the SQL)."""
     cur = conn.cursor()
     try:
         cur.execute(sql, params)
@@ -991,7 +991,7 @@ def cmd_describe(root: Path, cfg: dict[str, Any], args) -> int:
 
 
 def cmd_databases(root: Path, cfg: dict[str, Any], args) -> int:
-    """Database realmente presenti sugli host dell'ambiente, con quelli del registro marcati."""
+    """Databases really present on the environment hosts, with those of the registry marked."""
     registry = load_registry(root, cfg)
     if args.env not in registry:
         raise ToolError(EXIT_USAGE, "unknown_env", f"ambiente sconosciuto: {args.env}", available=sorted(registry))
@@ -1024,8 +1024,8 @@ def cmd_databases(root: Path, cfg: dict[str, Any], args) -> int:
 
 
 def cmd_locate(root: Path, cfg: dict[str, Any], args) -> int:
-    """Da microservizio, schema, tabella o parola: il target giusto. Prima la mappa del registro, poi
-    (--live) i cataloghi dei DB dell'ambiente."""
+    """From microservice, schema, table or word: the right target. First the registry map, then
+    (--live) the catalogs of the environment's DBs."""
     registry = load_registry(root, cfg)
     if args.env not in registry:
         raise ToolError(EXIT_USAGE, "unknown_env", f"ambiente sconosciuto: {args.env}", available=sorted(registry))
@@ -1193,7 +1193,7 @@ def cmd_write(root: Path, cfg: dict[str, Any], args) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--root", default=str(Path(__file__).resolve().parents[2]),
-                   help="root della factory (default: dedotta dal path dello script)")
+                   help="factory root (default: derived from the script path)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("targets")
@@ -1214,10 +1214,10 @@ def build_parser() -> argparse.ArgumentParser:
     common(q, True)
     q.add_argument("--limit", type=int)
     q.add_argument("--out")
-    q.add_argument("--explain", action="store_true", help="solo il piano stimato (EXPLAIN, niente ANALYZE)")
+    q.add_argument("--explain", action="store_true", help="only the estimated plan (EXPLAIN, no ANALYZE)")
     q.add_argument("--accept-cost", action="store_true",
-                   help="esegue anche se la stima di costo supera la soglia (ambienti in cost_gate.envs); vale per "
-                        "questa sola esecuzione e si usa solo dopo il si' esplicito dell'utente, mai per default")
+                   help="run even if the cost estimate exceeds the threshold (environments in cost_gate.envs); it applies to "
+                        "this single execution and is used only after the explicit yes of the user, never by default")
     tb = sub.add_parser("tables")
     tb.add_argument("env")
     tb.add_argument("target")
@@ -1231,8 +1231,8 @@ def build_parser() -> argparse.ArgumentParser:
     dbs.add_argument("env")
     lo = sub.add_parser("locate")
     lo.add_argument("env")
-    lo.add_argument("term", help="microservizio, schema, tabella o parte del nome")
-    lo.add_argument("--live", action="store_true", help="cerca anche nei cataloghi dei DB dell'ambiente")
+    lo.add_argument("term", help="microservice, schema, table or part of the name")
+    lo.add_argument("--live", action="store_true", help="also search the catalogs of the environment DBs")
     w = sub.add_parser("write")
     common(w, True)
     w.add_argument("--dry-run", action="store_true")

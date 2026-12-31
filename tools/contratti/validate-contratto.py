@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Valida un contratto JSON tra agenti contro lo schema versionato.
+"""Validate a JSON contract between agents against the versioned schema.
 
-Uso: validate-contratto.py <contratto|path-schema> <file.json>
-  <contratto> e' il nome di uno schema in schemas/contratti/ (proposed_pages,
-  task_package) oppure il percorso di un file schema .json.
+Usage: validate-contratto.py <contract|schema-path> <file.json>
+  <contract> is the name of a schema in schemas/contratti/ (proposed_pages,
+  task_package) or the path of a .json schema file.
 
-Exit: 0 valido; 1 non valido (file malformato o non conforme);
-      2 schema assente/illeggibile o keyword fuori allowlist. Mai 0 senza schema.
+Exit: 0 valid; 1 not valid (malformed or non-conforming file);
+      2 schema missing/unreadable or keyword outside the allowlist. Never 0 without a schema.
 
-Cosa NON garantisce: la forma valida non prova la verita' del contenuto. Un
-claim con citazione ben formata puo' citare una fonte inesistente o che non dice
-quanto affermato; il validatore controlla solo struttura, tipi e pattern.
+What it does NOT guarantee: a valid shape does not prove the truth of the content. A
+claim with a well-formed citation may cite a nonexistent source or one that does not say
+what is claimed; the validator checks only structure, types and patterns.
 """
 from __future__ import annotations
 

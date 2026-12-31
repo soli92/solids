@@ -3,20 +3,20 @@
 detect-anomalies.py — EP-061/US-244/TSK-554
 Deterministic anomaly detection on parse-transcript.py + fleet-metrics.py output.
 
-Decision on PA-R3-4 (scope tassonomia aperto):
-  Implementa le 3 categorie core (ERROR, BUDGET, DISPATCH) enabled by default.
-  LATENCY e FLEET sono opzionali (--enable-latency / --enable-fleet), documentate
-  come roadmap v2 in attesa di dati reali per calibrazione signal/noise ratio
-  (>3 anomalie azionabili per 20 sessioni, kill criterion EP-061).
-  Le categorie SAA-V / SAA-C / SAA-G / SAA-O / SAA-S non sono implementate (roadmap v2).
+Decision on PA-R3-4 (open taxonomy scope):
+  It implements the 3 core categories (ERROR, BUDGET, DISPATCH) enabled by default.
+  LATENCY and FLEET are optional (--enable-latency / --enable-fleet), documented
+  as roadmap v2 pending real data to calibrate the signal/noise ratio
+  (>3 actionable anomalies per 20 sessions, EP-061 kill criterion).
+  The categories SAA-V / SAA-C / SAA-G / SAA-O / SAA-S are not implemented (roadmap v2).
 
-Invarianti:
-  R-SAA-7 (anti-fabbricazione): ogni anomalia DEVE avere `provenance` valorizzato
-    con source_field e source_file. Se una regola non riesce a citare la fonte
-    → skip anomalia (fail-loud su stderr, no anomalia fabbricata).
-  R-SAA-3 (redazione): evidence_excerpt cap 200 caratteri con marker [TRUNCATED];
-    path anonymization /Users/<name>/ → /Users/USER/; strip credenziali (sk-*, Bearer *).
-  R-SAA-6 (no auto-fix): fix_suggestion è solo testo. Nessun campo auto_apply.
+Invariants:
+  R-SAA-7 (anti-fabrication): every anomaly MUST have `provenance` set
+    with source_field and source_file. If a rule cannot cite the source
+    → skip the anomaly (fail-loud on stderr, no fabricated anomaly).
+  R-SAA-3 (redaction): evidence_excerpt capped at 200 characters with a [TRUNCATED] marker;
+    path anonymization /Users/<name>/ → /Users/USER/; strip credentials (sk-*, Bearer *).
+  R-SAA-6 (no auto-fix): fix_suggestion is text only. No auto_apply field.
 
 CLI:
   python3 detect-anomalies.py <parsed-json> <metrics-json>
@@ -27,14 +27,14 @@ CLI:
           [--budget-max-usd <F>]
 
 Args:
-  parsed-json      (obbligatorio): JSON prodotto da parse-transcript.py
-  metrics-json     (obbligatorio): JSON prodotto da fleet-metrics.py
-  --output         : file di output JSON (default: stdout)
-  --schema         : path a schema-anomaly.json (validazione output, TSK-555 — TBD)
-  --enable-latency : attiva rilevatore LATENCY (default off, roadmap v2)
-  --enable-fleet   : attiva rilevatore FLEET (default off, roadmap v2)
-  --budget-max-usd : override soglia BUDGET (default: auto-discovery factory.config.yaml
-                     budget.max_cost_usd, fallback hardcoded 5.00)
+  parsed-json      (required): JSON produced by parse-transcript.py
+  metrics-json     (required): JSON produced by fleet-metrics.py
+  --output         : JSON output file (default: stdout)
+  --schema         : path to schema-anomaly.json (output validation, TSK-555 — TBD)
+  --enable-latency : enable the LATENCY detector (default off, roadmap v2)
+  --enable-fleet   : enable the FLEET detector (default off, roadmap v2)
+  --budget-max-usd : override of the BUDGET threshold (default: auto-discovery factory.config.yaml
+                     budget.max_cost_usd, hardcoded fallback 5.00)
 
 stdlib-only: json, re, pathlib, sys, argparse, datetime, collections, statistics, os
 """
@@ -139,8 +139,8 @@ def _read_budget_from_config():
         return None
     try:
         text = config_path.read_text(encoding="utf-8")
-        # Solo il blocco top-level `budget:`. Prima si prendeva il primo `max_cost_usd:` a
-        # qualunque indentazione: nel master era `tavola_rotonda.budget`, una soglia d'altro (EP-073).
+        # Only the top-level `budget:` block. Before, the first `max_cost_usd:` at
+        # any indentation was taken: in the master it was `tavola_rotonda.budget`, a different threshold (EP-073).
         in_budget = False
         for line in text.splitlines():
             if re.match(r"^budget:\s*(#.*)?$", line):

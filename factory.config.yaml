@@ -2,7 +2,7 @@
 project:
   name: solids-design-system
 
-pattern_version: "2.51"
+pattern_version: "2.52"
 topology: custom   # EP-090 test 2026-11-11: dev-agent presenti dopo l'upgrade 2.45; routing fe/docs: agent
 
 code_paths:
@@ -42,9 +42,9 @@ design_intelligence:
 # Central Model Registry (v2.27, PATTERN §29.2) — unico posto per i model ID
 models:
   routing:
-    tier_fast:    claude-haiku-4-5-20251001   # ruoli ad alta frequenza / basso costo
-    tier_default: claude-sonnet-4-6            # maggioranza degli agenti
-    tier_deep:    claude-opus-4-8              # ruoli di ragionamento profondo
+    tier_fast:    claude-haiku-5-5   # ruoli ad alta frequenza / basso costo
+    tier_default: claude-sonnet-5-5            # maggioranza degli agenti
+    tier_deep:    claude-opus-5-5              # ruoli di ragionamento profondo
   overrides: {}                                # eccezioni per-agente, es. wiki-query: tier_fast
 
 # Hybrid Wiki Search Layer (v2.29, EP-042, PATTERN §31)
@@ -849,3 +849,8 @@ private_wiki:
     plancia: false
     tech_site: false
     graph: false
+
+# --- blocchi aggiunti da factory-upgrade (pattern 2.52), tutti spenti ---
+
+english_code_check:
+  severity: warning

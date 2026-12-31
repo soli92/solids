@@ -170,9 +170,9 @@ try:
     import factory_cache  # noqa: E402
 except ImportError:   # modulo copiato senza tools/lib: la cache e' un'ottimizzazione, si scansiona tutto
     class factory_cache:  # noqa: N801
-        leggi = staticmethod(lambda *a, **k: None)
-        scrivi = staticmethod(lambda *a, **k: False)
-        disattivata = staticmethod(lambda: True)
+        read = staticmethod(lambda *a, **k: None)
+        write = staticmethod(lambda *a, **k: False)
+        disabled = staticmethod(lambda: True)
 
 CACHE_NAME = "secrets_guard"
 CACHE_SCHEMA = 1   # alzarlo a ogni cambio del formato della voce o dell'invocazione di gitleaks
@@ -575,10 +575,10 @@ def _scansiona(voci, root, da_head, saltati):
     if not exe:
         return _nv(causa_binario_mancante())
     dati_cfg = _config_committata(root, da_head)
-    chiave = None if factory_cache.disattivata() else _chiave_cache(exe, dati_cfg)
+    chiave = None if factory_cache.disabled() else _chiave_cache(exe, dati_cfg)
     note = None
     if chiave is not None:
-        val = factory_cache.leggi(CACHE_NAME, chiave, root=str(root))
+        val = factory_cache.read(CACHE_NAME, chiave, root=str(root))
         note = set(val) if isinstance(val, list) else set()
     tmp = tempfile.mkdtemp(prefix="secrets-guard-")
     try:
@@ -640,7 +640,16 @@ def _aggiorna_cache(chiave, root, note, scansionati, esito):
     totale = note | puliti
     if len(totale) > CACHE_MAX_VOCI:
         totale = puliti
-    factory_cache.scrivi(CACHE_NAME, chiave, sorted(totale), root=str(root))
+    factory_cache.write(CACHE_NAME, chiave, sorted(totale), root=str(root))
+
+
+def scan_texts(texts, repo_root):
+    """Result for several in-memory texts in one gitleaks run; `texts` is {name: text}.
+
+    Findings carry the text name in `File`, so the caller knows which texts to hold back
+    (used by the GitLab kanban mirror before publishing titles and bodies)."""
+    entries = [(name, (lambda d=(text or "").encode("utf-8"): d)) for name, text in texts.items()]
+    return _scansiona(entries, repo_root, False, 0)
 
 
 def scan(files, repo_root):
@@ -760,6 +769,12 @@ def main(argv=None):
         if a.hook and voci is not None and not voci:
             print("[secrets-guard] nessun file in stage da verificare: nessuna verifica eseguita, "
                   "commit NON bloccato.")
+            return 0
+        if a.hook and voci and all(v[2] == "160000" for v in voci):
+            # A gitlink is only the SHA of a submodule commit: there is no content of this repo to
+            # pass to gitleaks. Symlinks stay excluded: their blob is text.
+            print("[secrets-guard] in stage solo puntatori di submodule (%d): nessun contenuto da "
+                  "verificare, commit NON bloccato." % len(voci))
             return 0
         if a.hook and voci and any(v[0] == CONFIG_GITLEAKS for v in voci):
             # EP-108 US-422: la modifica della config non passa mai in silenzio. A severita' ERROR

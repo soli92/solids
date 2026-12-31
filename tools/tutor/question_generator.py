@@ -44,21 +44,21 @@ _CITE_MARKERS: tuple[str, ...] = ("wiki/", "[^src:")
 
 def _infer_epistemic_level(node_content: str) -> int:
     """
-    Stima euristica del livello epistemico del nodo in base al contenuto testuale.
+    Heuristic estimate of the epistemic level of the node based on its textual content.
 
-    Scala:
-      L1 (1) — il contenuto contiene snippet di codice (`` ``` ``, ``def ``, ``class ``).
-      L2 (2) — il contenuto contiene riferimenti wiki (``wiki/``, ``[^src:``).
-      L3 (3) — default: claim / concetto testuale generico.
+    Scale:
+      L1 (1) — the content contains code snippets (`` ``` ``, ``def ``, ``class ``).
+      L2 (2) — the content contains wiki references (``wiki/``, ``[^src:``).
+      L3 (3) — default: generic textual claim / concept.
 
-    La priorita' e' L1 > L2 > L3: se il contenuto ha sia codice che citazioni
-    viene classificato L1 (dominanza codice).
+    Priority is L1 > L2 > L3: if the content has both code and citations
+    it is classified L1 (code dominance).
 
     Args:
-        node_content: testo del nodo di competenza (stringa libera).
+        node_content: text of the competence node (free string).
 
     Returns:
-        Intero 1, 2 o 3 corrispondente al livello epistemico.
+        Integer 1, 2 or 3 corresponding to the epistemic level.
     """
     if any(marker in node_content for marker in _CODE_MARKERS):
         return _EPISTEMIC_L1_CODE
@@ -69,23 +69,23 @@ def _infer_epistemic_level(node_content: str) -> int:
 
 def _build_question_text(node_id: str, node_content: str, scaffold_level: int) -> str:
     """
-    Costruisce il testo della domanda di richiamo sulla base del livello di scaffolding.
+    Build the text of the recall question based on the scaffolding level.
 
-    Template per livello (INVARIANTE G-1 — mai un testo generico identico):
-      L1 (worked_example): mostra un excerpt e chiede i passi applicati.
-      L2 (fill_in_blank):  chiede di completare la lacuna concettuale.
-      L3 (autonomous):     domanda aperta sintetica senza struttura guidata.
+    Template per level (INVARIANT G-1 — never an identical generic text):
+      L1 (worked_example): shows an excerpt and asks for the steps applied.
+      L2 (fill_in_blank):  asks to complete the conceptual gap.
+      L3 (autonomous):     synthetic open question without guided structure.
 
     Args:
-        node_id:       identificatore del nodo di competenza.
-        node_content:  testo del nodo (usato per l'excerpt in L1).
-        scaffold_level: 1 | 2 | 3 gia' risolto da tutor_logic.py.
+        node_id:       identifier of the competence node.
+        node_content:  text of the node (used for the excerpt in L1).
+        scaffold_level: 1 | 2 | 3 already resolved by tutor_logic.py.
 
     Returns:
-        Stringa con il testo della domanda.
+        String with the text of the question.
 
     Raises:
-        ValueError: se scaffold_level non e' 1, 2 o 3.
+        ValueError: if scaffold_level is not 1, 2 or 3.
     """
     if scaffold_level == 1:
         # Level 1 — worked example: shows a short excerpt of the node.
@@ -126,21 +126,21 @@ def generate_recall_question(
     scaffold_level: int,  # 1=worked_example, 2=fill_in_blank, 3=autonomous
 ) -> dict:
     """
-    Genera una domanda di richiamo calibrata per il nodo.
+    Generate a recall question calibrated for the node.
 
-    Il ``scaffold_level`` e' gia' risolto dalla logica tutor (tutor_logic.py,
-    TSK-362) sulla base della mastery letta dallo Student Model (US-162 / TSK-357):
+    The ``scaffold_level`` is already resolved by the tutor logic (tutor_logic.py,
+    TSK-362) based on the mastery read from the Student Model (US-162 / TSK-357):
       mastery < 0.4   → scaffold_level=1 (worked_example)
       0.4..0.7        → scaffold_level=2 (fill_in_blank)
       >= 0.7          → scaffold_level=3 (autonomous)
 
     Args:
-        node_id:       identificatore del nodo di competenza.
-        node_content:  testo completo del nodo (usato per excerpt e heuristic).
-        scaffold_level: 1 | 2 | 3 — livello di scaffolding gia' determinato.
+        node_id:       identifier of the competence node.
+        node_content:  full text of the node (used for excerpt and heuristic).
+        scaffold_level: 1 | 2 | 3 — scaffolding level already determined.
 
     Returns:
-        Dizionario con esattamente 4 campi::
+        Dictionary with exactly 4 fields::
 
             {
               "node_id":         str,  # node identifier
@@ -149,15 +149,15 @@ def generate_recall_question(
               "epistemic_level": int,  # 1=L1(code) | 2=L2(citation) | 3=L3(claim)
             }
 
-    INVARIANTE G-1: il testo della domanda dipende da scaffold_level e non e'
-    mai generico o identico tra livelli diversi.
+    INVARIANT G-1: the text of the question depends on scaffold_level and is never
+    generic or identical across different levels.
 
-    INVARIANTE G-2: questo componente NON valuta mai le risposte. Nessuna
-    funzione di verifica risposta e' esposta (separazione Generator/Validator,
-    US-163 Principio P5 / AC2).
+    INVARIANT G-2: this component NEVER evaluates answers. No answer verification
+    function is exposed (Generator/Validator separation,
+    US-163 Principle P5 / AC2).
 
     Raises:
-        ValueError: se scaffold_level non e' 1, 2 o 3.
+        ValueError: if scaffold_level is not 1, 2 or 3.
 
     Example::
 

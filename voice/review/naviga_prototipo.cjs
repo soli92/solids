@@ -4,7 +4,7 @@
 // ascolto_spike.py: ogni segmento con il campo `navigazione` diventa un'azione sulla pagina.
 // In sovrimpressione: sottotitolo dell'ultimo segmento e il comando eseguito (o perche' no).
 // Il navigatore non interpreta il parlato: per un comando di navigazione chiede l'azione all'agente
-// (voice/review/scegli_agente.py: modello + validazione di scegli_azione) sull'elenco dei controlli
+// (voice/review/scegli_agente.py: modello + validazione di choose_action) sull'elenco dei controlli
 // raggiungibili ORA nella pagina, e la esegue con l'esecutore generico, che misura l'effetto.
 // Se l'agente non e' disponibile (chiamata reale spenta, claude assente, risposta inutilizzabile) o con
 // --senza-agente, ripiego DICHIARATO a schermo e nel log: la grammatica fissa di voice/review/logica.py,
@@ -18,8 +18,8 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { elenca } = require('./azioni_pagina.cjs');
-const { esegui: eseguiAzione } = require('./esegui_azione.cjs');
+const { list: listActions } = require('./page_actions.cjs');
+const { run: runAction } = require('./run_action.cjs');
 const { conRiscontro } = require('./riscontro.cjs');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright'));
 
@@ -96,7 +96,7 @@ function scriviEsito(id, esito) {
 // Ritorna { testo, esito }: testo per il sottotitolo, esito (categoria) per l'ascolto.
 async function navigaConAgente(page, s) {
   if (!SENZA_AGENTE) {
-    const el = await elenca(page);
+    const el = await listActions(page);
     // All'agente solo il testo dopo la parola chiave (US-458 AC9): il motore lo scrive in `frase_comando`.
     // Una riga senza il campo (trascrizioni precedenti a TSK-1232) manda il testo intero, come prima.
     const frase = typeof s.frase_comando === 'string' ? s.frase_comando : s.testo;
@@ -108,7 +108,7 @@ async function navigaConAgente(page, s) {
       // chiede di nuovo, con il nome dell'azione appena eseguita: la cosa chiesta puo' stare dentro il settore
       // (un pannello chiuso). Se il settore era la cosa chiesta l'agente risponde null. Mai un terzo passo.
       if (p1.effetto.effetto !== 'compartimento') return { testo: 'Agente: ' + p1.testo, esito: 'eseguita' };
-      const el2 = await elenca(page);
+      const el2 = await listActions(page);
       const sc2 = chiediAgente(frase, el2, p1.nome);
       // Il primo passo ha gia' un effetto visibile: l'esito e' «eseguita» anche se il secondo non c'e'.
       if (!sc2) return { testo: 'Agente: ' + p1.testo + ' · poi: agente non disponibile', esito: 'eseguita' };
@@ -123,7 +123,7 @@ async function navigaConAgente(page, s) {
 
 // Esegue l'azione scelta e ne riporta l'effetto osservato (riga di log per la misura, testo per il sottotitolo).
 async function attivaScelta(page, el, sc, etichetta) {
-  const r = await eseguiAzione(page, { tipo: 'attiva', id: sc.id });
+  const r = await runAction(page, { tipo: 'attiva', id: sc.id });
   const nome = (el.azioni.find((a) => a.id === sc.id) || {}).nome || sc.id;
   const e = r.effetto_osservato;
   console.log('   ' + etichetta + ': ' + JSON.stringify({ id: sc.id, nome, effetto: e }));

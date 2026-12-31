@@ -5,9 +5,9 @@ Build or rebuild the wiki hybrid search index.
 Usage:
     python tools/wiki-search/build-index.py                  # full build
     python tools/wiki-search/build-index.py --rebuild        # force full rebuild
-    python tools/wiki-search/build-index.py --incremental    # solo file modificati (stub)
+    python tools/wiki-search/build-index.py --incremental    # modified files only (stub)
     python tools/wiki-search/build-index.py --wiki-root wiki/ --index-path .wiki-search/index.lance
-    python tools/wiki-search/build-index.py --dry-run        # mostra statistiche senza scrivere
+    python tools/wiki-search/build-index.py --dry-run        # show statistics without writing
 """
 
 from __future__ import annotations

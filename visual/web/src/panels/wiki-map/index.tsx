@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeptDetails } from "@/features/kept-details";
 import { ScrollRegion } from "@/features/scroll-region";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAge, channelStaleNote } from "@/lib/age";
 import { announce } from "@/lib/announce";
 import { keptId } from "@/lib/keys";
 import { useKeptValue } from "@/lib/kept-ui";
@@ -234,7 +234,7 @@ function WikiMapPanel({ channel }: { channel: ChannelView }) {
   const tens = Math.floor(waitingS / WAIT_ANNOUNCE_S);
   const staleNote = channel.commandsEnabled
     ? null
-    : `stantio: canale ${channelStatus === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channelStatus, channel.notConnectedForS);
   const ageS = payload ? ageSeconds(payload.read_age_s, map.receivedAtMs, nowMs) : null;
   const counts = payload?.counts;
   const results = useMemo(() => {
@@ -348,7 +348,7 @@ function WikiMapPanel({ channel }: { channel: ChannelView }) {
               il server legge le pagine e i collegamenti della wiki; alla prima apertura richiede più tempo.
             </span>{" "}
             <span aria-hidden="true" data-attesa-eta className="sd-type-body-medium">
-              · da {waitingS} s
+              · da {humanAge(waitingS)}
             </span>
             <span className="sr-only" data-attesa-annuncio>
               {tens > 0 ? `Ancora in lettura, da ${tens * WAIT_ANNOUNCE_S} secondi.` : ""}

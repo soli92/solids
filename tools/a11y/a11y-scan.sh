@@ -81,7 +81,7 @@ fi
 
 # ---------------------------------------------------------------------------
 # 3. Run scan via Playwright + axe-playwright (inline Node snippet)
-#    axe config: runOnly tag = ["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"] (set WCAG di factory.config.yaml a11y:; best-practice non ancora eseguito qui)
+#    axe config: runOnly tag = ["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"] (WCAG set of factory.config.yaml a11y:; best-practice not yet run here)
 #    Maps axe output → US-025 standard JSON schema.
 #    Invariant (ADR-016 §G): manual_checks NEVER empty → default injection of
 #    { wcag:"1.3.1", item:"Verify semantic structure end-to-end", status:"to_verify" }.

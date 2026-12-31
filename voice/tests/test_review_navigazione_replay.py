@@ -39,7 +39,7 @@ from pathlib import Path
 import pytest
 
 from voice.review.logica import dopo_parola_chiave
-from voice.review.scegli_azione import _senza_intento
+from voice.review.choose_action import _without_intent
 from voice.review.sessione import decidi
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -322,9 +322,9 @@ def controlla(ris: list[dict]):
 
 def al_modello(lista: list[dict], modo: str) -> int:
     """Quante frasi arrivano al modello: instradate dal motore (pipeline) e non fatte di soli riempitivi,
-    che `scegli_azione` ferma prima del modello («perfetto», «ok»)."""
+    che `choose_action` ferma prima del modello («perfetto», «ok»)."""
     return sum(1 for f in lista if riga(f, modo)["comando"] == "naviga"
-               and not _senza_intento(riga(f, modo)["frase_comando"] or ""))
+               and not _without_intent(riga(f, modo)["frase_comando"] or ""))
 
 
 def chiamate(registro: Path, secondi_passi: bool = False) -> list[dict]:

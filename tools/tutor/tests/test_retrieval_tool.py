@@ -39,7 +39,7 @@ import tools.tutor.retrieval_tool as rt
 # ---------------------------------------------------------------------------
 
 def _create_wiki_file(tmp_path: Path, filename: str, content: str) -> Path:
-    """Crea tmp_path/wiki/concepts/<filename> con il contenuto dato."""
+    """Create tmp_path/wiki/concepts/<filename> with the given content."""
     target = tmp_path / "wiki" / "concepts" / filename
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
@@ -47,7 +47,7 @@ def _create_wiki_file(tmp_path: Path, filename: str, content: str) -> Path:
 
 
 def _create_src_file(tmp_path: Path, filename: str, content: str) -> Path:
-    """Crea tmp_path/src/<filename> con il contenuto dato."""
+    """Create tmp_path/src/<filename> with the given content."""
     target = tmp_path / "src" / filename
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
@@ -59,12 +59,12 @@ def _create_src_file(tmp_path: Path, filename: str, content: str) -> Path:
 # ---------------------------------------------------------------------------
 
 def test_ac1_wiki_hit_returns_citation(tmp_path: Path, monkeypatch) -> None:
-    """AC1: search_wiki restituisce una citation con 'source' e 'section' corretti.
+    """AC1: search_wiki returns a citation with correct 'source' and 'section'.
 
-    Setup: wiki fittizio con heading ## Test Section.
-    _run_search e' mockata per restituire un hit deterministico sulla riga 3
-    del file (dove appare il testo che matcha la query).
-    Assert: source termina con test-concept.md, section == 'Test Section'.
+    Setup: fake wiki with heading ## Test Section.
+    _run_search is mocked to return a deterministic hit on line 3
+    of the file (where the text that matches the query appears).
+    Assert: source ends with test-concept.md, section == 'Test Section'.
     """
     wiki_file = _create_wiki_file(
         tmp_path,
@@ -103,10 +103,10 @@ def test_ac1_wiki_hit_returns_citation(tmp_path: Path, monkeypatch) -> None:
 # ---------------------------------------------------------------------------
 
 def test_ac2_wiki_miss_returns_empty_list(tmp_path: Path, monkeypatch) -> None:
-    """AC2: search_wiki restituisce [] quando nessun file matcha la query.
+    """AC2: search_wiki returns [] when no file matches the query.
 
-    Il tool non deve inventare contenuto — la lista vuota e' il segnale
-    esplicito per il caller di dichiarare una lacuna (gap-record).
+    The tool must not invent content — the empty list is the explicit
+    signal for the caller to declare a gap (gap-record).
     """
     # Wiki with irrelevant content
 
@@ -128,10 +128,10 @@ def test_ac2_wiki_miss_returns_empty_list(tmp_path: Path, monkeypatch) -> None:
 # ---------------------------------------------------------------------------
 
 def test_ac3_emit_gap_record_schema() -> None:
-    """AC3: emit_gap_record ritorna un dict con le chiavi concept, original_query, timestamp.
+    """AC3: emit_gap_record returns a dict with the keys concept, original_query, timestamp.
 
-    timestamp deve essere una stringa ISO-8601 UTC con suffisso Z.
-    Nessun subprocess coinvolto — funzione pura.
+    timestamp must be an ISO-8601 UTC string with a Z suffix.
+    No subprocess involved — pure function.
     """
     concept = "concetto inesistente"
     query = "Cos'e' il concetto inesistente?"
@@ -163,12 +163,12 @@ def test_ac3_emit_gap_record_schema() -> None:
 # ---------------------------------------------------------------------------
 
 def test_ac4_codebase_hit_returns_file_citation(tmp_path: Path, monkeypatch) -> None:
-    """AC4: search_codebase restituisce una citation con 'file' e 'class' rilevata.
+    """AC4: search_codebase returns a citation with 'file' and the detected 'class'.
 
-    Setup: codebase fittizio con class MyClass e metodo my_function.
-    _run_search e' mockata per restituire un hit deterministico sulla riga 1
-    (dove c'e' la dichiarazione 'class MyClass:').
-    Assert: 'file' contiene mymodule.py, 'class' == 'MyClass'.
+    Setup: fake codebase with class MyClass and method my_function.
+    _run_search is mocked to return a deterministic hit on line 1
+    (where the declaration 'class MyClass:' is).
+    Assert: 'file' contains mymodule.py, 'class' == 'MyClass'.
     """
     py_file = _create_src_file(
         tmp_path,
@@ -205,13 +205,13 @@ def test_ac4_codebase_hit_returns_file_citation(tmp_path: Path, monkeypatch) -> 
 
 # ---------------------------------------------------------------------------
 
-def test_ac5_freshness_modifica_visibile_senza_riavvio(tmp_path: Path) -> None:
-    """AC5: una modifica al file wiki e' visibile nella chiamata successiva senza riavvio.
+def test_ac5_freshness_change_visible_without_restart(tmp_path: Path) -> None:
+    """AC5: a change to the wiki file is visible in the next call without restart.
 
-    Verifica l'assenza di cache intra-processo: il tool rilegge il filesystem
-    a ogni invocazione (retrieval-protocol §Vincoli 1).
-    Test usa subprocess reale (grep/rg) — unico AC che richiede integrazione reale
-    per essere significativo.
+    Verify the absence of intra-process cache: the tool re-reads the filesystem
+    at every invocation (retrieval-protocol §Constraints 1).
+    The test uses a real subprocess (grep/rg) — the only AC that requires real integration
+    to be meaningful.
     """
     fresh_file = _create_wiki_file(
         tmp_path,
@@ -249,29 +249,29 @@ def test_ac5_freshness_modifica_visibile_senza_riavvio(tmp_path: Path) -> None:
 # Test 6 — AC6: toggle EP-042 via factory.config.yaml
 # ---------------------------------------------------------------------------
 
-def test_ac6_ep042_enabled_ora_richiede_il_doppio_gate(tmp_path: Path) -> None:
-    """AC6, aggiornato da US-175 (TSK-675): `wiki_search.enabled` non basta piu'.
+def test_ac6_ep042_enabled_now_requires_the_double_gate(tmp_path: Path) -> None:
+    """AC6, updated by US-175 (TSK-675): `wiki_search.enabled` is no longer enough.
 
-    **Cosa asseriva prima, e perche' e' cambiato.** Questo test pretendeva che
-    `wiki_search.enabled: true` da solo aprisse il retrieval semantico. Era il
-    comportamento reale, ed era un difetto: `capability_formativa.wiki_search_integration`
-    era dichiarato in `factory.config.yaml` e **non governava niente** — il tutor
-    interrogava l'indice anche con l'integrazione esplicitamente spenta.
+    **What it asserted before, and why it changed.** This test required that
+    `wiki_search.enabled: true` alone opened semantic retrieval. It was the real
+    behavior, and it was a defect: `capability_formativa.wiki_search_integration`
+    was declared in `factory.config.yaml` and **governed nothing** — the tutor
+    queried the index even with the integration explicitly off.
 
-    US-175 lo corregge con un doppio gate piu' l'interruttore dell'integrazione.
-    L'asserzione cambia perche' e' cambiato **il requisito**, non perche' il codice sia
-    diventato scomodo da testare: la copertura non si abbassa, si sposta su
-    `test_retrieval_gate.py`, che prova tutte e cinque le combinazioni dei tre flag.
+    US-175 fixes it with a double gate plus the integration switch.
+    The assertion changes because **the requirement** changed, not because the code became
+    inconvenient to test: coverage does not drop, it moves to
+    `test_retrieval_gate.py`, which tests all five combinations of the three flags.
     """
     config_path = tmp_path / "factory.config.yaml"
     tre_flag = ("capability_formativa:\n  enabled: {cf}\n  wiki_search_integration: {i}\n"
                 "wiki_search:\n  enabled: {ws}\n")
 
-    # `wiki_search` da solo NON basta piu': e' il cuore del cambiamento.
+    # `wiki_search` alone is NO longer enough: it is the heart of the change.
     config_path.write_text("wiki_search:\n  enabled: true\n", encoding="utf-8")
     assert rt._ep042_enabled(repo_root=str(tmp_path)) is False
 
-    # Le due capability accese ma l'integrazione spenta: ancora chiuso.
+    # The two capabilities on but the integration off: still closed.
     config_path.write_text(tre_flag.format(cf="true", ws="true", i="false"), encoding="utf-8")
     assert rt._ep042_enabled(repo_root=str(tmp_path)) is False
 
@@ -279,7 +279,7 @@ def test_ac6_ep042_enabled_ora_richiede_il_doppio_gate(tmp_path: Path) -> None:
     config_path.write_text(tre_flag.format(cf="true", ws="true", i="true"), encoding="utf-8")
     assert rt._ep042_enabled(repo_root=str(tmp_path)) is True
 
-    # Fail-closed: config assente non solleva e non apre.
+    # Fail-closed: a missing config does not raise and does not open.
     assert rt._ep042_enabled(repo_root=str(tmp_path / "vuota")) is False
 
 

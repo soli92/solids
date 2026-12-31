@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
 """
-session_id.py — resolver canonico del session_id per la factory.
+session_id.py — canonical resolver of the session_id for the factory.
 
-Ordine di risoluzione (US-308, EP-069):
-  1. CLAUDE_CODE_SESSION_ID — variabile d'ambiente impostata da Claude Code
-     in CLI e VS Code; UUID completo della chat corrente.
-  2. UUID dallo scratchpad — il path dello scratchpad di sessione contiene
-     l'UUID come ultimo segmento prima di «scratchpad»; viene estratto dalla
-     variabile CLAUDE_CODE_SCRATCHPAD se presente, altrimenti dal path corrente.
-  3. uuid4 generato — fallback: la chat non e' riconoscibile dai canali
-     istituzionali; viene generato un UUID casuale e il fatto viene dichiarato
-     su stderr (o nel campo «source» con --json).
+Resolution order (US-308, EP-069):
+  1. CLAUDE_CODE_SESSION_ID — environment variable set by Claude Code
+     in CLI and VS Code; full UUID of the current chat.
+  2. UUID from the scratchpad — the session scratchpad path contains
+     the UUID as the last segment before "scratchpad"; it is extracted from the
+     CLAUDE_CODE_SCRATCHPAD variable if present, otherwise from the current path.
+  3. generated uuid4 — fallback: the chat is not recognizable from the
+     institutional channels; a random UUID is generated and the fact is declared
+     on stderr (or in the "source" field with --json).
 
-Il modulo NON persiste nulla: e' un resolver puro. La persistenza (seen file,
-claim in active-sessions.yaml) e' responsabilita' del chiamante.
+The module does NOT persist anything: it is a pure resolver. Persistence (seen file,
+claim in active-sessions.yaml) is the responsibility of the caller.
 
 API:
   resolve_session_id() -> tuple[str, str]
-      Ritorna (uuid_str, source) dove source e' uno di:
-        "env"        — da CLAUDE_CODE_SESSION_ID
-        "scratchpad" — estratto dal path dello scratchpad
+      Returns (uuid_str, source) where source is one of:
+        "env"        — from CLAUDE_CODE_SESSION_ID
+        "scratchpad" — extracted from the scratchpad path
         "generated"  — uuid4, fallback
 
 CLI:
   python3 tools/session/session_id.py [--short] [--json]
-    --short  stampa solo i primi 8 caratteri (usato come claim_id)
-    --json   stampa {"id": ..., "source": ..., "short": ...}
-    se source == "generated" emette avviso su stderr anche senza --json
+    --short  prints only the first 8 characters (used as claim_id)
+    --json   prints {"id": ..., "source": ..., "short": ...}
+    if source == "generated" it emits a warning on stderr even without --json
 
-Cross-platform: stdlib pura, nessun «:» nei nomi file generati.
+Cross-platform: pure stdlib, no ":" in the generated file names.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ import sys
 import uuid as _uuid_mod
 from typing import Tuple
 
-# Regex per estrarre UUID v4 da un path qualsiasi.
+# Regex to extract a UUID v4 from any path.
 _UUID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
     re.IGNORECASE,
@@ -48,11 +48,11 @@ _UUID_RE = re.compile(
 
 def _uuid_from_scratchpad() -> str | None:
     """
-    Tenta di estrarre l'UUID della sessione dal path dello scratchpad.
+    Try to extract the session UUID from the scratchpad path.
 
-    Claude Code imposta CLAUDE_CODE_SCRATCHPAD (o equivalente); se assente
-    tenta anche la variabile generica TMPDIR / scratchpad noto.
-    Il pattern atteso e': .../scratchpad/<uuid>/scratchpad o .../session-<uuid>/...
+    Claude Code sets CLAUDE_CODE_SCRATCHPAD (or equivalent); if absent
+    it also tries the generic TMPDIR / known scratchpad variable.
+    The expected pattern is: .../scratchpad/<uuid>/scratchpad or .../session-<uuid>/...
     """
     candidates = [
         os.environ.get("CLAUDE_CODE_SCRATCHPAD", ""),
@@ -61,7 +61,7 @@ def _uuid_from_scratchpad() -> str | None:
     for path in candidates:
         if not path:
             continue
-        # Cerca UUID seguito da /scratchpad o come penultimo segmento prima di scratchpad
+        # Look for a UUID followed by /scratchpad or as the second-to-last segment before scratchpad
         # Es.: /private/tmp/claude-501/.../960d764c-ffc0-4876-97bc-974e6ffebf3f/scratchpad
         m = _UUID_RE.search(path)
         if m:
@@ -71,14 +71,14 @@ def _uuid_from_scratchpad() -> str | None:
 
 def resolve_session_id() -> Tuple[str, str]:
     """
-    Risolve il session_id della sessione corrente.
+    Resolve the session_id of the current session.
 
-    Ritorna:
+    Return:
         (session_id: str, source: str)
         source in {"env", "scratchpad", "generated"}
 
-    Se source == "generated" il chiamante dovrebbe avvisare l'utente
-    (cooperare con il log su stderr e' opzionale: e' responsabilita' del CLI).
+    If source == "generated" the caller should warn the user
+    (cooperating with the stderr log is optional: it is the CLI's responsibility).
     """
     # Priorita' 1: variabile d'ambiente istituzionale
     env_id = os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
@@ -109,7 +109,7 @@ def _main() -> None:
     parser.add_argument(
         "--short",
         action="store_true",
-        help="Stampa solo i primi 8 caratteri (claim_id per active-sessions.yaml).",
+        help="Print only the first 8 characters (claim_id for active-sessions.yaml).",
     )
     parser.add_argument(
         "--json",
@@ -123,7 +123,7 @@ def _main() -> None:
     short_id = session_id[:8]
 
     if source == "generated":
-        # Avviso su stderr: la chat non e' riconoscibile dai canali istituzionali
+        # Warning on stderr: the chat is not recognizable from the institutional channels
         sys.stderr.write(
             f"[session_id] source=generated: CLAUDE_CODE_SESSION_ID non impostato "
             f"e scratchpad non rilevato. UUID casuale: {session_id[:8]}...\n"

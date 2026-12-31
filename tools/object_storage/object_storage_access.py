@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
-"""Accesso agli oggetti dei bucket S3-compatibili con le credenziali di un file env locale (capability
+"""Access to the objects of S3-compatible buckets with the credentials of a local env file (capability
 object_storage_access, opt-in).
 
-Sottocomandi (output JSON su stdout, diagnostica su stderr):
+Subcommands (JSON output on stdout, diagnostics on stderr):
 
-  targets [--env ENV]                               registro + stato credenziali, nessuna connessione
-  check   ENV TARGET                                credenziali, raggiungibilita' del bucket, TLS
+  targets [--env ENV]                               registry + credentials status, no connection
+  check   ENV TARGET                                credentials, bucket reachability, TLS
   list    ENV TARGET [--prefix P] [--no-recursive] [--max N]
-                                                    oggetti (chiave, dimensione, data, etag)
-  stat    ENV TARGET --object K                     metadati di un oggetto
-  download ENV TARGET --object K [--dest D]         file singolo, o cartella se K termina con /
-  presign ENV TARGET --object K [--expires S]       link pre-firmato di lettura
-  renew-link --url U [--expires S]                  nuovo link pre-firmato per lo stesso oggetto
+                                                    objects (key, size, date, etag)
+  stat    ENV TARGET --object K                     metadata of an object
+  download ENV TARGET --object K [--dest D]         single file, or folder if K ends with /
+  presign ENV TARGET --object K [--expires S]       presigned read link
+  renew-link --url U [--expires S]                  new presigned link for the same object
   upload  ENV TARGET --file F [--object K] --dry-run
   upload  ENV TARGET --file F [--object K] --commit --token T --human-gate-approved [--confirm-env ENV]
   delete  ENV TARGET --object K --dry-run
   delete  ENV TARGET --object K --commit --token T --human-gate-approved [--confirm-env ENV]
 
-TARGET e' il bucket logico del registro; --bucket usa un altro bucket con le stesse credenziali.
+TARGET is the logical bucket of the registry; --bucket uses another bucket with the same credentials.
 
-Capability spenta (`object_storage_access.enabled: false` o chiave assente): messaggio esplicito su stdout
-(`capability_disabled`), exit 0, nessuna connessione e nessun import di boto3.
+Capability off (`object_storage_access.enabled: false` or key absent): explicit message on stdout
+(`capability_disabled`), exit 0, no connection and no import of boto3.
 
-Scritture (upload, delete): SPENTE per default (`object_storage_access.write.enabled: false`, errore
-`write_disabled`). Se accese, sempre in due passi. --dry-run legge lo stato dell'oggetto (assente, da
-sovrascrivere, da cancellare), registra la scrittura pendente e stampa il token. --commit la esegue solo con
-lo stesso file e lo stesso oggetto, con un token valido e non scaduto, con --human-gate-approved (il si'
-esplicito di una persona dopo il dry-run: lo dichiara chi invoca, mai un subagente) e solo se l'etag
-dell'oggetto non e' cambiato dal dry-run; prima salva una copia dell'oggetto precedente, dopo rilegge e
-aggiunge una riga all'audit JSONL (append-only). Gli ambienti in `read_only_envs` rifiutano upload e delete
-prima di connettersi, dry-run compreso; su quelli in `protected_envs` il commit richiede anche
---confirm-env e i download non vanno in raw/, wiki/, deliverables/, management/ o memory/.
+Writes (upload, delete): OFF by default (`object_storage_access.write.enabled: false`, error
+`write_disabled`). If on, always in two steps. --dry-run reads the state of the object (absent, to
+overwrite, to delete), records the pending write and prints the token. --commit runs it only with
+the same file and the same object, with a valid and unexpired token, with --human-gate-approved (the
+explicit yes of a person after the dry-run: declared by whoever invokes, never by a subagent) and only if the etag
+of the object has not changed since the dry-run; it first saves a copy of the previous object, afterwards re-reads and
+adds a row to the JSONL audit (append-only). Environments in `read_only_envs` refuse upload and delete
+before connecting, dry-run included; on those in `protected_envs` the commit also requires
+--confirm-env and downloads do not go into raw/, wiki/, deliverables/, management/ or memory/.
 
-TLS: verificato per default. Con `ca_file` nel registro (PEM non versionato) si usa quella catena; senza,
-vale il bundle di sistema. `verify_tls: false` sull'endpoint e' ammesso solo se scritto esplicitamente e
-produce un avviso (stderr e campo `warning`, `tls_verified: false`). Le richieste sono firmate (SigV4): le
-chiavi non viaggiano.
+TLS: verified by default. With `ca_file` in the registry (unversioned PEM) that chain is used; without it,
+the system bundle applies. `verify_tls: false` on the endpoint is allowed only if written explicitly and
+produces a warning (stderr and `warning` field, `tls_verified: false`). Requests are signed (SigV4): the
+keys do not travel.
 
-Exit code: 0 ok | 1 uso/config | 2 connessione/autenticazione | 4 gate (write spento, token, TTL, conferma
-ambiente, oggetto cambiato, ambiente in sola lettura, gate umano) | 5 errore S3 (oggetto assente, permesso
-negato) | 6 timeout
+Exit code: 0 ok | 1 usage/config | 2 connection/authentication | 4 gate (write off, token, TTL, environment
+confirmation, object changed, read-only environment, human gate) | 5 S3 error (object absent, permission
+denied) | 6 timeout
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ DEFAULTS: dict[str, Any] = {
     "env_file": ".env.object-storage",
     "registry": "tools/object_storage/storage-targets.yaml",
     "protected_envs": ["prod"],
-    "read_only_envs": ["prod"],         # nessuna scrittura, nemmeno il dry-run
+    "read_only_envs": ["prod"],         # no write, not even the dry-run
     "pending_ttl_minutes": 30,
     "state_dir": ".object-storage-state",
     "download_dir": ".object-storage-state/downloads",
@@ -83,14 +83,14 @@ DEFAULTS: dict[str, Any] = {
     "list_max_keys": 1000,
     "connect_timeout_s": 15,
     "read_timeout_s": 60,
-    # La scrittura e' una scelta esplicita: spenta per default.
+    # Writing is an explicit choice: off by default.
     "write": {"enabled": False},
 }
 
-# Cartelle versionate della factory: su un ambiente protetto i download non ci finiscono.
+# Versioned folders of the factory: on a protected environment downloads do not end up there.
 _PROTECTED_DEST_DIRS = ("raw", "wiki", "deliverables", "management", "memory")
 
-# Parametri response-* di un link pre-firmato -> argomenti di get_object.
+# response-* parameters of a presigned link -> get_object arguments.
 _RESPONSE_PARAMS = {
     "response-content-disposition": "ResponseContentDisposition",
     "response-content-type": "ResponseContentType",
@@ -119,7 +119,7 @@ class ToolError(Exception):
 # ---------------------------------------------------------------------------
 
 def parse_env_file(path: Path) -> dict[str, str]:
-    """KEY=VALUE senza interpretazione shell; apici esterni rimossi, nessun taglio dei commenti in linea."""
+    """KEY=VALUE without shell interpretation; outer quotes removed, no cutting of inline comments."""
     values: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
@@ -137,7 +137,7 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 
 def load_config(root: Path) -> dict[str, Any]:
-    import yaml  # import pigro: il modulo resta leggero all'import
+    import yaml  # lazy import: the module stays light on import
 
     data = yaml.safe_load((root / "factory.config.yaml").read_text(encoding="utf-8")) or {}
     cfg = copy.deepcopy(DEFAULTS)
@@ -165,7 +165,7 @@ def load_registry(root: Path, cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def env_values(root: Path, cfg: dict[str, Any]) -> dict[str, str]:
-    """Valori del file env; le variabili di processo valgono solo dove il file non le ha."""
+    """Values of the env file; process variables count only where the file does not have them."""
     path = root / cfg["env_file"]
     values = dict(os.environ)
     if path.is_file():
@@ -205,7 +205,7 @@ def resolve_target(root: Path, cfg: dict[str, Any], registry: dict[str, Any], va
                             hint="il PEM non e' versionato: copiarlo in locale oppure correggere il percorso")
         verify: bool | str = str(ca_path)
     else:
-        verify = endpoint.get("verify_tls", True) is not False   # solo `false` esplicito spegne la verifica
+        verify = endpoint.get("verify_tls", True) is not False   # only an explicit `false` turns the verification off
         if verify is False:
             warning = TLS_OFF_WARNING
     resolved = {
@@ -234,7 +234,7 @@ def resolve_target(root: Path, cfg: dict[str, Any], registry: dict[str, Any], va
 
 
 def public_target(resolved: dict[str, Any]) -> dict[str, Any]:
-    """Il target senza valori sensibili (le credenziali restano nomi di variabile)."""
+    """The target without sensitive values (credentials remain variable names)."""
     out = {k: v for k, v in resolved.items() if k != "verify"}
     if isinstance(resolved.get("verify"), str):
         out["ca_file"] = resolved["verify"]
@@ -246,7 +246,7 @@ def public_target(resolved: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def _make_client(resolved: dict[str, Any], access: str, secret: str, cfg: dict[str, Any]):  # pragma: no cover
-    """Unico punto che importa boto3; i test lo sostituiscono con un client finto."""
+    """The only place that imports boto3; tests replace it with a fake client."""
     try:
         import boto3
         from botocore.config import Config
@@ -260,7 +260,7 @@ def _make_client(resolved: dict[str, Any], access: str, secret: str, cfg: dict[s
         "read_timeout": cfg["read_timeout_s"],
         "retries": {"max_attempts": 2, "mode": "standard"},
     }
-    # Alcuni server S3-compatibili rifiutano i checksum aggiuntivi che boto3 >= 1.36 manda di default.
+    # Some S3-compatible servers reject the additional checksums that boto3 >= 1.36 sends by default.
     try:
         config = Config(**base, request_checksum_calculation="when_required",
                         response_checksum_validation="when_required")
@@ -294,8 +294,8 @@ def _scrub(text: str, secrets: dict[str, str] | None) -> str:
 
 
 def classify(exc: Exception, secrets: dict[str, str] | None) -> ToolError:
-    """Eccezione boto3/botocore -> ToolError con exit code del contratto. Per nome di classe: i test
-    non dipendono da botocore."""
+    """boto3/botocore exception -> ToolError with the exit code of the contract. By class name: tests
+    do not depend on botocore."""
     name = type(exc).__name__
     message = _scrub(str(exc), secrets)
     response = getattr(exc, "response", None)
@@ -320,7 +320,7 @@ def classify(exc: Exception, secrets: dict[str, str] | None) -> ToolError:
 
 
 def head(client, bucket: str, key: str, secrets: dict[str, str] | None) -> dict[str, Any] | None:
-    """Metadati dell'oggetto, None se non esiste."""
+    """Metadata of the object, None if it does not exist."""
     try:
         resp = client.head_object(Bucket=bucket, Key=key)
     except Exception as exc:  # noqa: BLE001 - classificata subito sotto
@@ -361,7 +361,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def _safe_join(base: Path, relative: str) -> Path:
-    """base/relative senza uscire da base (chiavi con '..' o assolute rifiutate)."""
+    """base/relative without leaving base (keys with '..' or absolute are rejected)."""
     parts = [p for p in relative.replace("\\", "/").split("/") if p not in ("", ".")]
     if any(p == ".." for p in parts) or not parts:
         raise ToolError(EXIT_USAGE, "unsafe_key", f"chiave non scaricabile in modo sicuro: {relative}")
@@ -386,7 +386,7 @@ def _operator(root: Path) -> str:
 
 
 def emit(root: Path, cfg: dict[str, Any], payload: dict[str, Any], spill_key: str | None = None) -> None:
-    """JSON su stdout; oltre 32 KiB il campo spill_key va su file in state_dir e resta il path."""
+    """JSON on stdout; beyond 32 KiB the spill_key field goes to a file in state_dir and the path remains."""
     text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
     if spill_key and len(text.encode("utf-8")) > MAX_STDOUT_BYTES and spill_key in payload:
         state = root / cfg["state_dir"]
@@ -412,7 +412,7 @@ def cmd_targets(root: Path, cfg: dict[str, Any], args) -> int:
         for target in env_entry.get("targets") or {}:
             try:
                 rows.append(public_target(resolve_target(root, cfg, registry, values, env, target)))
-            except ToolError as err:   # un target mal configurato non nasconde gli altri
+            except ToolError as err:   # a misconfigured target does not hide the others
                 rows.append({"env": env, "target": target, "error": err.payload["error"],
                              "message": err.payload["message"]})
     if args.env and not rows:
@@ -564,7 +564,7 @@ def cmd_download(root: Path, cfg: dict[str, Any], args) -> int:
         try:
             item["path"] = str(Path(item["path"]).resolve().relative_to(root.resolve())).replace("\\", "/")
         except ValueError:
-            pass  # fuori dalla factory: resta il path assoluto
+            pass  # outside the factory: the absolute path stays
     emit(root, cfg, {"ok": True, "target": public_target(resolved), "object": key, "count": len(files),
                      "files": files}, spill_key="files")
     return EXIT_OK
@@ -616,7 +616,7 @@ def parse_presigned(url: str) -> dict[str, Any]:
             info["expires_at"] = _iso(expires_at)
             info["expired"] = expires_at <= _now()
         except ValueError:
-            info["expired"] = True  # data illeggibile: il link non e' utilizzabile, va rinnovato
+            info["expired"] = True  # unreadable date: the link is not usable, it must be renewed
     return info
 
 
@@ -762,7 +762,7 @@ def _write_commit(root, cfg, values, resolved, request, args) -> int:
         raise
     except Exception as exc:  # noqa: BLE001
         raise classify(exc, secrets) from exc
-    path.unlink()  # token monouso: consumato anche se la verifica sotto fallisce
+    path.unlink()  # single-use token: consumed even if the check below fails
     after = head(client, bucket, key, secrets)
     if request["action"] == "upload":
         verified = after is not None and after["size"] == request["size"]
@@ -792,42 +792,42 @@ def _write_commit(root, cfg, values, resolved, request, args) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Accesso agli oggetti dei bucket S3-compatibili")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]),
-                        help="root della factory (default: dedotta dal path dello script)")
+                        help="factory root (default: derived from the script path)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("targets", help="registro e stato delle credenziali")
+    p = sub.add_parser("targets", help="registry and credentials status")
     p.add_argument("--env")
 
     def env_target(p: argparse.ArgumentParser) -> None:
-        p.add_argument("env", help="ambiente del registro")
-        p.add_argument("target", help="bucket logico del registro")
-        p.add_argument("--bucket", help="altro bucket con le credenziali del target")
+        p.add_argument("env", help="registry environment")
+        p.add_argument("target", help="logical bucket of the registry")
+        p.add_argument("--bucket", help="another bucket with the target credentials")
 
-    p = sub.add_parser("check", help="credenziali e raggiungibilita' del bucket")
+    p = sub.add_parser("check", help="credentials and bucket reachability")
     env_target(p)
 
-    p = sub.add_parser("list", help="elenca gli oggetti")
+    p = sub.add_parser("list", help="list the objects")
     env_target(p)
     p.add_argument("--prefix", default="")
     p.add_argument("--no-recursive", action="store_true")
     p.add_argument("--max", type=int)
 
-    p = sub.add_parser("stat", help="metadati di un oggetto")
+    p = sub.add_parser("stat", help="metadata of an object")
     env_target(p)
     p.add_argument("--object", required=True)
 
-    p = sub.add_parser("download", help="scarica un oggetto, o una cartella se termina con /")
+    p = sub.add_parser("download", help="download an object, or a folder if it ends with /")
     env_target(p)
     p.add_argument("--object", required=True)
     p.add_argument("--dest")
 
-    p = sub.add_parser("presign", help="link pre-firmato di lettura")
+    p = sub.add_parser("presign", help="presigned read link")
     env_target(p)
     p.add_argument("--object", required=True)
     p.add_argument("--expires", type=int)
 
     for name in ("upload", "delete"):
-        p = sub.add_parser(name, help=f"{name} con dry-run e commit")
+        p = sub.add_parser(name, help=f"{name} with dry-run and commit")
         env_target(p)
         if name == "upload":
             p.add_argument("--file", required=True)
@@ -840,9 +840,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--token")
         p.add_argument("--confirm-env")
         p.add_argument("--human-gate-approved", action="store_true",
-                       help="il si' esplicito di una persona dopo il dry-run (mai passato da un subagente)")
+                       help="the explicit yes of a person after the dry-run (never given by a subagent)")
 
-    p = sub.add_parser("renew-link", help="nuovo link pre-firmato per l'oggetto di un URL")
+    p = sub.add_parser("renew-link", help="new presigned link for the object of a URL")
     p.add_argument("--url", required=True)
     p.add_argument("--expires", type=int)
     return parser

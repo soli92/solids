@@ -1,2 +1,2 @@
 # voice/vad — Voice Activity Detection + endpointing
-# Dipendenze: webrtcvad-wheels, silero-vad — importate lazily nei sottomoduli
+# Dependencies: webrtcvad-wheels, silero-vad — imported lazily in the submodules

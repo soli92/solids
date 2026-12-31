@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// derivation-matrix.mjs — Asse D: matrice di derivazione oracolo (A) <-> target (B).
+// derivation-matrix.mjs — Axis D: derivation matrix oracle (A) <-> target (B).
 //
 //   node tools/migration/derivation-matrix.mjs --oracle <slug-A> --target <slug-B>
-//        [--join-by path|name] [--fork <commit-ish> | --since <data>] [--oracle-repo <path>]
+//        [--join-by path|name] [--fork <commit-ish> | --since <date>] [--oracle-repo <path>]
 //        [--artifacts-home <dir>] [--factory-root <dir>] [--json] [--no-write]
 //
-// Legge i due import-map.json (asse A) e produce derivation-matrix.json nella cartella
-// dello slug target:
-//   onlyInA   -> ramo PORTING          inBoth    -> ramo AUDIT
-//   onlyInB   -> nuovo o orfano: verifica esplicita
-//   divergent -> in entrambi, ma l'oracolo e' cambiato dopo il fork: GATE UMANO
+// It reads the two import-map.json (axis A) and produces derivation-matrix.json in the folder
+// of the target slug:
+//   onlyInA   -> PORTING branch        inBoth    -> AUDIT branch
+//   onlyInB   -> new or orphan: explicit verification
+//   divergent -> in both, but the oracle changed after the fork: HUMAN GATE
 //
-// Il punto di fork e' SOLO input umano: mai dedotto (niente merge-base). Senza
-// --fork/--since la matrice di presenza e' completa ma la deriva resta
-// `gated:fork-point-missing` e il verdetto non puo' essere `consolidated`.
+// The fork point is ONLY human input: never deduced (no merge-base). Without
+// --fork/--since the presence matrix is complete but the drift stays
+// `gated:fork-point-missing` and the verdict cannot be `consolidated`.
 //
-// `--join-by name` appaia per basename quando la migrazione ha riorganizzato il layout;
-// un basename con piu' candidati su un lato NON viene appaiato: finisce in `ambiguous[]`,
-// gate umano. Ogni coppia porta `contentEqual` (hash con fine riga normalizzata).
+// `--join-by name` pairs by basename when the migration reorganized the layout;
+// a basename with more than one candidate on a side is NOT paired: it ends up in `ambiguous[]`,
+// human gate. Every pair carries `contentEqual` (hash with normalized line endings).
 //
-// SOLA LETTURA: con il fork esegue solo `git log` sull'oracolo.
+// READ-ONLY: with the fork it only runs `git log` on the oracle.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +30,7 @@ import { loadMigrationConfig, parseArgs, isMain } from './lib/config.mjs';
 
 const base = (k) => k.split('/').pop();
 
-/** Carica e valida un import-map.json. Fail-closed. */
+/** Load and validate an import-map.json. Fail-closed. */
 export function loadImportMap(guard, slug) {
   const abs = guard.resolveOutputPath(slug, 'A');
   if (!fs.existsSync(abs)) {
@@ -43,7 +43,7 @@ export function loadImportMap(guard, slug) {
   return map;
 }
 
-/** File dell'oracolo cambiati dopo il fork, relativi alla root dell'oracolo. Sola lettura. */
+/** Oracle files changed after the fork, relative to the oracle root. Read-only. */
 export function changedInOracle(oracleRepo, { fork, since }) {
   const run = (args) => execFileSync('git', ['-C', oracleRepo, ...args], { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   if (fork) {
@@ -139,8 +139,8 @@ export function computeDerivation(mapA, mapB, { joinBy = 'path', changed = null,
     ambiguous,
     driftStatus,
     forkPoint,
-    // Cambiati nell'oracolo dopo il fork che NON hanno un corrispettivo appaiato: da guardare
-    // (con join per nome finiscono qui i file ambigui modificati).
+    // Changed in the oracle after the fork that do NOT have a paired counterpart: to be looked at
+    // (with a join by name the ambiguous modified files end up here).
     changedUnpaired: changed ? [...changed].filter((f) => hashA.has(f) && !pairs.some((p) => p.a === f)).sort() : [],
     summary: {
       a: aKeys.length,

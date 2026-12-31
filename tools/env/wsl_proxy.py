@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
-"""wsl_proxy.py — proxy lato Windows per raggiungere da WSL gli host interni dietro la VPN aziendale.
+"""wsl_proxy.py — Windows-side proxy to reach from WSL the internal hosts behind the corporate VPN.
 
-Con la VPN attiva, gli host interni (ambienti di test, collaudo e simili) rispondono ai processi Windows ma
-non a quelli di WSL. Questo comando avvia sul Python di Windows un piccolo proxy (`winproxy.py`) in
-ascolto solo su 127.0.0.1; in WSL (networkingMode=mirrored) curl, npm e il browser di Playwright ci
-passano e il traffico esce dalla rete di Windows. Guida completa: `tools/README-wsl-vpn.md`.
+With the VPN on, internal hosts (test, acceptance environments and the like) answer Windows processes but
+not WSL ones. This command starts on the Windows Python a small proxy (`winproxy.py`) listening only on
+127.0.0.1; in WSL (networkingMode=mirrored) curl, npm and the Playwright browser go through it
+and the traffic leaves through the Windows network. Full guide: `tools/README-wsl-vpn.md`.
 
-Sotto-comandi:
-  start  [--port N]             avvia il proxy (idempotente: se e' gia' attivo lo riporta e basta).
-                                Porta di default 18765; se occupata prova le successive (fino a +20).
-  stop   [--force]              ferma il proxy avviato da questo comando. Rifiuta se ha connessioni
-                                aperte (qualcuno lo sta usando), salvo --force.
-  status [--url U] [--no-check] stato del proxy e prova di raggiungibilita' di un host interno via proxy.
-                                Senza --url ne' WSL_PROXY_CHECK_URL la prova si salta e lo si dichiara.
-  env    [--port N]             righe `export` per la shell: HTTPS_PROXY/HTTP_PROXY/NO_PROXY e, se
-                                presenti, le librerie per Chromium di Playwright (LD_LIBRARY_PATH).
-                                Uso: eval "$(python3 tools/env/wsl_proxy.py env)"
+Subcommands:
+  start  [--port N]             starts the proxy (idempotent: if it is already active it just reports it).
+                                Default port 18765; if busy it tries the following ones (up to +20).
+  stop   [--force]              stops the proxy started by this command. It refuses if it has open
+                                connections (someone is using it), unless --force.
+  status [--url U] [--no-check] proxy state and a reachability probe of an internal host through the proxy.
+                                Without --url nor WSL_PROXY_CHECK_URL the probe is skipped and declared.
+  env    [--port N]             `export` lines for the shell: HTTPS_PROXY/HTTP_PROXY/NO_PROXY and, if
+                                present, the libraries for Playwright's Chromium (LD_LIBRARY_PATH).
+                                Usage: eval "$(python3 tools/env/wsl_proxy.py env)"
   playwright-config BASE [--port N]
-                                scrive accanto a BASE una config `<nome>.proxy.local.ts` che estende BASE
-                                con `use.proxy`. I file `*.proxy.local.ts` sono ignorati da git.
+                                writes next to BASE a `<name>.proxy.local.ts` config that extends BASE
+                                with `use.proxy`. The `*.proxy.local.ts` files are ignored by git.
 
-Opzioni comuni: --json (risultato in JSON su stdout). Diagnostica su stderr.
-Exit: 0 ok; 1 esito negativo (proxy non attivo, in uso, host non raggiungibile); 2 errore
-(non e' WSL, Python di Windows assente, rete WSL non mirrored, comando in timeout).
+Common options: --json (result as JSON on stdout). Diagnostics on stderr.
+Exit: 0 ok; 1 negative outcome (proxy not active, in use, host not reachable); 2 error
+(not WSL, Windows Python missing, WSL network not mirrored, command timed out).
 
-Nessun percorso o nome utente cablato: Python, cartella temporanea e profilo di Windows si leggono a
-runtime. Variabili facoltative: WSL_PROXY_WINDOWS_PYTHON (python.exe da usare, percorso Windows o WSL),
-WSL_PROXY_CHECK_URL (host della prova di status), WSL_PROXY_STATE_DIR (dove salvare lo stato).
-Nessuna credenziale letta o scritta.
+No hard-wired path or user name: Python, temporary folder and Windows profile are read at
+runtime. Optional variables: WSL_PROXY_WINDOWS_PYTHON (python.exe to use, Windows or WSL path),
+WSL_PROXY_CHECK_URL (host of the status probe), WSL_PROXY_STATE_DIR (where to save the state).
+No credential read or written.
 
-Un solo proxy per Windows: lo stato e' per utente WSL (o per WSL_PROXY_STATE_DIR), ma con networkingMode=mirrored
-la porta su 127.0.0.1 e' quella di Windows, condivisa da tutte le distro. Per questo start, prima di avviarne uno
-nuovo, cerca fra i processi di Windows un winproxy.py gia' avviato da questo comando (anche da un'altra distro o
-con un'altra cartella di stato) e, se ascolta, lo adotta invece di aprire una seconda porta. stop di una distro
-ferma il proxy anche per le altre: per questo rifiuta se ci sono connessioni aperte.
+One proxy per Windows: the state is per WSL user (or per WSL_PROXY_STATE_DIR), but with networkingMode=mirrored
+the port on 127.0.0.1 is the Windows one, shared by all the distros. For this reason start, before starting a new
+one, looks among the Windows processes for a winproxy.py already started by this command (even from another distro or
+with another state folder) and, if it listens, adopts it instead of opening a second port. stop from one distro
+stops the proxy for the others too: for this reason it refuses if there are open connections.
 """
 from __future__ import annotations
 
@@ -52,23 +52,23 @@ from pathlib import Path
 
 DEFAULT_PORT = 18765
 PORT_TRIES = 20
-# Nessun host di prova cablato: dipende dalla rete di chi usa la factory (--url o WSL_PROXY_CHECK_URL).
+# No hard-wired probe host: it depends on the network of whoever uses the factory (--url or WSL_PROXY_CHECK_URL).
 PROXY_SCRIPT = Path(__file__).resolve().parent / "winproxy.py"
 WIN_SUBDIR = "factory-wsl-proxy"
 CMD_TIMEOUT = 30
-START_WAIT = 10  # secondi di attesa perche' il proxy appena avviato ascolti
+START_WAIT = 10  # seconds to wait for the just-started proxy to listen
 SYSLIBS = Path.home() / ".cache/ms-playwright/syslibs/root/usr/lib/x86_64-linux-gnu"
 
 
 class ToolError(Exception):
-    """Errore che termina il comando con exit 2."""
+    """Error that ends the command with exit 2."""
 
 
 # --------------------------------------------------------------------------- comandi esterni
 
 def run_status(cmd: list[str], timeout: int = CMD_TIMEOUT) -> tuple[int, str, str]:
-    """Esegue un comando (lista, niente shell) e ritorna (exit, stdout, stderr); errore solo su timeout o assenza."""
-    # i .exe di Windows lanciati da una cartella WSL avvisano del percorso UNC: si parte da /mnt/c se c'e'
+    """Run a command (list, no shell) and return (exit, stdout, stderr); error only on timeout or absence."""
+    # Windows .exe launched from a WSL folder warn about the UNC path: start from /mnt/c if present
     cwd = "/mnt/c" if cmd[0].endswith(".exe") and os.path.isdir("/mnt/c") else None
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
@@ -102,18 +102,18 @@ def wslpath(path: str, to_windows: bool = False) -> str:
 
 
 def win_cmdline(exe: str, args: list[str], log: str) -> str:
-    """Riga di comando cmd.exe che lancia exe con args e manda stdout e stderr nel log."""
+    """cmd.exe command line that launches exe with args and sends stdout and stderr to the log."""
     q = lambda s: f'"{s}"' if (" " in s or "\\" in s) else s  # noqa: E731
     inner = " ".join([q(exe), *(q(x) for x in args)])
     return f'cmd.exe /d /c "{inner} > "{log}" 2>&1"'
 
 
 def spawn_hidden(exe: str, args: list[str], log: str, cwd: str) -> int:
-    """Avvia un processo Windows staccato da WSL e senza finestra; ritorna il PID (di cmd.exe).
+    """Start a Windows process detached from WSL and without a window; return the PID (of cmd.exe).
 
-    Win32_Process.Create non fa ereditare handle al figlio: con Start-Process e la redirezione l'interop
-    di WSL resterebbe appesa finche' il proxy vive. Il processo appartiene a Windows e sopravvive alla
-    chiusura della shell WSL.
+    Win32_Process.Create does not make the child inherit handles: with Start-Process and the redirection the WSL
+    interop would hang as long as the proxy lives. The process belongs to Windows and survives the
+    closing of the WSL shell.
     """
     out = powershell(
         "$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; "
@@ -141,7 +141,7 @@ def is_wsl() -> bool:
 
 
 def windows_env() -> dict[str, str]:
-    """%TEMP% e %USERPROFILE% di Windows, letti in una sola chiamata."""
+    """Windows %TEMP% and %USERPROFILE%, read in a single call."""
     out = run(["cmd.exe", "/c", "echo %TEMP%& echo %USERPROFILE%"]).strip().splitlines()
     if len(out) < 2 or "%" in out[0]:
         raise ToolError("cmd.exe non ha restituito %TEMP% e %USERPROFILE%")
@@ -149,9 +149,9 @@ def windows_env() -> dict[str, str]:
 
 
 def pick_python(where_output: str) -> tuple[str, list[str]] | None:
-    """Sceglie l'interprete dall'output di `where python py`: python.exe vero, poi il launcher py.exe.
+    """Pick the interpreter from the output of `where python py`: the real python.exe, then the py.exe launcher.
 
-    Gli alias del Microsoft Store (cartella WindowsApps) sono esclusi: senza Python installato aprono lo Store.
+    The Microsoft Store aliases (WindowsApps folder) are excluded: without Python installed they open the Store.
     """
     lines = [l.strip() for l in where_output.splitlines() if l.strip().lower().endswith(".exe")]
     real = [l for l in lines if "\\windowsapps\\" not in l.lower()]
@@ -165,12 +165,12 @@ def pick_python(where_output: str) -> tuple[str, list[str]] | None:
 
 
 def windows_python() -> tuple[str, list[str]]:
-    """Percorso Windows del Python da usare e argomenti iniziali."""
+    """Windows path of the Python to use and initial arguments."""
     forced = os.environ.get("WSL_PROXY_WINDOWS_PYTHON")
     if forced:
         return (wslpath(forced, to_windows=True) if forced.startswith("/") else forced), []
-    # `where` esce 1 se anche uno solo dei nomi manca (python.exe senza py.exe con conda, scoop, winget):
-    # i percorsi trovati sono comunque su stdout, e si sceglie solo fra quelli (mai dallo stderr)
+    # `where` exits 1 if even one of the names is missing (python.exe without py.exe with conda, scoop, winget):
+    # the paths found are on stdout anyway, and only those are chosen from (never from stderr)
     _, out, _ = run_status(["cmd.exe", "/c", "where python py"])
     found = pick_python(out)
     if not found:
@@ -180,7 +180,7 @@ def windows_python() -> tuple[str, list[str]]:
 
 
 def networking_mode(wslconfig_text: str) -> str:
-    """networkingMode della sezione [wsl2] di .wslconfig ('nat' se non dichiarato)."""
+    """networkingMode of the [wsl2] section of .wslconfig ('nat' if not declared)."""
     section = ""
     for raw in wslconfig_text.splitlines():
         line = raw.split("#", 1)[0].strip()
@@ -231,7 +231,7 @@ def clear_state() -> None:
     try:
         state_file().unlink()
     except FileNotFoundError:
-        pass  # gia' assente: niente da pulire
+        pass  # already absent: nothing to clean
 
 
 def port_listening(port: int, timeout: float = 0.5) -> bool:
@@ -259,22 +259,22 @@ def is_proxy_cmdline(cmdline: str | None) -> bool:
 
 
 def pid_is_ours(state: dict | None) -> bool:
-    """Il processo salvato nello stato esiste ed e' il nostro proxy (senza guardare la porta)."""
+    """The process saved in the state exists and is our proxy (without looking at the port)."""
     if not state or not state.get("pid") or not state.get("port"):
         return False
     return is_proxy_cmdline(process_cmdline(state["pid"]))
 
 
 def is_ours(state: dict | None) -> bool:
-    """Il processo salvato nello stato esiste, e' il nostro proxy e ascolta sulla sua porta."""
+    """The process saved in the state exists, is our proxy and listens on its port."""
     return pid_is_ours(state) and port_listening(state["port"])
 
 
 def parse_running(output: str) -> list[tuple[int, int]]:
-    """(pid, porta) dei winproxy.py avviati da questo comando, dall'elenco `pid<TAB>riga di comando`.
+    """(pid, port) of the winproxy.py started by this command, from the `pid<TAB>command line` list.
 
-    Per ogni porta si tiene il cmd.exe che lo ha lanciato (e' il PID salvato da start: taskkill /T ferma anche
-    il Python figlio); se manca, il python.exe.
+    For every port the cmd.exe that launched it is kept (it is the PID saved by start: taskkill /T also stops
+    the child Python); if missing, the python.exe.
     """
     found: dict[int, tuple[int, bool]] = {}
     for line in output.splitlines():
@@ -289,7 +289,7 @@ def parse_running(output: str) -> list[tuple[int, int]]:
 
 
 def running_proxies() -> list[tuple[int, int]]:
-    """winproxy.py di questo comando in esecuzione su Windows, avviati da qualunque distro o cartella di stato."""
+    """winproxy.py of this command running on Windows, started from any distro or state folder."""
     out = powershell("Get-CimInstance Win32_Process -Filter \"CommandLine LIKE '%" + WIN_SUBDIR + "%winproxy.py%'\" "
                      "| ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }")
     return parse_running(out)
@@ -309,7 +309,7 @@ def established_connections(port: int) -> int:
 
 
 def health(port: int, url: str, timeout: int = 15) -> int | None:
-    """Codice HTTP dell'host interno via proxy (anche 3xx/4xx = raggiungibile); None se non risponde."""
+    """HTTP code of the internal host via proxy (3xx/4xx too = reachable); None if it does not answer."""
     proxy = f"http://127.0.0.1:{port}"
     if shutil.which("curl"):
         try:
@@ -367,7 +367,7 @@ def wait_listening(port: int, seconds: float) -> bool:
 def cmd_start(a) -> int:
     state = load_state()
     if pid_is_ours(state):
-        # processo vivo: se la prova veloce della porta e' scaduta si aspetta, mai un secondo proxy
+        # live process: if the quick port probe timed out we wait, never a second proxy
         if not wait_listening(state["port"], START_WAIT):
             raise ToolError(f"il proxy (pid {state['pid']}) e' vivo ma non ascolta su {state['port']}: "
                             f"vedi {state.get('log', 'il log in %TEMP%')}, poi stop --force e start")
@@ -405,7 +405,7 @@ def cmd_start(a) -> int:
         try:
             kill_tree(pid)
         except ToolError as e:
-            save_state(state)  # non fermato: stop deve poterlo trovare
+            save_state(state)  # not stopped: stop must be able to find it
             raise ToolError(f"il proxy (pid {pid}) non ascolta su {port} dopo {START_WAIT}s e non si e' fermato "
                             f"({e}): stato salvato, usa stop --force; vedi {log_win}") from e
         raise ToolError(f"il proxy (pid {pid}) non ascolta su {port} dopo {START_WAIT}s: fermato. "
@@ -419,7 +419,7 @@ def cmd_start(a) -> int:
 
 def cmd_stop(a) -> int:
     state = load_state()
-    # si guarda il PID, non la porta: una prova di connessione scaduta non vuol dire che il proxy sia morto
+    # the PID is checked, not the port: a timed-out connection probe does not mean the proxy is dead
     if not pid_is_ours(state):
         clear_state()
         emit({"status": "stopped", "was_running": False}, a.json, "proxy non attivo: niente da fermare")
@@ -473,7 +473,7 @@ def resolve_port(a) -> int:
     state = load_state()
     if state and state.get("port"):
         port = int(state["port"])
-        # dopo un riavvio di Windows lo stato resta ma il proxy no: meglio dirlo che dare una porta morta
+        # after a Windows restart the state remains but the proxy does not: better to say so than to hand out a dead port
         if not port_listening(port, timeout=1.0):
             raise ToolError(f"proxy non attivo (porta salvata {port}, nessuno ascolta): "
                             "python3 tools/env/wsl_proxy.py start")
@@ -531,21 +531,21 @@ def cmd_playwright_config(a) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="wsl_proxy.py", description="Proxy lato Windows per raggiungere la VPN da WSL.")
+    p = argparse.ArgumentParser(prog="wsl_proxy.py", description="Windows-side proxy to reach the VPN from WSL.")
     sub = p.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--json", action="store_true", help="risultato in JSON su stdout")
-    s = sub.add_parser("start", parents=[common], help="avvia il proxy (idempotente)")
+    common.add_argument("--json", action="store_true", help="result as JSON on stdout")
+    s = sub.add_parser("start", parents=[common], help="start the proxy (idempotent)")
     s.add_argument("--port", type=int, default=DEFAULT_PORT)
-    s = sub.add_parser("stop", parents=[common], help="ferma il proxy")
-    s.add_argument("--force", action="store_true", help="ferma anche con connessioni aperte")
-    s = sub.add_parser("status", parents=[common], help="stato e prova di raggiungibilita'")
-    s.add_argument("--url", help="host interno da provare (default: WSL_PROXY_CHECK_URL; senza, la prova si salta)")
-    s.add_argument("--no-check", action="store_true", help="solo stato, senza prova di rete")
-    s = sub.add_parser("env", parents=[common], help="righe export per la shell")
+    s = sub.add_parser("stop", parents=[common], help="stop the proxy")
+    s.add_argument("--force", action="store_true", help="stop even with open connections")
+    s = sub.add_parser("status", parents=[common], help="state and reachability probe")
+    s.add_argument("--url", help="internal host to probe (default: WSL_PROXY_CHECK_URL; without it the probe is skipped)")
+    s.add_argument("--no-check", action="store_true", help="state only, without a network probe")
+    s = sub.add_parser("env", parents=[common], help="export lines for the shell")
     s.add_argument("--port", type=int)
-    s = sub.add_parser("playwright-config", parents=[common], help="config Playwright locale con il proxy")
-    s.add_argument("base", help="config Playwright di partenza (es. tests/e2e/playwright.config.staging.ts)")
+    s = sub.add_parser("playwright-config", parents=[common], help="local Playwright config with the proxy")
+    s.add_argument("base", help="starting Playwright config (e.g. tests/e2e/playwright.config.staging.ts)")
     s.add_argument("--port", type=int)
     return p
 

@@ -76,7 +76,7 @@ def test_hidden_folders_and_raw_private_are_skipped(tmp_path):
         (priv / sub).mkdir(parents=True)
         (priv / sub / "pagina-nascosta-uno.md").write_text("# Pagina nascosta uno\n", encoding="utf-8")
     sig = sg.collect(priv)
-    assert sig.outcome == sg.VUOTO and sig.pages == 0
+    assert sig.outcome == sg.EMPTY and sig.pages == 0
 
 
 def test_date_named_and_single_word_pages_give_no_derived_signature(tmp_path):
@@ -84,7 +84,7 @@ def test_date_named_and_single_word_pages_give_no_derived_signature(tmp_path):
     priv.mkdir()
     (priv / "2026-12-04.md").write_text("# Log\n", encoding="utf-8")
     (priv / "index.md").write_text("# Indice\n", encoding="utf-8")
-    assert sg.collect(priv).outcome == sg.VUOTO
+    assert sg.collect(priv).outcome == sg.EMPTY
 
 
 # --- AC3: three outcomes ----------------------------------------------------------------------
@@ -100,10 +100,10 @@ def test_file_instead_of_folder_is_non_verificabile(tmp_path):
     assert sg.collect(f).outcome == sg.NON_VERIFICABILE
 
 
-def test_empty_folder_is_vuoto(tmp_path):
+def test_empty_folder_is_empty(tmp_path):
     (tmp_path / "vuota").mkdir()
     sig = sg.collect(tmp_path / "vuota")
-    assert sig.outcome == sg.VUOTO and sig.terms == ()
+    assert sig.outcome == sg.EMPTY and sig.terms == ()
 
 
 def test_unreadable_page_is_non_verificabile_fail_closed(tmp_path):

@@ -198,124 +198,124 @@ def _nearest_scope(
 # ---------------------------------------------------------------------------
 
 
-def _flag(content: str, blocco: str, chiave: str) -> bool | None:
-    """Legge `blocco:` → `  chiave: true|false` senza pyyaml. `None` se assente.
+def _flag(content: str, block: str, key: str) -> bool | None:
+    """Read `block:` → `  key: true|false` without pyyaml. `None` if absent.
 
-    `None` e `False` sono cose diverse: «non dichiarato» e «dichiarato spento» portano
-    a messaggi diversi verso l'utente, e collassarli produce la stessa ambiguita' di uno
-    zero al posto di «non lo so».
+    `None` and `False` are different things: "not declared" and "declared off" lead
+    to different messages towards the user, and collapsing them produces the same ambiguity as
+    a zero in place of "I do not know".
     """
-    idx = content.find(f"{blocco}:")
+    idx = content.find(f"{block}:")
     if idx == -1:
         return None
-    for line in content[idx + len(blocco) + 1:].splitlines():
+    for line in content[idx + len(block) + 1:].splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
         if re.match(r"^[A-Za-z_]", line):      # nuova chiave top-level: blocco finito
             break
-        m = re.match(rf"\s+{chiave}\s*:\s*(true|false)", line)
+        m = re.match(rf"\s+{key}\s*:\s*(true|false)", line)
         if m:
             return m.group(1).lower() == "true"
     return None
 
 
 def retrieval_gate(repo_root: str = ".") -> tuple[bool, str | None]:
-    """(il retrieval semantico e' attivo, ragione se no) — US-175, TSK-675.
+    """(semantic retrieval is active, reason if not) — US-175, TSK-675.
 
-    **Doppio gate.** Il retrieval semantico nel tutor sta all'incrocio di due capability
-    indipendenti, e serve che siano accese ENTRAMBE:
+    **Double gate.** Semantic retrieval in the tutor sits at the crossing of two
+    independent capabilities, and BOTH must be on:
 
-      - `capability_formativa.enabled` — senza tutor non c'e' nessuno che interroghi;
-      - `wiki_search.enabled` — senza indice non c'e' niente da interrogare;
+      - `capability_formativa.enabled` — without the tutor there is nobody to query;
+      - `wiki_search.enabled` — without an index there is nothing to query;
 
-    piu' l'interruttore dell'integrazione, `capability_formativa.wiki_search_integration`,
-    che esiste perche' avere le due capability accese non implica volerle collegate.
+    plus the integration switch, `capability_formativa.wiki_search_integration`,
+    which exists because having the two capabilities on does not imply wanting them connected.
 
-    A gate chiuso il tutor si comporta **esattamente come prima di questa storia**: usa il
-    contenuto del nodo di curriculum e il grep, e non cerca l'indice. La ragione viene
-    restituita e non scartata: un retrieval che non parte senza dire perche' e'
-    indistinguibile da un retrieval che non trova nulla.
+    With the gate closed the tutor behaves **exactly as before this story**: it uses the
+    curriculum node content and grep, and does not look for the index. The reason is
+    returned and not discarded: a retrieval that does not start without saying why is
+    indistinguishable from a retrieval that finds nothing.
     """
     try:
         content = (Path(repo_root) / "factory.config.yaml").read_text(encoding="utf-8")
     except OSError:
         return False, "factory.config.yaml non leggibile"
 
-    integrazione = _flag(content, "capability_formativa", "wiki_search_integration")
-    if integrazione is not True:
+    integration = _flag(content, "capability_formativa", "wiki_search_integration")
+    if integration is not True:
         return False, ("capability_formativa.wiki_search_integration non e' attivo"
-                       if integrazione is False else
+                       if integration is False else
                        "capability_formativa.wiki_search_integration non e' dichiarato")
 
-    for blocco, chiave, cosa in (
+    for block, key, why in (
         ("capability_formativa", "enabled", "la capability formativa e' spenta"),
         ("wiki_search", "enabled", "wiki_search e' spento: nessun indice da interrogare"),
     ):
-        if _flag(content, blocco, chiave) is not True:
-            return False, cosa
+        if _flag(content, block, key) is not True:
+            return False, why
     return True, None
 
 
 def _ep042_enabled(repo_root: str = ".") -> bool:
-    """Compatibilita': i chiamanti storici leggevano questo. Ora risponde il doppio gate.
+    """Compatibility: historical callers read this. Now the double gate answers.
 
-    Prima bastava `wiki_search.enabled`, e il tutor interrogava l'indice anche con
-    l'integrazione dichiarata `false` in configurazione — cioe' il flag
-    `capability_formativa.wiki_search_integration` non governava niente.
+    Before, `wiki_search.enabled` was enough, and the tutor queried the index even with
+    the integration declared `false` in the configuration — that is, the flag
+    `capability_formativa.wiki_search_integration` governed nothing.
     """
-    attivo, _ = retrieval_gate(repo_root)
-    return attivo
+    active, _ = retrieval_gate(repo_root)
+    return active
 
 
-#: Ultime degradazioni del retrieval semantico, in memoria. Serve a rispondere alla
-#: domanda «perche' la risposta e' piu' povera del previsto», che senza questo registro
-#: non ha risposta: il grep funziona, quindi nulla fallisce e nulla viene detto.
-_DEGRADAZIONI: list[dict] = []
+#: Latest degradations of semantic retrieval, in memory. It serves to answer the
+#: question "why is the answer poorer than expected", which without this registry
+#: has no answer: grep works, so nothing fails and nothing is said.
+_DEGRADATIONS: list[dict] = []
 
 
-def _degradazione(ragione: str, *, gate: bool = False) -> None:
-    _DEGRADAZIONI.append({
-        "ragione": ragione,
+def _degradation(reason: str, *, gate: bool = False) -> None:
+    _DEGRADATIONS.append({
+        "ragione": reason,
         "tipo": "gate-chiuso" if gate else "indice-non-utilizzabile",
         "quando": datetime.now(timezone.utc).isoformat(),
     })
-    del _DEGRADAZIONI[:-20]
+    del _DEGRADATIONS[:-20]
 
 
-def ultima_degradazione() -> dict | None:
-    """L'ultima ragione per cui il retrieval semantico non e' stato usato. `None` se
-    e' stato usato, o se non e' mai stato tentato."""
-    return _DEGRADAZIONI[-1] if _DEGRADAZIONI else None
+def last_degradation() -> dict | None:
+    """The last reason why semantic retrieval was not used. `None` if
+    it was used, or if it was never tried."""
+    return _DEGRADATIONS[-1] if _DEGRADATIONS else None
 
 
-def verifica_citazioni(citazioni: list[dict], repo_root: str = ".") -> list[dict]:
-    """Scarta le citazioni il cui `source` non esiste su disco (US-175, TSK-677).
+def verify_citations(citations_list: list[dict], repo_root: str = ".") -> list[dict]:
+    """Discard the citations whose `source` does not exist on disk (US-175, TSK-677).
 
-    Una risposta piu' ricca ma non verificabile e' peggio di una piu' povera: il tutor ha
-    tag epistemici L1/L2/L3 proprio per non far passare per sapere cio' che e' inferenza,
-    e una citazione che non risolve e' un'inferenza travestita da fonte.
+    A richer but unverifiable answer is worse than a poorer one: the tutor has
+    epistemic tags L1/L2/L3 precisely so as not to pass off as knowledge what is inference,
+    and a citation that does not resolve is an inference disguised as a source.
 
-    Il rischio e' concreto sul ramo semantico: l'indice puo' essere piu' vecchio del wiki
-    e restituire pagine **rinominate o cancellate** — e in quel caso il tutor citerebbe
-    con sicurezza un file che non esiste piu'. Il grep non ha questo problema perche'
-    legge il disco; l'indice si', ed e' la ragione per cui questo filtro esiste.
+    The risk is concrete on the semantic branch: the index may be older than the wiki
+    and return **renamed or deleted** pages — and in that case the tutor would cite
+    with confidence a file that no longer exists. Grep does not have this problem because it
+    reads the disk; the index does, and it is the reason this filter exists.
 
-    Lo scarto e' registrato come degradazione: una citazione persa in silenzio fa
-    sembrare povero il retrieval invece che stantio l'indice.
+    The discard is recorded as a degradation: a citation lost in silence makes
+    the retrieval look poor instead of the index stale.
     """
-    radice = Path(repo_root)
-    valide, scartate = [], []
-    for c in citazioni:
-        origine = c.get("source", "")
-        if origine and (radice / origine).is_file():
-            valide.append(c)
+    repo_path = Path(repo_root)
+    valid, discarded = [], []
+    for c in citations_list:
+        origin = c.get("source", "")
+        if origin and (repo_path / origin).is_file():
+            valid.append(c)
         else:
-            scartate.append(origine or "<senza source>")
-    if scartate:
-        _degradazione(f"{len(scartate)} citazioni scartate perche' il file non esiste "
-                      f"(indice piu' vecchio del wiki?): {', '.join(scartate[:3])}")
-    return valide
+            discarded.append(origin or "<senza source>")
+    if discarded:
+        _degradation(f"{len(discarded)} citazioni scartate perche' il file non esiste "
+                      f"(indice piu' vecchio del wiki?): {', '.join(discarded[:3])}")
+    return valid
 
 
 def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
@@ -372,17 +372,17 @@ def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
                 break
         return results
 
-    attivo, ragione = retrieval_gate(repo_root)
-    if attivo:
-        # Gate aperto — si tenta l'indice semantico, e se non risponde si degrada al grep
-        # DICHIARANDOLO. `wiki_search.enabled: true` non garantisce che l'indice esista:
-        # va costruito con `/wiki-search reindex`, e un tutor che tace la differenza fa
-        # sembrare povero il corpus quando invece manca l'indice (TSK-676).
+    active, reason = retrieval_gate(repo_root)
+    if active:
+        # Gate open — the semantic index is tried, and if it does not answer we degrade to grep
+        # DECLARING it. `wiki_search.enabled: true` does not guarantee that the index exists:
+        # it must be built with `/wiki-search reindex`, and a tutor that hides the difference makes
+        # the corpus look poor when in fact the index is missing (TSK-676).
         try:
-            # Stesso motore di `/query`: fts_index.py (backend fts5, zero dipendenze).
-            # Il modulo `wiki_search` invocato prima non esiste nel repo: il gate si apriva
-            # e il tutor degradava sempre al grep. Indice assente → si dichiara, non si
-            # costruisce: `search` lo creerebbe, e una query non scrive (R.WS3).
+            # Same engine as `/query`: fts_index.py (fts5 backend, zero dependencies).
+            # The `wiki_search` module invoked before does not exist in the repo: the gate used to open
+            # and the tutor always degraded to grep. Index absent → declared, not
+            # built: `search` would create it, and a query does not write (R.WS3).
             fts_db = Path(repo_root) / ".wiki-search" / "fts.sqlite"
             if not fts_db.exists():
                 raise FileNotFoundError(fts_db)
@@ -417,27 +417,27 @@ def search_wiki(query: str, repo_root: str = ".") -> list[dict]:
                     if excerpt:
                         citation["excerpt"] = excerpt
                     citations.append(citation)
-                verificate = verifica_citazioni(citations, repo_root)
-                if verificate:
-                    return verificate
+                verified = verify_citations(citations, repo_root)
+                if verified:
+                    return verified
                 if citations:
-                    # L'indice ha risposto, ma tutte le pagine che nomina sono sparite.
-                    # Non e' «nessun risultato»: e' un indice stantio, e va detto.
-                    _degradazione("l'indice ha risposto ma nessuna pagina citata esiste "
+                    # The index answered, but all the pages it names are gone.
+                    # It is not "no result": it is a stale index, and it must be said.
+                    _degradation("l'indice ha risposto ma nessuna pagina citata esiste "
                                   "piu': ricostruiscilo con `/wiki-search reindex`")
-            _degradazione(
+            _degradation(
                 "l'indice semantico non ha restituito risultati utilizzabili")
         except FileNotFoundError:
-            _degradazione("l'indice non e' stato costruito: `/wiki-search reindex`")
+            _degradation("l'indice non e' stato costruito: `/wiki-search reindex`")
         except subprocess.TimeoutExpired:
-            _degradazione("l'indice non ha risposto entro 30s")
-        except Exception as problema:      # noqa: BLE001 — un guasto e' un dato
-            _degradazione(f"{type(problema).__name__}: {problema}")
-    elif ragione:
-        _degradazione(ragione, gate=True)
+            _degradation("l'indice non ha risposto entro 30s")
+        except Exception as problem:      # noqa: BLE001 — a failure is a datum
+            _degradation(f"{type(problem).__name__}: {problem}")
+    elif reason:
+        _degradation(reason, gate=True)
 
-    # Gate chiuso, oppure aperto ma indice non utilizzabile: si torna al grep, che e'
-    # esattamente il comportamento precedente a questa storia (R.WS1, fallback garantito).
+    # Gate closed, or open but index unusable: back to grep, which is
+    # exactly the behavior before this story (R.WS1, guaranteed fallback).
     return _grep_fallback()
 
 

@@ -1,9 +1,9 @@
 """voice/tests/test_sentence_splitter_and_session.py — Test sentence_splitter + VoiceSession.
 
-SS-*: split_into_sentences — funzione pura stdlib, nessuna dipendenza esterna.
-VS-*: VoiceSession e new_session() — gestione turni e identificatori.
+SS-*: split_into_sentences — pure stdlib function, no external dependency.
+VS-*: VoiceSession and new_session() — turn and identifier handling.
 
-Framework: pytest. Tutti i test sono sincroni.
+Framework: pytest. All the tests are synchronous.
 """
 from __future__ import annotations
 

@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// verify.mjs — Verdetto della verifica di migrazione (oracolo, non attuatore).
+// verify.mjs — Verdict of the migration verification (oracle, not actuator).
 //
 //   node tools/migration/verify.mjs --oracle <slug-A> --target <slug-B>
-//        [--debt <file.md>] [--parity <esiti.json>] [--threshold 0.95]
+//        [--debt <file.md>] [--parity <results.json>] [--threshold 0.95]
 //        [--artifacts-home <dir>] [--factory-root <dir>] [--json] [--no-write]
 //
-// Legge gli artefatti gia' prodotti (A di entrambi, D, C del target se presente), il
-// registro dei debiti e gli esiti di parita' funzionale; scrive verdict.json e verdict.md
-// nella cartella dello slug target. Non corregge nulla.
+// It reads the artifacts already produced (A of both, D, C of the target if present), the
+// debt registry and the functional parity results; it writes verdict.json and verdict.md
+// in the folder of the target slug. It corrects nothing.
 //
-// Esiti di parita' (--parity): JSON `{ "<relKey>": { "a": "pass|fail", "b": "pass|fail" } }`,
-// tipicamente raccolti con la skill deep-functional-probe su oracolo e target.
+// Parity results (--parity): JSON `{ "<relKey>": { "a": "pass|fail", "b": "pass|fail" } }`,
+// typically collected with the deep-functional-probe skill on oracle and target.
 //
-// Exit: 0 consolidated · 1 conditional · 3 reject (gate umano) · 2 errore d'ingresso.
+// Exit: 0 consolidated · 1 conditional · 3 reject (human gate) · 2 input error.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ function readOptional(guard, slug, kind) {
   return art;
 }
 
-/** Default del registro: <artifacts_home>/<target>/debt-registry.md. */
+/** Default of the registry: <artifacts_home>/<target>/debt-registry.md. */
 export function defaultDebtPath(guard, target) {
   return path.join(guard.artifactsRoot, target, 'debt-registry.md');
 }
@@ -46,8 +46,8 @@ export function buildVerdict({ guard, oracle, target, debtFile = null, parityFil
   const mapB = loadImportMap(guard, target);
   const census = readOptional(guard, target, 'C');
 
-  // Registro: dichiarato e assente = errore d'ingresso (fail-closed). Non dichiarato e
-  // assente al default = non osservato (il verdetto resta conditional).
+  // Registry: declared and absent = input error (fail-closed). Not declared and
+  // absent at the default = not observed (the verdict stays conditional).
   const declared = Boolean(debtFile);
   const file = debtFile ?? defaultDebtPath(guard, target);
   if (declared && !fs.existsSync(file)) throw new Error(`registro dei debiti dichiarato ma assente: ${file}`);

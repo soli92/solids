@@ -442,6 +442,27 @@ python3 tools/analytics/cost_alert.py check --gate 2>/dev/null || true
 
 Dettaglio della capability: skill `cost-alert-protocol`.
 
+## 14. Modello dei subagenti built-in (EP-135)
+
+I subagenti built-in di Claude Code (`general-purpose`, `Explore`, `fork`) senza parametro `model`
+ereditano il modello della sessione principale. In una derivata di lavoro la maggior parte del costo
+dei subagenti veniva da built-in su Opus ereditato, per compiti di sola lettura.
+
+- **Default di progetto.** `.claude/settings.json` imposta `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`: un
+  subagente lanciato senza `model` e senza modello nella sua definizione parte su Sonnet. Gli agenti
+  della factory tengono il `model:` del loro frontmatter.
+- **`Explore`.** Il built-in ignora il default: la sua definizione interna prevale (osservato nella
+  derivata). Per questo il progetto lo sostituisce con `.claude/agents/Explore.md`: stesso nome, sola
+  lettura, `model: claude-sonnet-5-5`.
+- **Sola ricerca o verifica** (leggere file, cercare simboli o testi, riassumere, controllare un
+  fatto): il default basta; per un agente della factory vale il suo frontmatter.
+- **Scrittura o giudizio complesso** (codice, architettura, revisioni con verdetto, ragionamento su
+  fonti in conflitto): usa l'agente della factory del dominio; un built-in solo se nessun agente copre il
+  compito, con `model: "opus"` esplicito quando deve ragionare come la sessione principale.
+- `fork` eredita sempre il modello della sessione (il parametro `model` e' ignorato): per lavoro di
+  sola lettura preferisci `Explore`.
+- La regola non cambia il modello della sessione principale.
+
 ## Cross-link
 
 - `orchestrator.md` — dispatcher di questa skill

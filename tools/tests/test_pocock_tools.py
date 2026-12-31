@@ -22,13 +22,13 @@ def tsk(path, **fm):
     path.write_text("---\n" + yaml.safe_dump(fm, allow_unicode=True) + "---\n# corpo\n", encoding="utf-8")
 
 
-def test_vendor_copia_fedele():
+def test_vendor_faithful_copy():
     r = subprocess.run([sys.executable, str(POCOCK / "verify_vendor.py")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stdout
     assert "0 differenze" in r.stdout
 
 
-def test_blob_sha_noto():
+def test_known_blob_sha():
     # impronta git del blob vuoto
     assert verify_vendor.blob_sha(b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
@@ -56,8 +56,8 @@ def test_kpi_su_fixture(tmp_path):
         {"data": "2026-10-07", "agente": "a", "caso": "x"}, {"data": "2026-01-01", "agente": "a", "caso": "y"}]}),
         encoding="utf-8")
 
-    r = kpi_pilota.kpi(dt.date(2026, 10, 1), dt.date(2026, 11, 1), kanban=kanban, registri=reg, reports=rep,
-                       root=tmp_path, layer="fe", con_costo=False)
+    r = kpi_pilota.kpi(dt.date(2026, 10, 1), dt.date(2026, 11, 1), kanban=kanban, registries=reg, reports=rep,
+                       root=tmp_path, layer="fe", with_cost=False)
     assert r["1_copertura_cqrl"]["num"] == 2 and r["1_copertura_cqrl"]["den"] == 2
     assert r["2_tsk_correzione"]["num"] == 2 and r["2_tsk_correzione"]["den"] == 3
     assert r["3_first_pass_cqrl"]["num"] == 1 and r["3_first_pass_cqrl"]["den"] == 2
@@ -67,17 +67,17 @@ def test_kpi_su_fixture(tmp_path):
     assert r["8_costo_per_tsk"]["valore"] is None and r["8_costo_per_tsk"]["tsk_chiusi"] == 3
 
 
-def test_kpi_registri_vuoti_e_assenti(tmp_path):
+def test_kpi_empty_and_missing_registries(tmp_path):
     kanban, reg, rep = tmp_path / "k", tmp_path / "r", tmp_path / "rep"
     kanban.mkdir(); rep.mkdir(); reg.mkdir()
     (reg / "controlli.yaml").write_text("controlli: []\n", encoding="utf-8")
-    r = kpi_pilota.kpi(dt.date(2026, 1, 1), dt.date(2026, 2, 1), kanban=kanban, registri=reg, reports=rep,
+    r = kpi_pilota.kpi(dt.date(2026, 1, 1), dt.date(2026, 2, 1), kanban=kanban, registries=reg, reports=rep,
                        root=tmp_path)
     assert r["1_copertura_cqrl"]["valore"] is None
     assert r["6_controlli"]["valore"] == 0 and r["7_invenzioni"]["valore"] == 0
 
 
-def test_bilancio_su_repo_sintetico(tmp_path):
+def test_balance_on_synthetic_repo(tmp_path):
     def git(*a):
         subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)
     git("init", "-q")
@@ -89,9 +89,9 @@ def test_bilancio_su_repo_sintetico(tmp_path):
     (tmp_path / ".claude" / "skills" / "a.md").write_text("uno due", encoding="utf-8")
     (tmp_path / ".claude" / "skills" / "nuova.md").write_text("a b c d e f", encoding="utf-8")
     (tmp_path / "altro.md").write_text("ignorato", encoding="utf-8")
-    mod, nuovi = bilancio_n1.bilancio(tmp_path, base)
+    mod, new_files = bilancio_n1.bilancio(tmp_path, base)
     assert mod == [(".claude/skills/a.md", 4, 2)]
-    assert nuovi == [(".claude/skills/nuova.md", 0, 6)]
+    assert new_files == [(".claude/skills/nuova.md", 0, 6)]
 
 
 def test_settings_default_e_config(tmp_path):

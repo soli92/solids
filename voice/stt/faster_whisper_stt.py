@@ -86,13 +86,13 @@ class FasterWhisperSTT(BaseSTT):
             from faster_whisper import WhisperModel  # noqa: PLC0415 (intentional lazy import)
         except ImportError as exc:
             raise ImportError(
-                "faster-whisper non e' installato. "
-                "Installa i voice extras con: pip install 'soli-voice[voice]' "
-                "oppure: pip install faster-whisper"
+                "faster-whisper is not installed. "
+                "Install the voice extras with: pip install 'soli-voice[voice]' "
+                "or: pip install faster-whisper"
             ) from exc
 
         logger.info(
-            "Caricamento modello faster-whisper '%s' (device=cpu, compute_type=int8) ...",
+            "Loading faster-whisper model '%s' (device=cpu, compute_type=int8) ...",
             self._model_size,
         )
         self._model = WhisperModel(
@@ -100,7 +100,7 @@ class FasterWhisperSTT(BaseSTT):
             device="cpu",
             compute_type="int8",
         )
-        logger.info("Modello faster-whisper '%s' caricato.", self._model_size)
+        logger.info("faster-whisper model '%s' loaded.", self._model_size)
 
     def _transcribe_sync(self, audio: np.ndarray, sample_rate: int) -> str:  # noqa: ARG002
         """Run synchronous transcription (invoke via asyncio.to_thread).
@@ -177,7 +177,7 @@ class FasterWhisperSTT(BaseSTT):
         # high confidence (low no_speech_prob), so the energy gate is essential.
         rms = float(np.sqrt(np.mean(audio_float32 ** 2)))
         if rms < 0.008:
-            logger.debug("STT: audio scartato — RMS troppo basso (%.4f < 0.008)", rms)
+            logger.debug("STT: audio discarded — RMS too low (%.4f < 0.008)", rms)
             return ""
 
         result = await asyncio.to_thread(self._transcribe_sync, audio_float32, sample_rate)
@@ -186,13 +186,13 @@ class FasterWhisperSTT(BaseSTT):
         _hallucination_tokens = ("sottotitoli", "iscriviti al canale", "grazie per l'attenzione", "qtss")
         result_lower = result.lower()
         if any(tok in result_lower for tok in _hallucination_tokens):
-            logger.debug("STT: testo scartato — hallucination pattern %r", result[:40])
+            logger.debug("STT: text discarded — hallucination pattern %r", result[:40])
             return ""
 
         # Post-STT correction dictionary (factory domain terms).
         from voice.stt.corrections import apply_corrections  # noqa: PLC0415
         corrected = apply_corrections(result)
         if corrected != result:
-            logger.debug("STT: correzione applicata %r → %r", result[:50], corrected[:50])
+            logger.debug("STT: correction applied %r → %r", result[:50], corrected[:50])
 
         return corrected

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// map-architecture.mjs — Asse A: albero degli import di un repo.
+// map-architecture.mjs — Axis A: import tree of a repo.
 //
 //   node tools/migration/map-architecture.mjs <repo> [--slug <s>] [--plugin js-ts|svelte|a,b]
 //        [--entry full|dir:<d1,d2>|plugin:<kind>] [--src <d1,d2>] [--ignore <regex>]
 //        [--role oracle|target] [--artifacts-home <dir>] [--factory-root <dir>] [--json] [--no-write]
 //
-// Produce <artifacts_home>/<slug>/import-map.json: per file importati, importatori,
-// condivisi (usedBy > 1), profondita', ordine bottom-up (foglie -> radici), cicli,
-// import NON risolti (dichiarati, mai taciuti), pacchetti esterni, hash del contenuto.
+// Produces <artifacts_home>/<slug>/import-map.json: per file imports, importers,
+// shared (usedBy > 1), depth, bottom-up order (leaves -> roots), cycles,
+// UNRESOLVED imports (declared, never kept quiet), external packages, content hash.
 //
-// SOLA LETTURA sul repo. L'unica scrittura e' l'artefatto, via guard.
+// READ-ONLY on the repo. The only write is the artifact, via the guard.
 
 import path from 'node:path';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ import { analyzeGraph } from './lib/graph.mjs';
 import { loadMigrationConfig, parseArgs, isMain } from './lib/config.mjs';
 
 /**
- * Calcola l'asse A (nessuna scrittura).
+ * Compute axis A (no writes).
  * @param {{ repo: string, slug?: string, plugins: object[], entry?: string, src?: string[], ignore?: string|null, role?: string }} o
  */
 export function computeImportMap({ repo, slug, plugins, entry = 'full', src = [], ignore = null, role }) {
@@ -60,7 +60,7 @@ export function computeImportMap({ repo, slug, plugins, entry = 'full', src = []
     throw new Error(`--entry ${entry}: nessun entry point trovato (non e' uno zero: e' un input sbagliato)`);
   }
 
-  // Visita: in modalita' full tutti i file, altrimenti i raggiungibili dagli entry.
+  // Visit: in full mode all the files, otherwise those reachable from the entries.
   const info = new Map(); // abs -> { imports:Set, unresolved:[], externals:[] }
   let edgesOutside = 0;
   const pending = [...entryFiles];

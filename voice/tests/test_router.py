@@ -1,14 +1,14 @@
-"""voice/tests/test_router.py — Test EventRouter e spoken_summary_extractor.
+"""voice/tests/test_router.py — EventRouter and spoken_summary_extractor tests.
 
-Copre le invarianti critiche del layer di routing (US-145, EP-041 §Vincolo):
-  INV-1: Artifact NON raggiunge tts_queue (AC3 — non negoziabile)
-  INV-2: SpokenSummary, Acknowledgment, Question raggiungono tts_queue (AC1)
-  INV-3: Done e Error chiudono il turno (route() ritorna False)
-  INV-4: _to_tts scarta tipi non in TTS_ALLOWED con WARNING (AC5)
-  INV-5: spoken_summary_extractor separa testo da fence markdown (AC2)
+Covers the critical invariants of the routing layer (US-145, EP-041 §Constraint):
+  INV-1: Artifact does NOT reach tts_queue (AC3 — non-negotiable)
+  INV-2: SpokenSummary, Acknowledgment, Question reach tts_queue (AC1)
+  INV-3: Done and Error close the turn (route() returns False)
+  INV-4: _to_tts discards types not in TTS_ALLOWED with a WARNING (AC5)
+  INV-5: spoken_summary_extractor separates text from markdown fences (AC2)
 
-Framework: pytest + un loop di modulo (run_until_complete) — nessun pytest-asyncio richiesto.
-Nessun hardware audio o LLM coinvolto.
+Framework: pytest + a module loop (run_until_complete) — no pytest-asyncio required.
+No audio hardware or LLM involved.
 """
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ from voice.runtime.factory_runtime import (
 # ---------------------------------------------------------------------------
 
 
-# Un solo loop per coda e coroutine. Con asyncio.run() ogni chiamata apriva un loop
-# nuovo, mentre la Queue nasceva fuori da qualunque loop: su Python 3.9 si lega al loop
-# corrente in costruzione e, dopo il primo asyncio.run(), non ce n'e' piu' uno.
+# A single loop for queue and coroutine. With asyncio.run() each call opened a new
+# loop, while the Queue was born outside any loop: on Python 3.9 it binds to the current
+# loop at construction and, after the first asyncio.run(), there is none left.
 _LOOP = asyncio.new_event_loop()
 
 
@@ -47,7 +47,7 @@ def teardown_module(module) -> None:
 
 
 def _make_router() -> tuple[EventRouter, asyncio.Queue, io.StringIO]:
-    """Crea un EventRouter con sink e queue ispezionabili."""
+    """Create an EventRouter with an inspectable sink and queue."""
     asyncio.set_event_loop(_LOOP)
     tts_queue: asyncio.Queue = asyncio.Queue()
     sink = io.StringIO()
@@ -60,55 +60,55 @@ def _run(coro):
 
 
 # ===========================================================================
-# spoken_summary_extractor — unit pura, nessuna IO
+# spoken_summary_extractor — pure unit, no IO
 # ===========================================================================
 
 
 class TestSpokenSummaryExtractor:
     def test_empty_string_returns_empty_lists(self):
-        parlato, artefatto = spoken_summary_extractor("")
-        assert parlato == []
-        assert artefatto == []
+        spoken, artifact = spoken_summary_extractor("")
+        assert spoken == []
+        assert artifact == []
 
-    def test_plain_text_no_fence_goes_to_parlato(self):
-        parlato, artefatto = spoken_summary_extractor("Ho analizzato i task aperti.")
-        assert parlato == ["Ho analizzato i task aperti."]
-        assert artefatto == []
+    def test_plain_text_no_fence_goes_to_spoken(self):
+        spoken, artifact = spoken_summary_extractor("Ho analizzato i task aperti.")
+        assert spoken == ["Ho analizzato i task aperti."]
+        assert artifact == []
 
     def test_code_fence_splits_correctly(self):
-        testo = "Ecco il risultato:\n```python\nprint('ciao')\n```\nFatto."
-        parlato, artefatto = spoken_summary_extractor(testo)
-        assert any("Ecco il risultato" in p for p in parlato)
-        assert any("Fatto" in p for p in parlato)
-        assert any("print('ciao')" in a for a in artefatto)
+        text = "Ecco il risultato:\n```python\nprint('ciao')\n```\nFatto."
+        spoken, artifact = spoken_summary_extractor(text)
+        assert any("Ecco il risultato" in p for p in spoken)
+        assert any("Fatto" in p for p in spoken)
+        assert any("print('ciao')" in a for a in artifact)
 
-    def test_only_fence_goes_to_artefatto_not_parlato(self):
-        testo = "```diff\n+riga aggiunta\n```"
-        parlato, artefatto = spoken_summary_extractor(testo)
-        assert any("+riga aggiunta" in a for a in artefatto)
+    def test_only_fence_goes_to_artifact_not_spoken(self):
+        text = "```diff\n+riga aggiunta\n```"
+        spoken, artifact = spoken_summary_extractor(text)
+        assert any("+riga aggiunta" in a for a in artifact)
         # no text outside fence
-        assert all("diff" not in p for p in parlato)
+        assert all("diff" not in p for p in spoken)
 
-    def test_multiple_fences_produce_multiple_artefatti(self):
-        testo = (
+    def test_multiple_fences_produce_multiple_artifacts(self):
+        text = (
             "Prima parte.\n"
             "```python\ncodice_a()\n```\n"
             "Mezzo.\n"
             "```json\n{\"ok\": true}\n```\n"
             "Fine."
         )
-        parlato, artefatto = spoken_summary_extractor(testo)
-        assert len(artefatto) == 2
-        assert sum(1 for p in parlato if p) >= 1  # almeno un segmento parlato
+        spoken, artifact = spoken_summary_extractor(text)
+        assert len(artifact) == 2
+        assert sum(1 for p in spoken if p) >= 1  # at least one spoken segment
 
     def test_whitespace_only_string_returns_empty(self):
-        parlato, artefatto = spoken_summary_extractor("   \n  ")
-        assert parlato == []
-        assert artefatto == []
+        spoken, artifact = spoken_summary_extractor("   \n  ")
+        assert spoken == []
+        assert artifact == []
 
 
 # ===========================================================================
-# EventRouter.route() — invarianti di instradamento
+# EventRouter.route() — routing invariants
 # ===========================================================================
 
 
@@ -133,7 +133,7 @@ class TestEventRouterRoute:
         assert q.get_nowait() == "Confermi l'operazione?"
 
     def test_artifact_never_reaches_tts_queue(self):
-        """INV-1: Artifact.content NON deve mai raggiungere tts_queue (AC3)."""
+        """INV-1: Artifact.content must NEVER reach tts_queue (AC3)."""
         router, q, sink = _make_router()
         result = _run(router.route(Artifact(kind="code", content="rm -rf /")))
         assert result is True
@@ -163,22 +163,22 @@ class TestEventRouterRoute:
         # Visual channel receives full message
         assert "connessione persa" in sink.getvalue()
 
-    def test_progress_pieno_a_schermo_grossolano_alla_voce_uno_per_intervallo(self):
-        """Allineato a TSK-689 (2026-09-25), come tests/voice/test_router.py.
+    def test_progress_full_to_screen_coarse_to_voice_one_per_interval(self):
+        """Aligned with TSK-689 (2026-09-25), like tests/voice/test_router.py.
 
-        Prima: «Progress solo visivo, coda vuota». Passava qui solo perche' il primo
-        Progress taceva per un difetto dell'orologio (sentinella 0.0 contro
-        time.monotonic() vicino a zero). Ora: schermo pieno, voce la classe di attivita',
-        e non piu' di una ogni PROGRESS_TTS_INTERVALLO_S.
+        Before: «Progress visual only, empty queue». It passed here only because the first
+        Progress stayed silent due to a clock defect (0.0 sentinel against
+        time.monotonic() near zero). Now: full screen, the voice says the activity class,
+        and no more than one every PROGRESS_TTS_INTERVAL_S.
         """
-        from voice.core.router import annuncio_grossolano
+        from voice.core.router import coarse_announcement
 
         router, q, sink = _make_router()
         result = _run(router.route(Progress(text="analisi in corso...", pct=0.5)))
         assert result is True
         assert "analisi in corso" in sink.getvalue()
-        assert q.get_nowait() == annuncio_grossolano("analisi in corso...")
-        # Secondo avanzamento subito dopo: a schermo si', alla voce no (strozzatura).
+        assert q.get_nowait() == coarse_announcement("analisi in corso...")
+        # Second progress update right after: on screen yes, to the voice no (throttle).
         _run(router.route(Progress(text="analisi quasi finita", pct=0.9)))
         assert "analisi quasi finita" in sink.getvalue()
         assert q.empty()
@@ -189,7 +189,7 @@ class TestEventRouterRoute:
         assert "75%" in sink.getvalue()
 
     def test_unknown_event_type_does_not_reach_tts_queue(self, caplog):
-        """Tipo sconosciuto: scartato con WARNING, queue rimane vuota."""
+        """Unknown type: discarded with a WARNING, the queue stays empty."""
         router, q, sink = _make_router()
 
         class _UnknownEvent:
@@ -210,12 +210,12 @@ class TestEventRouterRoute:
 
 class TestToTtsDefensiveCheck:
     def test_artifact_type_discarded_with_warning(self, caplog):
-        """_to_tts deve scartare Artifact anche se chiamato direttamente (AC5)."""
+        """_to_tts must discard Artifact even if called directly (AC5)."""
         router, q, _ = _make_router()
         artifact = Artifact(kind="code", content="codice segreto")
         with caplog.at_level(logging.WARNING, logger="voice.core.router"):
             _run(router._to_tts(artifact, "codice segreto"))
-        assert q.empty(), "_to_tts ha accodato un Artifact — difesa AC5 violata!"
+        assert q.empty(), "_to_tts queued an Artifact — AC5 defence violated!"
         assert any("non-parlato" in r.message or "non" in r.message.lower()
                    for r in caplog.records)
 

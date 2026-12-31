@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""Lettura dei log applicativi su OpenSearch, in sola lettura, multi-ambiente e multi-cluster.
+"""Reading of the application logs on OpenSearch, read-only, multi-environment and multi-cluster.
 
-Sottocomandi:
+Subcommands:
 
-  targets [--env ENV]            registro + stato credenziali, nessuna connessione   (JSON)
-  check   ENV APP                login, ultimo evento e conteggio dell'ultima ora    (JSON)
-  search  ENV APP [filtri]       righe di log (mascherate, compattate)               (testo)
-  count   ENV APP [filtri]       conteggi, raggruppamenti, istogramma                (testo)
-  noise   ENV APP [filtri]       gruppi che inondano il log + regole candidate       (testo)
+  targets [--env ENV]            registry + credentials status, no connection        (JSON)
+  check   ENV APP                login, last event and count of the last hour        (JSON)
+  search  ENV APP [filters]      log lines (masked, compacted)                       (text)
+  count   ENV APP [filters]      counts, groupings, histogram                        (text)
+  noise   ENV APP [filters]      groups that flood the log + candidate rules         (text)
   noise-add ENV APP --container/--logger/--level/--message --reason R
-                                 anteprima dell'impatto di una regola di rumore e, con
-                                 --confirm <token>, scrittura nel profilo               (JSON)
-  handled-add ENV APP ...        come noise-add, per gli ERRORI GESTITI (attesi: nascosti
-                                 dall'elenco e riassunti in una riga; --show-handled li mostra)
-  fields  ENV APP [pattern]      campi dell'index con tipo e aggregabilita'          (testo)
-  namespaces ENV [APP]           namespace presenti nell'index, con conteggio        (testo)
-  guide   [ENV APP]              regole d'uso e regole di rumore attive              (testo)
+                                 preview of the impact of a noise rule and, with
+                                 --confirm <token>, write into the profile            (JSON)
+  handled-add ENV APP ...        like noise-add, for HANDLED ERRORS (expected: hidden
+                                 from the list and summarized in one line; --show-handled shows them)
+  fields  ENV APP [pattern]      index fields with type and aggregatability          (text)
+  namespaces ENV [APP]           namespaces present in the index, with count         (text)
+  guide   [ENV APP]              usage rules and active noise rules                  (text)
 
-Opzione comune --out PATH: scrive l'output su file invece che su stdout. Per gli ambienti PROTETTI
-(`protected_envs`) il percorso dentro le cartelle di `protected_out_forbidden_dirs` (default raw, wiki,
-deliverables, management) e' RIFIUTATO dal codice, prima di ogni connessione (exit 1, `protected_out_forbidden`).
+Common option --out PATH: writes the output to a file instead of stdout. For PROTECTED environments
+(`protected_envs`) a path inside the folders of `protected_out_forbidden_dirs` (default raw, wiki,
+deliverables, management) is REJECTED by the code, before any connection (exit 1, `protected_out_forbidden`).
 
-ENV e APP risolvono cluster, index, namespace e mappa dei campi dal registro (tools/logs/log-targets.yaml): non
-esistono --index o --namespace liberi. Le uniche operazioni verso il cluster sono _search, _count e
-_field_caps. Tutto l'output passa da log_mask.mask(): i segreti sono sempre mascherati, i dati
-personali di default (consigliato soprattutto sugli ambienti protetti) e in chiaro solo con --no-mask.
+ENV and APP resolve cluster, index, namespace and field map from the registry (tools/logs/log-targets.yaml): there
+are no free --index or --namespace. The only operations towards the cluster are _search, _count and
+_field_caps. All the output goes through log_mask.mask(): secrets are always masked, personal
+data by default (recommended above all on protected environments) and in clear only with --no-mask.
 
-Exit code: 0 ok | 1 uso/config (target ignoto, credenziali assenti, capability spenta)
-           | 2 connessione/autenticazione/TLS | 4 noise-add: token di conferma non valido
-           | 5 errore del cluster sulla ricerca | 6 timeout
+Exit code: 0 ok | 1 usage/config (unknown target, missing credentials, capability off)
+           | 2 connection/authentication/TLS | 4 noise-add: invalid confirmation token
+           | 5 cluster error on the search | 6 timeout
 """
 
 from __future__ import annotations
@@ -52,41 +52,41 @@ from log_mask import nested, template  # noqa: E402
 
 EXIT_OK = 0
 EXIT_USAGE = 1
-EXIT_GATE = 4                       # noise-add: token di conferma non valido
+EXIT_GATE = 4                       # noise-add: invalid confirmation token
 
-RULE_KEYS = ("container", "logger", "level", "message")     # condizioni di una regola di rumore, in AND
+RULE_KEYS = ("container", "logger", "level", "message")     # conditions of a noise rule, in AND
 
 DEFAULTS: dict[str, Any] = {
     "enabled": False,
-    "env_file": ".env",             # file delle credenziali (nomi delle variabili nel registro); sovrascrivibile per cluster/app
+    "env_file": ".env",             # credentials file (variable names in the registry); overridable per cluster/app
     "registry": "tools/logs/log-targets.yaml",
     "noise_dir": "tools/logs/noise",
     "handled_dir": "tools/logs/handled",    # errori gestiti: attesi, visibili ma etichettati
     "protected_envs": ["prod"],
-    "protected_out_forbidden_dirs": ["raw", "wiki", "deliverables", "management"],  # --out vietato qui per gli ambienti protetti
-    "timezone": "UTC",              # fuso degli orari in ingresso (--since/--around ISO senza offset) e in uscita
-    "app_package": "",              # prefisso dei frame applicativi tenuti negli stack trace accorciati (vuoto: solo il primo)
-    "mask_patterns": [],            # insiemi nominati di dati personali da mascherare (es. it-codice-fiscale, it-partita-iva)
+    "protected_out_forbidden_dirs": ["raw", "wiki", "deliverables", "management"],  # --out forbidden here for protected environments
+    "timezone": "UTC",              # timezone of input times (--since/--around ISO without offset) and of output
+    "app_package": "",              # prefix of the application frames kept in shortened stack traces (empty: only the first)
+    "mask_patterns": [],            # named sets of personal data to mask (e.g. it-codice-fiscale, it-partita-iva)
     "mask_custom_patterns": {},     # {nome: regex} propri
-    "mask_person_keys": [],         # nomi di chiave in piu' i cui valori sono nomi di persona
+    "mask_person_keys": [],         # extra key names whose values are person names
     "default_since": "1h",
     "default_size": 50,
     "max_size": 500,
     "max_sample": 5000,
     "max_chars": 800,
     "max_stack": 1200,
-    "mask_personal_data": True,     # False: dati personali in chiaro di default (--no-mask lo fa per una sola esecuzione)
-    "max_output_chars": 30000,      # ~32 KiB: oltre, l'output si ferma con un avviso
+    "mask_personal_data": True,     # False: personal data in clear by default (--no-mask does it for a single run)
+    "max_output_chars": 30000,      # ~32 KiB: beyond it the output stops with a warning
     "timeout_s": 60,
     "tls_attempts": 3,
-    "state_dir": ".log-access-state",   # anteprime di noise-add in attesa di conferma (non versionato)
+    "state_dir": ".log-access-state",   # noise-add previews awaiting confirmation (not versioned)
     "pending_ttl_minutes": 30,
 }
 
-# Mappa dei campi dell'index. Ogni target puo' sovrascriverla (registro: `fields:` in `defaults`, nel cluster o
-# nell'app, in quest'ordine di precedenza crescente); questi sono i DEFAULT (log di pod Kubernetes con logback/pino).
-# Il timestamp e' un campo data in UTC. I campi testuali hanno la variante aggregabile `raw_suffix` (".raw";
-# negli index con mapping dinamico di Elasticsearch/OpenSearch e' tipicamente ".keyword").
+# Field map of the index. Each target may override it (registry: `fields:` in `defaults`, in the cluster or
+# in the app, in this order of increasing precedence); these are the DEFAULTS (Kubernetes pod logs with logback/pino).
+# The timestamp is a date field in UTC. Text fields have the aggregatable variant `raw_suffix` (".raw";
+# in Elasticsearch/OpenSearch indexes with dynamic mapping it is typically ".keyword").
 DEFAULT_FIELDS: dict[str, Any] = {
     "timestamp": "@timestamp",
     "namespace": "kubernetes.namespace_name",
@@ -94,15 +94,15 @@ DEFAULT_FIELDS: dict[str, Any] = {
     "pod": "kubernetes.pod_name",
     "level": "logLevel",            # ERROR, WARN, INFO, DEBUG
     "logger": "loggerName",
-    "trace": "dt.trace_id",         # lo stesso id segue la richiesta tra i servizi (qualunque APM)
+    "trace": "dt.trace_id",         # the same id follows the request across services (any APM)
     "message": "message",
-    "stack": ["stack_trace", "err.stack"],  # stack trace (logback JSON, pino): NON sono nel message
+    "stack": ["stack_trace", "err.stack"],  # stack trace (logback JSON, pino): NOT in the message
     "raw_suffix": ".raw",
 }
 FIELD_RE = re.compile(r"^[A-Za-z0-9_.@-]+$")
 SUFFIX_RE = re.compile(r"^(\.[A-Za-z0-9_-]+)?$")
 
-# Costanti dei nomi di campo di default: restano per i chiamanti e i test che non leggono il registro.
+# Constants of the default field names: they stay for callers and tests that do not read the registry.
 TIMESTAMP = DEFAULT_FIELDS["timestamp"]
 NAMESPACE = DEFAULT_FIELDS["namespace"]
 CONTAINER = DEFAULT_FIELDS["container"]
@@ -114,8 +114,8 @@ MESSAGE = DEFAULT_FIELDS["message"]
 STACK_FIELDS = tuple(DEFAULT_FIELDS["stack"])
 ERROR_LEVELS = ("ERROR", "WARN")
 
-NOISE_THRESHOLD = 0.05  # quota oltre la quale `noise` propone una regola
-HINT_THRESHOLD = 0.4    # quota di righe con lo stesso schema oltre la quale `search` suggerisce `noise`
+NOISE_THRESHOLD = 0.05  # share beyond which `noise` proposes a rule
+HINT_THRESHOLD = 0.4    # share of rows with the same schema beyond which `search` suggests `noise`
 
 GUIDE = """\
 GUIDA RAPIDA di log_access.py (vale per chiunque lo usi, Claude compreso)
@@ -192,8 +192,8 @@ Dati personali:
 # --- Configurazione e registro -------------------------------------------------------------------------------
 
 def parse_env_file(path: Path) -> dict[str, str]:
-    """KEY=VALUE senza interpretazione shell. Apici esterni rimossi, nessun taglio dei commenti in linea
-    (le password possono contenere '#')."""
+    """KEY=VALUE without shell interpretation. Outer quotes removed, no cutting of inline comments
+    (passwords may contain '#')."""
     values: dict[str, str] = {}
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
@@ -266,7 +266,7 @@ def resolve_fields(registry: dict[str, Any], cluster: dict, definition: dict, la
 
 
 def resolve_target(registry: dict[str, Any], env: str, app: str, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Cluster, index, namespace, campi e parametri di (env, app). Nessun valore segreto."""
+    """Cluster, index, namespace, fields and parameters of (env, app). No secret value."""
     cfg = cfg or DEFAULTS
     envs = registry["environments"]
     if env not in envs:
@@ -314,7 +314,7 @@ def noise_rules(root: Path, cfg: dict[str, Any], target: dict[str, Any], with_no
 # --- Output --------------------------------------------------------------------------------------------------
 
 class Printer:
-    """Stampa solo testo mascherato, entro un tetto di caratteri: oltre, avvisa una volta e smette."""
+    """Print only masked text, within a character cap: beyond it, warn once and stop."""
 
     def __init__(self, max_chars: int, personal: bool = True) -> None:
         self.max_chars = max_chars
@@ -341,7 +341,7 @@ def emit_json(payload: dict) -> None:
 # --- Tempo ---------------------------------------------------------------------------------------------------
 
 def zone(name: str = "UTC"):
-    """Fuso configurato (`timezone`): UTC senza tzdata, gli altri via zoneinfo (Python 3.9+)."""
+    """Configured timezone (`timezone`): UTC without tzdata, the others via zoneinfo (Python 3.9+)."""
     if name.upper() == "UTC":
         return dt.timezone.utc
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -360,17 +360,17 @@ def parse_iso(value: str) -> dt.datetime:
 
 
 def time_bound(value: str) -> str:
-    """'15m', '2h', '3d' -> date math relativa a adesso; altrimenti data/ora ISO (fuso configurato se senza offset)."""
+    """'15m', '2h', '3d' -> date math relative to now; otherwise ISO date/time (configured timezone if without offset)."""
     if re.fullmatch(r"\d+[smhdw]", value):
         return f"now-{value}"
     if value == "now":
         return value
-    parse_iso(value)        # solo validazione: il valore va al cluster cosi' com'e'
+    parse_iso(value)        # validation only: the value goes to the cluster as it is
     return value
 
 
 def around_window(around: str, window: str, tz: str = "UTC") -> tuple[str, str]:
-    """Finestra simmetrica attorno a un orario (fuso `tz` se senza offset), in UTC con suffisso Z."""
+    """Symmetric window around a time (timezone `tz` if without offset), in UTC with a Z suffix."""
     match = re.fullmatch(r"(\d+)([smhdw])", window)
     if not match:
         raise ClientError(EXIT_USAGE, "bad_window", f"--window va scritto come 15m, 2h, 1d: {window}")
@@ -385,7 +385,7 @@ def around_window(around: str, window: str, tz: str = "UTC") -> tuple[str, str]:
 
 
 def local_time(value: Any, tz: str = "UTC") -> str:
-    """@timestamp (UTC, con o senza fuso, millisecondi con la virgola o nanosecondi) -> ora nel fuso `tz`."""
+    """@timestamp (UTC, with or without a timezone, milliseconds with a comma or nanoseconds) -> time in the `tz` timezone."""
     normalized = re.sub(r"(\.\d{6})\d+", r"\1", str(value).replace(",", ".").replace("Z", "+00:00"))
     try:
         moment = dt.datetime.fromisoformat(normalized)
@@ -404,7 +404,7 @@ def fields_of(target: dict[str, Any]) -> dict[str, Any]:
 
 def build_query(args, target: dict[str, Any]) -> dict:
     f = fields_of(target)
-    # match_phrase e non term: funziona sia con campi keyword sia con campi text, qualunque sia il mapping
+    # match_phrase and not term: it works with both keyword and text fields, whatever the mapping
     must: list[dict] = [{"match_phrase": {f["namespace"]: target["namespace"]}}]
     must_not: list[dict] = []
     must.append({"range": {f["timestamp"]: {"gte": time_bound(args.since), "lte": time_bound(args.until),
@@ -428,7 +428,7 @@ def build_query(args, target: dict[str, Any]) -> dict:
 
 
 def rule_query(rule: dict, fields: dict[str, Any] = DEFAULT_FIELDS) -> dict:
-    """Le condizioni di una regola sono in AND: container, logger e livello esatti, message come frase."""
+    """The conditions of a rule are in AND: exact container, logger and level, message as a phrase."""
     suffix = fields["raw_suffix"]
     clauses = [{"term": {f"{fields[key]}{suffix}": rule[key]}}
                for key in ("container", "logger", "level") if rule.get(key)]
@@ -445,14 +445,14 @@ def handled_rules(root: Path, cfg: dict[str, Any], target: dict[str, Any]) -> li
 
 
 def apply_handled(body: dict, rules: list[dict], fields: dict[str, Any] = DEFAULT_FIELDS) -> None:
-    """Con --show-handled: conta nel risultato della ricerca le righe di ogni errore gestito (restano nell'elenco)."""
+    """With --show-handled: count in the search result the lines of each handled error (they stay in the list)."""
     if rules:
         body.setdefault("aggs", {})["handled"] = {"filters": {"filters": {r["name"]: rule_query(r, fields) for r in rules}}}
 
 
 def apply_handled_hidden(body: dict, base: dict, noise: list[dict], handled: list[dict],
                          fields: dict[str, Any] = DEFAULT_FIELDS) -> None:
-    """Default: rumore e errori gestiti fuori dall'elenco; degli errori gestiti si contano righe, primo e ultimo orario."""
+    """Default: noise and handled errors out of the list; for handled errors rows, first and last time are counted."""
     apply_noise(body, base, noise, fields)
     if not handled:
         return
@@ -484,7 +484,7 @@ def handled_header(out: Printer, result: dict, tz: str = "UTC") -> None:
 
 
 def handled_name(source: dict, rules: list[dict], fields: dict[str, Any] = DEFAULT_FIELDS) -> str | None:
-    """Nome della prima regola di errore gestito che corrisponde alla riga (stesse condizioni di rule_query)."""
+    """Name of the first handled-error rule that matches the line (same conditions as rule_query)."""
     message = str(source.get(fields["message"], "")).lower()
     for rule in rules:
         if any(rule.get(key) and nested(source, fields[key]) != rule[key]
@@ -497,7 +497,7 @@ def handled_name(source: dict, rules: list[dict], fields: dict[str, Any] = DEFAU
 
 
 def apply_noise(body: dict, base: dict, rules: list[dict], fields: dict[str, Any] = DEFAULT_FIELDS) -> None:
-    """Esclude il rumore dalla query e conta, con un'aggregazione globale, quante righe toglie ogni regola."""
+    """Exclude the noise from the query and count, with a global aggregation, how many rows each rule removes."""
     if not rules:
         body["query"] = base
         return
@@ -519,8 +519,8 @@ NON_STRING_TYPES = {"long", "integer", "short", "byte", "double", "float", "half
 
 
 def aggregatable_info(client, target: dict[str, Any], field: str) -> tuple[str, bool]:
-    """(campo aggregabile, e' una stringa). Il campo stesso se aggregabile, altrimenti la variante `raw_suffix`
-    o `.keyword`: dipende dal mapping dell'index."""
+    """(aggregatable field, is a string). The field itself if aggregatable, otherwise the `raw_suffix` variant
+    or `.keyword`: it depends on the index mapping."""
     suffix = fields_of(target)["raw_suffix"]
     caps = client.query(target["index"], "_field_caps", {}, f"fields={field},{field}{suffix},{field}.keyword")["fields"]
     for candidate in (field, f"{field}{suffix}", f"{field}.keyword"):
@@ -588,7 +588,7 @@ def cmd_search(ctx, args) -> None:
             out("-" * 80)
         return
 
-    # Righe consecutive con stesso container, livello, logger e schema: si mostra la prima con il conteggio
+    # Consecutive rows with the same container, level, logger and schema: the first is shown with the count
     groups: list[dict] = []
     for hit in hits:
         source = hit["_source"]
@@ -612,7 +612,7 @@ def cmd_search(ctx, args) -> None:
         repeated = ""
         if group["count"] > 1:
             last = local_time(group["last"], tz)
-            until = last[11:] if last[:10] == first[:10] else last     # la data solo se cambia giorno
+            until = last[11:] if last[:10] == first[:10] else last     # the date only if the day changes
             repeated = f" | x{group['count']}, l'altro estremo: {until}"
         label = handled_name(source, ctx["handled"], f)
         out(f"{first} | {nested(source, f['container'])}/{short(nested(source, f['pod']), '-')}"
@@ -653,8 +653,8 @@ def cmd_count(ctx, args) -> None:
         by, textual = (args.by, True) if args.dry_run else aggregatable_info(client, target, args.by)
         body["aggs"]["by"] = {"terms": {"field": by, "size": args.top}}
         if textual:
-            # missing: senza, le righe prive del campo (es. log strutturati senza livello) sparirebbero.
-            # Non vale per i campi numerici o data, che non accettano un segnaposto testuale.
+            # missing: without it, the rows lacking the field (e.g. structured logs without level) would disappear.
+            # It does not apply to numeric or date fields, which do not accept a textual placeholder.
             body["aggs"]["by"]["terms"]["missing"] = "(assente)"
     if args.histogram:
         body["aggs"]["histogram"] = {"date_histogram": {"field": f["timestamp"], "fixed_interval": args.histogram,
@@ -681,7 +681,7 @@ def cmd_count(ctx, args) -> None:
 
 
 def cmd_noise(ctx, args) -> None:
-    """Valuta la finestra (rumore gia' noto escluso) e propone regole per i gruppi che pesano troppo."""
+    """Evaluate the window (already known noise excluded) and propose rules for the groups that weigh too much."""
     out, client, target, rules = ctx["out"], ctx.get("client"), ctx["target"], ctx["rules"]
     f, tz = fields_of(target), target.get("timezone", "UTC")
     sfx = f["raw_suffix"]
@@ -752,7 +752,7 @@ def cmd_noise(ctx, args) -> None:
             f"{flags} --reason '<perche e rumore>'")
 
 
-# --- Rumore: aggiunta di una regola, con anteprima e conferma -------------------------------------------------
+# --- Noise: adding a rule, with preview and confirmation -------------------------------------------------
 
 def default_rule_name(condition: dict) -> str:
     parts = [condition.get("container"), short(condition.get("logger"), "."), condition.get("level"),
@@ -761,7 +761,7 @@ def default_rule_name(condition: dict) -> str:
 
 
 def rule_token(profile: str, conditions: dict, name: str, allow_error: bool, kind: str = "noise") -> str:
-    """Impronta della regola: la conferma vale solo per questa regola, in questo profilo, con questo nome."""
+    """Fingerprint of the rule: the confirmation is valid only for this rule, in this profile, with this name."""
     canonical = json.dumps({"profile": profile, "name": name, "rule": conditions, "allow_error": allow_error,
                             "kind": kind}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
@@ -772,7 +772,7 @@ def _pending_file(root: Path, cfg: dict[str, Any]) -> Path:
 
 
 def _load_pending(root: Path, cfg: dict[str, Any]) -> dict[str, str]:
-    """Token emessi dalle anteprime e non ancora scaduti: {token: scadenza ISO UTC}."""
+    """Tokens emitted by the previews and not yet expired: {token: ISO UTC expiry}."""
     path = _pending_file(root, cfg)
     if not path.is_file():
         return {}
@@ -801,10 +801,10 @@ def cmd_handled_add(ctx, args) -> None:
 
 
 def _manage_rule(ctx, args, kind: str) -> None:
-    """Senza --confirm: anteprima dell'impatto e token, nessuna scrittura. Con --confirm <token>: scrive nel
-    profilo (file versionato). La conferma dell'utente la raccoglie chi invoca, tra i due passi.
+    """Without --confirm: impact preview and token, no write. With --confirm <token>: writes into the
+    profile (versioned file). The user's confirmation is collected by whoever invokes, between the two steps.
 
-    kind noise: la regola ESCLUDE le righe. kind handled: le righe restano visibili ed etichettate.
+    kind noise: the rule EXCLUDES the rows. kind handled: the rows stay visible and labeled.
     """
     spec = KINDS[kind]
     target, root, cfg = ctx["target"], ctx["root"], ctx["cfg"]
@@ -829,8 +829,8 @@ def _manage_rule(ctx, args, kind: str) -> None:
     token = rule_token(profile, conditions, name, allow_error, kind)
 
     if args.confirm:
-        # Il token vale solo se l'anteprima di QUESTA regola l'ha emesso (e se non e' scaduto): una regola di rumore
-        # che tocca ERROR/WARN ha il token solo con --allow-error-level, quindi non si aggira calcolandolo a mano.
+        # The token is valid only if the preview of THIS rule emitted it (and if it has not expired): a noise rule
+        # that touches ERROR/WARN has the token only with --allow-error-level, so it cannot be bypassed by computing it by hand.
         pending = _load_pending(root, cfg)
         if args.confirm != token or token not in pending:
             raise ClientError(EXIT_GATE, "bad_token",
@@ -901,7 +901,7 @@ def cmd_fields(ctx, args) -> None:
 
 
 def cmd_namespaces(ctx, args) -> None:
-    """Namespace presenti nell'index (solo conteggi): serve a confermare o scoprire i target di un cluster."""
+    """Namespaces present in the index (counts only): it serves to confirm or discover the targets of a cluster."""
     out, client = ctx["out"], ctx["client"]
     for target in ctx["targets"]:
         f = fields_of(target)
@@ -935,8 +935,8 @@ def cmd_check(ctx) -> dict:
                if last else None,
                "unverified": target["unverified"], "data_from": target["data_from"]}
     if not total:
-        # Il login e' riuscito: o il target del registro e' sbagliato, o il ruolo non copre il namespace
-        # (i ruoli di Dashboards filtrano per documento, senza errore).
+        # The login succeeded: either the registry target is wrong, or the role does not cover the namespace
+        # (Dashboards roles filter by document, without error).
         payload["warning"] = ("login riuscito ma nessuna riga visibile per questo namespace nell'index: "
                               "se `namespaces` non lo elenca, o il namespace/index del registro e' sbagliato "
                               "o il ruolo dell'utenza non lo copre (da chiedere a chi gestisce gli accessi)")
@@ -946,87 +946,87 @@ def cmd_check(ctx) -> dict:
 # --- CLI -----------------------------------------------------------------------------------------------------
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Lettura in sola lettura dei log applicativi su OpenSearch",
-                                     epilog="Prima di usarlo: log_access.py guide")
+    parser = argparse.ArgumentParser(description="Read-only reading of the application logs on OpenSearch",
+                                     epilog="Before using it: log_access.py guide")
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("env", help="ambiente del registro (es. prod, staging)")
-    common.add_argument("app", help="app del registro (es. checkout, billing)")
-    common.add_argument("--out", metavar="PATH", help="scrive l'output su file (rifiutato in raw/ e wiki/ per gli ambienti protetti)")
+    common.add_argument("env", help="registry environment (e.g. prod, staging)")
+    common.add_argument("app", help="registry app (e.g. checkout, billing)")
+    common.add_argument("--out", metavar="PATH", help="write the output to a file (rejected in raw/ and wiki/ for protected environments)")
     window = argparse.ArgumentParser(add_help=False)
-    window.add_argument("--since", help="inizio: 15m, 2h, 3d, oppure ISO (default da config, 1h)")
-    window.add_argument("--until", default="now", help="fine: come --since (default now)")
-    window.add_argument("--around", help="orario dell'evento (ISO, fuso configurato): finestra simmetrica, al posto di --since/--until")
-    window.add_argument("--window", default="15m", help="mezza ampiezza di --around (default 15m)")
+    window.add_argument("--since", help="start: 15m, 2h, 3d, or ISO (default from config, 1h)")
+    window.add_argument("--until", default="now", help="end: like --since (default now)")
+    window.add_argument("--around", help="event time (ISO, configured timezone): symmetric window, instead of --since/--until")
+    window.add_argument("--window", default="15m", help="half width of --around (default 15m)")
     filters = argparse.ArgumentParser(add_help=False, parents=[window])
     filters.add_argument("--container", action="append", help="campo container (fields.container; ripetibile: OR)")
     filters.add_argument("--level", action="append", help="campo livello (fields.level): ERROR, WARN, INFO, DEBUG (ripetibile: OR)")
     filters.add_argument("--trace", action="append", help="campo trace (fields.trace; ripetibile: OR)")
-    filters.add_argument("--message", action="append", help="frase contenuta nel message (ripetibile: AND)")
-    filters.add_argument("--exclude", action="append", help="frase da escludere dal message (ripetibile)")
-    filters.add_argument("--filter", action="append", help="campo=valore, match di frase (ripetibile: AND)")
-    filters.add_argument("--query", help="query Lucene (query_string), campo di default message")
+    filters.add_argument("--message", action="append", help="phrase contained in the message (repeatable: AND)")
+    filters.add_argument("--exclude", action="append", help="phrase to exclude from the message (repeatable)")
+    filters.add_argument("--filter", action="append", help="field=value, phrase match (repeatable: AND)")
+    filters.add_argument("--query", help="Lucene query (query_string), default field message")
     filters.add_argument("--no-mask", action="store_true",
-                         help="dati personali in chiaro (consigliato il contrario, soprattutto su prod); segreti sempre mascherati")
-    filters.add_argument("--with-noise", action="store_true", help="include le righe escluse dal profilo di rumore")
+                         help="personal data in clear (the opposite is recommended, above all on prod); secrets always masked")
+    filters.add_argument("--with-noise", action="store_true", help="include the rows excluded by the noise profile")
     filters.add_argument("--show-handled", action="store_true",
-                         help="include nell'elenco gli errori gestiti (di default nascosti e riassunti in una riga)")
-    filters.add_argument("--dry-run", action="store_true", help="stampa la query senza eseguirla (nessuna connessione)")
+                         help="include the handled errors in the list (hidden by default and summarized in one line)")
+    filters.add_argument("--dry-run", action="store_true", help="print the query without running it (no connection)")
 
     commands = parser.add_subparsers(dest="command", required=True)
-    targets = commands.add_parser("targets", help="registro e stato credenziali")
+    targets = commands.add_parser("targets", help="registry and credentials status")
     targets.add_argument("--env")
     check = commands.add_parser("check", parents=[common], help="login, ultimo evento, conteggio ultima ora")
     check.set_defaults(dry_run=False)
-    search = commands.add_parser("search", parents=[common, filters], help="righe di log")
-    search.add_argument("--size", type=int, help="righe da leggere (default da config, max da config)")
-    search.add_argument("--max-chars", type=int, help="tronca il message (0 = intero)")
-    search.add_argument("--asc", action="store_true", help="dalla piu vecchia (default dalla piu recente)")
-    search.add_argument("--fields", action="append", help="campi in piu da mostrare (ripetibile)")
-    search.add_argument("--raw", action="store_true", help="documento intero (mascherato)")
-    search.add_argument("--no-collapse", action="store_true", help="non compattare le righe ripetute")
-    search.add_argument("--full-stack", action="store_true", help="stack trace interi")
+    search = commands.add_parser("search", parents=[common, filters], help="log lines")
+    search.add_argument("--size", type=int, help="rows to read (default from config, max from config)")
+    search.add_argument("--max-chars", type=int, help="truncate the message (0 = whole)")
+    search.add_argument("--asc", action="store_true", help="from the oldest (default from the most recent)")
+    search.add_argument("--fields", action="append", help="extra fields to show (repeatable)")
+    search.add_argument("--raw", action="store_true", help="whole document (masked)")
+    search.add_argument("--no-collapse", action="store_true", help="do not compact repeated rows")
+    search.add_argument("--full-stack", action="store_true", help="whole stack traces")
     search.add_argument("--max-stack", type=int, help="tronca lo stack trace (stack_trace/err.stack); 0 = non mostrarlo")
-    count = commands.add_parser("count", parents=[common, filters], help="conteggi e raggruppamenti")
-    count.add_argument("--by", help="campo per cui raggruppare (es. il campo container del target)")
+    count = commands.add_parser("count", parents=[common, filters], help="counts and groupings")
+    count.add_argument("--by", help="field to group by (e.g. the container field of the target)")
     count.add_argument("--top", type=int, default=20)
-    count.add_argument("--histogram", help="distribuzione nel tempo, es. 10m, 1h")
-    noise = commands.add_parser("noise", parents=[common, filters], help="valuta il rumore e propone regole")
-    noise.add_argument("--sample", type=int, default=2000, help="righe del campione (max da config)")
+    count.add_argument("--histogram", help="distribution over time, e.g. 10m, 1h")
+    noise = commands.add_parser("noise", parents=[common, filters], help="evaluate the noise and propose rules")
+    noise.add_argument("--sample", type=int, default=2000, help="sample rows (max from config)")
     noise_add = commands.add_parser("noise-add", parents=[common, window],
-                                    help="anteprima e, con conferma, aggiunta di una regola di rumore al profilo")
-    noise_add.add_argument("--container", help="condizione: campo container esatto")
-    noise_add.add_argument("--logger", help="condizione: campo logger esatto")
-    noise_add.add_argument("--level", help="condizione: campo livello esatto")
-    noise_add.add_argument("--message", help="condizione: frase nel message")
-    noise_add.add_argument("--name", help="nome della regola (default ricavato dalle condizioni)")
-    noise_add.add_argument("--reason", help="perche e' rumore (obbligatorio con --confirm)")
+                                    help="preview and, with confirmation, addition of a noise rule to the profile")
+    noise_add.add_argument("--container", help="condition: exact container field")
+    noise_add.add_argument("--logger", help="condition: exact logger field")
+    noise_add.add_argument("--level", help="condition: exact level field")
+    noise_add.add_argument("--message", help="condition: phrase in the message")
+    noise_add.add_argument("--name", help="name of the rule (default derived from the conditions)")
+    noise_add.add_argument("--reason", help="why it is noise (required with --confirm)")
     noise_add.add_argument("--allow-error-level", action="store_true",
-                           help="consente una regola che toglie righe ERROR/WARN (solo se innocue)")
-    noise_add.add_argument("--confirm", metavar="TOKEN", help="token dell'anteprima: scrive la regola nel profilo")
+                           help="allow a rule that removes ERROR/WARN rows (only if harmless)")
+    noise_add.add_argument("--confirm", metavar="TOKEN", help="preview token: writes the rule into the profile")
     noise_add.set_defaults(dry_run=False)
     handled_add = commands.add_parser("handled-add", parents=[common, window],
-                                      help="anteprima e, con conferma, registrazione di un errore gestito (atteso)")
-    for flag, help_text in (("--container", "condizione: campo container esatto"),
-                            ("--logger", "condizione: campo logger esatto"), ("--level", "condizione: campo livello esatto"),
-                            ("--message", "condizione: frase nel message"),
-                            ("--name", "nome della regola (default ricavato dalle condizioni)"),
-                            ("--reason", "perche e' un errore atteso (obbligatorio con --confirm)")):
+                                      help="preview and, with confirmation, registration of a handled (expected) error")
+    for flag, help_text in (("--container", "condition: exact container field"),
+                            ("--logger", "condition: exact logger field"), ("--level", "condition: exact level field"),
+                            ("--message", "condition: phrase in the message"),
+                            ("--name", "name of the rule (default derived from the conditions)"),
+                            ("--reason", "why it is an expected error (required with --confirm)")):
         handled_add.add_argument(flag, help=help_text)
-    handled_add.add_argument("--confirm", metavar="TOKEN", help="token dell'anteprima: scrive la regola nel profilo")
+    handled_add.add_argument("--confirm", metavar="TOKEN", help="preview token: writes the rule into the profile")
     handled_add.set_defaults(dry_run=False)
-    fields = commands.add_parser("fields", parents=[common], help="campi dell'index, con tipo e aggregabilita'")
+    fields = commands.add_parser("fields", parents=[common], help="index fields, with type and aggregatability")
     fields.add_argument("pattern", nargs="?", default="*", help="es. kubernetes.*, *trace*")
     fields.set_defaults(dry_run=False)
-    namespaces = commands.add_parser("namespaces", parents=[window], help="namespace presenti nell'index")
+    namespaces = commands.add_parser("namespaces", parents=[window], help="namespaces present in the index")
     namespaces.add_argument("env")
     namespaces.add_argument("app", nargs="?")
     namespaces.add_argument("--top", type=int, default=30)
-    namespaces.add_argument("--out", metavar="PATH", help="scrive l'output su file (rifiutato in raw/ e wiki/ per gli ambienti protetti)")
+    namespaces.add_argument("--out", metavar="PATH", help="write the output to a file (rejected in raw/ and wiki/ for protected environments)")
     namespaces.set_defaults(dry_run=False)
-    guide = commands.add_parser("guide", help="regole d'uso e regole di rumore attive")
+    guide = commands.add_parser("guide", help="usage rules and active noise rules")
     guide.add_argument("env", nargs="?")
     guide.add_argument("app", nargs="?")
-    guide.add_argument("--out", metavar="PATH", help="scrive l'output su file")
+    guide.add_argument("--out", metavar="PATH", help="write the output to a file")
     return parser
 
 
@@ -1043,7 +1043,7 @@ def apply_defaults(args, cfg: dict[str, Any]) -> None:
 
 
 def targets_report(ctx_cfg, registry, env_values_for, only_env) -> dict:
-    """env_values_for(env_file) -> variabili del file indicato (cache a carico del chiamante)."""
+    """env_values_for(env_file) -> variables of the given file (cache is the caller's responsibility)."""
     rows = []
     for env, env_def in registry["environments"].items():
         if only_env and env != only_env:
@@ -1069,9 +1069,9 @@ def targets_report(ctx_cfg, registry, env_values_for, only_env) -> dict:
 
 
 def check_out_path(args, cfg: dict[str, Any], root: Path, protected: bool) -> Path | None:
-    """--out: per gli ambienti protetti il file non puo' stare nelle cartelle di `protected_out_forbidden_dirs`
-    (default raw, wiki, deliverables, management). Controllo nel codice, prima di ogni connessione, sul percorso reale
-    (link simbolici e `..` compresi)."""
+    """--out: for protected environments the file cannot be in the folders of `protected_out_forbidden_dirs`
+    (default raw, wiki, deliverables, management). Check in the code, before any connection, on the real path
+    (symbolic links and `..` included)."""
     raw = getattr(args, "out", None)
     if not raw:
         return None
@@ -1141,7 +1141,7 @@ def _run(args, root: Path, cfg: dict[str, Any]) -> int:
         names = apps or sorted(env_apps)
         resolved = [resolve_target(registry, args.env, name, cfg) for name in names]
         seen, targets = set(), []
-        for target in resolved:                 # una sola interrogazione per coppia (cluster, index)
+        for target in resolved:                 # a single query per (cluster, index) pair
             if (target["cluster_id"], target["index"]) not in seen:
                 seen.add((target["cluster_id"], target["index"]))
                 targets.append(target)
@@ -1156,10 +1156,10 @@ def _run(args, root: Path, cfg: dict[str, Any]) -> int:
                "handled": handled_rules(root, cfg, target), "root": root, "registry": registry}
         clusters = {target["cluster_id"]: target}
 
-    if args.command in ("noise-add", "handled-add") and args.confirm:   # la scrittura non tocca il cluster
+    if args.command in ("noise-add", "handled-add") and args.confirm:   # the write does not touch the cluster
         {"noise-add": cmd_noise_add, "handled-add": cmd_handled_add}[args.command](ctx, args)
         return EXIT_OK
-    if getattr(args, "dry_run", False):                 # nessuna connessione: solo la query
+    if getattr(args, "dry_run", False):                 # no connection: only the query
         {"search": cmd_search, "count": cmd_count, "noise": cmd_noise}[args.command](ctx, args)
         return EXIT_OK
 
@@ -1188,7 +1188,7 @@ def _run(args, root: Path, cfg: dict[str, Any]) -> int:
 
 
 def open_client(cluster, creds, root, cfg):
-    """Punto di innesto per i test: crea il client verso il cluster."""
+    """Hook point for tests: create the client towards the cluster."""
     return log_client.open_client(cluster, creds, root, cfg["timeout_s"], cfg["tls_attempts"])
 
 

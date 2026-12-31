@@ -94,12 +94,12 @@ def _extract_spoken(text: str, max_chars: int = _DEFAULT_MAX_SPOKEN) -> str:
 def _load_cursor_rules(rules_dir: Path, max_chars: int) -> str:
     """Load .mdc files in priority order up to max_chars total."""
     if not rules_dir.exists():
-        logger.warning("CursorAdapter: directory regole non trovata: %s", rules_dir)
+        logger.warning("CursorAdapter: rules directory not found: %s", rules_dir)
         return ""
 
     all_mdcs = list(rules_dir.glob("*.mdc"))
     if not all_mdcs:
-        logger.warning("CursorAdapter: nessun file .mdc in %s", rules_dir)
+        logger.warning("CursorAdapter: no .mdc file in %s", rules_dir)
         return ""
 
     # Sort: files in _RULE_PRIORITY first, then others alphabetically
@@ -130,7 +130,7 @@ def _load_cursor_rules(rules_dir: Path, max_chars: int) -> str:
             parts.append(segment)
             total += len(segment)
         except OSError as exc:
-            logger.warning("CursorAdapter: errore lettura %s: %s", mdc, exc)
+            logger.warning("CursorAdapter: error reading %s: %s", mdc, exc)
 
     return "".join(parts)
 
@@ -169,7 +169,7 @@ class CursorAdapter(FactoryRuntime):
         if rules_content:
             self._system_prompt = f"{_SYSTEM_PREAMBLE}\n{rules_content}"
             logger.info(
-                "CursorAdapter: system prompt costruito da %s (%d chars)",
+                "CursorAdapter: system prompt built from %s (%d chars)",
                 rules_dir, len(self._system_prompt),
             )
         else:
@@ -178,7 +178,7 @@ class CursorAdapter(FactoryRuntime):
                 "Sei l'assistente vocale di una factory multi-agente. "
                 "Rispondi in italiano, conciso e naturale, adatto alla voce."
             )
-            logger.warning("CursorAdapter: nessuna regola trovata, uso system prompt generico")
+            logger.warning("CursorAdapter: no rules found, using the generic system prompt")
 
         # Anthropic client (lazy import)
         self._client = None
@@ -198,7 +198,7 @@ class CursorAdapter(FactoryRuntime):
     # ------------------------------------------------------------------
 
     async def submit(
-        self, text: str, session_id: str
+        self, text: str, session_id: str, thread: str | None = None
     ) -> AsyncGenerator[RuntimeEvent, None]:
         """Send text to Anthropic API with Cursor factory system prompt."""
         self._cancelled[session_id] = False
@@ -250,7 +250,7 @@ class CursorAdapter(FactoryRuntime):
         yield Done()
 
         logger.debug(
-            "CursorAdapter: sessione=%s completata (%d chars spoken=%d)",
+            "CursorAdapter: session=%s completed (%d chars spoken=%d)",
             session_id, len(full_text), len(spoken),
         )
 

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAgo } from "@/lib/age";
 import { cn } from "@/lib/utils";
 
 /** Where the ages of the two readings come from: the instant each arrived, and the local clock. */
@@ -13,19 +13,12 @@ export const ClockContext = createContext<Clock>({ nowMs: 0, listAtMs: 0, shapeA
 
 export type AgeOf = "list" | "shape";
 
-/** «5 s fa», «3 min fa», «2 h fa»; «mai» is never shown: a missing age reads «età non databile» elsewhere. */
-export function ago(seconds: number): string {
-  if (seconds < 60) return `${Math.round(seconds)} s fa`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min fa`;
-  return `${Math.round(seconds / 3600)} h fa`;
-}
-
 /** An age that keeps growing between messages; an unknown age is said, never zero. */
 export function Age({ prefix, seconds, of }: { prefix: string; seconds: number | null | undefined; of: AgeOf }) {
   const clock = useContext(ClockContext);
   if (typeof seconds !== "number") return <span>{prefix}: età non databile</span>;
   const live = ageSeconds(seconds, of === "list" ? clock.listAtMs : clock.shapeAtMs, clock.nowMs) ?? seconds;
-  return <span data-age-base={Math.round(seconds)}>{`${prefix} ${ago(live)}`}</span>;
+  return <span data-age-base={Math.round(seconds)}>{`${prefix} ${humanAgo(live)}`}</span>;
 }
 
 /** Source and age of one datum: the source is the provenance as written (it can contain an id), the age is live. */

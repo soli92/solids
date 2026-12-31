@@ -5,7 +5,8 @@ description: >-
   sprint, avanzamento delle attività (report PM di EP-070, aggiornato a runtime), sessioni attive
   e costo, ciascuno con la propria fonte e la propria età; permette di
   avviare lavoro, rispondere ai gate umani e accendere il canale vocale, che legge la stessa
-  sequenza di eventi dello schermo. Scrive solo nel perimetro di ADR-EP121-001: esegue le azioni
+  sequenza di eventi dello schermo. Console degli agenti in sola lettura e conversazione con
+  la factory: ogni messaggio è un turno della stessa coda, con conferma. Scrive solo nel perimetro di ADR-EP121-001: esegue le azioni
   deterministiche (direttive dei Rilievi) da un punto unico che rifiuta i conflitti; le azioni col
   modello sono una FactoryRuntime.submit() in coda. Non arbitra la concorrenza. Opt-in via
   visual_channel.enabled.
@@ -53,7 +54,7 @@ visibilità è al ciclo di scrittura dei claim, quindi **minuti, non secondi**.
 ## Uso
 
 Per **usare** la plancia si lancia solo `python3 -m visual` (con `--force` finche' `visual_channel.enabled` e'
-`false`): niente Node e niente build. Il frontend e' una pagina React (Vite, React 19, TypeScript, Tailwind v4, shadcn/ui da `@solids` 4.1.0), servita come bundle committato in `visual/static/dist/`: Node serve solo a chi sviluppa la plancia.
+`false`): niente Node e niente build. Il frontend e' una pagina React (Vite, React 19, TypeScript, Tailwind v4, shadcn/ui da `@solids` 4.1.0, Chat 4.3.1), servita come bundle committato in `visual/static/dist/`: Node serve solo a chi sviluppa la plancia.
 
 ```bash
 python3 -m visual                      # avvia sulla porta configurata
@@ -108,6 +109,8 @@ nessuno stato su disco — dopo un `kill -9` il riavvio immediato riesce.
 | `sessions` | registro sessioni locale al clone (git common dir; fallback `memory/active-sessions.yaml` fuori da git) |
 | `tokens` | `tools/analytics/statusline-ledger.py --json` |
 | `cost_alert` | `tools/analytics/cost_alert.py check --json` (soglie, alert pendenti, note) |
+| console degli agenti | `GET /api/console`: canale del turno, transcript della sessione che lo esegue, sub-agenti, event store |
+| conversazione | `GET /api/chat`: il filo in memoria del processo della plancia |
 
 Ogni lettura porta **la propria fonte e la propria età**. Una fonte illeggibile
 produce «non osservabile» con la ragione, **mai uno zero**: le due cose si leggono
@@ -173,7 +176,9 @@ della wiki, vicinato e liste «Cosa cita» e «Chi la cita», riproduzione dei f
 dell'event store, un arco solo dove un evento porta `parent_id`), `data-status` (da `/api/stato-dati`: una riga per
 fonte, guasti e spenti contati a parte), `departments` (elenco dei reparti e dettaglio nella forma del reparto, con le
 quattro letture lente di `collectors/department_details/`: soglia, esiti, gate, documenti, che all'inizio arrivano
-«in lettura») e `costs`.
+«in lettura»), `costs` e `console` (la console degli agenti, prima nel settore «Flusso degli agenti»). La
+**conversazione** non e' un pannello di settore: la apre un pulsante dell'intestazione, da ogni settore
+(`features/conversation/`).
 
 **Aggiornamento.** Il percorso normale e' il **canale SSE**: il client (`lib/channel.ts`, `EventSource` su
 `GET /api/eventi`) riceve i messaggi `stato` (alla connessione), `pannello` (una fonte riletta), `contorno` (turno,
@@ -211,12 +216,12 @@ fonte spenta da configurazione porta la ragione e non conta fra i guasti.
 Due regole sono scelte non ancora decise e sono marcate come tali nel codice e in pagina:
 
 - **Dato dominante di un reparto**: la lettura **piu' grave**; a parita', la **piu' recente**
-  (`visual/collectors/reparti.py`, `REGOLA_DOMINANTE`). Un reparto senza lettura lo dice
+  (`visual/collectors/departments.py`, `DOMINANT_RULE`). Un reparto senza lettura lo dice
   («Nessuna lettura per questo reparto nelle fonti lette»), non mostra uno zero.
 - **Gravita' `info` per default**: per le letture che non sono di coordinamento la gravita' e'
   `info`, assegnata dal collettore che dichiara la lettura (o dal livello che la lettura
-  stessa porta in `detail.gravita`), mai dalla composizione (`REGOLA_GRAVITA` in
-  `visual/collectors/reparti.py` e in `visual/facts.py`). Per `coordinamento.qualita_livelli`
+  stessa porta in `detail.gravita`), mai dalla composizione (`SEVERITY_RULE` in
+  `visual/collectors/departments.py` e in `visual/facts.py`). Per `coordinamento.qualita_livelli`
   vale la scala del motore `ERRORE/AVVISO/INFO`. Una fonte illeggibile e' `non_osservabile`,
   fuori scala, mai `info`.
 
@@ -227,6 +232,50 @@ Preferenze: un pulsante a icona sulla barra (`#impostazioni-btn`) apre il foglio
 gli 840 px e non modale da 840 px; Esc riporta il fuoco al pulsante. Il tema segue il sistema o e' light o dark di
 soli-ds; la scelta si ricorda nel browser (`lib/theme.ts`) e si applica prima del disegno. La mascotte resta nascosta
 alle tecnologie assistive e spegnerla non perde nessuna informazione.
+
+### Console degli agenti e conversazione (EP-134)
+
+Decisione: ADR-EP134-001 (`design_&_architecture/decisions/ADR-EP134-001-chat-nella-plancia.md`). Le due
+superfici usano la Chat di soli-ds (varianti `console` e `default`), aggiornata solo dal registry
+(`npx shadcn add @solids/solids-chat --overwrite`), senza modifiche locali.
+
+**Console degli agenti** — settore «Flusso degli agenti», `GET /api/console` (`visual/console.py`). **Sola lettura:
+non avvia e non ferma nulla.** Un solo flusso in ordine di tempo con quattro fonti: gli eventi del turno avviato
+dalla plancia, gli strumenti chiamati dalla sessione che lo esegue (dal transcript), i sub-agenti avviati e finiti, gli
+ultimi eventi del registro. Ogni riga dice ora, fonte, livello in parole ed età; ogni fonte dice se è letta, vuota,
+spenta o non osservabile, e una fonte spenta non conta fra i guasti. Segue le righe nuove solo mentre chi legge è in
+fondo. Se la plancia smette di rispondere, le ultime righe restano marcate come vecchie.
+
+**Conversazione con la factory** — pulsante nell'intestazione, raggiungibile da ogni settore; `GET /api/chat`,
+`POST /api/chat` (`text`, `confirm`), `POST /api/chat/ferma` (`message`), `POST /api/chat/nuovo` (`visual/chat.py`).
+
+- **Non scrive file.** Un messaggio chiede alla sessione di agire, come un comando: è un turno di
+  `Submitter.send()`, nella **stessa coda** dei comandi, con la stessa scadenza e gli stessi stati (`in coda`,
+  `in corso`, `fatta`, `errore`, `fermata`). Nessuna seconda coda, nessun turno parallelo.
+- **Conferma per messaggio** (decisione del maintainer): ogni messaggio apre il dialogo di conferma dei comandi,
+  che nomina la conseguenza; annullare non invia nulla e rimette il testo nel campo.
+- **Risposta e passi**: la risposta è il testo completo della sessione (testo semplice, a capo conservati: la plancia
+  non ha un rendering markdown); i passi sono gli avanzamenti del turno. Un messaggio in coda o in corso si ferma con
+  «Ferma» (`FactoryRuntime.cancel()`).
+- **Continuità**: i messaggi di un filo continuano la stessa sessione della CLI (`--resume`) quando l'adapter lo
+  dichiara (`supports_threads`); altrimenti la pagina dice «ogni messaggio è una sessione nuova».
+- **Filo in memoria**: al massimo 50 messaggi, nel processo della plancia. «Nuovo filo» lo dimentica (rifiutato
+  mentre un messaggio è in coda o in corso).
+- A pannello chiuso il filo si rilegge ogni 10 s e il pulsante dice in parole cosa è in corso, in coda, da leggere
+  o se la sessione chiede qualcosa.
+
+**Rischi dichiarati** (ADR-EP134-001), scritti qui senza attenuarli:
+
+| Rischio | Cosa succede |
+|---|---|
+| Costo | ogni messaggio è una sessione della factory e consuma token come un comando; la pagina lo dice accanto al campo, il ledger lo conta come ogni sessione |
+| Filo perso | al riavvio della plancia il filo in memoria si perde; con `--resume` la sessione della CLI esiste ancora, ma la plancia non la ritrova da sola |
+| Attesa | un messaggio scritto mentre un comando è in corso aspetta in coda, e la pagina lo dice («in coda: parte quando finisce l'azione in corso») |
+| Console non esaustiva | mostra ciò che i collettori leggono (transcript, event store, canale); le sessioni interattive dell'operatore fuori dalla plancia compaiono solo per quello che scrivono nelle stesse fonti |
+
+La sessione headless della conversazione è **un altro scrittore** accanto alla sessione dell'operatore e alle altre
+chat: la plancia non arbitra (§Concorrenza). Con la voce accesa si sente il riassunto parlato del turno, come per i
+comandi; la risposta completa non va mai alla sintesi vocale.
 
 ### Rilievi della review vocale
 

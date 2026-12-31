@@ -1,5 +1,5 @@
 """Navigatore della review sulla plancia locale: l'azione la sceglie l'agente (modello finto) e la valida
-`scegli_azione`; la grammatica fissa e' solo il ripiego dichiarato. Browser: Playwright (node).
+`choose_action`; la grammatica fissa e' solo il ripiego dichiarato. Browser: Playwright (node).
 Senza, il test e' un fallimento con FACTORY_STRICT_VISUAL=1, altrimenti uno skip dichiarato."""
 from __future__ import annotations
 

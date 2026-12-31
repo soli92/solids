@@ -3,6 +3,7 @@ import { keptId } from "@/lib/keys";
 import { SCOPE } from "./scope";
 import type { ValueReading } from "./types";
 import { COLUMNS } from "./words";
+import { humanAgo } from "@/lib/age";
 
 /** A value as text for a cell or a `dd`: scalars as they are, a list of scalars joined, anything deeper summarised. */
 export function valueText(value: unknown): string {
@@ -29,16 +30,9 @@ const DEFAULT_ROWS = 8;
 function cellText(value: unknown, nowMs: number): { text: string; title?: string } {
   if (typeof value === "string" && ISO_INSTANT.test(value)) {
     const at = new Date(value).getTime();
-    if (!Number.isNaN(at)) return { text: agoText(Math.max(0, (nowMs - at) / 1000)), title: value };
+    if (!Number.isNaN(at)) return { text: humanAgo(Math.max(0, (nowMs - at) / 1000)), title: value };
   }
   return { text: valueText(value) };
-}
-
-/** «12 s fa», «3 min fa», «2 h fa». */
-export function agoText(seconds: number): string {
-  if (seconds < 60) return `${Math.round(seconds)} s fa`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min fa`;
-  return `${Math.round(seconds / 3600)} h fa`;
 }
 
 /** One reading of «Valori letti» (already in the words of the console): a table, pairs, a list or a text. */

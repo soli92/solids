@@ -7,7 +7,7 @@ by WakeWordDetector.
 Usage:
     python voice/tools/record_samples.py
     python voice/tools/record_samples.py --keyword prometeus --n-samples 5 --duration 2
-    python voice/tools/record_samples.py --output-dir /percorso/custom
+    python voice/tools/record_samples.py --output-dir /custom/path
 
 Dependencies:
     sounddevice  — pip install -e ".[voice]"
@@ -16,10 +16,10 @@ Dependencies:
 WAV files are saved as 16kHz, mono, int16, compatible with
 openwakeword and WakeWordDetector.
 
-Controllo del campione (TSK-1233 AC3): dopo ogni registrazione il VAD silero cerca il parlato. Senza
-parlato, o con il parlato che arriva fino alla fine del file (parola troncata: i 5 campioni del
-2026-11-26 lo erano tutti, a 2 s), il campione si scarta e si ripete. Il rilevatore ritaglia comunque
-il silenzio iniziale: dove cade la parola nel file non conta.
+Sample check (TSK-1233 AC3): after each recording the silero VAD looks for speech. Without
+speech, or with speech reaching the end of the file (truncated word: the 5 samples of
+2026-11-26 all were, at 2 s), the sample is discarded and repeated. The detector trims
+the leading silence anyway: where the word falls in the file does not matter.
 """
 from __future__ import annotations
 
@@ -30,31 +30,31 @@ from pathlib import Path
 
 import numpy as np
 
-_RADICE = Path(__file__).resolve().parents[2]   # lanciato come script: voice/ deve essere importabile
-if str(_RADICE) not in sys.path:
-    sys.path.insert(0, str(_RADICE))
+_ROOT = Path(__file__).resolve().parents[2]   # launched as a script: voice/ must be importable
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 # Fixed audio parameters: compatible with openWakeWord and WakeWordDetector
 _SAMPLERATE: int = 16000   # Hz
 _CHANNELS: int = 1         # mono
-_TENTATIVI: int = 3        # ripetizioni di un campione scartato prima di fermarsi
+_ATTEMPTS: int = 3        # retries of a discarded sample before stopping
 
 
-def controlla_campione(audio: np.ndarray, vad=None) -> "str | None":
-    """None se il campione e' usabile, altrimenti la ragione per scartarlo.
+def check_sample(audio: np.ndarray, vad=None) -> "str | None":
+    """None if the sample is usable, otherwise the reason to discard it.
 
-    vad: funzione audio -> tratti [{start, end}]; default il VAD silero del rilevatore.
+    vad: function audio -> stretches [{start, end}]; default the detector's silero VAD.
     """
-    from voice.vad.wake_word import tocca_la_fine, vad_silero  # noqa: PLC0415
+    from voice.vad.wake_word import touches_end, vad_silero  # noqa: PLC0415
     vad = vad or vad_silero
-    tratti = vad(audio)
-    if not tratti:
+    stretches = vad(audio)
+    if not stretches:
         return "nessun parlato trovato"
-    if tocca_la_fine(audio, lambda _a: tratti):
+    if touches_end(audio, lambda _a: stretches):
         return "il parlato arriva fino alla fine: la parola e' troncata (parla subito dopo INVIO o aumenta --duration)"
-    durata = (int(tratti[-1]["end"]) - int(tratti[0]["start"])) / _SAMPLERATE
-    if durata < 0.25:
-        return f"parlato troppo breve ({durata:.2f} s)"
+    duration = (int(stretches[-1]["end"]) - int(stretches[0]["start"])) / _SAMPLERATE
+    if duration < 0.25:
+        return f"parlato troppo breve ({duration:.2f} s)"
     return None
 
 
@@ -75,8 +75,8 @@ def _record_single(duration: float, samplerate: int = _SAMPLERATE) -> np.ndarray
         import sounddevice as sd  # noqa: PLC0415
     except ImportError as exc:
         raise ImportError(
-            "sounddevice non trovato. "
-            "Installa le dipendenze vocali: pip install -e '.[voice]'"
+            "sounddevice not found. "
+            "Install the voice dependencies: pip install -e '.[voice]'"
         ) from exc
 
     n_frames = int(duration * samplerate)
@@ -170,7 +170,7 @@ def main() -> None:
             print("\nInterrotto dall'utente.")
             sys.exit(1)
 
-        for tentativo in range(1, _TENTATIVI + 1):
+        for attempt in range(1, _ATTEMPTS + 1):
             print(f"  Registrazione in corso ({duration}s)...", end=" ", flush=True)
             try:
                 audio = _record_single(duration)
@@ -180,12 +180,12 @@ def main() -> None:
             except Exception as exc:  # noqa: BLE001
                 print(f"\nERRORE durante la registrazione: {exc}", file=sys.stderr)
                 sys.exit(1)
-            ragione = controlla_campione(audio)
-            if ragione is None:
+            reason = check_sample(audio)
+            if reason is None:
                 break
-            print(f"scartato: {ragione}.")
-            if tentativo == _TENTATIVI:
-                print(f"ERRORE: campione {i} scartato {_TENTATIVI} volte, niente salvato.", file=sys.stderr)
+            print(f"scartato: {reason}.")
+            if attempt == _ATTEMPTS:
+                print(f"ERRORE: campione {i} scartato {_ATTEMPTS} volte, niente salvato.", file=sys.stderr)
                 sys.exit(1)
             print(f"  Ripeti: premi INVIO e pronuncia '{keyword}'", end="")
             input()

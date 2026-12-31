@@ -1,7 +1,7 @@
 """
-Cache persistente del parsing dei transcript in cost_alert (`_responses`).
+Persistent cache of transcript parsing in cost_alert (`_responses`).
 
-La cache vive in una cartella di prova (mai nella git dir reale); i transcript sono sintetici.
+The cache lives in a test folder (never in the real git dir); the transcripts are synthetic.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ _spec.loader.exec_module(ca)
 fc = ca.factory_cache
 
 
-def _riga(mid, out, ts="2026-11-30T10:00:00.000Z", side=False):
+def _line(mid, out, ts="2026-11-30T10:00:00.000Z", side=False):
     return json.dumps({"type": "assistant", "timestamp": ts, "isSidechain": side,
                        "message": {"id": mid, "model": "m",
                                    "usage": {"input_tokens": 1, "output_tokens": out,
@@ -29,9 +29,9 @@ def _riga(mid, out, ts="2026-11-30T10:00:00.000Z", side=False):
 
 
 @pytest.fixture
-def cartella(tmp_path, monkeypatch):
+def folder(tmp_path, monkeypatch):
     monkeypatch.delenv("FACTORY_CACHE", raising=False)
-    monkeypatch.setattr(fc, "_avvisato", False)
+    monkeypatch.setattr(fc, "_warned", False)
     base = tmp_path / "cache"
     monkeypatch.setattr(fc, "_base", lambda root=None: base)
     monkeypatch.setattr(ca, "_PARSED", {})
@@ -39,112 +39,112 @@ def cartella(tmp_path, monkeypatch):
     return base
 
 
-def _nuovo_processo():
-    """Svuota le memo di processo dopo aver scritto la cache, come all'uscita di un comando."""
+def _new_process():
+    """Clear the process memos after writing the cache, as on exit from a command."""
     ca.flush_cache()
     ca._PARSED.clear()
     ca._AGG.clear()
 
 
-def _transcript(tmp_path, righe):
+def _transcript(tmp_path, lines):
     p = tmp_path / "s.jsonl"
-    p.write_text("\n".join(righe) + "\n", encoding="utf-8")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
 
 
-def test_roundtrip_json_identico_a_parse_responses(tmp_path):
-    p = _transcript(tmp_path, [_riga("a", 10), _riga("a", 20), _riga("b", 7, side=True),
+def test_json_roundtrip_identical_to_parse_responses(tmp_path):
+    p = _transcript(tmp_path, [_line("a", 10), _line("a", 20), _line("b", 7, side=True),
                                '{"type":"user","message":"niente usage"}'])
-    originale = ca._harvest.parse_responses(str(p), None)
-    assert originale  # la fixture produce davvero risposte
-    via_json = json.loads(json.dumps(ca._to_json(originale)))
-    assert ca._from_json(via_json) == originale
+    original = ca._harvest.parse_responses(str(p), None)
+    assert original  # the fixture really produces responses
+    via_json = json.loads(json.dumps(ca._to_json(original)))
+    assert ca._from_json(via_json) == original
     assert all(isinstance(r[2], tuple) for r in ca._from_json(via_json))
 
 
-def test_seconda_lettura_viene_dalla_cache(tmp_path, cartella, monkeypatch):
-    p = _transcript(tmp_path, [_riga("a", 10)])
-    primo = ca._responses(p, None)
-    assert not list(cartella.rglob("*.json"))  # la scrittura avviene solo al flush
-    _nuovo_processo()
-    assert len(list(cartella.rglob("*.json"))) == 1
+def test_second_read_comes_from_the_cache(tmp_path, folder, monkeypatch):
+    p = _transcript(tmp_path, [_line("a", 10)])
+    first = ca._responses(p, None)
+    assert not list(folder.rglob("*.json"))  # the write only happens at flush
+    _new_process()
+    assert len(list(folder.rglob("*.json"))) == 1
     monkeypatch.setattr(ca._harvest, "parse_responses",
-                        lambda *a, **k: pytest.fail("riparsato nonostante la cache"))
-    assert ca._responses(p, None) == primo
+                        lambda *a, **k: pytest.fail("parsed again despite the cache"))
+    assert ca._responses(p, None) == first
 
 
-def test_invalidazione_se_il_transcript_cresce(tmp_path, cartella):
-    p = _transcript(tmp_path, [_riga("a", 10)])
-    prima = ca._responses(p, None)
-    assert len(prima) == 1
-    _nuovo_processo()
+def test_invalidation_if_the_transcript_grows(tmp_path, folder):
+    p = _transcript(tmp_path, [_line("a", 10)])
+    before = ca._responses(p, None)
+    assert len(before) == 1
+    _new_process()
     with open(p, "a", encoding="utf-8") as fh:
-        fh.write(_riga("b", 99) + "\n")
-    dopo = ca._responses(p, None)
-    assert len(dopo) == 2
-    assert dopo == ca._harvest.parse_responses(str(p), None)
+        fh.write(_line("b", 99) + "\n")
+    after = ca._responses(p, None)
+    assert len(after) == 2
+    assert after == ca._harvest.parse_responses(str(p), None)
 
 
-def test_cache_spenta_non_scrive_e_da_lo_stesso_risultato(tmp_path, cartella, monkeypatch):
-    p = _transcript(tmp_path, [_riga("a", 10)])
+def test_cache_off_does_not_write_and_gives_the_same_result(tmp_path, folder, monkeypatch):
+    p = _transcript(tmp_path, [_line("a", 10)])
     monkeypatch.setenv("FACTORY_CACHE", "off")
     r = ca._responses(p, None)
     ca.flush_cache()
-    assert not list(cartella.rglob("*.json"))
+    assert not list(folder.rglob("*.json"))
     assert r == ca._harvest.parse_responses(str(p), None)
 
 
-def test_voce_di_forma_inattesa_si_riparsa(tmp_path, cartella):
-    p = _transcript(tmp_path, [_riga("a", 10)])
+def test_entry_of_unexpected_shape_is_reparsed(tmp_path, folder):
+    p = _transcript(tmp_path, [_line("a", 10)])
     ca._responses(p, None)
-    _nuovo_processo()
-    voce = next(cartella.rglob("*.json"))
-    dati = json.loads(voce.read_text())
-    for rec in dati["valore"]["files"].values():
+    _new_process()
+    entry = next(folder.rglob("*.json"))
+    data = json.loads(entry.read_text())
+    for rec in data["valore"]["files"].values():
         rec["r"] = [["solo-un-campo"]]
-    voce.write_text(json.dumps(dati))
+    entry.write_text(json.dumps(data))
     assert ca._responses(p, None) == ca._harvest.parse_responses(str(p), None)
 
 
-def test_una_sola_voce_per_cartella_e_scrittura_solo_se_cambia(tmp_path, cartella, monkeypatch):
-    a = _transcript(tmp_path, [_riga("a", 10)])
+def test_one_entry_per_folder_and_write_only_on_change(tmp_path, folder, monkeypatch):
+    a = _transcript(tmp_path, [_line("a", 10)])
     b = tmp_path / "t.jsonl"
-    b.write_text(_riga("b", 5) + "\n", encoding="utf-8")
+    b.write_text(_line("b", 5) + "\n", encoding="utf-8")
     ca._responses(a, None)
     ca._responses(b, None)
-    _nuovo_processo()
-    voci = list(cartella.rglob("*.json"))
-    assert len(voci) == 1
-    scritture = []
-    monkeypatch.setattr(fc, "scrivi", lambda *a, **k: scritture.append(a))
-    ca._responses(a, None)           # tutto dalla cache: niente da riscrivere
+    _new_process()
+    entries = list(folder.rglob("*.json"))
+    assert len(entries) == 1
+    writes = []
+    monkeypatch.setattr(fc, "write", lambda *a, **k: writes.append(a))
+    ca._responses(a, None)           # everything from the cache: nothing to rewrite
     ca._responses(b, None)
     ca.flush_cache()
-    assert scritture == []
+    assert writes == []
 
 
-def test_transcript_sparito_esce_dalla_voce(tmp_path, cartella):
-    a = _transcript(tmp_path, [_riga("a", 10)])
+def test_vanished_transcript_leaves_the_entry(tmp_path, folder):
+    a = _transcript(tmp_path, [_line("a", 10)])
     b = tmp_path / "t.jsonl"
-    b.write_text(_riga("b", 5) + "\n", encoding="utf-8")
+    b.write_text(_line("b", 5) + "\n", encoding="utf-8")
     ca._responses(a, None)
     ca._responses(b, None)
-    _nuovo_processo()
+    _new_process()
     b.unlink()
     ca._responses(a, None)
-    _nuovo_processo()
-    dati = json.loads(next(cartella.rglob("*.json")).read_text())
-    assert list(dati["valore"]["files"]) == [str(a.resolve())]
+    _new_process()
+    data = json.loads(next(folder.rglob("*.json")).read_text())
+    assert list(data["valore"]["files"]) == [str(a.resolve())]
 
 
-def test_versione_cc_dalla_cache(tmp_path, cartella, monkeypatch):
-    p = _transcript(tmp_path, ['{"type":"user","version":"9.9.9"}', _riga("a", 1)])
+def test_cc_version_from_the_cache(tmp_path, folder, monkeypatch):
+    p = _transcript(tmp_path, ['{"type":"user","version":"9.9.9"}', _line("a", 1)])
     pricer = type("P", (), {"unverified_versions": set()})()
     ca._note_version(p, pricer)
     assert pricer.unverified_versions == {"9.9.9"}
-    _nuovo_processo()
+    _new_process()
     monkeypatch.setattr(ca._harvest, "detect_cc_version",
-                        lambda *a: pytest.fail("riletto nonostante la cache"))
+                        lambda *a: pytest.fail("read again despite the cache"))
     pricer2 = type("P", (), {"unverified_versions": set()})()
     ca._note_version(p, pricer2)
     assert pricer2.unverified_versions == {"9.9.9"}

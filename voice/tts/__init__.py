@@ -1,2 +1,2 @@
 # voice/tts — Text-to-Speech
-# Dipendenze: piper-tts — importata lazily nei sottomoduli
+# Dependencies: piper-tts — imported lazily in the submodules

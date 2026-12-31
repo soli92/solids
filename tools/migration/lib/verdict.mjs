@@ -1,15 +1,15 @@
-// verdict.mjs — Verdetto fail-closed della verifica di migrazione. Puro, senza I/O.
+// verdict.mjs — Fail-closed verdict of the migration verification. Pure, without I/O.
 //
-// Il verdetto e' CALCOLO, non opinione: nessun giudizio LLM nel percorso pass/fail.
+// The verdict is COMPUTATION, not opinion: no LLM judgment in the pass/fail path.
 //
-//   consolidated  <=> nessun gate rosso, nulla di non osservato, nulla da portare,
-//                     nessun gate umano aperto, parity_ratio osservato >= soglia
-//   reject        <=> almeno un gate bloccante rosso (o parity_ratio < soglia)
-//   conditional   altrimenti (lavoro residuo, osservazioni mancanti, gate umani aperti)
+//   consolidated  <=> no red gate, nothing unobserved, nothing to port,
+//                     no open human gate, observed parity_ratio >= threshold
+//   reject        <=> at least one red blocking gate (or parity_ratio < threshold)
+//   conditional   otherwise (residual work, missing observations, open human gates)
 //
-// Un'osservazione mancante non e' mai un verde: tiene il verdetto a `conditional`.
-// `reject` e i file `divergent`/`ambiguous` producono gate umani in forma JSON
-// ({gate, action, payload}): l'agente si ferma, l'umano decide.
+// A missing observation is never a green: it keeps the verdict at `conditional`.
+// `reject` and the `divergent`/`ambiguous` files produce human gates in JSON form
+// ({gate, action, payload}): the agent stops, the human decides.
 
 import { blockingOpenFor } from './debt.mjs';
 
@@ -183,5 +183,5 @@ export function computeVerdict({ matrix, mapA = null, mapB = null, census = null
   };
 }
 
-/** Exit code della CLI per verdetto. 2 resta riservato agli errori d'ingresso. */
+/** CLI exit code per verdict. 2 stays reserved for input errors. */
 export const EXIT = Object.freeze({ consolidated: 0, conditional: 1, reject: 3 });

@@ -437,10 +437,9 @@ Esempio con `output_path: "output/prototypes"`, `slug: "login-form"`, `Component
   provider-agnostic + skill provider-specific. EP-035 replica il pattern publisher
   (ADR-EP035-003 GO).
 
-**Nota sul path dichiarato in `prototype-generation-protocol` Fase 2**: la tabella in
-quel file cita `.claude/skills/react-prototype-mapping.md` (convenzione alternativa).
-Questa skill vive in `.claude/skills/react-mapping.md` (path canonico dichiarato in
-TSK-238 `code_path`). In caso di disambiguazione, questo file e' quello corretto.
+**Path canonico**: questa skill vive in `.claude/skills/react-mapping.md` (dichiarato in
+TSK-238 `code_path`), ed e' il path che cita la tabella di `prototype-generation-protocol` Fase 2
+(prima citava un nome alternativo mai esistito, corretto in EP-133).
 
 [^src: wiki/concepts/backend-adaptive-prototyping.md §I quattro tier di backend]
 [^src: wiki/concepts/prototype-generation-capability.md §Configurazione (blocco factory.config.yaml)]

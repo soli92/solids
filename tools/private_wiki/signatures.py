@@ -80,7 +80,7 @@ if str(_TOOLS) not in sys.path:
 from private_wiki import config as pwconfig  # noqa: E402
 
 PRESENTI = "PRESENTI"
-VUOTO = "VUOTO"
+EMPTY = "VUOTO"
 NON_VERIFICABILE = "NON_VERIFICABILE"
 
 SIGNATURES_FILE = "signatures.txt"
@@ -245,7 +245,7 @@ def collect(private_root: Path) -> Signatures:
                           f"{unreadable} file privati illeggibili (codifica o frontmatter)",
                           pages, dropped, unreadable)
     if not ordered:
-        return Signatures(VUOTO, (), "la cartella privata non ha firme", pages, dropped)
+        return Signatures(EMPTY, (), "la cartella privata non ha firme", pages, dropped)
     return Signatures(PRESENTI, ordered, "", pages, dropped)
 
 

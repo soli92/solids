@@ -1,8 +1,8 @@
-// plugins.mjs — Registro e composizione dei plugin di linguaggio/framework.
+// plugins.mjs — Registry and composition of the language/framework plugins.
 //
-// `--plugin=svelte,js-ts` compone piu' plugin: ogni file appartiene al plugin che ne
-// dichiara l'estensione (il primo in elenco vince sui conflitti). L'insieme dei nodi del
-// grafo e' l'unione delle estensioni.
+// `--plugin=svelte,js-ts` composes several plugins: each file belongs to the plugin that
+// declares its extension (the first in the list wins on conflicts). The set of the graph
+// nodes is the union of the extensions.
 
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,7 +55,7 @@ export async function loadPlugins(spec) {
 }
 
 /**
- * Composizione dei plugin per un repo.
+ * Composition of the plugins for a repo.
  * @param {object[]} plugins
  * @param {string} repoRoot
  */
@@ -71,8 +71,8 @@ export function composePlugins(plugins, repoRoot) {
   for (const p of plugins) {
     if (p.prepare) extraAliases = { ...extraAliases, ...(p.prepare(repoRoot)?.extraAliases ?? {}) };
   }
-  // Le estensioni provate per specifier senza estensione includono sempre quelle JS/TS:
-  // un .svelte che importa `./store` deve trovare `store.ts` anche se js-ts non e' caricato.
+  // The extensions tried for specifiers without an extension always include the JS/TS ones:
+  // a .svelte that imports `./store` must find `store.ts` even if js-ts is not loaded.
   const probe = [...new Set([...extensions, '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])];
   const resolver = createResolver(repoRoot, { extensions: probe, extraAliases });
   return {

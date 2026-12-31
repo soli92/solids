@@ -30,10 +30,10 @@ _MAX_STDERR_CHARS: int = 1024
 
 def _get_repo_root() -> Path:
     """
-    Risale dal CWD cercando .git/ o factory.config.yaml.
+    Climb from the CWD looking for .git/ or factory.config.yaml.
 
     Returns:
-        Path al root del repo, oppure CWD se non trovato.
+        Path to the repo root, or the CWD if not found.
     """
     current = Path.cwd().resolve()
     for candidate in [current, *current.parents]:
@@ -57,12 +57,12 @@ def execute_snippet(
     working_dir: str | None = None,
 ) -> dict:
     """
-    Esegue uno snippet Python in subprocess isolato.
+    Run a Python snippet in an isolated subprocess.
 
     Args:
-        code: codice Python da eseguire (stringa)
-        timeout_s: timeout in secondi (default 10s; massimo 30s, clamp silenzioso)
-        working_dir: directory di lavoro (default: repo root)
+        code: Python code to run (string)
+        timeout_s: timeout in seconds (default 10s; maximum 30s, silent clamp)
+        working_dir: working directory (default: repo root)
 
     Returns:
         {

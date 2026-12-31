@@ -188,7 +188,7 @@ class BargeinDetector:
             # VAD error (e.g. wrong frame length for WebRTCVAD):
             # do not trigger barge-in, reset counter for safety.
             logger.debug(
-                "BargeinDetector: errore VAD su frame (%s); frame scartato", exc
+                "BargeinDetector: VAD error on frame (%s); frame discarded", exc
             )
             self._consecutive_vad_frames = 0
             return False
@@ -268,7 +268,7 @@ class BargeinDetector:
                 break
         if _drained:
             logger.debug(
-                "BargeinDetector: scaricati %d frame residui prima del monitor",
+                "BargeinDetector: drained %d leftover frames before the monitor",
                 _drained,
             )
 
@@ -290,9 +290,9 @@ class BargeinDetector:
                 # Two-stage detection: RMS pre-gate + VAD debounce
                 if self.process_frame(frame):
                     logger.info(
-                        "BargeinDetector: barge-in confermato"
-                        " (%d frame VAD consecutivi, RMS pre-gate attivo);"
-                        " cancello playback_task",
+                        "BargeinDetector: barge-in confirmed"
+                        " (%d consecutive VAD frames, RMS pre-gate active);"
+                        " cancelling playback_task",
                         self._consecutive_vad_frames,
                     )
                     # Stop TTS task
@@ -303,13 +303,13 @@ class BargeinDetector:
                     return True
 
             # Playback finished naturally before barge-in
-            logger.debug("BargeinDetector: playback terminato senza barge-in")
+            logger.debug("BargeinDetector: playback ended without barge-in")
             return False
 
         except asyncio.CancelledError:
             # Calling task (e.g. state machine) was cancelled:
             # propagate without suppressing to avoid blocking shutdown chain.
-            logger.debug("BargeinDetector.monitor: CancelledError ricevuto, propagato")
+            logger.debug("BargeinDetector.monitor: CancelledError received, propagated")
             raise
         finally:
             # Cleanup always runs: clear internal state.
@@ -378,13 +378,13 @@ async def cancel_turn(
             # Queue empty or closed in the meantime: exit loop
             break
     if flushed:
-        logger.debug("cancel_turn: %d chunk TTS scartati dalla coda", flushed)
+        logger.debug("cancel_turn: %d TTS chunks discarded from the queue", flushed)
 
     # Step 3: Propagate cancel to LLM runtime
     await runtime.cancel(session_id)
 
     logger.info(
-        "cancel_turn: sequenza completata (session_id=%s, tts_flushed=%d)",
+        "cancel_turn: sequence completed (session_id=%s, tts_flushed=%d)",
         session_id,
         flushed,
     )

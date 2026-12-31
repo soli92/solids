@@ -1,1 +1,1 @@
-# voice/core — Orchestrazione: state_machine, router, cancellation, session
+# voice/core — Orchestration: state_machine, router, cancellation, session

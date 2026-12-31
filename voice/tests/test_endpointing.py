@@ -78,14 +78,14 @@ def test_debounce_suppresses_endpoint_within_window() -> None:
         mock_time.monotonic.return_value = t0
         _prime_for_endpoint(endpointer)
         result_first = endpointer.feed_frame(_FRAME_10MS, _SAMPLERATE)
-        assert result_first is True, "Il primo endpoint deve essere accettato"
+        assert result_first is True, "The first endpoint must be accepted"
 
         # --- Second endpoint at T0 + 200 ms (inside the debounce window) ---
         mock_time.monotonic.return_value = t0 + 0.200
         _prime_for_endpoint(endpointer)
         result_second = endpointer.feed_frame(_FRAME_10MS, _SAMPLERATE)
         assert result_second is False, (
-            "Il secondo endpoint a 200 ms < 500 ms deve essere soppresso dal debounce"
+            "The second endpoint at 200 ms < 500 ms must be suppressed by the debounce"
         )
 
 
@@ -105,14 +105,14 @@ def test_debounce_accepts_endpoint_after_window() -> None:
         mock_time.monotonic.return_value = t0
         _prime_for_endpoint(endpointer)
         result_first = endpointer.feed_frame(_FRAME_10MS, _SAMPLERATE)
-        assert result_first is True, "Il primo endpoint deve essere accettato"
+        assert result_first is True, "The first endpoint must be accepted"
 
         # --- Second endpoint at T0 + 600 ms (outside the debounce window) ---
         mock_time.monotonic.return_value = t0 + 0.600
         _prime_for_endpoint(endpointer)
         result_second = endpointer.feed_frame(_FRAME_10MS, _SAMPLERATE)
         assert result_second is True, (
-            "Il secondo endpoint a 600 ms >= 500 ms deve essere accettato"
+            "The second endpoint at 600 ms >= 500 ms must be accepted"
         )
 
 
@@ -129,7 +129,7 @@ def test_first_endpoint_accepted_without_debounce_check() -> None:
 
     # Verify initial state: the debounce branch condition must be bypassed
     assert endpointer._last_endpoint_ts == 0.0, (
-        "Lo stato iniziale deve avere _last_endpoint_ts == 0.0 (AC5)"
+        "The initial state must have _last_endpoint_ts == 0.0 (AC5)"
     )
 
     with patch("voice.vad.endpointing.time") as mock_time:
@@ -139,10 +139,10 @@ def test_first_endpoint_accepted_without_debounce_check() -> None:
         result = endpointer.feed_frame(_FRAME_10MS, _SAMPLERATE)
 
     assert result is True, (
-        "Il primo endpoint deve essere sempre accettato senza check di debounce"
+        "The first endpoint must always be accepted without a debounce check"
     )
     # After a successful endpoint, _last_endpoint_ts must have been updated
     assert endpointer._last_endpoint_ts == 1_000.0, (
-        "_last_endpoint_ts deve essere aggiornato al valore di time.monotonic() "
-        "dopo l'endpoint accettato"
+        "_last_endpoint_ts must be updated to the value of time.monotonic() "
+        "after the accepted endpoint"
     )

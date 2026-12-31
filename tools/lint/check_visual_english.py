@@ -31,21 +31,10 @@ import sys
 import tokenize
 from pathlib import Path
 
-EXCLUDED_DIRS = ("visual/static/", "node_modules/", "__pycache__/")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from italian_words import ITALIAN_WORDS, words  # noqa: E402  (single source of the word list)
 
-# Closed list of Italian words common in the domain of the plancia (lowercase, whole words).
-ITALIAN_WORDS = frozenset("""
-abilitato accesso acceso aggiorna aggiornato ascolto attivo azione azioni cancella candidati candidato
-cartella catalogo classe collettore collettori comando comandi composizione concorrenza conferma
-conseguenza contorno coda conta conteggio costruisci cosa dati dato descrizione direttiva direttive
-dettaglio elenca errore esegui esito estrattore fatti fatto fonte fonti flusso flussi
-grafo gravita guasto guasti impronta invia lettura letture leggi mappa metodo motivo nodo nodi nome
-nomi osservatore pannello pannelli parole percorso periodo piano plancia principale radice
-raggruppamento ragione registra registro regola regole reparto reparti rilievi rilievo rifiutata
-rifiutato risposta rispondi rotta rotte scrittore scrivi scrittura sessione sessioni soglia spento
-spenta spente stantio stantia stato stati tempi tempo testo titolo trascrizione turno ultimo valore
-valori verbale verifica vuoto
-""".split())
+EXCLUDED_DIRS = ("visual/static/", "node_modules/", "__pycache__/")
 
 # (path relative to the root, identifier) -> reason. Each entry must match at least once.
 ALLOWED: dict[tuple[str, str], str] = {
@@ -89,11 +78,6 @@ def old_names(names_md: Path) -> set[str]:
     drop = new | set(keyword.kwlist) | {"None", "True", "False", "str", "int", "self", "Old", "New"}
     # only names that are not plain English words can be flagged by exact match without false positives
     return {n for n in old - drop if len(n) > 2}
-
-
-def words(name: str) -> set[str]:
-    parts = [p for chunk in name.split("_") for p in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", chunk)]
-    return {p.lower() for p in parts}
 
 
 def iter_files(root: Path) -> list[Path]:

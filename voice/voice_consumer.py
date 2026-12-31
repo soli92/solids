@@ -106,7 +106,7 @@ class VoiceConsumer:
 
         if not _WATCHDOG_AVAILABLE:
             logger.info(
-                "watchdog non disponibile: VoiceConsumer usa polling a %dms",
+                "watchdog not available: VoiceConsumer uses polling at %dms",
                 int(self._poll_ms * 1000),
             )
 
@@ -136,7 +136,7 @@ class VoiceConsumer:
             tts = self._build_tts()
             playback = self._build_playback()
         except ImportError as exc:
-            logger.error("VoiceConsumer: dipendenze TTS non disponibili: %s", exc)
+            logger.error("VoiceConsumer: TTS dependencies not available: %s", exc)
             raise
 
         logger.info(
@@ -309,8 +309,8 @@ class VoiceConsumer:
         # Empty string guard → no silent TTS (DoD invariant)
         if not response or not response.strip():
             logger.warning(
-                "VoiceConsumer: risposta vuota per turno %r — skip TTS "
-                "(nessun audio silenzioso)",
+                "VoiceConsumer: empty response for turn %r — skipping TTS "
+                "(no silent audio)",
                 turn_id,
             )
             return
@@ -324,7 +324,7 @@ class VoiceConsumer:
         try:
             _OUTBOX.unlink(missing_ok=True)
         except OSError as exc:
-            logger.debug("VoiceConsumer: pulizia outbox fallita (non bloccante): %s", exc)
+            logger.debug("VoiceConsumer: outbox cleanup failed (non-blocking): %s", exc)
 
         # TTS synthesis + audio playback.
         # Errors not propagated: loop must continue on TTS errors (DoD).
@@ -332,18 +332,18 @@ class VoiceConsumer:
             audio = await asyncio.to_thread(tts.synthesize, response)
             if audio is not None and len(audio) == 0:
                 logger.warning(
-                    "VoiceConsumer: sintesi TTS ha prodotto audio vuoto "
-                    "per turno %r — skip playback",
+                    "VoiceConsumer: TTS synthesis produced empty audio "
+                    "for turn %r — skipping playback",
                     turn_id,
                 )
                 return
             await asyncio.to_thread(playback.play, audio, self._tts_sr)
             logger.info(
-                "VoiceConsumer: turno %r — riproduzione completata", turn_id
+                "VoiceConsumer: turn %r — playback completed", turn_id
             )
         except Exception as exc:  # noqa: BLE001
             logger.error(
-                "VoiceConsumer: errore TTS/playback per turno %r: %s", turn_id, exc
+                "VoiceConsumer: TTS/playback error for turn %r: %s", turn_id, exc
             )
             # Do not propagate: loop must continue on TTS errors (DoD)
 

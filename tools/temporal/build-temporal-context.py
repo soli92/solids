@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """
-build-temporal-context.py — Temporal Context Injection per system prompt degli agenti.
-Cross-platform replacement per build-temporal-context.sh (macOS / Linux / Windows).
+build-temporal-context.py — Temporal Context Injection for the agents' system prompt.
+Cross-platform replacement for build-temporal-context.sh (macOS / Linux / Windows).
 
 PATTERN §3 (Temporal Context Injection) + ADR-030 §A §E + ADR-031 §B.
 Wiki: [[temporal-awareness-multiagent-patterns]] §Pattern 1
       [[temporal-awareness-llm]] §Knowledge cutoff
 
-No-op (exit 0, nessun output) quando i flag temporal sono disabilitati (R.P3).
+No-op (exit 0, no output) when the temporal flags are disabled (R.P3).
 
-CONTRATTO INPUT (CLI):
+INPUT CONTRACT (CLI):
   --config <path>              default "factory.config.yaml"
-  --task-started-at <UTC-ts>   obbligatorio; formato YYYY-MM-DDTHH:MM:SS[.sss]Z
-  --session-id <uuid4>         obbligatorio; formato UUID v4
+  --task-started-at <UTC-ts>   required; format YYYY-MM-DDTHH:MM:SS[.sss]Z
+  --session-id <uuid4>         required; UUID v4 format
 
-OUTPUT (stdout, solo se temporal.context_injection.enabled=true):
+OUTPUT (stdout, only if temporal.context_injection.enabled=true):
   # Temporal Context (UTC ISO-8601)
   current_datetime: <YYYY-MM-DDTHH:MM:SSZ>
   task_started_at: <input>
   session_id: <input>
 
 EXIT CODES:
-  0  contesto emesso OR no-op (flag spento)
-  1  argomento obbligatorio mancante o formato invalido
+  0  context emitted OR no-op (flag off)
+  1  required argument missing or invalid format
 """
 import sys
 import re
@@ -32,11 +32,11 @@ from pathlib import Path
 
 
 # ---------------------------------------------------------------------------
-# Helper: lettura flag YAML senza PyYAML (solo stdlib + regex)
+# Helper: read a YAML flag without PyYAML (stdlib + regex only)
 # ---------------------------------------------------------------------------
 
 def _read_flag(config_path: str, pattern: str, default: str = "false") -> str:
-    """Estrae un valore scalare booleano da YAML con regex. Stdlib-only."""
+    """Extract a boolean scalar value from YAML with a regex. Stdlib-only."""
     try:
         content = Path(config_path).read_text(encoding="utf-8", errors="replace")
     except (FileNotFoundError, OSError):
@@ -87,10 +87,10 @@ def main() -> int:
                         help="Path a factory.config.yaml (default: factory.config.yaml).")
     parser.add_argument("--task-started-at", default="",
                         dest="task_started_at",
-                        help="Timestamp UTC ISO-8601 Z di inizio task (obbligatorio).")
+                        help="UTC ISO-8601 Z timestamp of the task start (required).")
     parser.add_argument("--session-id", default="",
                         dest="session_id",
-                        help="UUID v4 della sessione corrente (obbligatorio).")
+                        help="UUID v4 of the current session (required).")
     args = parser.parse_args()
 
     # --- Gate 1: temporal.enabled ---

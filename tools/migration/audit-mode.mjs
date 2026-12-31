@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// audit-mode.mjs — Asse C: modalita' di compilazione per file, delegata al plugin.
+// audit-mode.mjs — Axis C: compilation mode per file, delegated to the plugin.
 //
 //   node tools/migration/audit-mode.mjs <repo> [--slug <s>] [--plugin <p>] [--src <d1,d2>]
 //        [--ignore <regex>] [--artifacts-home <dir>] [--factory-root <dir>] [--json] [--no-write]
 //
-// Un plugin che definisce modeAudit() classifica i propri file e mappa i suoi stati sulle
-// severita' normalizzate (error | risk | dirty | legacy | clean). Se nessun plugin caricato
-// lo definisce, o se il plugin non trova il proprio compilatore nel repo analizzato,
-// l'artefatto dice `observable: false` con la ragione: l'asse non e' mai «zero problemi»
-// per assenza di osservazione.
+// A plugin that defines modeAudit() classifies its own files and maps its states onto the
+// normalized severities (error | risk | dirty | legacy | clean). If no loaded plugin
+// defines it, or if the plugin does not find its own compiler in the analyzed repo,
+// the artifact says `observable: false` with the reason: the axis is never "zero problems"
+// for lack of observation.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,8 +39,8 @@ export function computeModeCensus({ repo, slug, plugins, src = [], ignore = null
 
   return {
     meta: makeMeta({ kind: 'C', slug: sanitizeSlug(slug ?? path.basename(repoRoot)), repo: { name: path.basename(repoRoot), role }, plugins: comp.names }),
-    // applicable:false = il linguaggio non ha un concetto di modalita' (nessun plugin la
-    // definisce): l'asse non esiste, non e' «non osservato».
+    // applicable:false = the language has no concept of mode (no plugin
+    // defines it): the axis does not exist, it is not "not observed".
     applicable: auditors.length > 0,
     observable: observed.length > 0,
     ...(reason ? { reason } : {}),

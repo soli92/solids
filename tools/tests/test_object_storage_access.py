@@ -1,8 +1,8 @@
 """
-Test di tools/object_storage/object_storage_access.py.
+Tests of tools/object_storage/object_storage_access.py.
 
-Nessuna rete e nessun boto3: `_make_client` e' sostituita da un client S3 finto in memoria che
-registra le chiamate. La factory di prova (config, registro, file env) vive in tmp_path.
+No network and no boto3: `_make_client` is replaced by a fake in-memory S3 client that
+records the calls. The test factory (config, registry, env file) lives in tmp_path.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ aliases:
   documents: docs
 """
 
-# Valori finti composti a runtime: nessun segreto nel sorgente.
+# Fake values built at runtime: no secret in the source.
 _ACCESS = "".join(["AK", "TESTACCESS"])
 _SECRET = "".join(["sk", "-test-secret"])
 
@@ -505,7 +505,7 @@ def test_read_only_envs_is_configurable(factory, fake, capsys):
     set_cfg(factory, _config(extra="  read_only_envs: [staging]\n  protected_envs: []\n  write:\n    enabled: true\n"))
     code, out, _ = run(factory, capsys, "upload", "staging", "docs", "--file", _upload_file(factory), "--dry-run")
     assert code == 4 and out["error"] == "read_only_env"
-    out = _dry(factory, capsys, env="prod", obj="p.txt")           # prod non e' piu' in sola lettura
+    out = _dry(factory, capsys, env="prod", obj="p.txt")           # prod is no longer read-only
     assert out["token"]
 
 

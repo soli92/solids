@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { SourceLine } from "@/features/source-line";
-import { panelAgeSeconds } from "@/lib/age";
+import { panelAgeSeconds, channelStaleNote } from "@/lib/age";
 import { announce } from "@/lib/announce";
 import { keptId } from "@/lib/keys";
 import { useKeptValue } from "@/lib/kept-ui";
@@ -79,7 +79,7 @@ function DepartmentsPanel({ channel }: { channel: ChannelView }) {
 
   const stale = channel.commandsEnabled
     ? undefined
-    : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channel.status, channel.notConnectedForS);
   const failed = read && !read.list.ok ? read.list : null;
   const okList = read && read.list.ok ? read.list : null;
 

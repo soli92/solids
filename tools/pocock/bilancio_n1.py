@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-bilancio_n1.py — bilancio N:1 (complexity budget): parole aggiunte e tolte nelle istruzioni degli
-agenti rispetto a un commit di partenza.
+bilancio_n1.py — N:1 balance (complexity budget): words added and removed in the agent
+instructions with respect to a starting commit.
 
-Conta le parole di CLAUDE.md, PATTERN*.md e .claude/**/*.md al commit base e nel working tree.
-Separa i file nuovi (si caricano solo quando un agente li legge) dai file esistenti modificati
-(pesano su ogni lancio dell'agente o del comando che li carica). Il commit base sta in
-<registri>/bilancio-n1.yaml (chiave `base`), la cartella dei registri in
-engineering_practices.analytics_path di factory.config.yaml.
+It counts the words of CLAUDE.md, PATTERN*.md and .claude/**/*.md at the base commit and in the working tree.
+It separates new files (loaded only when an agent reads them) from modified existing files
+(they weigh on every launch of the agent or of the command that loads them). The base commit lives in
+<registri>/bilancio-n1.yaml (key `base`), the registries folder in
+engineering_practices.analytics_path of factory.config.yaml.
 
-Uso:
-  python3 tools/pocock/bilancio_n1.py                  # base da bilancio-n1.yaml
+Usage:
+  python3 tools/pocock/bilancio_n1.py                  # base from bilancio-n1.yaml
   python3 tools/pocock/bilancio_n1.py --base <sha>
   python3 tools/pocock/bilancio_n1.py --registri <dir> --repo <dir>
-Solo stdlib + git (+ pyyaml per leggere la base). Nessuna scrittura.
+Stdlib + git only (+ pyyaml to read the base). No writes.
 """
 import argparse
 import pathlib
@@ -39,7 +39,7 @@ def words_at(repo, base, path):
 
 
 def bilancio(repo, base):
-    """Ritorna (modificati, nuovi): liste di (path, parole_prima, parole_dopo)."""
+    """Return (modified, new): lists of (path, words_before, words_after)."""
     repo = pathlib.Path(repo)
     changed = git(repo, "diff", "--name-only", base, "--").stdout.split()
     changed += git(repo, "ls-files", "--others", "--exclude-standard").stdout.split()
@@ -55,13 +55,13 @@ def main(argv=None):
     cfg = settings()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base")
-    ap.add_argument("--registri", default=str(ROOT / cfg["analytics_path"]))
+    ap.add_argument("--registri", dest="registries", default=str(ROOT / cfg["analytics_path"]))
     ap.add_argument("--repo", default=str(ROOT))
     a = ap.parse_args(argv)
     base = a.base
     if not base:
         import yaml
-        base = yaml.safe_load((pathlib.Path(a.registri) / "bilancio-n1.yaml").read_text(encoding="utf-8"))["base"]
+        base = yaml.safe_load((pathlib.Path(a.registries) / "bilancio-n1.yaml").read_text(encoding="utf-8"))["base"]
 
     rows_mod, rows_new = bilancio(a.repo, base)
     print(f"Bilancio N:1 rispetto a {str(base)[:8]}\n")

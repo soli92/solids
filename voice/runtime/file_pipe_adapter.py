@@ -92,7 +92,7 @@ class FilePipeAdapter(FactoryRuntime):
         # Log once if watchdog is unavailable (AC3)
         if not _WATCHDOG_AVAILABLE:
             logger.info(
-                "watchdog non disponibile: file-pipe usa polling a %dms",
+                "watchdog not available: file-pipe uses polling at %dms",
                 int(self._poll_ms * 1000),
             )
 
@@ -111,9 +111,9 @@ class FilePipeAdapter(FactoryRuntime):
         )
         if not CONSUMER_ALIVE.exists():
             return False
-        # time.time(), non time.monotonic(): st_mtime e' tempo di sistema. Con monotonic
-        # (origine arbitraria) l'eta' veniva enormemente negativa, sempre <= TTL, e un
-        # consumer morto risultava vivo finche' il file esisteva.
+        # time.time(), not time.monotonic(): st_mtime is system time. With monotonic
+        # (arbitrary origin) the age came out hugely negative, always <= TTL, and a
+        # dead consumer looked alive as long as the file existed.
         age = time.time() - CONSUMER_ALIVE.stat().st_mtime
         return age <= consumer_alive_ttl_s
 
@@ -122,7 +122,7 @@ class FilePipeAdapter(FactoryRuntime):
     # ------------------------------------------------------------------
 
     async def submit(
-        self, text: str, session_id: str
+        self, text: str, session_id: str, thread: str | None = None
     ) -> AsyncGenerator[RuntimeEvent, None]:
         turn_id = str(uuid.uuid4())[:8]
 

@@ -3,7 +3,7 @@ Voice Channel Factory — entry point.
 
 Usage:
     python -m voice.app                    # usa factory.config.yaml in cwd o parent
-    python -m voice.app --config path.yaml # config esplicita
+    python -m voice.app --config path.yaml # explicit config
     python -m voice.app --dry-run          # verify dependencies without starting
     python -m voice.app --list-devices     # list audio devices
     python -m voice.app --handsfree        # start directly in handsfree mode
@@ -337,7 +337,7 @@ def cli() -> None:
 
 if __name__ == "__main__":
     import sys as _sys
-    for _s in (_sys.stdout, _sys.stderr):  # console Windows cp1252: forza utf-8 (emoji di state_machine)
+    for _s in (_sys.stdout, _sys.stderr):  # Windows cp1252 console: force utf-8 (state_machine emoji)
         try:
             _s.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):

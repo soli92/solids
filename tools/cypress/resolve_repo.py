@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""resolve_repo.py — path effettivi di un repo di test Cypress e del suo sorgente.
+"""resolve_repo.py — effective paths of a Cypress test repo and of its source.
 
     python3 tools/cypress/resolve_repo.py <name>
     python3 tools/cypress/resolve_repo.py --list
 
-Legge il registro `cypress_pipeline:` di factory.config.yaml (parsing riga per riga,
-senza PyYAML, come tools/vcs/smlib/factory_config.py) e restituisce in JSON, per il
-repo di test e per il repo sorgente dell'applicazione testata:
+Reads the `cypress_pipeline:` registry of factory.config.yaml (line-by-line parsing,
+without PyYAML, like tools/vcs/smlib/factory_config.py) and returns in JSON, for the
+test repo and for the source repo of the tested application:
 
-- il path effettivo: il submodule della factory, oppure il clone personale dichiarato
-  dall'operatore in `tools/vcs/.env.local-repos` (gitignored) o nell'ambiente, con le
-  stesse chiavi `LOCAL_REPO_<NOME>` di `sm_update --from-local`;
-- la fonte usata (`submodule` | `override`), cosi' chi legge sa sempre dove si lavora;
-- il remote del path effettivo confrontato con quello del submodule in .gitmodules.
+- the effective path: the factory submodule, or the personal clone declared
+  by the operator in `tools/vcs/.env.local-repos` (gitignored) or in the environment, with the
+  same `LOCAL_REPO_<NAME>` keys as `sm_update --from-local`;
+- the source used (`submodule` | `override`), so whoever reads always knows where work happens;
+- the remote of the effective path compared with that of the submodule in .gitmodules.
 
-Sola lettura: nessuna scrittura, nessun comando git che modifica lo stato.
+Read-only: no writes, no git command that modifies state.
 
-Esiti (campo `status`, exit code):
-  ok        0  path risolti; eventuali avvisi in `warnings` (es. remote diverso)
-  disabled  0  `cypress_pipeline.enabled` e' false: nessuna risoluzione
-  error     1  submodule non inizializzato, override inesistente, registro illeggibile
-  usage     2  argomenti non validi o repo non presente nel registro
+Outcomes (`status` field, exit code):
+  ok        0  paths resolved; possible warnings in `warnings` (e.g. different remote)
+  disabled  0  `cypress_pipeline.enabled` is false: no resolution
+  error     1  submodule not initialized, nonexistent override, unreadable registry
+  usage     2  invalid arguments or repo not in the registry
 """
 from __future__ import annotations
 
@@ -40,18 +40,18 @@ sys.path.insert(0, str(_ROOT / "tools" / "vcs"))
 from smlib.factory_config import load_env_file  # noqa: E402  (tools/vcs/smlib, del master)
 
 ENV_FILE = Path("tools") / "vcs" / ".env.local-repos"
-GIT_TIMEOUT = 15  # secondi: sono tutte letture locali, oltre c'e' un problema del repo
+GIT_TIMEOUT = 15  # seconds: all of them are local reads, beyond that the repo has a problem
 
 
 class GitError(RuntimeError):
-    """git non eseguibile o in timeout: il risultato sarebbe incompleto."""
+    """git not executable or timed out: the result would be incomplete."""
 
 
 def git_out(args: List[str], cwd: Path) -> str:
-    """stdout di git (strip); "" se git esce con errore (es. remote assente).
+    """stdout of git (stripped); "" if git exits with an error (e.g. missing remote).
 
-    Timeout o git mancante sollevano GitError: in quel caso la risoluzione e'
-    incompleta e non deve uscire come successo.
+    Timeout or missing git raise GitError: in that case the resolution is
+    incomplete and must not exit as a success.
     """
     try:
         proc = subprocess.run(["git", *args], cwd=str(cwd), text=True,
@@ -75,7 +75,7 @@ DEFAULT_REPORTER = "generic"
 # ---------------------------------------------------------------------------
 
 def _value(raw: str) -> str:
-    """Valore scalare: senza commento inline e senza virgolette."""
+    """Scalar value: without inline comment and without quotes."""
     value = raw.strip()
     if value[:1] in ("'", '"'):
         quote = value[0]
@@ -85,7 +85,7 @@ def _value(raw: str) -> str:
 
 
 def load_registry(root: Path) -> Optional[dict]:
-    """Blocco `cypress_pipeline:` come {enabled, reporter, repos[]}; None se il blocco manca."""
+    """`cypress_pipeline:` block as {enabled, reporter, repos[]}; None if the block is missing."""
     try:
         text = (root / "factory.config.yaml").read_text(encoding="utf-8")
     except OSError:
@@ -131,7 +131,7 @@ def env_key(name: str) -> str:
 
 
 def _normalize_remote(url: str) -> str:
-    """Remote confrontabile: senza credenziali, senza .git finale, minuscolo."""
+    """Comparable remote: without credentials, without trailing .git, lowercase."""
     url = url.strip().rstrip("/")
     url = re.sub(r"^(https?://)[^/@]+@", r"\1", url)
     if url.endswith(".git"):
@@ -141,7 +141,7 @@ def _normalize_remote(url: str) -> str:
 
 @functools.lru_cache(maxsize=None)
 def _gitmodules_urls(root: Path) -> Dict[str, str]:
-    """{path: url} da .gitmodules, letto una volta per processo."""
+    """{path: url} from .gitmodules, read once per process."""
     out = git_out(["config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.(path|url)$"],
                   cwd=root)
     paths: Dict[str, str] = {}
@@ -154,12 +154,12 @@ def _gitmodules_urls(root: Path) -> Dict[str, str]:
 
 
 def _expected_remote(root: Path, rel_path: str) -> str:
-    """URL del submodule in .gitmodules per il path dato ("" se non c'e')."""
+    """URL of the submodule in .gitmodules for the given path ("" if absent)."""
     return _gitmodules_urls(root).get(rel_path, "")
 
 
 def _is_repo_root(path: Path) -> bool:
-    """True se `path` e' la radice di un repo git proprio (non la cartella di un submodule vuoto)."""
+    """True if `path` is the root of a git repo of its own (not the folder of an empty submodule)."""
     if not (path / ".git").exists():
         return False
     top = git_out(["rev-parse", "--show-toplevel"], cwd=path)
@@ -167,7 +167,7 @@ def _is_repo_root(path: Path) -> bool:
 
 
 def resolve_one(root: Path, name: str, rel_path: str, overrides: Dict[str, str]) -> dict:
-    """Path effettivo di un repo (test o sorgente) e fonte usata."""
+    """Effective path of a repo (test or source) and the source used."""
     key = env_key(name)
     override = overrides.get(key) or os.environ.get(key, "")
     out = {
@@ -204,7 +204,7 @@ def resolve_one(root: Path, name: str, rel_path: str, overrides: Dict[str, str])
             return out
 
     out["path"] = path.resolve().as_posix()
-    # un submodule sta di norma in detached HEAD sul commit del puntatore: branch None, commit valorizzato
+    # a submodule normally sits in detached HEAD on the pointer commit: branch None, commit set
     branch = git_out(["rev-parse", "--abbrev-ref", "HEAD"], cwd=path)
     out["branch"] = branch if branch and branch != "HEAD" else None
     out["commit"] = git_out(["rev-parse", "--short", "HEAD"], cwd=path) or None
@@ -221,7 +221,7 @@ def resolve_one(root: Path, name: str, rel_path: str, overrides: Dict[str, str])
 
 def resolve(root: Path, name: str) -> tuple[dict, int]:
     registry = load_registry(root)
-    # capability opt-in: blocco assente = spenta (come enabled: false), non un errore
+    # opt-in capability: missing block = off (like enabled: false), not an error
     if registry is None or not registry["enabled"]:
         return {"status": "disabled", "repo": name,
                 "message": "cypress_pipeline.enabled e' false: nessuna risoluzione"}, 0
@@ -266,9 +266,9 @@ def resolve(root: Path, name: str) -> tuple[dict, int]:
 # ---------------------------------------------------------------------------
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Path effettivi di un repo di test Cypress.")
-    parser.add_argument("name", nargs="?", help="name del repo nel registro cypress_pipeline.repos")
-    parser.add_argument("--list", action="store_true", help="elenca i repo registrati")
+    parser = argparse.ArgumentParser(description="Effective paths of a Cypress test repo.")
+    parser.add_argument("name", nargs="?", help="name of the repo in the cypress_pipeline.repos registry")
+    parser.add_argument("--list", action="store_true", help="list the registered repos")
     parser.add_argument("--root", default=str(_ROOT), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     root = Path(args.root)

@@ -14,13 +14,13 @@ riservatezza sono in ADR-EP117-001.
 | `consenso.py` | conferma esplicita all'avvio e frase di consenso pronunciata; con esterni richiede l'informativa |
 | `informativa-esterni.md` | informativa per i partecipanti esterni (INF-REVIEW-VOCALE-1, bozza fino a TSK-1230) |
 | `foglio-conduzione.md` | foglio da tenere aperto durante una review col committente (TSK-1225 + TSK-1226 in una sessione) |
-| `gate_parola.py` | parola chiave riconosciuta dall'audio davanti al trascrittore |
+| `word_gate.py` | parola chiave riconosciuta dall'audio davanti al trascrittore |
 | `sessione.py`, `logica.py`, `filtro.py`, `comandi.py` | motore della sessione, parola chiave e comandi, filtro delle allucinazioni per parte di segmento |
 | `parlato.py` | annunciatore: al sintetizzatore arrivano solo gli eventi in allowlist |
-| `blocchi.py`, `estrattore.py`, `modello_estrattore.py`, `prompt_estrattore.py` | candidati a blocchi (ogni 5 min o a una pausa di 30 s), stato dei candidati, chiamata a `claude -p` |
+| `blocchi.py`, `estrattore.py`, `extractor_model.py`, `extractor_prompt.py` | candidati a blocchi (ogni 5 min o a una pausa di 30 s), stato dei candidati, chiamata a `claude -p` |
 | `direttive.py` | conferma, riclassifica, scarta: scrive nel verbale solo i confermati, poi cancella la trascrizione |
 | `cancella.py` | cancellazione della trascrizione di una sessione e sessioni non confermate |
-| `agente_nav.py`, `scegli_azione.py`, `scegli_agente.py`, `*.cjs` | navigazione vocale del prototipo in un Chromium visibile |
+| `agente_nav.py`, `choose_action.py`, `scegli_agente.py`, `*.cjs` | navigazione vocale del prototipo in un Chromium visibile |
 | `sigillo.py`, `wer.py`, `replay.py`, `misure/` | strumenti di misura: sigillo dei candidati, WER, replay della demo |
 
 ## Come si lancia
@@ -78,7 +78,7 @@ ascolto continuo». In breve:
    anche nel silenzio.
 5. **La parola chiave è stata riconosciuta 5 volte su 5**, in quattro grafie. Qui però è
    riconosciuta **nel testo**, quindi fuori sessione l'audio viene trascritto e poi buttato. Ora la
-   riconosce prima della trascrizione `gate_parola.py` (openWakeWord, già nel canale).
+   riconosce prima della trascrizione `word_gate.py` (openWakeWord, già nel canale).
 6. **Un microfono con soppressione del rumore dà zeri esatti nel silenzio.** Il microfono si
    verifica mentre qualcuno parla.
 

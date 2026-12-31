@@ -29,23 +29,23 @@ _THRESHOLD_HIGH = 0.7   # from here up → level 3
 
 
 def select_scaffold_level(student_model: StudentModel, node_id: str) -> int:  # type: ignore[name-defined]
-    """Seleziona il livello di scaffolding in base alla mastery del nodo.
+    """Select the scaffolding level based on the mastery of the node.
 
-    Legge il valore di ``mastery`` dal nodo ``node_id`` nel ``student_model``.
-    Se il nodo e' assente nel modello, usa mastery=0.0 come default (nodo non
-    ancora studiato → scaffolding massimo).
+    Read the ``mastery`` value of the node ``node_id`` in the ``student_model``.
+    If the node is absent from the model, use mastery=0.0 as the default (node not
+    yet studied → maximum scaffolding).
 
-    Soglie:
-        mastery < 0.4  → 1 (worked example — supporto completo)
-        0.4 <= mastery < 0.7 → 2 (esempio con buchi — supporto parziale)
-        mastery >= 0.7 → 3 (problema autonomo — nessun supporto)
+    Thresholds:
+        mastery < 0.4  → 1 (worked example — full support)
+        0.4 <= mastery < 0.7 → 2 (example with gaps — partial support)
+        mastery >= 0.7 → 3 (autonomous problem — no support)
 
     Args:
-        student_model: istanza di ``StudentModel`` con i dati correnti.
-        node_id: slug univoco del nodo di competenza da leggere.
+        student_model: ``StudentModel`` instance with the current data.
+        node_id: unique slug of the competence node to read.
 
     Returns:
-        Livello di scaffolding: 1, 2 o 3.
+        Scaffolding level: 1, 2 or 3.
     """
     node = student_model.get_node(node_id)
     if node is None:
@@ -62,18 +62,18 @@ def select_scaffold_level(student_model: StudentModel, node_id: str) -> int:  # 
 
 
 def should_ask_recall(session_mode: str) -> bool:
-    """Determina se la sessione prevede una domanda di richiamo.
+    """Determine whether the session includes a recall question.
 
-    In modalita' "Apprendimento" il tutor formula una domanda di richiamo
-    prima di presentare il nuovo contenuto (consolidamento della memoria).
-    In modalita' "Sblocco" (aiuto puntuale su blocco specifico) la domanda
-    di richiamo non e' pertinente.
+    In "Apprendimento" mode the tutor asks a recall question
+    before presenting the new content (memory consolidation).
+    In "Sblocco" mode (targeted help on a specific block) the recall
+    question is not pertinent.
 
     Args:
-        session_mode: stringa che identifica la modalita' di sessione
-                      (es. ``"Apprendimento"`` o ``"Sblocco"``).
+        session_mode: string that identifies the session mode
+                      (e.g. ``"Apprendimento"`` or ``"Sblocco"``).
 
     Returns:
-        ``True`` se ``session_mode == "Apprendimento"``, ``False`` altrimenti.
+        ``True`` if ``session_mode == "Apprendimento"``, ``False`` otherwise.
     """
     return session_mode == "Apprendimento"

@@ -46,8 +46,8 @@ class Endpointer:
     ) -> None:
         if silence_threshold_ms <= 0:
             raise ValueError(
-                f"silence_threshold_ms deve essere positivo, "
-                f"ricevuto: {silence_threshold_ms}"
+                f"silence_threshold_ms must be positive, "
+                f"got: {silence_threshold_ms}"
             )
         self._vad = vad
         self._silence_threshold_ms = silence_threshold_ms

@@ -81,7 +81,7 @@ def test_blob_con_finding_non_entra_in_cache(repo):
     (repo / "chiave.txt").write_text("token = " + TOKEN + "\n")
     files = ["pulito.txt", "chiave.txt"]
     _esegui(repo, files)
-    from_cache = sg.factory_cache.leggi
+    from_cache = sg.factory_cache.read
     chiave = sg._chiave_cache(shutil.which("gitleaks"), sg._config_committata(str(repo), False))
     voci = from_cache(sg.CACHE_NAME, chiave, root=str(repo))
     assert any(v.startswith("pulito.txt\0") for v in voci)

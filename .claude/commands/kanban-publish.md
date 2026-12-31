@@ -87,7 +87,11 @@ publisher prima di committarsi.
 - Sub-agent `<provider>-publisher.md` presente in `.claude/agents/`.
 - Provider-specific CLI installato e autenticato:
   - GitHub: `gh` (https://cli.github.com/) + `gh auth login` fatto.
-  - GitLab: `glab` (placeholder v2.10, non implementato).
+  - GitLab (`gitlab-publisher`, skill `gitlab-mapping`): nessuna CLI esterna; `kanban_publish.target`
+    = `<gruppo>/<progetto>`, variabili d'ambiente `GITLAB_URL` (URL base dell'istanza) e quella di
+    `auth_env` (default `GITLAB_TOKEN`), `gitleaks` installato (controllo dei segreti, fail-closed).
+    Esecuzione con `tools/kanban_publish/gitlab_publish.py` (`check`, `plan`, `apply --confirm <token>`);
+    al primo caricamento gli assegnatari sono spenti d'ufficio.
   - Jira/Linear: out-of-scope v2.10.
 
 ## Idempotenza
@@ -95,6 +99,10 @@ publisher prima di committarsi.
 Il publisher è **idempotente per artefatto**: ri-eseguire `run` non duplica.
 Ogni EP/US/TSK con `external_id: <provider>:<id>` viene UPDATE; senza
 `external_id` viene CREATE. La fonte di verità è il file locale.
+
+Con `provider: gitlab` l'identità non è `external_id`: è il marcatore `kanban-id: <ID>` nel corpo
+dell'issue (e il prefisso `<ID>: ` nel titolo della milestone), quindi il publisher non scrive nel
+kanban. Vedi `gitlab-mapping` §Identità.
 
 ## Vincoli (PATTERN §7 r.15)
 

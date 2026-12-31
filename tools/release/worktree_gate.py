@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """
-worktree_gate.py — Gate locali su SHA immutabile tramite git worktree.
+worktree_gate.py — Local gates on an immutable SHA through git worktree.
 
-Crea un worktree detached su uno SHA specifico, esegue i comandi gate in
-ordine, e garantisce il cleanup anche in caso di errore o interruzione.
+Creates a detached worktree on a specific SHA, runs the gate commands in
+order, and guarantees cleanup even on error or interruption.
 
-Invarianti:
-  R.WG1  worktree sempre --detach (nessun branch spostato)
-  R.WG2  hooks git disabilitati: -c core.hooksPath=/dev/null
-  R.WG3  cleanup garantito anche su errore (atexit + signal handler)
-  R.WG4  exit code di ogni comando letto senza pipe
-  R.WG5  worktree in directory temporanea, mai nel repo
+Invariants:
+  R.WG1  worktree always --detach (no branch moved)
+  R.WG2  git hooks disabled: -c core.hooksPath=/dev/null
+  R.WG3  cleanup guaranteed even on error (atexit + signal handler)
+  R.WG4  exit code of every command read without a pipe
+  R.WG5  worktree in a temporary directory, never in the repo
 
-Uso:
+Usage:
   python3 tools/release/worktree_gate.py \\
-    --repo <path_repo> \\
-    --sha <sha_commit> \\
+    --repo <repo_path> \\
+    --sha <commit_sha> \\
     --cmd "npm run lint" \\
     --cmd "npm test" \\
     [--node-modules-symlink <path>] \\
-    [--workdir <subdir_nel_wt>]
+    [--workdir <subdir_in_wt>]
 
-Exit 0  = tutti i comandi PASS
-Exit 1  = almeno un comando FAIL (con output del comando fallito)
+Exit 0  = all the commands PASS
+Exit 1  = at least one command FAIL (with the output of the failed command)
 """
 from __future__ import annotations
 
@@ -40,8 +40,8 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="Gate locali su SHA immutabile tramite git worktree."
     )
-    p.add_argument("--repo", required=True, help="Path assoluto al repo git")
-    p.add_argument("--sha", required=True, help="SHA del commit su cui eseguire i gate")
+    p.add_argument("--repo", required=True, help="Absolute path of the git repo")
+    p.add_argument("--sha", required=True, help="SHA of the commit on which to run the gates")
     p.add_argument(
         "--cmd",
         dest="commands",
@@ -53,18 +53,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--node-modules-symlink",
         default="",
-        help="Path assoluto da linkare come node_modules nel worktree",
+        help="Absolute path to link as node_modules in the worktree",
     )
     p.add_argument(
         "--workdir",
         default="",
-        help="Sottodirectory del worktree da usare come cwd (default: root worktree)",
+        help="Worktree subdirectory to use as cwd (default: worktree root)",
     )
     return p.parse_args()
 
 
 def run(cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
-    """Esegue un comando e restituisce il risultato con stdout+stderr combinati."""
+    """Run a command and return the result with stdout+stderr combined."""
     return subprocess.run(
         cmd,
         cwd=cwd,
@@ -75,8 +75,8 @@ def run(cmd: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
 
 
 def create_worktree(repo: str, sha: str, wt_path: str) -> None:
-    """Crea un worktree detached con hooks disabilitati (R.WG1, R.WG2)."""
-    # Fetch best-effort (non bloccante se il remote non e' raggiungibile)
+    """Create a detached worktree with hooks disabled (R.WG1, R.WG2)."""
+    # Best-effort fetch (non-blocking if the remote is unreachable)
     run(["git", "-C", repo, "fetch", "--quiet", "origin"])
 
     result = run([
@@ -90,13 +90,13 @@ def create_worktree(repo: str, sha: str, wt_path: str) -> None:
 
 
 def remove_worktree(repo: str, wt_path: str) -> None:
-    """Rimuove il worktree (R.WG3). Chiamata da atexit e signal handler."""
+    """Remove the worktree (R.WG3). Called by atexit and the signal handler."""
     if os.path.isdir(wt_path):
         run(["git", "-C", repo, "worktree", "remove", "--force", wt_path])
 
 
 def setup_symlinks(wt_path: str, node_modules_symlink: str) -> None:
-    """Crea il symlink node_modules se richiesto."""
+    """Create the node_modules symlink if requested."""
     if not node_modules_symlink:
         return
     target = os.path.join(wt_path, "node_modules")
@@ -108,17 +108,17 @@ def setup_symlinks(wt_path: str, node_modules_symlink: str) -> None:
 
 def run_gates(wt_path: str, commands: list[str], workdir: str) -> int:
     """
-    Esegue i comandi gate in ordine.
-    Exit code letto senza pipe (R.WG4).
-    Restituisce 0 se tutti i comandi PASS, 1 al primo FAIL.
+    Run the gate commands in order.
+    Exit code read without a pipe (R.WG4).
+    Return 0 if all the commands PASS, 1 at the first FAIL.
     """
     cwd = os.path.join(wt_path, workdir) if workdir else wt_path
 
     for cmd_str in commands:
         print(f"[worktree-gate] Esecuzione: {cmd_str}")
-        # Esegue via shell=True per supportare comandi complessi (flag, pipe nei comandi
-        # gate stessi sono leciti; e' la lettura dell'exit code *di questo wrapper*
-        # che deve avvenire senza pipe — R.WG4).
+        # Runs via shell=True to support complex commands (flags; pipes inside the gate
+        # commands themselves are fine; it is the reading of the exit code *of this wrapper*
+        # that must happen without a pipe — R.WG4).
         result = subprocess.run(
             cmd_str,
             shell=True,
@@ -127,7 +127,7 @@ def run_gates(wt_path: str, commands: list[str], workdir: str) -> int:
             stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace"
         )
-        # Mostra output sempre (non solo su errore) per trasparenza
+        # Always show output (not only on error) for transparency
         if result.stdout:
             print(result.stdout, end="")
         if result.returncode != 0:
@@ -153,7 +153,7 @@ def main() -> int:
         print("[worktree-gate] Nessun comando gate dichiarato. PASS (lista vuota lecita).")
         return 0
 
-    # Crea directory temporanea per il worktree (R.WG5)
+    # Create a temporary directory for the worktree (R.WG5)
     wt_parent = tempfile.mkdtemp(prefix="wt-gate-")
     wt_path = os.path.join(wt_parent, "wt")
 
@@ -172,7 +172,7 @@ def main() -> int:
 
     rc = run_gates(wt_path, args.commands, args.workdir)
 
-    # cleanup viene eseguito da atexit
+    # cleanup is run by atexit
     return rc
 
 

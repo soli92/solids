@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-rebuild-state-from-events.py — Temporal State Machine rebuild da analytics events.
-Cross-platform replacement per rebuild-state-from-events.sh (macOS / Linux / Windows).
+rebuild-state-from-events.py — Temporal State Machine rebuild from analytics events.
+Cross-platform replacement for rebuild-state-from-events.sh (macOS / Linux / Windows).
 
 Sources:
   ADR-028 §A  — schema state file + storage contract
@@ -9,13 +9,13 @@ Sources:
   ADR-028 §E  — migration & conflict policy
   ADR-030 §A  — UTC ISO-8601 Z timestamp format
 
-CONTRATTO INPUT (CLI):
-  --task-id <TSK-id>           obbligatorio
+INPUT CONTRACT (CLI):
+  --task-id <TSK-id>           required
   --events-dir <path>          default "analytics/events"
   --output-dir <path>          default "management/state"
   --config <path>              default "factory.config.yaml"
 
-Schema state file (management/state/<TSK-id>.json) — ADR-028 §A:
+State file schema (management/state/<TSK-id>.json) — ADR-028 §A:
 {
   "task_id": "TSK-XXX",
   "task_started_at": "YYYY-MM-DDTHH:MM:SSZ | null",
@@ -34,8 +34,8 @@ Schema state file (management/state/<TSK-id>.json) — ADR-028 §A:
 }
 
 EXIT CODES:
-  0  rebuild completato
-  1  --task-id mancante, config non trovata, o validazione prerequisiti fallita
+  0  rebuild completed
+  1  --task-id missing, config not found, or prerequisite validation failed
 """
 import sys
 import json
@@ -47,11 +47,11 @@ from pathlib import Path
 
 
 # ---------------------------------------------------------------------------
-# Helper: lettura flag YAML con regex (stdlib-only, senza PyYAML)
+# Helper: read a YAML flag with a regex (stdlib-only, without PyYAML)
 # ---------------------------------------------------------------------------
 
 def _read_yaml_value(config_path: str, pattern: str, default: str = "") -> str:
-    """Estrae un valore scalare da YAML con regex. Stdlib-only."""
+    """Extract a scalar value from YAML with a regex. Stdlib-only."""
     try:
         content = Path(config_path).read_text(encoding="utf-8", errors="replace")
     except (FileNotFoundError, OSError):
@@ -66,11 +66,11 @@ def _read_yaml_value(config_path: str, pattern: str, default: str = "") -> str:
 
 def rebuild_state(task_id: str, events_dir: str, output_dir: str) -> None:
     """
-    Legge tutti i file JSONL in events_dir, filtra per task_id,
-    ricostruisce lo state file e lo scrive atomicamente in output_dir.
-    Idempotente: run multipli producono lo stesso output (ADR-028 §B.2).
+    Read all the JSONL files in events_dir, filter by task_id,
+    rebuild the state file and write it atomically to output_dir.
+    Idempotent: multiple runs produce the same output (ADR-028 §B.2).
     """
-    # --- Raccolta eventi da tutti i JSONL, filtrati per task_id ---
+    # --- Collect events from all the JSONL files, filtered by task_id ---
     events = []
     events_path = Path(events_dir)
     if events_path.is_dir():
@@ -202,7 +202,7 @@ def main() -> int:
     )
     parser.add_argument("--task-id", required=True, help="Task ID (es. TSK-XXX).")
     parser.add_argument("--events-dir", default="analytics/events",
-                        help="Directory degli eventi JSONL (default: analytics/events).")
+                        help="Directory of the JSONL events (default: analytics/events).")
     parser.add_argument("--output-dir", default="management/state",
                         help="Directory output state JSON (default: management/state).")
     parser.add_argument("--config", default="factory.config.yaml",

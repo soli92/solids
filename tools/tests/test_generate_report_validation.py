@@ -1,4 +1,4 @@
-"""generate-report: senza jsonschema la validazione non viene saltata in silenzio."""
+"""generate-report: without jsonschema the validation is not silently skipped."""
 import builtins
 import importlib.util
 import json
@@ -33,16 +33,16 @@ def no_jsonschema(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", fake)
 
 
-def test_schema_reale_validato_dallo_stdlib(no_jsonschema):
-    # Lo schema reale ($ref locali, const, type a unione) rientra nel sottoinsieme
-    # dello stdlib: senza jsonschema la validazione avviene davvero.
+def test_real_schema_validated_by_stdlib(no_jsonschema):
+    # The real schema (local $ref, const, union type) falls within the subset
+    # of the stdlib: without jsonschema the validation really happens.
     mod = _load()
     out = mod._validate_json_report({}, SA / "schema-anomaly.json")
     assert out and all(w.startswith("SCHEMA_ERROR:") for w in out)
     assert not any(w.startswith("INFO:") for w in out)
 
 
-def test_schema_fuori_allowlist_da_errore_esplicito(no_jsonschema, tmp_path):
+def test_schema_outside_allowlist_gives_explicit_error(no_jsonschema, tmp_path):
     mod = _load()
     schema = {"$defs": {"SessionAnalysisReport": {"type": "object", "oneOf": []}}}
     p = tmp_path / "s.json"
@@ -53,7 +53,7 @@ def test_schema_fuori_allowlist_da_errore_esplicito(no_jsonschema, tmp_path):
     assert not any(w.startswith("INFO:") for w in out)
 
 
-def test_schema_nell_allowlist_usa_validatore_stdlib(no_jsonschema, tmp_path):
+def test_schema_in_allowlist_uses_stdlib_validator(no_jsonschema, tmp_path):
     mod = _load()
     schema = {"$defs": {"SessionAnalysisReport": {
         "type": "object", "required": ["a"], "additionalProperties": False,
@@ -65,7 +65,7 @@ def test_schema_nell_allowlist_usa_validatore_stdlib(no_jsonschema, tmp_path):
     assert bad and bad[0].startswith("SCHEMA_ERROR:")
 
 
-def test_main_esce_con_errore_e_non_scrive(no_jsonschema, tmp_path, monkeypatch):
+def test_main_exits_with_error_and_does_not_write(no_jsonschema, tmp_path, monkeypatch):
     mod = _load()
     for n in ("a", "m", "p"):
         (tmp_path / f"{n}.json").write_text("{}")
@@ -78,14 +78,14 @@ def test_main_esce_con_errore_e_non_scrive(no_jsonschema, tmp_path, monkeypatch)
     assert not out_dir.exists()
 
 
-def test_schema_assente_da_errore_esplicito(tmp_path):
+def test_missing_schema_gives_explicit_error(tmp_path):
     mod = _load()
     out = mod._validate_json_report({}, tmp_path / "non-esiste.json")
     assert out and out[0].startswith("ERROR:") and "NOT performed" in out[0]
     assert not any(w.startswith("WARN:") for w in out)
 
 
-def test_sottoschema_assente_da_errore_esplicito(tmp_path):
+def test_missing_subschema_gives_explicit_error(tmp_path):
     mod = _load()
     p = tmp_path / "s.json"
     p.write_text(json.dumps({"$defs": {}}))
@@ -94,7 +94,7 @@ def test_sottoschema_assente_da_errore_esplicito(tmp_path):
     assert not any(w.startswith("WARN:") for w in out)
 
 
-def test_main_con_schema_assente_esce_3_e_non_scrive(tmp_path, monkeypatch):
+def test_main_with_missing_schema_exits_3_and_does_not_write(tmp_path, monkeypatch):
     mod = _load()
     for n in ("a", "m", "p"):
         (tmp_path / f"{n}.json").write_text("{}")

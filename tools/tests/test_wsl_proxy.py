@@ -1,14 +1,14 @@
-"""Test per tools/env/wsl_proxy.py e tools/env/winproxy.py (proxy WSL verso la VPN lato Windows).
+"""Tests for tools/env/wsl_proxy.py and tools/env/winproxy.py (WSL proxy towards the VPN on the Windows side).
 
-Copertura:
-  - funzioni pure: scelta del Python di Windows, networkingMode di .wslconfig, scelta della porta,
-    righe di export, riga di comando cmd.exe, testo della config Playwright
-  - comandi: exit code e JSON (errore, proxy non attivo, start idempotente), timeout simulato,
-    playwright-config idempotente e rifiuto di una config gia' generata
-  - casi limite di start/stop/env: `where` con exit 1, avvio lento senza proxy orfano, stop con la prova
-    della porta scaduta, porta salvata morta, proxy gia' avviato da un'altra distro, esclusione in .gitignore
-  - winproxy.py eseguito con il Python locale: tunnel CONNECT e richiesta HTTP con URL assoluto
-Nessun test richiede Windows, la VPN o la rete esterna.
+Coverage:
+  - pure functions: choice of the Windows Python, networkingMode of .wslconfig, port choice,
+    export lines, cmd.exe command line, text of the Playwright config
+  - commands: exit code and JSON (error, proxy not active, idempotent start), simulated timeout,
+    idempotent playwright-config and rejection of an already generated config
+  - edge cases of start/stop/env: `where` with exit 1, slow start without an orphan proxy, stop with the timed-out
+    port probe, dead saved port, proxy already started by another distro, exclusion in .gitignore
+  - winproxy.py run with the local Python: CONNECT tunnel and HTTP request with absolute URL
+No test requires Windows, the VPN or the external network.
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ class PurePieces(unittest.TestCase):
         self.assertIn("export no_proxy=localhost,127.0.0.1,::1", lines)
         self.assertFalse(any("LD_LIBRARY_PATH" in l for l in lines))
         self.assertTrue(any(l.startswith('export LD_LIBRARY_PATH="/x/lib$') for l in W.env_lines(1, Path("/x/lib"))))
-        # Su Windows un Path stampa con il separatore del sistema: il file va in shell WSL, serve '/'.
+        # On Windows a Path prints with the system separator: the file goes into the WSL shell, '/' is needed.
         from pathlib import PureWindowsPath
         self.assertTrue(any('="C:/x/lib$' in l for l in W.env_lines(1, PureWindowsPath("C:\\x\\lib"))))
 
@@ -156,7 +156,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(json.loads(out)["reachable"], False)
 
     def test_status_without_check_url_skips_and_says_so(self):
-        # nessun host di prova cablato: senza --url ne' WSL_PROXY_CHECK_URL la prova si salta, dichiarata
+        # no hard-wired probe host: without --url nor WSL_PROXY_CHECK_URL the probe is skipped, declared
         W.save_state({"port": 18765, "pid": 42})
         env = {k: v for k, v in os.environ.items() if k != "WSL_PROXY_CHECK_URL"}
         with mock.patch.dict(os.environ, env, clear=True), \
@@ -302,7 +302,7 @@ class _Hello(http.server.BaseHTTPRequestHandler):
 
 
 class WinproxyIntegration(unittest.TestCase):
-    """winproxy.py usa solo la standard library: gira anche con il Python di Linux."""
+    """winproxy.py uses only the standard library: it also runs with the Linux Python."""
 
     @classmethod
     def setUpClass(cls):

@@ -1,4 +1,4 @@
-// graph.mjs — Grafo degli import: cicli, profondita', ordine bottom-up. Puro, senza I/O.
+// graph.mjs — Import graph: cycles, depth, bottom-up order. Pure, without I/O.
 
 /**
  * @param {string[]} nodes            chiavi ordinate
@@ -13,7 +13,7 @@ export function analyzeGraph(nodes, edges, starts = []) {
 
   const roots = nodes.filter((n) => (usedBy.get(n) ?? []).length === 0);
 
-  // DFS iterativa (colori) per individuare gli archi all'indietro.
+  // Iterative DFS (colors) to find the back edges.
   const color = new Map(); // undefined bianco, 1 grigio, 2 nero
   const back = new Set(); // "from\0to"
   const order = [...new Set([...starts, ...roots, ...nodes])];
@@ -42,7 +42,7 @@ export function analyzeGraph(nodes, edges, starts = []) {
     }
   }
 
-  // Profondita' = cammino piu' lungo da una radice sul DAG (archi all'indietro rimossi).
+  // Depth = longest path from a root on the DAG (back edges removed).
   const indeg = new Map(nodes.map((n) => [n, 0]));
   for (const [from, tos] of edges) {
     for (const to of tos) if (!back.has(`${from}\0${to}`)) indeg.set(to, indeg.get(to) + 1);
@@ -66,9 +66,9 @@ export function analyzeGraph(nodes, edges, starts = []) {
 }
 
 /**
- * Nodi che stanno in un ciclo: componenti fortemente connesse (Tarjan, iterativo, O(V+E))
- * con piu' di un nodo, o con un auto-arco. Indipendente dall'ordine di visita.
- * @returns {string[]} ordinati
+ * Nodes that sit in a cycle: strongly connected components (Tarjan, iterative, O(V+E))
+ * with more than one node, or with a self-edge. Independent of the visit order.
+ * @returns {string[]} sorted
  */
 function cyclicNodes(nodes, edges) {
   const index = new Map();

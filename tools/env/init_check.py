@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
 """
-tools/env/init_check.py — Diagnostica ambiente locale per qualunque factory della flotta.
+tools/env/init_check.py — Local environment diagnostics for any factory of the fleet.
 
-Legge il blocco `environment:` da factory.config.yaml (opzionale).
-Se assente: esegue solo i controlli base e dichiara "environment non configurato".
+Reads the `environment:` block from factory.config.yaml (optional).
+If absent: runs only the base checks and declares "environment not configured".
 
-Controlli base (sempre presenti):
-  - python3 (versione)
+Base checks (always present):
+  - python3 (version)
   - git (>= 2.40)
   - shell (linux/macos/wsl/wsl-mnt/gitbash/unknown)
   - git core.autocrlf
-  - driver di merge di .gitattributes registrati nel clone (EP-100)
-  - code_paths dichiarati esistono e sono repo git
-  - submodule: stato e perimetro
+  - merge drivers of .gitattributes registered in the clone (EP-100)
+  - declared code_paths exist and are git repos
+  - submodule: state and perimeter
 
-Controlli da config (environment:):
+Checks from config (environment:):
   - binaries: [{name, min_version?, version_cmd?, required: bool}]
-              oppure [{any_of: [nvm, fnm], required: bool}] — basta uno dei binari elencati
-  - env_files: [path]   — solo esistenza, mai il contenuto
-  - variables.required / variables.optional  — solo presenza, mai il valore
-    variables.source_file: .env.x  → le chiavi si cercano in quel file (KEY=valore non vuoto),
-    letto riga per riga e mai eseguito; senza: nell'ambiente del processo
-  - node_version_file: .nvmrc  (WARN se presente ma node non matcha) — nella root e in ogni
-    code_path dichiarato che lo contiene (una riga per repo)
+              or [{any_of: [nvm, fnm], required: bool}] — one of the listed binaries is enough
+  - env_files: [path]   — existence only, never the content
+  - variables.required / variables.optional  — presence only, never the value
+    variables.source_file: .env.x  → keys are looked up in that file (KEY=non-empty value),
+    read line by line and never executed; without it: in the process environment
+  - node_version_file: .nvmrc  (WARN if present but node does not match) — in the root and in every
+    declared code_path that contains it (one line per repo)
   - probes: [{name, kind: http|tcp|cmd, target, timeout_s, required: bool}]
-    → eseguiti SOLO con --probes (default: nessun traffico di rete implicito)
+    → run ONLY with --probes (default: no implicit network traffic)
 
 Output:
-  - tabella PASS/WARN/FAIL in stdout
-  - --json: JSON machine-readable
+  - PASS/WARN/FAIL table on stdout
+  - --json: machine-readable JSON
   - exit 0 = READY (fail=0, warn=0)
   - exit 1 = PARTIAL (fail=0, warn>0)
   - exit 2 = BLOCKED (fail>=1)
 
-Uso:
+Usage:
   python3 tools/env/init_check.py [--probes] [--json] [--root <path>]
-  --root  <path>    root della factory (default: CWD)
-  --probes          attiva le probe di rete dichiarate in environment.probes
-  --json            output JSON invece di tabella
+  --root  <path>    root of the factory (default: CWD)
+  --probes          enables the network probes declared in environment.probes
+  --json            JSON output instead of a table
 
-Privacy invariante: mai stampare il VALORE delle variabili.
+Privacy invariant: never print the VALUE of variables.
 """
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ class Report:
 # ---------------------------------------------------------------------------
 
 def _run(cmd: list[str], timeout: int = 5) -> tuple[int, str, str]:
-    """Esegue un comando. Ritorna (returncode, stdout, stderr). Mai eccezione."""
+    """Run a command. Return (returncode, stdout, stderr). Never raises."""
     try:
         r = subprocess.run(
             cmd,
@@ -125,17 +125,17 @@ def _run(cmd: list[str], timeout: int = 5) -> tuple[int, str, str]:
 
 
 def _parse_version(s: str) -> tuple[int, ...]:
-    """Estrae tuple di interi da una stringa di versione ('2.40.1' → (2,40,1))."""
+    """Extract tuples of integers from a version string ('2.40.1' → (2,40,1))."""
     nums = re.findall(r"\d+", s)
     return tuple(int(n) for n in nums[:3]) if nums else (0,)
 
 
 def _load_yaml_simple(path: Path) -> dict:
     """
-    Parser YAML minimalista (stdlib).
-    Gestisce solo la struttura piatta e nested necessaria a factory.config.yaml.
-    Fallisce con ValueError su sintassi non supportata — il chiamante gestisce l'eccezione.
-    Usa PyYAML se disponibile (meglio), stdlib altrimenti.
+    Minimalist YAML parser (stdlib).
+    It handles only the flat and nested structure needed by factory.config.yaml.
+    Fails with ValueError on unsupported syntax — the caller handles the exception.
+    Uses PyYAML if available (better), stdlib otherwise.
     """
     try:
         import yaml  # type: ignore[import]
@@ -143,8 +143,8 @@ def _load_yaml_simple(path: Path) -> dict:
             return yaml.safe_load(f) or {}
     except ImportError:
         pass
-    # fallback: lettura linea per linea (struttura YAML supportata: chiavi di primo livello
-    # e nested indentate con 2 spazi; liste con trattino)
+    # fallback: line-by-line reading (supported YAML structure: top-level keys
+    # and nested ones indented with 2 spaces; lists with a dash)
     return _yaml_fallback(path)
 
 
@@ -157,7 +157,7 @@ def _has_pyyaml() -> bool:
 
 
 def _yaml_fallback(path: Path) -> dict:
-    """Fallback parser per factory.config.yaml senza PyYAML (supporto limitato)."""
+    """Fallback parser for factory.config.yaml without PyYAML (limited support)."""
     result: dict = {}
     stack: list[tuple[int, dict | list]] = [(-1, result)]
     list_indent: int = -1
@@ -182,7 +182,7 @@ def _yaml_fallback(path: Path) -> dict:
                 if isinstance(container, list):
                     container.append(_scalar(item_str))
                 elif isinstance(container, dict):
-                    # lista inline appesa all'ultimo dict — non gestita bene, saltiamo
+                    # inline list appended to the last dict — not handled well, skipped
                     pass
             elif ":" in stripped:
                 key, _, val = stripped.partition(":")
@@ -200,7 +200,7 @@ def _yaml_fallback(path: Path) -> dict:
                 else:
                     if isinstance(container, dict):
                         container[key] = _scalar(val)
-            # liste pure (riga con solo trattino)
+            # plain lists (line with only a dash)
             elif stripped == "-":
                 if isinstance(container, list):
                     container.append(None)
@@ -223,7 +223,7 @@ def _scalar(s: str):
         return float(s)
     except ValueError:
         pass
-    # stringa con o senza virgolette
+    # string with or without quotes
     if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
         return s[1:-1]
     return s
@@ -247,7 +247,7 @@ def check_python(report: Report) -> None:
 
 
 def check_pyyaml(report: Report) -> None:
-    """PyYAML per i tool che leggono regole e config (cost_alert.py, analytics)."""
+    """PyYAML for the tools that read rules and config (cost_alert.py, analytics)."""
     try:
         import yaml  # type: ignore[import]
     except ImportError:
@@ -328,8 +328,8 @@ def check_shell(report: Report) -> None:
         )
         return
 
-    # MSYS/MINGW (Git Bash su Windows — platform.system() ritorna "Windows" ma può
-    # comparire come MINGW in MSYSTEM env var)
+    # MSYS/MINGW (Git Bash on Windows — platform.system() returns "Windows" but may
+    # show up as MINGW in the MSYSTEM env var)
     msystem = os.environ.get("MSYSTEM", "")
     if msystem.startswith("MINGW") or msystem.startswith("MSYS"):
         report.add(
@@ -346,7 +346,7 @@ def check_autocrlf(report: Report) -> None:
     """2f-equiv — git core.autocrlf (WARN se 'true')."""
     rc, val, _ = _run(["git", "config", "--global", "core.autocrlf"])
     if rc != 0:
-        # non configurato → OK (non imposto il valore)
+        # not configured → OK (the value is not set)
         report.add("git core.autocrlf", STATUS_PASS, "(non configurato — OK)")
         return
     if val.lower() == "true":
@@ -361,37 +361,37 @@ def check_autocrlf(report: Report) -> None:
 
 
 def check_merge_drivers(report: Report, root: Path) -> None:
-    """Driver di merge dichiarati in .gitattributes (`merge=<nome>`) e registrati nel clone.
+    """Merge drivers declared in .gitattributes (`merge=<name>`) and registered in the clone.
 
-    Un driver dichiarato ma non registrato non da' errore: git ripiega sul merge riga per riga, cioe'
-    sul merge silenzioso che il driver esiste per evitare (EP-100). Si registrano con
-    `python3 tools/vcs/install_factory_hooks.py`. `-merge`, `merge=binary`, `merge=text` non sono driver."""
+    A declared but unregistered driver gives no error: git falls back to the line-by-line merge, that is,
+    to the silent merge that the driver exists to avoid (EP-100). They are registered with
+    `python3 tools/vcs/install_factory_hooks.py`. `-merge`, `merge=binary`, `merge=text` are not drivers."""
     ga = root / ".gitattributes"
     if not ga.is_file():
         report.add("merge driver", STATUS_PASS, "(nessun .gitattributes)")
         return
-    nomi = []
-    for riga in ga.read_text(encoding="utf-8", errors="replace").splitlines():
-        if riga.lstrip().startswith("#"):
+    names = []
+    for line in ga.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.lstrip().startswith("#"):
             continue
-        for m in re.finditer(r"(?<![!-])\bmerge=([A-Za-z0-9_.-]+)", riga):
-            if m.group(1) not in ("binary", "text", "union") and m.group(1) not in nomi:
-                nomi.append(m.group(1))
-    if not nomi:
+        for m in re.finditer(r"(?<![!-])\bmerge=([A-Za-z0-9_.-]+)", line):
+            if m.group(1) not in ("binary", "text", "union") and m.group(1) not in names:
+                names.append(m.group(1))
+    if not names:
         report.add("merge driver", STATUS_PASS, "(nessun driver dichiarato)")
         return
-    mancanti = [n for n in nomi if _run(["git", "-C", str(root), "config", "--get", f"merge.{n}.driver"])[0] != 0]
-    if mancanti:
+    missing = [n for n in names if _run(["git", "-C", str(root), "config", "--get", f"merge.{n}.driver"])[0] != 0]
+    if missing:
         report.add("merge driver", STATUS_WARN,
-                   f"(dichiarati in .gitattributes ma non registrati: {', '.join(mancanti)} — git fonde riga per "
+                   f"(dichiarati in .gitattributes ma non registrati: {', '.join(missing)} — git fonde riga per "
                    f"riga senza avvisare; esegui: python3 tools/vcs/install_factory_hooks.py)")
     else:
-        report.add("merge driver", STATUS_PASS, f"({len(nomi)} registrati: {', '.join(nomi)})")
+        report.add("merge driver", STATUS_PASS, f"({len(names)} registrati: {', '.join(names)})")
 
 def check_code_paths(report: Report, root: Path, config: dict) -> list[str]:
     """
-    Step 3 — code_paths dichiarati esistono e sono repo git.
-    Ritorna lista di path dei code_paths in-perimetro (per il check submodule).
+    Step 3 — declared code_paths exist and are git repos.
+    Return the list of in-perimeter code_paths paths (for the submodule check).
     """
     code_paths_cfg = config.get("code_paths", [])
     perimeter_paths: list[str] = []
@@ -438,7 +438,7 @@ def check_code_paths(report: Report, root: Path, config: dict) -> list[str]:
 
 
 def _get_archived_paths(root: Path) -> set:
-    """Fase 3a-arch: set dei path dei submodule con `archived = true` in .gitmodules."""
+    """Phase 3a-arch: set of the paths of submodules with `archived = true` in .gitmodules."""
     gitmodules = root / ".gitmodules"
     if not gitmodules.exists():
         return set()
@@ -474,9 +474,9 @@ def _get_archived_paths(root: Path) -> set:
 
 
 def _same_or_nested(a: str, b: str) -> bool:
-    """True se i due path coincidono o uno contiene l'altro, per segmenti interi.
+    """True if the two paths coincide or one contains the other, by whole segments.
 
-    Un semplice startswith confonderebbe `code_repos/app` con `code_repos/app-test`.
+    A simple startswith would confuse `code_repos/app` with `code_repos/app-test`.
     """
     a, b = a.rstrip("/"), b.rstrip("/")
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
@@ -484,27 +484,27 @@ def _same_or_nested(a: str, b: str) -> bool:
 
 def check_submodules(report: Report, root: Path, perimeter_paths: list[str]) -> None:
     """
-    Step 3b — submodule: stato e perimetro.
+    Step 3b — submodule: state and perimeter.
 
-    Fase 3a-arch: individua i submodule archiviati (chiave `archived = true`
-    in .gitmodules) ed escludili dall'analisi di perimetro; vengono raccolti
-    in una entry separata PASS «archiviati» (mai FAIL, mai WARN).
+    Phase 3a-arch: finds the archived submodules (key `archived = true`
+    in .gitmodules) and excludes them from the perimeter analysis; they are collected
+    in a separate PASS entry "archiviati" (never FAIL, never WARN).
 
-    Analisi git submodule status:
-      '-' non inizializzato
-      '+' pointer diverge
-      ' ' allineato
+    git submodule status analysis:
+      '-' not initialized
+      '+' pointer diverges
+      ' ' aligned
     """
     # Fase 3a-arch — individua submodule archiviati
     archived_paths = _get_archived_paths(root)
 
     gm = root / ".gitmodules"
-    dichiarati = gm.is_file() and "[submodule" in gm.read_text(encoding="utf-8", errors="replace")
-    if not dichiarati:
+    declared_modules = gm.is_file() and "[submodule" in gm.read_text(encoding="utf-8", errors="replace")
+    if not declared_modules:
         report.add("submodule (perimetro)", STATUS_PASS, "(nessun submodule dichiarato in .gitmodules)")
         return
-    # `git submodule status` apre un processo per submodule: su decine di submodule supera di
-    # molto i 5 s di default, e un timeout NON vuol dire «nessun submodule».
+    # `git submodule status` opens one process per submodule: with dozens of submodules it goes way
+    # over the default 5 s, and a timeout does NOT mean "no submodule".
     rc, out, err = _run(["git", "-C", str(root), "submodule", "status"], timeout=120)
     if rc != 0 or not out:
         report.add("submodule (perimetro)", STATUS_WARN,
@@ -522,10 +522,10 @@ def check_submodules(report: Report, root: Path, perimeter_paths: list[str]) -> 
         prefix = line[0]  # '-', '+', ' ', 'U'
         rest = line[1:].strip()
         parts = rest.split()
-        # Formato: [prefix]sha path [(branch_desc)]; il path e' all'indice 1
+        # Format: [prefix]sha path [(branch_desc)]; the path is at index 1
         sm_path = parts[1] if len(parts) >= 2 else (parts[0] if parts else "")
 
-        # Fase 3a-arch: salta gli archiviati dall'analisi di perimetro
+        # Phase 3a-arch: skip the archived ones from the perimeter analysis
         if sm_path in archived_paths:
             archived_count += 1
             continue
@@ -574,7 +574,7 @@ def check_submodules(report: Report, root: Path, perimeter_paths: list[str]) -> 
                 f"({n} submodule fuori perimetro — non bloccanti per questa sessione)",
             )
 
-    # Fase 3c, punto 3 — entry archiviati (solo se presenti; sempre PASS)
+    # Phase 3c, point 3 — archived entries (only if present; always PASS)
     if archived_count > 0:
         report.add(
             "submodule (archiviati)",
@@ -582,8 +582,8 @@ def check_submodules(report: Report, root: Path, perimeter_paths: list[str]) -> 
             f"({archived_count} submodule archiviati read-only — nessuna azione)",
         )
 def _found(entry: dict) -> bool:
-    """Nel PATH, oppure uno dei `paths` esiste: per gli strumenti che sono funzioni di shell
-    (nvm: `$NVM_DIR/nvm.sh`), che `which` non vede mai."""
+    """On the PATH, or one of the `paths` exists: for tools that are shell functions
+    (nvm: `$NVM_DIR/nvm.sh`), which `which` never sees."""
     if shutil.which(entry.get("name", "")):
         return True
     return any(Path(os.path.expandvars(os.path.expanduser(str(p)))).exists()
@@ -594,16 +594,16 @@ def check_binaries(report: Report, binaries: list[dict]) -> None:
     """Check binari dichiarati in environment.binaries."""
     for b in binaries:
         if b.get("any_of"):
-            voci = [v if isinstance(v, dict) else {"name": str(v)} for v in b["any_of"]]
-            nomi = [v.get("name", "?") for v in voci]
-            trovati = [v["name"] for v in voci if _found(v)]
-            label = "binary:" + "|".join(nomi)
-            if trovati:
-                report.add(label, STATUS_PASS, f"({trovati[0]})")
+            entries = [v if isinstance(v, dict) else {"name": str(v)} for v in b["any_of"]]
+            names = [v.get("name", "?") for v in entries]
+            found = [v["name"] for v in entries if _found(v)]
+            label = "binary:" + "|".join(names)
+            if found:
+                report.add(label, STATUS_PASS, f"({found[0]})")
             else:
                 req = b.get("required", False)
                 report.add(label, STATUS_FAIL if req else STATUS_WARN,
-                           f"(nessuno trovato nel PATH — {'richiesto' if req else 'opzionale'}: uno fra {', '.join(nomi)})")
+                           f"(nessuno trovato nel PATH — {'richiesto' if req else 'opzionale'}: uno fra {', '.join(names)})")
             continue
         name = b.get("name", "?")
         required = b.get("required", True)
@@ -650,7 +650,7 @@ def check_env_files(report: Report, root: Path, env_files: list[str]) -> None:
 
 
 def _keys_from_file(path: Path) -> dict:
-    """KEY -> True se il valore non e' vuoto. Riga per riga, mai eseguito, mai il valore."""
+    """KEY -> True if the value is not empty. Line by line, never executed, never the value."""
     out: dict = {}
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         k, sep, v = line.strip().removeprefix("export ").partition("=")
@@ -662,19 +662,19 @@ def _keys_from_file(path: Path) -> dict:
 def check_variables(report: Report, required: list[str | dict], optional: list[str | dict],
                     source_file: Path | None = None) -> None:
     """
-    Check variabili — mai stampare il valore.
-    required: FAIL se assente/vuota.
-    optional: WARN se assente/vuota.
-    source_file: se dato, le chiavi si cercano nel file (.env) invece che nell'ambiente.
+    Variables check — never print the value.
+    required: FAIL if absent/empty.
+    optional: WARN if absent/empty.
+    source_file: if given, keys are looked up in the file (.env) instead of in the environment.
     """
     if source_file is not None:
         if not source_file.is_file():
             report.add(f"var-file:{source_file.name}", STATUS_FAIL,
                        "(assente — le variabili dichiarate non si possono verificare)")
             return
-        nel_file = _keys_from_file(source_file)
+        in_file = _keys_from_file(source_file)
         dove = f" in {source_file.name}"
-        _val = lambda n: nel_file.get(n, False)
+        _val = lambda n: in_file.get(n, False)
     else:
         dove = ""
         _val = lambda n: bool(os.environ.get(n))
@@ -706,14 +706,14 @@ def check_variables(report: Report, required: list[str | dict], optional: list[s
 
 def check_nvmrc(report: Report, root: Path, node_version_file: str, label: str = "") -> None:
     """
-    WARN se il file .nvmrc è dichiarato, esiste, ma node non è disponibile o la versione
-    non matcha. `label` distingue i repo quando il check gira per code_path.
+    WARN if the .nvmrc file is declared, exists, but node is not available or the version
+    does not match. `label` tells the repos apart when the check runs per code_path.
     """
     nvmrc_path = Path(node_version_file) if Path(node_version_file).is_absolute() else root / node_version_file
     if label:
         node_version_file = f"{label}/{node_version_file}"
     if not nvmrc_path.exists():
-        # non presente → nessun check
+        # not present → no check
         return
 
     required_ver_str = nvmrc_path.read_text(encoding="utf-8").strip().lstrip("v")
@@ -740,9 +740,9 @@ def check_nvmrc(report: Report, root: Path, node_version_file: str, label: str =
 
 def check_probes(report: Report, probes: list[dict]) -> None:
     """
-    Probe di rete/cmd — eseguite SOLO con --probes.
+    Network/cmd probes — run ONLY with --probes.
     kind: http | tcp | cmd
-    required: bool — se True: FAIL; altrimenti: WARN
+    required: bool — if True: FAIL; otherwise: WARN
     """
     for probe in probes:
         name = probe.get("name", "probe")
@@ -759,12 +759,12 @@ def check_probes(report: Report, probes: list[dict]) -> None:
                 code = req.getcode()
                 report.add(label, STATUS_PASS, f"(HTTP {code} — {target})")
             except urllib.error.HTTPError as exc:
-                # l'host ha risposto (401, 403, 404...): e' raggiungibile, che e' cio' che si sonda
+                # the host answered (401, 403, 404...): it is reachable, which is what is probed
                 report.add(label, STATUS_PASS, f"(HTTP {exc.code}, raggiungibile — {target})")
             except urllib.error.URLError as exc:
                 if isinstance(exc.reason, ssl.SSLCertVerificationError):
-                    # handshake TLS avvenuto: l'host risponde, a Python manca la CA (tipico delle
-                    # CA aziendali, che curl trova nel portachiavi di sistema e Python no)
+                    # TLS handshake done: the host answers, Python lacks the CA (typical of
+                    # corporate CAs, which curl finds in the system keychain and Python does not)
                     report.add(label, STATUS_PASS,
                                f"(raggiungibile; certificato non verificabile da Python — {target})")
                 else:
@@ -866,7 +866,7 @@ def render_json(report: Report) -> str:
 # ---------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    # la console di Windows (cp1252) non codifica i caratteri non ASCII: il print fallirebbe
+    # the Windows console (cp1252) does not encode non-ASCII characters: the print would fail
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -878,18 +878,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--root",
         default=".",
-        help="Root della factory (default: CWD)",
+        help="Factory root (default: CWD)",
     )
     parser.add_argument(
         "--probes",
         action="store_true",
-        help="Attiva le probe di rete dichiarate in environment.probes",
+        help="Enable the network probes declared in environment.probes",
     )
     parser.add_argument(
         "--json",
         action="store_true",
         dest="json_output",
-        help="Output JSON invece di tabella",
+        help="JSON output instead of a table",
     )
     args = parser.parse_args(argv)
 
@@ -907,8 +907,8 @@ def main(argv: list[str] | None = None) -> int:
 
     env_cfg = config.get("environment", {}) or {}
     report.env_configured = bool(env_cfg)
-    # Il parser di ripiego non legge liste di mappe, mappe inline e commenti in coda: sul blocco
-    # environment: darebbe valori sbagliati. Meglio un FAIL dichiarato.
+    # The fallback parser does not read lists of maps, inline maps and trailing comments: on the
+    # environment block it would give wrong values. Better a declared FAIL.
     if env_cfg and not _has_pyyaml():
         report.add("environment (config)", STATUS_FAIL,
                    "(non verificabile senza PyYAML: pip install -r tools/requirements.txt)")

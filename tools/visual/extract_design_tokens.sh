@@ -127,7 +127,7 @@ function toUrl(t) {
     const page = await context.newPage();
     await page.goto(toUrl(target), { waitUntil: 'load', timeout: 30000 });
 
-    // Inietta JS per leggere le custom properties computate dal DOM.
+    // Inject JS to read the custom properties computed from the DOM.
     const tokens = await page.evaluate((dsPrefixes) => {
       const result = {};
       const styles = document.styleSheets;

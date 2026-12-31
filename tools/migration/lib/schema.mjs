@@ -1,37 +1,37 @@
-// schema.mjs — Contratti JSON degli artefatti della verifica di migrazione.
+// schema.mjs — JSON contracts of the migration verification artifacts.
 //
-// Contratto stabile fra i produttori (assi A/B/C/D, verdetto) e i consumer
-// (agenti code-cartographer e migration-verifier, skill code-migration-protocol).
-// Validatori leggeri, nessuna dipendenza esterna.
+// Stable contract between the producers (axes A/B/C/D, verdict) and the consumers
+// (code-cartographer and migration-verifier agents, code-migration-protocol skill).
+// Light validators, no external dependency.
 //
-// CHIAVE DI JOIN: `file` = path relativo alla root del repo analizzato, in POSIX
-// (`src/lib/Button.tsx`). Mai assoluto: non deterministico e rivela il layout della
-// macchina. Il join fra assi avviene su questa chiave.
+// JOIN KEY: `file` = path relative to the root of the analyzed repo, in POSIX
+// (`src/lib/Button.tsx`). Never absolute: not deterministic and it reveals the layout of the
+// machine. The join between axes happens on this key.
 //
-// Storia:
-//   2.0.0 — generalizzazione dal tooling della derivata (schema 1.1.0 della derivata):
-//           chiave `file` al posto di `component`, plugin di linguaggio dichiarato in meta,
-//           asse B su `library` configurabile, asse C con `observable`, artefatto V (verdetto).
+// History:
+//   2.0.0 — generalization from the tooling of the derived factory (schema 1.1.0 of the derived one):
+//           key `file` instead of `component`, language plugin declared in meta,
+//           axis B on a configurable `library`, axis C with `observable`, artifact V (verdict).
 
 export const SCHEMA_VERSION = '2.0.0';
 
-/** Tipi di artefatto e nome-file canonico. */
+/** Artifact kinds and canonical file name. */
 export const ARTIFACT_FILES = Object.freeze({
-  A: 'import-map.json', // albero degli import
-  B: 'library-usage.json', // superficie di una libreria consumata
-  C: 'mode-census.json', // modalita' di compilazione (plugin)
-  D: 'derivation-matrix.json', // matrice di derivazione oracolo <-> target
-  V: 'verdict.json', // verdetto della verifica
+  A: 'import-map.json', // import tree
+  B: 'library-usage.json', // surface of a consumed library
+  C: 'mode-census.json', // compilation mode (plugin)
+  D: 'derivation-matrix.json', // derivation matrix oracle <-> target
+  V: 'verdict.json', // verdict of the verification
 });
 
 export const ARTIFACT_KINDS = Object.freeze(Object.keys(ARTIFACT_FILES));
 
-/** Partizioni dell'asse D. */
+/** Partitions of axis D. */
 export const DERIVATION_BUCKETS = Object.freeze([
-  'onlyInA', // ramo PORTING: esiste nell'oracolo, manca nel target
-  'onlyInB', // nuovo nel target oppure orfano: verifica esplicita
-  'inBoth', // ramo AUDIT
-  'divergent', // presente in entrambi, ma l'oracolo e' cambiato dopo il fork: gate umano
+  'onlyInA', // PORTING branch: exists in the oracle, missing in the target
+  'onlyInB', // new in the target or orphan: explicit verification
+  'inBoth', // AUDIT branch
+  'divergent', // present in both, but the oracle changed after the fork: human gate
 ]);
 
 /** Strategie di join A<->B dell'asse D. */
@@ -78,7 +78,7 @@ export function makeMeta({ kind, slug, repo = {}, plugins = [], extra = {} }) {
 
 const REL_KEY_RE = /^(?!\/|[A-Za-z]:)(?!.*\\)(?!.*(?:^|\/)\.\.(?:\/|$)).+/;
 
-/** True se `k` e' una chiave di join valida (POSIX, relativa, senza `..`). */
+/** True if `k` is a valid join key (POSIX, relative, without `..`). */
 export function isValidRelKey(k) {
   return typeof k === 'string' && k.length > 0 && REL_KEY_RE.test(k);
 }

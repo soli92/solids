@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Catalogo DDL dei database PostgreSQL: fingerprint per schema, scan e stato.
+"""DDL catalog of PostgreSQL databases: fingerprint per schema, scan and state.
 
-Sottocomandi (JSON su stdout, diagnostica su stderr; solo lettura verso i DB):
+Subcommands (JSON on stdout, diagnostics on stderr; read-only towards the DBs):
 
   catalog-check  ENV [TARGET...] [--refresh]
-        Una query per database restituisce un fingerprint per schema; il confronto e' col manifest di
-        riferimento (`git show origin/main:<manifest>` senza fetch, altrimenti il manifest locale).
-        Stati per schema e per db: fresh | drift | missing | inaccessible | stale | unverified.
-        TTL per (env, target) in <state_dir>/catalog/; su drift l'overlay resta in <state_dir>, mai nel catalogo.
+        One query per database returns a fingerprint per schema; the comparison is with the reference
+        manifest (`git show origin/main:<manifest>` without fetch, otherwise the local manifest).
+        States per schema and per db: fresh | drift | missing | inaccessible | stale | unverified.
+        TTL per (env, target) in <state_dir>/catalog/; on drift the overlay stays in <state_dir>, never in the catalog.
   catalog-scan   ENV [TARGET...] [--full] [--dry-run]
-        Per ogni db del registro enumera tutti gli schemi non di sistema, calcola il fingerprint, estrae la DDL
-        canonica dei soli schemi in registro (o usati da un servizio) e le tabelle di dominio dichiarate.
-        Scrive <directory>/<env>/<db>/<schema>.sql, manifest.json, reference/*.csv. Non committa mai.
+        For every db of the registry it enumerates all the non-system schemas, computes the fingerprint, extracts the
+        canonical DDL of the schemas in the registry only (or used by a service) and the declared domain tables.
+        Writes <directory>/<env>/<db>/<schema>.sql, manifest.json, reference/*.csv. It never commits.
   catalog-status [ENV]
-        Offline: legge i manifest locali e riporta eta', stati e schemi, senza connettersi.
+        Offline: reads the local manifests and reports age, states and schemas, without connecting.
 
-Exit code (come db_access.py): 0 ok | 1 uso/config | 2 connessione | 4 guardia (tabella di dominio rifiutata)
-| 5 errore SQL | 6 timeout | 7 controllo anti-segreti. Un risultato incompleto non esce mai con 0.
-`catalog-check` e' advisory sull'obsolescenza (nessun blocco): drift, missing e stale escono 0 con lo stato nel
-JSON; una verifica impossibile per connessione o SQL esce col codice dell'errore.
+Exit code (as db_access.py): 0 ok | 1 usage/config | 2 connection | 4 guard (domain table rejected)
+| 5 SQL error | 6 timeout | 7 anti-secret check. An incomplete result never exits with 0.
+`catalog-check` is advisory on obsolescence (no block): drift, missing and stale exit 0 with the state in the
+JSON; a verification that is impossible because of connection or SQL exits with the error code.
 
-Chiavi di configurazione: blocco `db_access.catalog` di factory.config.yaml, ognuna con un default nel codice
-(vedi CATALOG_DEFAULTS).
+Configuration keys: `db_access.catalog` block of factory.config.yaml, each with a default in the code
+(see CATALOG_DEFAULTS).
 """
 
 from __future__ import annotations
@@ -67,25 +67,25 @@ CATALOG_DEFAULTS: dict[str, Any] = {
     "git_timeout_s": 10,
     "check_ttl_minutes": 15,
     "stale_days": {"dev": 7, "test": 7, "staging": 7, "preprod": 14, "prod": 14},
-    # schemi di sistema esclusi dal catalogo; glob, * = qualunque. Default: PostgreSQL standard; estendibile
-    # (distribuzioni compatibili con PostgreSQL possono aggiungere schemi propri). Il filtro ^pg_ e
-    # information_schema vale comunque.
+    # system schemas excluded from the catalog; glob, * = any. Default: standard PostgreSQL; extendable
+    # (PostgreSQL-compatible distributions may add their own schemas). The ^pg_ filter and
+    # information_schema apply anyway.
     "system_schemas": ["pg_catalog", "information_schema", "pg_toast"],
     "max_reference_rows": 200,
     "personal_column_names": [
         "email", "mail", "codice_fiscale", "fiscal_code", "cf", "telefono", "phone", "mobile", "nome",
         "cognome", "first_name", "last_name", "surname", "indirizzo", "address", "data_nascita", "birth",
         "iban", "password", "token", "username", "user_name",
-        # colonne di audit: contengono l'utenza di chi ha creato o modificato la riga (es. DEFAULT CURRENT_USER)
+        # audit columns: they contain the user who created or modified the row (e.g. DEFAULT CURRENT_USER)
         "created_by", "updated_by", "modified_by", "deleted_by", "owner", "author", "operator"],
-    "repeatable_read": True,        # fingerprint e DDL dello scan dallo stesso snapshot del server
-    "package_namespace_filter": False,  # true se la distribuzione registra package in pg_namespace (nspparent != 0)
-    # Scrub dei dati personali nell'analisi (letterali tipo codice fiscale / partita IVA / email nella DDL; guardia
-    # sulle colonne personali delle tabelle di dominio). Default ACCESO: spegnerlo e' una scelta esplicita.
+    "repeatable_read": True,        # scan fingerprint and DDL from the same server snapshot
+    "package_namespace_filter": False,  # true if the distribution registers packages in pg_namespace (nspparent != 0)
+    # Scrub of personal data in the analysis (literals such as tax code / VAT number / email in the DDL; guard
+    # on the personal columns of the domain tables). Default ON: turning it off is an explicit choice.
     "pii_scrub": True,
 }
 
-# Cosa il catalogo non copre (dichiarato nel manifest: nessun dato dato per coperto senza prova).
+# What the catalog does not cover (declared in the manifest: no data is taken as covered without proof).
 NOT_COVERED = [
     "policy RLS, regole (rules), publication, statistiche estese, tablespace, reloptions delle tabelle",
     "tipi base e range, collation, FDW e tabelle esterne, event trigger",
@@ -94,11 +94,11 @@ NOT_COVERED = [
 
 
 # ---------------------------------------------------------------------------
-# Classi di oggetti: UNA definizione per ciascuna, usata da fingerprint E da estrazione DDL
+# Object classes: ONE definition for each, used by the fingerprint AND by the DDL extraction
 # ---------------------------------------------------------------------------
 
 def _ext_free(classid: str, objid: str) -> str:
-    """Esclude i membri di estensioni (pg_depend deptype 'e'): l'estensione e' registrata per nome e versione."""
+    """Exclude the members of extensions (pg_depend deptype 'e'): the extension is recorded by name and version."""
     return (f"not exists (select 1 from pg_depend dx where dx.classid = '{classid}'::regclass "
             f"and dx.objid = {objid} and dx.deptype = 'e')")
 
@@ -106,10 +106,10 @@ def _ext_free(classid: str, objid: str) -> str:
 @dataclass(frozen=True)
 class ObjClass:
     kind: str
-    source: str                      # clausola FROM; deve unire `u` (oid, nspname) dello schema
+    source: str                      # FROM clause; it must join `u` (oid, nspname) of the schema
     where: str
-    fields: tuple[tuple[str, str], ...]   # (nome, espressione SQL); sempre solo NOMI, mai OID
-    order: str = ""                  # ORDER BY della sola estrazione (leggibilita' della DDL); mai nel fingerprint
+    fields: tuple[tuple[str, str], ...]   # (name, SQL expression); always NAMES only, never OIDs
+    order: str = ""                  # ORDER BY of the extraction only (DDL readability); never in the fingerprint
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -239,17 +239,17 @@ _NS_TYPE = "coalesce((to_jsonb(n) ->> 'nspobjecttype')::bigint, 0)"
 
 
 def _distinct_namespaces(where: str, package_filter: bool) -> str:
-    """Elenco schemi senza duplicati. Alcune distribuzioni compatibili registrano package in pg_namespace
-    accanto agli schemi (gli schemi di sistema possono comparire due volte); le colonne aggiuntive si leggono
-    via to_jsonb, che da' NULL (-> 0) su PostgreSQL standard dove non esistono. A parita' di nome vince la riga che non e' un package."""
+    """List of schemas without duplicates. Some compatible distributions register packages in pg_namespace
+    next to the schemas (system schemas may appear twice); the additional columns are read
+    via to_jsonb, which gives NULL (-> 0) on standard PostgreSQL where they do not exist. On a name tie the row that is not a package wins."""
     extra = f" and {_NS_PARENT} = 0" if package_filter else ""
     return (f"select distinct on (n.nspname) n.oid, n.nspname from pg_namespace n where {where}{extra} "
             f"order by n.nspname, {_NS_PARENT}, {_NS_TYPE}, n.oid")
 
 
 def fingerprint_sql(package_filter: bool = True) -> str:
-    """UNA query per database: una riga per schema non di sistema. Solo nomi (nessun OID, attnum, relnatts,
-    reltuples, dimensioni, last_value); colonne eliminate escluse; ogni aggregato ordinato per nome in collation C."""
+    """ONE query per database: one row per non-system schema. Names only (no OID, attnum, relnatts,
+    reltuples, sizes, last_value); dropped columns excluded; every aggregate ordered by name in C collation."""
     members = []
     for cls in CLASSES:
         parts = ", ".join(f"quote_nullable(({expr})::text)" for _, expr in cls.fields)
@@ -272,8 +272,8 @@ def fingerprint_sql(package_filter: bool = True) -> str:
 
 
 def extraction_sql(cls: ObjClass, package_filter: bool = True) -> str:
-    """Una query per classe di oggetti e per database, sugli schemi dati (parametro): stesse espressioni del
-    fingerprint, quindi nessun oggetto e' contato da una parte sola."""
+    """One query per object class and per database, on the data schemas (parameter): same expressions as the
+    fingerprint, so no object is counted on one side only."""
     ns = _distinct_namespaces("n.nspname = any(%s::text[]) and has_schema_privilege(n.oid, 'USAGE')", package_filter)
     cols = ", ".join(expr for _, expr in cls.fields)
     tail = f" order by {cls.order}" if cls.order else ""
@@ -334,8 +334,8 @@ def manifest_relpath(ccfg: dict[str, Any], env: str, target: str) -> str:
 
 
 def schema_filename(schema: str) -> str:
-    """Nome file sicuro e reversibile: i nomi di schema possono avere virgolette, virgole, spazi, punti
-    (es. `"$user", public`). Escape percentuale; il nome reale sta nel manifest."""
+    """Safe and reversible file name: schema names may have quotes, commas, spaces, dots
+    (e.g. `"$user", public`). Percent escape; the real name lives in the manifest."""
     if re.fullmatch(r"[A-Za-z0-9_$][A-Za-z0-9_$-]*", schema):
         return f"{schema}.sql"
     return quote(schema, safe="").replace(".", "%2E") + ".sql"
@@ -454,7 +454,7 @@ def pick_targets(ctx: Ctx, env: str, requested: list[str]) -> list[str]:
 
 
 def service_use(ctx: Ctx, target: str) -> dict[str, list[str]]:
-    """schema -> servizi che lo usano su questo target (services.*.uses[].schemas del registro)."""
+    """schema -> services that use it on this target (services.*.uses[].schemas of the registry)."""
     used: dict[str, set[str]] = {}
     for service, entry in (ctx.services or {}).items():
         for use in (entry or {}).get("uses") or []:
@@ -476,8 +476,8 @@ def scope_of(ctx: Ctx, env: str, target: str) -> tuple[dict[str, str], dict[str,
 
 
 def declared_reference_tables(ctx: Ctx, env: str, target: str) -> list[dict[str, Any]]:
-    """`reference_tables: [{table: <schema>.<tabella>, reason: <testo>, columns: [..]}]` per target. `columns` e'
-    facoltativo: se c'e', si estraggono solo quelle colonne (le guardie valgono su di esse)."""
+    """`reference_tables: [{table: <schema>.<table>, reason: <text>, columns: [..]}]` per target. `columns` is
+    optional: if present, only those columns are extracted (the guards apply to them)."""
     raw = (ctx.registry[env]["databases"][target]).get("reference_tables")
     if raw in (None, []):
         return []
@@ -511,7 +511,7 @@ def declared_reference_tables(ctx: Ctx, env: str, target: str) -> list[dict[str,
 # ---------------------------------------------------------------------------
 
 def _open(ctx: Ctx, resolved: dict[str, Any]):
-    """Unico punto di apertura: transazione READ ONLY (sempre chiusa con ROLLBACK da chi la usa)."""
+    """The only opening point: READ ONLY transaction (always closed with ROLLBACK by whoever uses it)."""
     return dba.open_connection(ctx.cfg, resolved, None, True)
 
 
@@ -546,7 +546,7 @@ def _no_connect(err: ToolError) -> bool:
 
 
 def _cause(err: ToolError) -> str:
-    """Causa breve e senza segreti (niente host, utenti o testo del server)."""
+    """Short cause without secrets (no host, users or server text)."""
     if _no_connect(err):
         return "nessun privilegio CONNECT sul database"
     message = str(err.payload.get("message") or "").lower()
@@ -564,7 +564,7 @@ def _cause(err: ToolError) -> str:
 
 
 def read_fingerprints(ctx: Ctx, conn, secret) -> dict[str, dict[str, Any]]:
-    """name -> {usable, fingerprint, objects, relations}; schemi di sistema esclusi, nomi senza duplicati."""
+    """name -> {usable, fingerprint, objects, relations}; system schemas excluded, names without duplicates."""
     globs = list(ctx.ccfg["system_schemas"])
     rows = _query(conn, fingerprint_sql(bool(ctx.ccfg["package_namespace_filter"])), (_like_patterns(globs),), secret)
     out: dict[str, dict[str, Any]] = {}
@@ -587,8 +587,8 @@ def _sorted(rows: list[dict[str, Any]], *keys: str) -> list[dict[str, Any]]:
 
 
 def render_schema(schema: str, objs: dict[str, list[dict[str, Any]]]) -> list[tuple[str, str]]:
-    """Chunk (etichetta, testo) in ordine deterministico per tipo di oggetto e nome. Niente OWNER, GRANT, ACL,
-    nessun dato (nessun INSERT/COPY, nessun setval/last_value). Le etichette sono solo nomi di oggetti."""
+    """Chunks (label, text) in deterministic order by object type and name. No OWNER, GRANT, ACL,
+    no data (no INSERT/COPY, no setval/last_value). The labels are only object names."""
     def rows(kind: str) -> list[dict[str, Any]]:
         return objs.get(kind) or []
 
@@ -738,7 +738,7 @@ def extract_schemas(ctx: Ctx, conn, secret, schemas: list[str]) -> dict[str, dic
 
 
 # ---------------------------------------------------------------------------
-# Controllo anti-segreti (sempre attivo, non dipende da pii_scrub): credenziali e stringhe di connessione; mai il valore nell'esito
+# Anti-secret check (always on, does not depend on pii_scrub): credentials and connection strings; never the value in the outcome
 # ---------------------------------------------------------------------------
 
 _KEYS = (r"(?<![a-z0-9])(?:[a-z0-9]+[_-])*(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key"
@@ -772,19 +772,19 @@ SECRET_RULES: list[tuple[str, Any]] = [
 ]
 
 
-# Codici fiscali e partite IVA scritti come letterali nella DDL (es. una vista che filtra su un elenco fisso di
-# organizzazioni): sono dati, non struttura, e non vanno nel repo. Si sostituisce solo il letterale intero, il resto
-# della definizione resta 1:1. Codice fiscale di persona: 16 caratteri, con omocodia. Partita IVA (o codice fiscale
-# numerico di un'organizzazione): 11 cifre con cifra di controllo valida, per non toccare altri numeri di 11 cifre.
+# Tax codes and VAT numbers written as literals in the DDL (e.g. a view that filters on a fixed list of
+# organizations): they are data, not structure, and must not go in the repo. Only the whole literal is replaced, the rest
+# of the definition stays 1:1. Personal tax code: 16 characters, with omocodia. VAT number (or numeric
+# tax code of an organization): 11 digits with a valid check digit, so as not to touch other 11-digit numbers.
 CF_PLACEHOLDER = "CF_MASCHERATO"
-PIVA_PLACEHOLDER = "PIVA_MASCHERATA"
+VAT_PLACEHOLDER = "PIVA_MASCHERATA"
 _RE_CF_LITERAL = re.compile(
     r"'([A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z])'", re.I)
 _RE_ELEVEN_DIGITS_LITERAL = re.compile(r"'([0-9]{11})'")
 
 
-def piva_valid(digits: str) -> bool:
-    """Cifra di controllo della partita IVA (algoritmo dell'Agenzia delle Entrate)."""
+def vat_valid(digits: str) -> bool:
+    """Check digit of the VAT number (algorithm of the Italian Revenue Agency)."""
     if len(digits) != 11 or not digits.isdigit() or digits == "0" * 11:
         return False
     total = 0
@@ -799,26 +799,26 @@ def piva_valid(digits: str) -> bool:
 
 
 def mask_fiscal_literals(text: str) -> tuple[str, dict[str, int]]:
-    """Sostituisce i letterali che sono codici fiscali o partite IVA; ritorna il testo e i conteggi (mai i valori)."""
+    """Replace the literals that are tax codes or VAT numbers; return the text and the counts (never the values)."""
     counts = {"codice_fiscale": 0, "partita_iva": 0}
 
     def cf(match: re.Match) -> str:
         counts["codice_fiscale"] += 1
         return f"'{CF_PLACEHOLDER}'"
 
-    def piva(match: re.Match) -> str:
-        if not piva_valid(match.group(1)):
+    def vat(match: re.Match) -> str:
+        if not vat_valid(match.group(1)):
             return match.group(0)
         counts["partita_iva"] += 1
-        return f"'{PIVA_PLACEHOLDER}'"
+        return f"'{VAT_PLACEHOLDER}'"
 
     text = _RE_CF_LITERAL.sub(cf, text)
-    text = _RE_ELEVEN_DIGITS_LITERAL.sub(piva, text)
+    text = _RE_ELEVEN_DIGITS_LITERAL.sub(vat, text)
     return text, {k: v for k, v in counts.items() if v}
 
 
 def find_secrets(scope: str, chunks: list[tuple[str, str]]) -> list[dict[str, Any]]:
-    """Finding {scope, object, line, rule}: la riga e' quella del file che verrebbe scritto. Mai il valore."""
+    """Finding {scope, object, line, rule}: the line is that of the file that would be written. Never the value."""
     findings: list[dict[str, Any]] = []
     line_no = 1
     for label, text in chunks:
@@ -826,12 +826,12 @@ def find_secrets(scope: str, chunks: list[tuple[str, str]]) -> list[dict[str, An
             for rule, test in SECRET_RULES:
                 if test(line):
                     findings.append({"schema": scope, "object": label, "line": line_no + offset, "rule": rule})
-        line_no += text.count("\n") + 2          # il chunk piu' la riga vuota di separazione
+        line_no += text.count("\n") + 2          # the chunk plus the blank separator line
     return findings
 
 
 # ---------------------------------------------------------------------------
-# Tabelle di dominio (valori di poche tabelle piccole e non personali, dichiarate nel registro)
+# Domain tables (values of a few small, non-personal tables, declared in the registry)
 # ---------------------------------------------------------------------------
 
 def personal_match(column: str, names: list[str]) -> str | None:
@@ -878,8 +878,8 @@ def _sort_key(value: Any) -> tuple:
 
 
 def canonical_csv(columns: list[str], rows: list[tuple]) -> str:
-    """Intestazione + righe ordinate su tutte le colonne (ordinamento qui, indipendente da collation e tipi del
-    server), LF, quoting fisso. NULL = campo vuoto senza apici; stringa vuota = \"\"."""
+    """Header + rows sorted on all the columns (sorting here, independent of the server's collation and types),
+    LF, fixed quoting. NULL = empty field without quotes; empty string = \"\"."""
     ordered = sorted(rows, key=lambda r: tuple(_sort_key(v) for v in r))
     lines = [",".join(_cell(c) for c in columns)]
     lines += [",".join(_cell(v) for v in r) for r in ordered]
@@ -887,8 +887,8 @@ def canonical_csv(columns: list[str], rows: list[tuple]) -> str:
 
 
 def read_reference(ctx: Ctx, conn, secret, entry: dict[str, str]) -> dict[str, Any]:
-    """Esito per una tabella dichiarata: status ok | unverified | inaccessible | refused. Una sola SELECT di
-    valori, con LIMIT max+1 (mai lette righe oltre il massimo); le guardie sui nomi di colonna vengono prima."""
+    """Outcome for a declared table: status ok | unverified | inaccessible | refused. A single SELECT of
+    values, with LIMIT max+1 (never reading rows beyond the maximum); the guards on column names come first."""
     schema, _, table = entry["table"].partition(".")
     base = {"table": entry["table"], "reason": entry["reason"]}
     rows = _query(conn, REFERENCE_COLUMNS_SQL, (schema, table), secret)
@@ -950,7 +950,7 @@ def _fetch_age_hours(ctx: Ctx) -> float | None:
 
 
 def reference_manifest(ctx: Ctx, env: str, target: str) -> dict[str, Any]:
-    """Manifest di riferimento: `git show <ref>:<path>` (senza fetch di rete); se assente quello locale."""
+    """Reference manifest: `git show <ref>:<path>` (no network fetch); if absent, the local one."""
     rel = manifest_relpath(ctx.ccfg, env, target)
     ref = str(ctx.ccfg["reference_ref"])
     key = (str(ctx.root), rel, ref)
@@ -1044,7 +1044,7 @@ def compare(manifest: dict[str, Any], live: dict[str, dict[str, Any]], scope: di
 
 def _db_state(manifest: dict[str, Any], per_schema: dict[str, dict[str, Any]]) -> str:
     if manifest.get("accessible") is False:
-        return "drift"                                  # il manifest dice inaccessibile ma ora ci si connette
+        return "drift"                                  # the manifest says inaccessible but now it connects
     if manifest.get("extractor_version") != EXTRACTOR_VERSION:
         return "drift"
     if any(s["drift"] for s in per_schema.values()):
@@ -1141,7 +1141,7 @@ def check_target(ctx: Ctx, env: str, target: str, refresh: bool) -> tuple[dict[s
         res["inaccessible_schemas"] = [n for n, s in per.items() if s["state"] == "inaccessible"]
         res["needs_sync"] = db_state == "drift"
         if db_state == "drift" and ref["source"] not in (None, "local") and ref["needs_commit"]:
-            # il riferimento e' origin/main: se il catalogo locale coincide col DB, serve solo il commit
+            # the reference is origin/main: if the local catalog matches the DB, only the commit is needed
             local_per = compare(ref["local"], live, scope)
             if _db_state(ref["local"], local_per) == "fresh":
                 res["needs_sync"] = False
@@ -1189,8 +1189,8 @@ def _carry_timestamps(new: dict[str, Any], old: dict[str, Any] | None, now: dt.d
 
 
 def _manifest_bytes(core: dict[str, Any], old: dict[str, Any] | None, now: dt.datetime) -> tuple[bytes | None, dict]:
-    """Il manifest cambia solo a un cambio reale: `scanned_at` e' l'istante dell'ultimo cambio, non dell'ultimo
-    scan (quello vive in <state_dir>). Ritorna (bytes da scrivere | None se invariato, manifest finale)."""
+    """The manifest changes only on a real change: `scanned_at` is the instant of the last change, not of the last
+    scan (that one lives in <state_dir>). Return (bytes to write | None if unchanged, final manifest)."""
     _carry_timestamps(core, old, now)
     if old is not None and _canon_json(_strip_ts(old)) == _canon_json(_strip_ts(core)):
         return None, old
@@ -1234,7 +1234,7 @@ def scan_target(ctx: Ctx, env: str, target: str, full: bool, dry_run: bool) -> t
             res["manifest"] = "dry-run" if dry_run else "written"
             if not dry_run:
                 _write_if_changed(manifest_path, payload)
-        return res, EXIT_CONNECT          # db non scansionabile: esito incompleto, mai 0
+        return res, EXIT_CONNECT          # db not scannable: incomplete outcome, never 0
     try:
         if ccfg["repeatable_read"]:
             _query(conn, SNAPSHOT_SQL, (), secret)
@@ -1257,7 +1257,7 @@ def scan_target(ctx: Ctx, env: str, target: str, full: bool, dry_run: bool) -> t
         conn.rollback()
         conn.close()
 
-    # --- tutto in memoria: controlli prima di scrivere qualsiasi file -----------------------------------
+    # --- all in memory: checks before writing any file -----------------------------------
     texts: dict[str, str] = {}
     masked: dict[str, dict[str, int]] = {}
     findings: list[dict[str, Any]] = []
@@ -1319,7 +1319,7 @@ def scan_target(ctx: Ctx, env: str, target: str, full: bool, dry_run: bool) -> t
             "extractor_version": EXTRACTOR_VERSION, "object_classes": [c.kind for c in CLASSES],
             "not_covered": not_covered, "schemas": entries, "reference_tables": ref_entries}
     if not ccfg["pii_scrub"]:
-        core["pii_scrub"] = False          # catalogo non mascherato: dichiarato nel manifest
+        core["pii_scrub"] = False          # unmasked catalog: declared in the manifest
     payload, _final = _manifest_bytes(core, old, now)
 
     written, removed = [], []
@@ -1445,19 +1445,19 @@ def emit(payload: dict[str, Any], ctx: Ctx, name: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Catalogo DDL dei database (sola lettura verso i DB).")
+    p = argparse.ArgumentParser(description="DDL catalog of the databases (read-only towards the DBs).")
     p.add_argument("--root", default=str(Path(__file__).resolve().parents[2]),
-                   help="root della factory (default: dedotta dal path dello script)")
+                   help="factory root (default: derived from the script path)")
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("catalog-check")
     c.add_argument("env")
     c.add_argument("targets", nargs="*")
-    c.add_argument("--refresh", action="store_true", help="ignora il TTL e verifica ora")
+    c.add_argument("--refresh", action="store_true", help="ignore the TTL and check now")
     s = sub.add_parser("catalog-scan")
     s.add_argument("env")
     s.add_argument("targets", nargs="*")
-    s.add_argument("--full", action="store_true", help="rilegge e rigenera la DDL di tutti gli schemi in scope")
-    s.add_argument("--dry-run", action="store_true", help="calcola e riporta senza scrivere file")
+    s.add_argument("--full", action="store_true", help="re-read and regenerate the DDL of all the schemas in scope")
+    s.add_argument("--dry-run", action="store_true", help="compute and report without writing files")
     st = sub.add_parser("catalog-status")
     st.add_argument("env", nargs="?")
     return p

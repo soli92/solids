@@ -1,11 +1,11 @@
 """
-voice/audio/devices.py — Enumerazione e selezione dei device audio PortAudio.
+voice/audio/devices.py — Enumeration and selection of PortAudio audio devices.
 
-Tutte le funzioni importano `sounddevice` lazily: il modulo puo' essere
-importato senza sounddevice installato; l'ImportError viene sollevato
-solo al momento della chiamata effettiva.
+All the functions import `sounddevice` lazily: the module can be
+imported without sounddevice installed; the ImportError is raised
+only when the call is actually made.
 
-Uso tipico:
+Typical use:
     from voice.audio.devices import list_devices, get_default_input
 
     devices = list_devices()
@@ -20,36 +20,36 @@ from typing import Optional
 
 
 def _import_sd():
-    """Import sounddevice lazily con messaggio esplicito se assente."""
+    """Import sounddevice lazily, with an explicit message if it is missing."""
     try:
         import sounddevice as sd  # noqa: PLC0415
         return sd
     except ImportError as exc:
         raise ImportError(
-            "sounddevice non trovato. "
-            "Installa le dipendenze vocali: pip install '.[voice]'"
+            "sounddevice not found. "
+            "Install the voice dependencies: pip install '.[voice]'"
         ) from exc
 
 
 def list_devices() -> list[dict]:
     """
-    Restituisce la lista di tutti i device audio disponibili via PortAudio.
+    Return the list of all the audio devices available through PortAudio.
 
     Returns:
-        Lista di dizionari con le chiavi:
-            - index (int)          : indice PortAudio del device
-            - name (str)           : nome del device
-            - channels_in (int)    : numero di canali di input (0 se solo output)
-            - channels_out (int)   : numero di canali di output (0 se solo input)
-            - default_samplerate (float): sample rate di default del device
-            - hostapi (int)        : indice host API (ALSA, CoreAudio, WASAPI, ecc.)
+        List of dicts with the keys:
+            - index (int)          : PortAudio index of the device
+            - name (str)           : device name
+            - channels_in (int)    : number of input channels (0 if output only)
+            - channels_out (int)   : number of output channels (0 if input only)
+            - default_samplerate (float): default sample rate of the device
+            - hostapi (int)        : host API index (ALSA, CoreAudio, WASAPI, etc.)
 
     Raises:
-        ImportError: se sounddevice non e' installato.
+        ImportError: if sounddevice is not installed.
     """
     sd = _import_sd()
     raw = sd.query_devices()
-    # query_devices() restituisce un DeviceList (list-like di dizionari)
+    # query_devices() returns a DeviceList (list-like of dicts)
     result: list[dict] = []
     for idx, dev in enumerate(raw):
         result.append(
@@ -67,18 +67,18 @@ def list_devices() -> list[dict]:
 
 def get_default_input() -> Optional[int]:
     """
-    Restituisce l'indice del device di input (microfono) di default.
+    Return the index of the default input device (microphone).
 
     Returns:
-        Indice intero del device di default oppure None se non disponibile.
+        Integer index of the default device, or None if unavailable.
 
     Raises:
-        ImportError: se sounddevice non e' installato.
+        ImportError: if sounddevice is not installed.
     """
     sd = _import_sd()
     try:
         dev = sd.query_devices(kind="input")
-        # L'indice e' recuperato interrogando l'intera lista per trovare la corrispondenza
+        # The index is found by querying the whole list and looking for the match
         all_devices = sd.query_devices()
         for idx, d in enumerate(all_devices):
             if d.get("name") == dev.get("name") and d.get("hostapi") == dev.get("hostapi"):
@@ -90,13 +90,13 @@ def get_default_input() -> Optional[int]:
 
 def get_default_output() -> Optional[int]:
     """
-    Restituisce l'indice del device di output (speaker/cuffie) di default.
+    Return the index of the default output device (speaker/headphones).
 
     Returns:
-        Indice intero del device di default oppure None se non disponibile.
+        Integer index of the default device, or None if unavailable.
 
     Raises:
-        ImportError: se sounddevice non e' installato.
+        ImportError: if sounddevice is not installed.
     """
     sd = _import_sd()
     try:

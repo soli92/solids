@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
 """
-factory_cache.py — cache persistenti degli strumenti della factory.
+factory_cache.py — persistent caches for the factory tools.
 
-Posizione: `<git common dir>/factory-cache/<nome>/`, condivisa da tutti i worktree dello stesso
-clone; fuori da git, `<radice>/.factory-cache/<nome>/`. Una cache non e' mai autorevole: si puo'
-cancellare in ogni momento e nessuno strumento deve dipenderne.
+Location: `<git common dir>/factory-cache/<name>/`, shared by all the worktrees of the same
+clone; outside git, `<root>/.factory-cache/<name>/`. A cache is never authoritative: it can be
+deleted at any time and no tool may depend on it.
 
-Formato: solo JSON, scritto in modo atomico (file temporaneo nella stessa cartella, poi
-`os.replace`). Niente pickle. Il nome del file di una voce e' lo sha256 della chiave serializzata in
-forma canonica; dentro il file c'e' anche la chiave, ricontrollata alla lettura. La chiave e' un dict
-JSON-serializzabile e deve contenere la versione dello schema della cache del chiamante.
+Format: JSON only, written atomically (temporary file in the same directory, then
+`os.replace`). No pickle. The file name of an entry is the sha256 of the key serialized in
+canonical form; the key is also stored inside the file and re-checked on read. The key is a
+JSON-serializable dict and must contain the cache schema version of the caller. The stored
+fields keep their Italian names ("chiave", "valore", "voci") because they are the on-disk and
+status format.
 
-Tetto: 50 MB per cache. Superato, si tolgono le voci con mtime piu' vecchio finche' si scende sotto
-l'80 %. A ogni lettura riuscita l'mtime della voce viene aggiornato.
+Cap: 50 MB per cache. When exceeded, the entries with the oldest mtime are removed until the size
+drops under 80 %. Every successful read refreshes the mtime of the entry.
 
-Fail-open: voce corrotta o con chiave diversa -> None (e sovrascrittura alla prossima scrittura);
-errore di scrittura -> un solo avviso su stderr e si prosegue. Un guasto della cache non cambia mai
-esito ne' exit code del chiamante. Con `FACTORY_CACHE=off` non si legge ne' si scrive nulla.
+Fail-open: corrupted entry or different key -> None (and overwrite on the next write); a write
+error -> a single warning on stderr and the run goes on. A cache failure never changes the result
+nor the exit code of the caller. With `FACTORY_CACHE=off` nothing is read or written.
 
-USO:
-  python3 tools/lib/factory_cache.py svuota [<nome>]
+USAGE:
+  python3 tools/lib/factory_cache.py svuota [<name>]
   python3 tools/lib/factory_cache.py stato
-DIPENDENZE: solo stdlib (Python >= 3.9) e, se disponibile, git.
+DEPENDENCIES: stdlib only (Python >= 3.9) and, when available, git.
 """
 import hashlib
 import json
@@ -34,44 +36,44 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-DIR_GIT = "factory-cache"
-DIR_FALLBACK = ".factory-cache"
-TETTO_BYTE = 50 * 1024 * 1024
-SOGLIA_RIDUZIONE = 0.8
+GIT_DIR_NAME = "factory-cache"
+FALLBACK_DIR_NAME = ".factory-cache"
+CAP_BYTES = 50 * 1024 * 1024
+REDUCTION_RATIO = 0.8
 
-_avvisato = False
+_warned = False
 
 
-def disattivata():
+def disabled():
     return os.environ.get("FACTORY_CACHE", "").strip().lower() == "off"
 
 
-def _avvisa(msg):
-    """Un solo avviso per processo: la cache rotta non deve inondare l'output."""
-    global _avvisato
-    if not _avvisato:
-        _avvisato = True
+def _warn(msg):
+    """One warning per process: a broken cache must not flood the output."""
+    global _warned
+    if not _warned:
+        _warned = True
         print(f"factory_cache: {msg} (cache ignorata)", file=sys.stderr)
 
 
-_BASI = {}
-_BASI_LOCK = threading.Lock()
+_BASES = {}
+_BASES_LOCK = threading.Lock()
 
 
 def _base(root=None):
-    """Cartella che contiene le cache: sulla git common dir, ripiego `<radice>/.factory-cache`.
+    """Directory that holds the caches: on the git common dir, fallback `<root>/.factory-cache`.
 
-    Il risultato e' memoizzato per radice assoluta: la git common dir non cambia nel processo e un
-    `git rev-parse` per ogni voce letta costava, con migliaia di voci, piu' del lavoro risparmiato."""
+    The result is memoized per absolute root: the git common dir does not change within the process
+    and a `git rev-parse` for every entry read cost, with thousands of entries, more than the work saved."""
     root = Path(root) if root else ROOT
-    chiave = str(root.resolve())
-    with _BASI_LOCK:
-        if chiave not in _BASI:
-            _BASI[chiave] = _risolvi_base(root)
-        return _BASI[chiave]
+    key = str(root.resolve())
+    with _BASES_LOCK:
+        if key not in _BASES:
+            _BASES[key] = _resolve_base(root)
+        return _BASES[key]
 
 
-def _risolvi_base(root):
+def _resolve_base(root):
     try:
         out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
                              capture_output=True, text=True, timeout=5)
@@ -80,65 +82,65 @@ def _risolvi_base(root):
             common = Path(raw)
             if not common.is_absolute():
                 common = root / common
-            return common.resolve() / DIR_GIT
+            return common.resolve() / GIT_DIR_NAME
     except (OSError, subprocess.SubprocessError):
         pass
-    return root / DIR_FALLBACK
+    return root / FALLBACK_DIR_NAME
 
 
-def percorso(nome, root=None):
-    """Cartella della cache `nome` (non la crea)."""
-    return _base(root) / nome
+def cache_dir(name, root=None):
+    """Directory of the cache `name` (it is not created)."""
+    return _base(root) / name
 
 
-def _chiave_canonica(chiave):
-    return json.dumps(chiave, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+def _canonical_key(key):
+    return json.dumps(key, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def _file_voce(nome, chiave, root=None):
-    h = hashlib.sha256(_chiave_canonica(chiave).encode("utf-8")).hexdigest()
-    return percorso(nome, root) / (h + ".json")
+def _entry_file(name, key, root=None):
+    h = hashlib.sha256(_canonical_key(key).encode("utf-8")).hexdigest()
+    return cache_dir(name, root) / (h + ".json")
 
 
-def leggi(nome, chiave, root=None):
-    """Valore salvato per `chiave`, oppure None (assente, corrotto, chiave diversa, cache spenta)."""
-    if disattivata():
+def read(name, key, root=None):
+    """Value stored for `key`, or None (missing, corrupted, different key, cache off)."""
+    if disabled():
         return None
     try:
-        f = _file_voce(nome, chiave, root)
+        f = _entry_file(name, key, root)
         with open(f, "r", encoding="utf-8") as fh:
-            voce = json.load(fh)
-        if not isinstance(voce, dict) or voce.get("chiave") != json.loads(_chiave_canonica(chiave)):
+            entry = json.load(fh)
+        if not isinstance(entry, dict) or entry.get("chiave") != json.loads(_canonical_key(key)):
             return None
-        valore = voce["valore"]
+        value = entry["valore"]
         try:
             os.utime(f, None)
         except OSError:
             pass
-        return valore
+        return value
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
-def scrivi(nome, chiave, valore, root=None):
-    """Salva `valore` per `chiave`. True se scritto; mai solleva."""
-    if disattivata():
+def write(name, key, value, root=None):
+    """Store `value` for `key`. True if written; never raises."""
+    if disabled():
         return False
     tmp = None
     try:
-        f = _file_voce(nome, chiave, root)
+        f = _entry_file(name, key, root)
         f.parent.mkdir(parents=True, exist_ok=True)
-        dati = json.dumps({"chiave": json.loads(_chiave_canonica(chiave)), "valore": valore},
+        payload = json.dumps({"chiave": json.loads(_canonical_key(key)), "valore": value},
                           ensure_ascii=False)
         fd, tmp = tempfile.mkstemp(dir=str(f.parent), prefix=".tmp-", suffix=".json")
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(dati)
+            fh.write(payload)
         os.replace(tmp, f)
         tmp = None
-        _applica_tetto(f.parent, protetto=f)
+        _apply_cap(f.parent, protected=f)
         return True
-    except Exception as exc:  # fail-open: qualunque guasto della cache e' solo un avviso
-        _avvisa(f"scrittura non riuscita in '{nome}': {exc}")
+    except Exception as exc:  # fail-open: any cache failure is only a warning
+        _warn(f"scrittura non riuscita in '{name}': {exc}")
         return False
     finally:
         if tmp:
@@ -148,10 +150,10 @@ def scrivi(nome, chiave, valore, root=None):
                 pass
 
 
-def _voci(cartella):
+def _entries(directory):
     out = []
     try:
-        for e in os.scandir(cartella):
+        for e in os.scandir(directory):
             if e.is_file() and e.name.endswith(".json") and not e.name.startswith(".tmp-"):
                 st = e.stat()
                 out.append((st.st_mtime_ns, st.st_size, e.path))
@@ -160,46 +162,46 @@ def _voci(cartella):
     return out
 
 
-def _applica_tetto(cartella, protetto=None, tetto=None):
-    """Sopra il tetto, elimina le voci piu' vecchie finche' si scende sotto l'80 %."""
-    tetto = TETTO_BYTE if tetto is None else tetto
-    voci = _voci(cartella)
-    totale = sum(v[1] for v in voci)
-    if totale <= tetto:
+def _apply_cap(directory, protected=None, cap=None):
+    """Above the cap, delete the oldest entries until the size drops under 80 %."""
+    cap = CAP_BYTES if cap is None else cap
+    entries = _entries(directory)
+    total = sum(v[1] for v in entries)
+    if total <= cap:
         return
-    obiettivo = tetto * SOGLIA_RIDUZIONE
-    for _, size, path in sorted(voci):
-        if totale < obiettivo:
+    target = cap * REDUCTION_RATIO
+    for _, size, path in sorted(entries):
+        if total < target:
             break
-        if protetto is not None and Path(path) == Path(protetto):
+        if protected is not None and Path(path) == Path(protected):
             continue
         try:
             os.unlink(path)
-            totale -= size
+            total -= size
         except OSError:
             pass
 
 
-def svuota(nome=None, root=None):
-    """Elimina la cache `nome`, o tutte se None. Restituisce il numero di voci eliminate."""
+def clear(name=None, root=None):
+    """Delete the cache `name`, or all of them if None. Returns the number of entries deleted."""
     base = _base(root)
-    bersagli = [base / nome] if nome else ([base] if base.exists() else [])
+    targets = [base / name] if name else ([base] if base.exists() else [])
     n = 0
-    for b in bersagli:
-        n += len(_voci(b)) if nome else sum(len(_voci(d)) for d in b.iterdir() if d.is_dir())
+    for b in targets:
+        n += len(_entries(b)) if name else sum(len(_entries(d)) for d in b.iterdir() if d.is_dir())
         shutil.rmtree(b, ignore_errors=True)
     return n
 
 
-def stato(root=None):
-    """{nome: {"voci": n, "byte": b}} per ogni cache esistente."""
+def status(root=None):
+    """{name: {"voci": n, "byte": b}} for every existing cache."""
     base = _base(root)
     out = {}
     try:
         for d in sorted(base.iterdir()):
             if d.is_dir():
-                voci = _voci(d)
-                out[d.name] = {"voci": len(voci), "byte": sum(v[1] for v in voci)}
+                entries = _entries(d)
+                out[d.name] = {"voci": len(entries), "byte": sum(v[1] for v in entries)}
     except OSError:
         pass
     return out
@@ -208,14 +210,14 @@ def stato(root=None):
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if a[:1] == ["svuota"] and len(a) <= 2:
-        n = svuota(a[1] if len(a) == 2 else None)
+        n = clear(a[1] if len(a) == 2 else None)
         print(f"svuotate {n} voci")
         return 0
     if a == ["stato"]:
         print(f"cache: {_base()}")
-        s = stato()
-        for nome, v in s.items():
-            print(f"  {nome}: {v['voci']} voci, {v['byte']} byte")
+        s = status()
+        for name, v in s.items():
+            print(f"  {name}: {v['voci']} voci, {v['byte']} byte")
         if not s:
             print("  (vuota)")
         return 0

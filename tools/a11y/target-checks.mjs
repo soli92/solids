@@ -1,15 +1,15 @@
 /**
- * target-checks.mjs — i cinque check che axe lascia «to_verify» (EP-067 US-283..286).
+ * target-checks.mjs — the five checks that axe leaves "to_verify" (EP-067 US-283..286).
  *
- * axe-core copre una frazione dei criteri WCAG e restituisce gli altri come verifica
- * manuale. «Manuale» non significa «non verificabile»: significa che axe non li sa
- * fare. Questi li fa, in un browser vero, e li restituisce come JSON con un verdetto
- * per criterio. Cio' che resta davvero manuale e' dichiarato tale in coda.
+ * axe-core covers a fraction of the WCAG criteria and returns the others as manual
+ * verification. "Manual" does not mean "not verifiable": it means that axe does not know how to
+ * do them. These do them, in a real browser, and return them as JSON with a verdict
+ * per criterion. What really remains manual is declared as such at the end.
  *
- * Uso:  node tools/a11y/target-checks.mjs <url> [--tema=chiaro|scuro]
- *       --tema=scuro emula `prefers-color-scheme: dark` (TSK-1258: la plancia segue il tema del
- *       sistema, e i temi light/dark di soli-ds si scelgono cosi'). Default: chiaro.
- * Esce 0 sempre: il verdetto sta nel JSON, non nell'exit code (contratto di a11y-scan.sh).
+ * Usage:  node tools/a11y/target-checks.mjs <url> [--tema=chiaro|scuro]
+ *       --tema=scuro emulates `prefers-color-scheme: dark` (TSK-1258: the dashboard follows the system
+ *       theme, and the light/dark themes of soli-ds are chosen this way). Default: chiaro.
+ * Always exits 0: the verdict is in the JSON, not in the exit code (contract of a11y-scan.sh).
  */
 import { chromium } from 'playwright';
 
@@ -17,27 +17,27 @@ const url = process.argv[2];
 if (!url) { console.error('uso: node target-checks.mjs <url> [--tema=chiaro|scuro]'); process.exit(2); }
 const TEMA = (process.argv.find((a) => a.startsWith('--tema=')) || '--tema=chiaro').slice(7);
 if (!['chiaro', 'scuro'].includes(TEMA)) { console.error('tema: chiaro | scuro'); process.exit(2); }
-// Bersagli di attivazione: 48 px, il token `--sd-layout-touch-target-min` di soli-ds 3.x (TSK-1258).
-// Prima 44 (WCAG 2.5.5); il conteggio sotto 44 resta nel dettaglio per confronto.
-const SOGLIA_BERSAGLIO = 48;
+// Activation targets: 48 px, the `--sd-layout-touch-target-min` token of soli-ds 3.x.
+// It used to be 44 (WCAG 2.5.5); the count under 44 stays in the detail for comparison.
+const TARGET_SIZE = 48;
 
-const esiti = [];
+const results = [];
 const check = (wcag, target, item, passed, detail) =>
-  esiti.push({ wcag, target, item, status: passed ? 'pass' : 'fail', detail });
+  results.push({ wcag, target, item, status: passed ? 'pass' : 'fail', detail });
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 await page.emulateMedia({ colorScheme: TEMA === 'scuro' ? 'dark' : 'light' });
-// Pronta = la pagina ha dichiarato `data-pronto` sulla radice; `A11Y_READY_SELECTOR` indica un altro selettore.
+// Ready = the page declared `data-pronto` on the root; `A11Y_READY_SELECTOR` gives another selector.
 const PRONTA = process.env.A11Y_READY_SELECTOR || 'html[data-pronto]';
-async function paginaPronta() {
+async function pageReady() {
   await page.waitForSelector(PRONTA, { state: 'attached', timeout: 15000 });
 }
-// 'load', non 'networkidle': la plancia fa polling ogni 5 s, quindi la rete non
-// e' MAI inattiva e ogni strumento che attende networkidle va in timeout su di lei.
-// E' una proprieta' reale dell'app, non un dettaglio del test.
+// 'load', not 'networkidle': the dashboard polls every 5 s, so the network is
+// NEVER idle and every tool that waits for networkidle times out on it.
+// It is a real property of the app, not a detail of the test.
 await page.goto(url, { waitUntil: 'load' });
-await paginaPronta();
+await pageReady();
 
 // ───────────────────── US-283 — screen reader ─────────────────────
 
@@ -56,74 +56,74 @@ check('1.3.1', 'screen-reader', 'Gerarchia delle intestazioni senza salti di liv
 const landmark = await page.$$eval('main,header,footer,nav,[role="main"]', (e) => e.length);
 check('1.3.6', 'screen-reader', 'La pagina e\' navigabile per regioni', landmark >= 3, { landmark });
 
-// Il nome accessibile ha piu' sorgenti di `aria-label`: un `<label for>` regolare e
-// `aria-labelledby` sono altrettanto validi, e ignorarli fa accusare la pagina piu'
-// accessibile delle due. E' successo con il campo di risposta al gate.
-const senzaNome = await page.$$eval('button,a[href],input,select,textarea', (els) =>
+// The accessible name has more sources than `aria-label`: a regular `<label for>` and
+// `aria-labelledby` are just as valid, and ignoring them blames the more
+// accessible of the two pages. It happened with the answer field of the gate.
+const withoutName = await page.$$eval('button,a[href],input,select,textarea', (els) =>
   els.filter((e) => {
-    const etichetta = e.id && document.querySelector(`label[for="${e.id}"]`);
+    const labelEl = e.id && document.querySelector(`label[for="${e.id}"]`);
     const riferita = (e.getAttribute('aria-labelledby') || '')
       .split(/\s+/).filter(Boolean)
       .map((id) => document.getElementById(id)?.textContent.trim()).join(' ');
     return !(e.getAttribute('aria-label') || e.textContent.trim() || e.getAttribute('title') ||
-             (etichetta && etichetta.textContent.trim()) || riferita ||
+             (labelEl && labelEl.textContent.trim()) || riferita ||
              e.closest('label'));
   }).map((e) => e.outerHTML.slice(0, 70)));
 check('4.1.2', 'screen-reader', 'Ogni controllo interattivo ha un nome accessibile',
-  senzaNome.length === 0, { senza_nome: senzaNome });
+  withoutName.length === 0, { without_name: withoutName });
 
-// Il contenuto sopravvive alla rimozione del foglio di stile: se sparisce, era grafica.
-const senzaCss = await page.evaluate(() => {
+// The content survives the removal of the stylesheet: if it disappears, it was decoration.
+const withoutCss = await page.evaluate(() => {
   document.querySelectorAll('link[rel=stylesheet],style').forEach((n) => n.remove());
   return document.body.innerText.trim().length;
 });
 check('1.3.1', 'screen-reader', 'Il contenuto resta leggibile senza foglio di stile',
-  senzaCss > 200, { caratteri: senzaCss });
+  withoutCss > 200, { chars: withoutCss });
 
 await page.reload({ waitUntil: 'load' });
-await paginaPronta();
+await pageReady();
 
 // ───────────────────── US-284 — motorio ─────────────────────
 
-const focusabili = await page.$$eval(
+const focusable = await page.$$eval(
   'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])', (e) => e.length);
-const raggiunti = await page.evaluate(async (attesi) => {
-  const visti = new Set();
-  for (let i = 0; i < attesi + 6; i++) {
+const raggiunti = await page.evaluate(async (expected) => {
+  const seen = new Set();
+  for (let i = 0; i < expected + 6; i++) {
     await new Promise((r) => setTimeout(r, 8));
     const a = document.activeElement;
-    if (a && a !== document.body) visti.add(a.outerHTML.slice(0, 80));
+    if (a && a !== document.body) seen.add(a.outerHTML.slice(0, 80));
   }
-  return visti.size;
-}, focusabili);
-for (let i = 0; i < focusabili + 4; i++) await page.keyboard.press('Tab');
-const dopoTab = await page.evaluate(() => document.activeElement?.tagName || 'BODY');
+  return seen.size;
+}, focusable);
+for (let i = 0; i < focusable + 4; i++) await page.keyboard.press('Tab');
+const afterTab = await page.evaluate(() => document.activeElement?.tagName || 'BODY');
 check('2.1.2', 'motorio', 'Nessuna trappola di focus: il giro di Tab si chiude',
-  dopoTab !== null, { focusabili, dopo_giro: dopoTab });
+  afterTab !== null, { focusable, dopo_giro: afterTab });
 
-// Il bersaglio e' l'area che attiva il controllo, non per forza il suo riquadro visibile: `touch-target` di
-// soli-ds estende l'area con un `::after` assoluto e vuoto (max(100%, 48px)) che riceve il tocco. Si misura il
-// maggiore fra il riquadro e quel `::after`, e solo se e' davvero un'estensione (absolute, contenuto vuoto).
-const misurati = await page.$$eval('button,a[href]', (els) =>
+// The target is the area that activates the control, not necessarily its visible box: soli-ds `touch-target`
+// extends the area with an absolute, empty `::after` (max(100%, 48px)) that receives the touch. The
+// larger of the box and that `::after` is measured, and only if it really is an extension (absolute, empty content).
+const measured = await page.$$eval('button,a[href]', (els) =>
   els.map((e) => { const r = e.getBoundingClientRect(); const a = getComputedStyle(e, '::after');
-    const estende = a.content !== 'none' && a.position === 'absolute' && a.display !== 'none';
-    return { t: e.textContent.trim().slice(0, 24), width: Math.max(r.width, estende ? parseFloat(a.width) || 0 : 0),
-             height: Math.max(r.height, estende ? parseFloat(a.height) || 0 : 0), visibile: r.width > 0 }; })
-     .filter((r) => r.visibile));
-const sotto = (n) => misurati.filter((r) => r.width < n || r.height < n)
+    const isExtended = a.content !== 'none' && a.position === 'absolute' && a.display !== 'none';
+    return { t: e.textContent.trim().slice(0, 24), width: Math.max(r.width, isExtended ? parseFloat(a.width) || 0 : 0),
+             height: Math.max(r.height, isExtended ? parseFloat(a.height) || 0 : 0), visible: r.width > 0 }; })
+     .filter((r) => r.visible));
+const sotto = (n) => measured.filter((r) => r.width < n || r.height < n)
   .map((r) => `${r.t} ${Math.round(r.width)}x${Math.round(r.height)}`);
-const piccoli = sotto(SOGLIA_BERSAGLIO);
-check('2.5.8', 'motorio', `Ogni bersaglio di attivazione misura almeno ${SOGLIA_BERSAGLIO}x${SOGLIA_BERSAGLIO}`,
-  piccoli.length === 0, { sotto_soglia: piccoli, n_sotto_soglia: piccoli.length, n_sotto_44: sotto(44).length,
-                          misurati: misurati.length, soglia: SOGLIA_BERSAGLIO });
+const tooSmall = sotto(TARGET_SIZE);
+check('2.5.8', 'motorio', `Ogni bersaglio di attivazione misura almeno ${TARGET_SIZE}x${TARGET_SIZE}`,
+  tooSmall.length === 0, { below_threshold: tooSmall, n_below_threshold: tooSmall.length, n_sotto_44: sotto(44).length,
+                          measured: measured.length, threshold: TARGET_SIZE });
 
-// `:focus-visible` e' una euristica del browser: un `.focus()` programmatico spesso NON
-// lo attiva, mentre un Tab si'. Misurarlo col focus programmatico faceva fallire il
-// check su un CSS corretto — si stava misurando il modo di dare il focus, non il focus.
-// Si preme Tab FINCHE' non si arriva su un controllo. Prima se ne premevano due e basta,
-// ma questa sezione gira dopo un giro completo di Tab e finiva sul `body`: il check
-// falliva su un CSS corretto perche' misurava dove era capitato il focus, non se fosse
-// visibile.
+// `:focus-visible` is a browser heuristic: a programmatic `.focus()` often does NOT
+// trigger it, while a Tab does. Measuring it with the programmatic focus made the
+// check fail on correct CSS — what was measured was the way of giving focus, not the focus.
+// Tab is pressed UNTIL a control is reached. It used to be pressed twice only,
+// but this section runs after a full Tab cycle and ended on the `body`: the check
+// failed on correct CSS because it measured where the focus happened to land, not whether it was
+// visible.
 for (let i = 0; i < 12; i++) {
   await page.keyboard.press('Tab');
   const suControllo = await page.evaluate(() =>
@@ -135,11 +135,11 @@ const focus = await page.evaluate(() => {
   if (!a || a === document.body) return null;
   const s = getComputedStyle(a);
   return { tag: a.tagName.toLowerCase(), stile: s.outlineStyle,
-           larghezza: parseFloat(s.outlineWidth) || 0,
+           width_px: parseFloat(s.outlineWidth) || 0,
            ombra: s.boxShadow !== 'none' };
 });
 check('2.4.11', 'motorio', 'Il focus e\' visibile sul controllo raggiunto da tastiera',
-  !!focus && ((focus.stile !== 'none' && focus.larghezza > 0) || focus.ombra), focus);
+  !!focus && ((focus.stile !== 'none' && focus.width_px > 0) || focus.ombra), focus);
 
 const soloHover = await page.evaluate(() =>
   [...document.querySelectorAll('*')].filter((e) => e.onmouseover && !e.onclick && !e.onfocus).length);
@@ -148,18 +148,18 @@ check('2.5.7', 'motorio', 'Nessuna funzione disponibile solo al passaggio del pu
 
 // ───────────────────── US-285 — ipovisione ─────────────────────
 
-// Il colore calcolato arriva come `rgb(r, g, b)` (canali 0-255) o, da un `color-mix()`, come
-// `color(srgb r g b)` (canali 0-1). Leggere il secondo come il primo dava un quasi-nero (TSK-1258).
-const luminanza = (c) => {
+// The computed color arrives as `rgb(r, g, b)` (channels 0-255) or, from a `color-mix()`, as
+// `color(srgb r g b)` (channels 0-1). Reading the second like the first gave a near-black (TSK-1258).
+const luminance = (c) => {
   const scala = /^color\(srgb\b/.test(c) ? 1 : 255;
   const [r, g, b] = c.replace(/^color\(srgb\b/, '').match(/\d*\.?\d+(e-?\d+)?/g).slice(0, 3).map(Number)
     .map((v) => { v /= scala; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-// Il fondo effettivo si ottiene componendo i fondi semitrasparenti degli antenati (un `bg-x/15` e' un fondo
-// reale, non «nessun fondo»), e ogni colore CSS (rgb, color(srgb), oklab...) si converte in sRGB con un canvas:
-// leggere un `oklab(...)` a mano dava un rapporto di 1.2:1 su un testo scuro su tinta chiara.
-const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button', (els) => {
+// The effective background is obtained by composing the semi-transparent backgrounds of the ancestors (a `bg-x/15` is a real
+// background, not "no background"), and every CSS color (rgb, color(srgb), oklab...) is converted to sRGB with a canvas:
+// reading an `oklab(...)` by hand gave a ratio of 1.2:1 on dark text over a light tint.
+const contrasts = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button', (els) => {
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   ctx.canvas.width = ctx.canvas.height = 1;
   const rgba = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1);
@@ -176,34 +176,34 @@ const contrasti = await page.$$eval('p,h1,h2,h3,td,th,span,dd,dt,button', (els) 
       return { t: e.textContent.trim().slice(0, 28), fgRaw: s.color, fg: css(sopra(rgba(s.color), bg)), bg: css(bg),
                size: parseFloat(s.fontSize), weight: s.fontWeight }; });
 });
-const rapporto = (a, b) => { const [x, y] = [luminanza(a), luminanza(b)].sort((p, q) => q - p);
+const ratio = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
                              return (x + 0.05) / (y + 0.05); };
-// Testo di stato (DECISIONI EP-122, I10 e TSK-1254 Q2): 4.5:1, perche' le tinte di stato nel chiaro sono le
-// primitive vive, scelta del maintainer. Si riconosce dal colore calcolato uguale a uno dei quattro ruoli di
-// stato di soli-ds (`text-sd-*-text`), risolto nella pagina stessa. Il testo corrente resta a 7:1.
-const RUOLI_STATO = ['--sd-color-intent-success-text', '--sd-color-intent-warning-text',
+// Status text (EP-122 DECISIONS, I10 and TSK-1254 Q2): 4.5:1, because the status tints in the light theme are the
+// live primitives, a maintainer choice. It is recognized by the computed color equal to one of the four soli-ds
+// status roles (`text-sd-*-text`), resolved in the page itself. Regular text stays at 7:1.
+const STATUS_ROLES = ['--sd-color-intent-success-text', '--sd-color-intent-warning-text',
   '--sd-color-intent-danger-text', '--sd-color-intent-info-text'];
-const coloriStato = await page.evaluate((ruoli) => ruoli.map((v) => {
+const statusColors = await page.evaluate((ruoli) => ruoli.map((v) => {
   const s = document.createElement('span');
   s.style.color = `var(${v})`;
   document.body.append(s);
   const c = getComputedStyle(s).color;
   s.remove();
   return c;
-}), RUOLI_STATO);
-const conRapporto = contrasti.map((c) => ({ ...c, r: rapporto(c.fg, c.bg), stato: coloriStato.includes(c.fgRaw) }));
-const soglia = (c) => (c.stato || c.size >= 24 || (c.size >= 18.66 && +c.weight >= 700) ? 4.5 : 7);
-const scarsi = conRapporto.filter((c) => c.r < soglia(c)).map((c) => `"${c.t}" ${c.r.toFixed(2)}:1`);
-const minimo = (lista) => {
-  const m = lista.reduce((x, c) => Math.min(x, c.r), Infinity);
+}), STATUS_ROLES);
+const withRatio = contrasts.map((c) => ({ ...c, r: ratio(c.fg, c.bg), isStatus: statusColors.includes(c.fgRaw) }));
+const threshold = (c) => (c.isStatus || c.size >= 24 || (c.size >= 18.66 && +c.weight >= 700) ? 4.5 : 7);
+const failing = withRatio.filter((c) => c.r < threshold(c)).map((c) => `"${c.t}" ${c.r.toFixed(2)}:1`);
+const minimo = (list) => {
+  const m = list.reduce((x, c) => Math.min(x, c.r), Infinity);
   return Number.isFinite(m) ? +m.toFixed(2) : null;
 };
 check('1.4.6', 'ipovisione', 'Contrasto AAA sul testo (7:1, o 4.5:1 se testo grande); testo di stato 4.5:1',
-  scarsi.length === 0, { sotto_soglia: scarsi.slice(0, 8), n_sotto_soglia: scarsi.length,
-                         misurati: contrasti.length, minimo: minimo(conRapporto),
-                         minimo_testo_corrente: minimo(conRapporto.filter((c) => !c.stato)),
-                         n_testo_di_stato: conRapporto.filter((c) => c.stato).length,
-                         minimo_testo_di_stato: minimo(conRapporto.filter((c) => c.stato)),
+  failing.length === 0, { below_threshold: failing.slice(0, 8), n_below_threshold: failing.length,
+                         measured: contrasts.length, minimo: minimo(withRatio),
+                         min_regular_text: minimo(withRatio.filter((c) => !c.isStatus)),
+                         n_status_text: withRatio.filter((c) => c.isStatus).length,
+                         min_status_text: minimo(withRatio.filter((c) => c.isStatus)),
                          tema: TEMA });
 
 await page.setViewportSize({ width: 320, height: 800 });
@@ -221,41 +221,41 @@ await page.setViewportSize({ width: 1280, height: 900 });
 await page.addStyleTag({ content:
   '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}' });
 await page.waitForTimeout(300);
-const troncati = await page.evaluate(() =>
+const truncated = await page.evaluate(() =>
   [...document.querySelectorAll('p,h1,h2,h3,span,dd,td,th,button')]
-    // Gli elementi nascosti alla vista (pattern screen-reader-only: 1px + clip-path)
-    // sono clippati DI PROPOSITO e il loro testo raggiunge intero la tecnologia
-    // assistiva. Contarli come «troncati» misura la tecnica, non il difetto.
+    // Elements hidden from view (screen-reader-only pattern: 1px + clip-path)
+    // are clipped ON PURPOSE and their text reaches the assistive
+    // technology in full. Counting them as "truncated" measures the technique, not the defect.
     .filter((e) => { const s = getComputedStyle(e);
       return !(s.clipPath && s.clipPath !== 'none') && e.clientWidth > 4; })
     .filter((e) => e.scrollWidth > e.clientWidth + 4 && getComputedStyle(e).overflow !== 'visible')
     .map((e) => `${e.tagName.toLowerCase()}.${e.className || '-'} "${e.textContent.trim().slice(0, 30)}" ${e.scrollWidth}>${e.clientWidth}`));
 check('1.4.12', 'ipovisione', 'La spaziatura del testo imposta dall\'utente non tronca contenuto',
-  troncati.length === 0, { troncati });
+  truncated.length === 0, { truncated });
 
 // ───────────────────── US-286 — cognitivo ─────────────────────
 
 await page.reload({ waitUntil: 'load' });
-await paginaPronta();
+await pageReady();
 
-// Lo stato per fonte sta nel settore Stato dei dati (`[data-segno-stato]`, `li[data-fonte]`, `[data-eta-riga]`);
-// la pagina mostra un settore alla volta, quindi lo si apre prima.
+// The status per source lives in the Data status section (`[data-segno-stato]`, `li[data-fonte]`, `[data-eta-riga]`);
+// the page shows one section at a time, so it is opened first.
 await page.evaluate(() => { location.hash = '#stato-dati'; });
 await page.waitForSelector('[data-stato-dati][data-letto]', { state: 'attached', timeout: 15000 });
 
-const marcatori = await page.$$eval('[data-stato-dati] [data-segno-stato]', (els) => els.map((e) => ({
-  // la parola e' il testo fuori dal simbolo decorativo (aria-hidden)
-  testo: [...e.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
+const markers = await page.$$eval('[data-stato-dati] [data-segno-stato]', (els) => els.map((e) => ({
+  // the word is the text outside the decorative symbol (aria-hidden)
+  text: [...e.childNodes].filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true'))
     .map((n) => n.textContent).join('').trim(),
-  classe: e.className })));
+  className: e.className })));
 check('1.4.1', 'cognitivo', 'Ogni stato porta un testo, non solo un colore',
-  marcatori.length > 0 && marcatori.every((m) => m.testo.length > 2),
-  { marcatori: marcatori.map((m) => m.testo) });
+  markers.length > 0 && markers.every((m) => m.text.length > 2),
+  { markers: markers.map((m) => m.text) });
 
-const [fonti, riquadri] = await page.$$eval('[data-stato-dati] li[data-fonte]', (righe) => [
-  righe.filter((r) => r.querySelector('[data-fonte-riga]:not([hidden])')).length, righe.length]);
+const [sources, boxes] = await page.$$eval('[data-stato-dati] li[data-fonte]', (rows) => [
+  rows.filter((r) => r.querySelector('[data-fonte-riga]:not([hidden])')).length, rows.length]);
 check('3.2.4', 'cognitivo', 'Ogni fonte del settore Stato dei dati dichiara la propria provenienza',
-  riquadri > 0 && fonti === riquadri, { righe: riquadri, fonti });
+  boxes > 0 && sources === boxes, { rows: boxes, sources });
 
 const eta = await page.$$eval('[data-stato-dati] [data-eta-riga]', (e) => e.length);
 check('3.3.2', 'cognitivo', 'Ogni lettura dichiara la propria eta\'', eta > 0, { etichette_eta: eta });
@@ -266,11 +266,11 @@ check('2.2.1', 'cognitivo', 'Nessun limite di tempo sulle interazioni',
 
 await browser.close();
 
-const falliti = esiti.filter((e) => e.status === 'fail');
+const failed = results.filter((e) => e.status === 'fail');
 console.log(JSON.stringify({
   target: url,
-  summary: { pass: esiti.length - falliti.length, fail: falliti.length, total: esiti.length },
-  checks: esiti,
+  summary: { pass: results.length - failed.length, fail: failed.length, total: results.length },
+  checks: results,
   ancora_manuali: [
     'La comprensibilita\' del linguaggio non si misura in un browser (US-286).',
     'L\'esperienza reale con una tecnologia assistiva non e\' verificata: US-287 e\' fuori scope (Q-007, esito b), nessun claim di accessibilita\'.',

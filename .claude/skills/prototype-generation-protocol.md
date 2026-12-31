@@ -110,7 +110,7 @@ Nessuna logica MCP, HTML, React nel corpo — delega totale (ADR-EP035-003 GO).
    | `selected_backend` | Skill invocata |
    |---|---|
    | `html` | `.claude/skills/html-prototype-mapping.md` (TSK-231) |
-   | `react` | `.claude/skills/react-prototype-mapping.md` (US-124, futuro) |
+   | `react` | `.claude/skills/react-mapping.md` (US-124, TSK-238) |
    | `figma` | `.claude/skills/figma-mapping.md` (US-126, futuro) |
    | `penpot` | `.claude/skills/penpot-mapping.md` (US-127, futuro) |
 

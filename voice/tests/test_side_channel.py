@@ -28,9 +28,9 @@ import pytest
 # ---------------------------------------------------------------------------
 
 def test_fsm_starts_idle_regardless_of_state_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """La FSM deve essere in stato IDLE all'init anche se voice-state.json
-    contiene CATTURA.  Verifica che VoiceStateMachine NON legga il file di
-    stato al costruttore (finding F3 — regressione esplicita AC1)."""
+    """The FSM must be in the IDLE state at init even if voice-state.json
+    contains CATTURA.  Verifies that VoiceStateMachine does NOT read the state
+    file in the constructor (finding F3, explicit AC1 regression)."""
     state_file = tmp_path / "voice-state.json"
     state_file.write_text('{"state": "CATTURA"}', encoding="utf-8")
 
@@ -48,7 +48,7 @@ def test_fsm_starts_idle_regardless_of_state_file(tmp_path: Path, monkeypatch: p
         router=MagicMock(),
     )
     assert fsm.state == "IDLE", (
-        f"AC1 violata: FSM deve partire da IDLE, stato trovato: {fsm.state!r}"
+        f"AC1 violated: the FSM must start from IDLE, found state: {fsm.state!r}"
     )
 
 
@@ -57,12 +57,12 @@ def test_fsm_starts_idle_regardless_of_state_file(tmp_path: Path, monkeypatch: p
 # ---------------------------------------------------------------------------
 
 def test_atomic_write_json_no_tmp_residue(tmp_path: Path) -> None:
-    """atomic_write_json deve creare il file target e rimuovere il .tmp.
+    """atomic_write_json must create the target file and remove the .tmp.
 
-    Verifica:
-    - il file target esiste dopo la chiamata
-    - il file .tmp non e' rimasto sul filesystem
-    - il contenuto del file e' il JSON atteso
+    Verifies:
+    - the target file exists after the call
+    - the .tmp file was not left on the filesystem
+    - the file content is the expected JSON
     """
     from voice.core.side_channel import atomic_write_json
 
@@ -70,11 +70,11 @@ def test_atomic_write_json_no_tmp_residue(tmp_path: Path) -> None:
     payload = {"key": "value"}
     atomic_write_json(target, payload)
 
-    assert target.exists(), "Il file target deve esistere dopo atomic_write_json"
+    assert target.exists(), "The target file must exist after atomic_write_json"
     tmp_file = tmp_path / "test.json.tmp"
-    assert not tmp_file.exists(), "Il file .tmp non deve essere rimasto sul filesystem"
+    assert not tmp_file.exists(), "The .tmp file must not be left on the filesystem"
     assert json.loads(target.read_text(encoding="utf-8")) == payload, (
-        "Il contenuto del file deve corrispondere al payload scritto"
+        "The file content must match the written payload"
     )
 
 
@@ -83,11 +83,11 @@ def test_atomic_write_json_no_tmp_residue(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_atomic_write_no_partial_reads(tmp_path: Path) -> None:
-    """Un lettore concorrente non deve mai produrre JSONDecodeError.
+    """A concurrent reader must never produce JSONDecodeError.
 
-    Un thread legge in loop mentre il main thread scrive 50 volte tramite
-    atomic_write_json. L'atomicita' di os.replace garantisce che ogni
-    lettura veda solo file completi e validi.
+    One thread reads in a loop while the main thread writes 50 times through
+    atomic_write_json. The atomicity of os.replace guarantees that every
+    read sees only complete, valid files.
     """
     from voice.core.side_channel import atomic_write_json
 
@@ -103,7 +103,7 @@ def test_atomic_write_no_partial_reads(tmp_path: Path) -> None:
             except json.JSONDecodeError as exc:
                 errors.append(f"JSONDecodeError: {exc}")
             except OSError:
-                # Possibile race tra exists() e read_text(); tollerato.
+                # Possible race between exists() and read_text(); tolerated.
                 pass
 
     reader_thread = threading.Thread(target=reader, daemon=True)
@@ -116,7 +116,7 @@ def test_atomic_write_no_partial_reads(tmp_path: Path) -> None:
     reader_thread.join(timeout=2)
 
     assert not errors, (
-        f"Lettura concorrente ha visto file parziale ({len(errors)} errori):\n"
+        f"Concurrent read saw a partial file ({len(errors)} errors):\n"
         + "\n".join(errors[:5])
     )
 
@@ -126,10 +126,10 @@ def test_atomic_write_no_partial_reads(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_reset_state_file_produces_idle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """reset_state_file() deve scrivere atomicamente {"state": "IDLE"} su STATE_FILE.
+    """reset_state_file() must atomically write {"state": "IDLE"} to STATE_FILE.
 
-    Il monkeypatch reindirizza STATE_FILE a tmp_path per evitare scritture
-    su ~/.local/share/soli-voice/ durante il test.
+    The monkeypatch redirects STATE_FILE to tmp_path to avoid writes
+    to ~/.local/share/soli-voice/ during the test.
     """
     import voice.core.side_channel as sc
 
@@ -138,10 +138,10 @@ def test_reset_state_file_produces_idle(tmp_path: Path, monkeypatch: pytest.Monk
     sc.reset_state_file()
 
     written_file = tmp_path / "voice-state.json"
-    assert written_file.exists(), "STATE_FILE deve esistere dopo reset_state_file()"
+    assert written_file.exists(), "STATE_FILE must exist after reset_state_file()"
     data = json.loads(written_file.read_text(encoding="utf-8"))
     assert data == {"state": "IDLE"}, (
-        f"reset_state_file deve produrre {{\"state\": \"IDLE\"}}, trovato: {data!r}"
+        f"reset_state_file must produce {{\"state\": \"IDLE\"}}, found: {data!r}"
     )
 
 
@@ -150,10 +150,10 @@ def test_reset_state_file_produces_idle(tmp_path: Path, monkeypatch: pytest.Monk
 # ---------------------------------------------------------------------------
 
 def test_pid_lock_regression() -> None:
-    """test_pid_lock.py deve passare invariato.
+    """test_pid_lock.py must pass unchanged.
 
-    Garantisce che TSK-363/364/365 non abbiano introdotto regressioni nel
-    PID lock (finding F2: AC2/AC3 gia' coperti da test_pid_lock.py).
+    Guarantees that TSK-363/364/365 did not introduce regressions in the
+    PID lock (finding F2: AC2/AC3 already covered by test_pid_lock.py).
     """
     repo_root = str(Path(__file__).resolve().parents[2])
     result = subprocess.run(
@@ -163,7 +163,7 @@ def test_pid_lock_regression() -> None:
         cwd=repo_root, encoding="utf-8", errors="replace"
     )
     assert result.returncode == 0, (
-        f"test_pid_lock.py ha fallito (regressione da TSK-363/364/365):\n"
+        f"test_pid_lock.py failed (regression from TSK-363/364/365):\n"
         f"--- stdout ---\n{result.stdout}\n"
         f"--- stderr ---\n{result.stderr}"
     )

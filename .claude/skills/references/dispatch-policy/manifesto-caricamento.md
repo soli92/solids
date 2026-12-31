@@ -61,7 +61,7 @@ caricamento. Ricalcolo:
 | `cypress-test-analyst`, `cypress-test-reviewer` | INT | — | §15 (repo di test e submodule), §23.9 |
 | `cost-alert` | — | — | solo IDX: §3 (operazione opzionale Cost Computation, via `cost_alert.py`) |
 | `sync-docs`, `figma-sync`, `repo-sync`, `session-sync`, `wiki-keeper-worker` | INT | RUN per `repo-sync` e worker se fan-out parallelo (§18) | §16 sync multi-sorgente |
-| `github-publisher` | INT | — | §17 |
+| `github-publisher`, `gitlab-publisher` | INT | — | §17 |
 | `graphify-sync` | INT + RUN | — | §16, §20.10 |
 | `lead-architect`, `tpm` | INT | RUN per `tpm` se `scheduler.enabled` (§18, campi DAG del TSK) | §11 (IDX), §13-§14 routing e stack mode |
 | `orchestrator` | RUN | INT se branch awareness (§15); GOV se dominio release (§22); CAP se dominio refactor (§36) | `dispatch-policy`, `parallel-scheduling` §18, §20 |
@@ -71,7 +71,7 @@ caricamento. Ricalcolo:
 | `fleet-doctor`, `tavola-rotonda-moderatore`, `voice-channel-installer` | CAP | — | §36, §28, §30 |
 | `prototype-generator` | CAP | INT per `backend-resolver` (§15) | §26-§27 |
 | `tutor` | — | CAP se `wiki_search.enabled` (§31) | |
-| `product-manager`, `kanban-coordinator`, `security-interpreter`, `wiki-query`, `artifact-release-manager`, `pattern-b-testbed`, `code-cartographer`, `migration-verifier`, `pm-report-coordinator`, `test-runner`, `log-operator`, `db-operator`, `storage-operator` | — | RUN per `product-manager` se `scheduler.enabled` (§18, `depends_on`) | solo IDX |
+| `product-manager`, `kanban-coordinator`, `security-interpreter`, `wiki-query`, `Explore`, `artifact-release-manager`, `pattern-b-testbed`, `code-cartographer`, `migration-verifier`, `pm-report-coordinator`, `test-runner`, `log-operator`, `db-operator`, `storage-operator` | — | RUN per `product-manager` se `scheduler.enabled` (§18, `depends_on`) | solo IDX |
 
 ## Manutenzione
 

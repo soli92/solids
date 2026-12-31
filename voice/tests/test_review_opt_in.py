@@ -8,7 +8,7 @@ import pytest
 
 from voice.config import VoiceConfig
 from voice.review import ascolto_spike, avvio
-from voice.tests import scenario_canale_turni
+from voice.tests import scenario_turn_channel
 
 RADICE = Path(__file__).resolve().parents[2]
 BASELINE = Path(__file__).parent / "fixtures" / "canale_turni_baseline.json"
@@ -83,5 +83,5 @@ def test_senza_consenso_a_flag_acceso_non_parte(tmp_path):
 def test_canale_a_turni_identico_alla_baseline(acceso):
     """La registrazione e' stata presa eseguendo lo stesso scenario sul codice di 86ce5f44, prima della modifica."""
     atteso = json.loads(BASELINE.read_text(encoding="utf-8"))
-    ora = scenario_canale_turni.registra(_config(acceso))
+    ora = scenario_turn_channel.record(_config(acceso))
     assert ora == atteso

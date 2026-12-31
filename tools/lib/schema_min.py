@@ -1,15 +1,15 @@
-"""Validatore minimale di schemi JSON, in sola libreria standard.
+"""Minimal JSON schema validator, standard library only.
 
-jsonschema non e' una dipendenza del repo. Questo modulo copre un sottoinsieme
-esplicito di parole chiave e, a differenza di un validatore permissivo, rifiuta
-ogni parola chiave fuori allowlist con SchemaError (fail-closed): uno schema che
-usa una keyword non supportata non puo' dare un esito «valido».
+jsonschema is not a dependency of the repo. This module covers an explicit subset of
+keywords and, unlike a permissive validator, rejects every keyword outside the allowlist
+with SchemaError (fail-closed): a schema that uses an unsupported keyword cannot yield a
+"valid" outcome.
 
-Cosa NON garantisce: la forma valida non prova la verita' del contenuto (per
-esempio che le citazioni di un claim esistano o dicano cio' che si afferma);
-risolve solo `$ref` locali verso `#/$defs/<nome>` (o `#/definitions/<nome>`) rispetto alla
-radice dello schema; non supporta oneOf/anyOf/allOf ne' vincoli incrociati; `format` e
-`default` sono annotazioni e NON vengono validati (come in JSON Schema 2020-12 per default).
+What it does NOT guarantee: a valid shape does not prove the truth of the content (for
+example that the citations of a claim exist or say what is claimed); it resolves only
+local `$ref` to `#/$defs/<name>` (or `#/definitions/<name>`) against the schema root;
+it does not support oneOf/anyOf/allOf nor cross constraints; `format` and `default` are
+annotations and are NOT validated (as in JSON Schema 2020-12 for default).
 """
 from __future__ import annotations
 
@@ -26,19 +26,19 @@ TYPES = {
     "null": type(None),
 }
 
-# Keyword di validazione supportate.
+# Supported validation keywords.
 VALIDATION_KEYWORDS = {
     "type", "enum", "minimum", "maximum", "required", "properties",
     "additionalProperties", "minItems", "items", "pattern", "minLength",
     "maxLength", "const", "$ref", "$defs", "definitions",
 }
-# Keyword di sola annotazione: non influiscono sull'esito.
+# Annotation-only keywords: they do not affect the outcome.
 ANNOTATION_KEYWORDS = {"$schema", "$id", "title", "description", "default", "format"}
 ALLOWLIST = VALIDATION_KEYWORDS | ANNOTATION_KEYWORDS
 
 
 class SchemaError(Exception):
-    """Schema non utilizzabile: keyword fuori allowlist o forma non valida."""
+    """Unusable schema: keyword outside the allowlist or invalid shape."""
 
 
 def _type_list(t: Any) -> List[str]:
@@ -58,7 +58,7 @@ def _resolve(ref: Any, root: Dict[str, Any], path: str) -> Dict[str, Any]:
 
 
 def check_schema(schema: Any, path: str = "$", root: Any = None) -> None:
-    """Solleva SchemaError se lo schema usa keyword o tipi non supportati."""
+    """Raise SchemaError if the schema uses unsupported keywords or types."""
     if not isinstance(schema, dict):
         raise SchemaError(f"{path}: lo schema deve essere un oggetto")
     root = schema if root is None else root
@@ -76,7 +76,7 @@ def check_schema(schema: Any, path: str = "$", root: Any = None) -> None:
         except (re.error, TypeError) as exc:
             raise SchemaError(f"{path}: pattern non valido ({exc})")
     if "$ref" in schema:
-        _resolve(schema["$ref"], root, path)   # verifica che si risolva; i $defs si controllano a parte
+        _resolve(schema["$ref"], root, path)   # check that it resolves; the $defs are checked separately
     for key in ("$defs", "definitions"):
         defs = schema.get(key)
         if defs is not None:
@@ -159,10 +159,10 @@ def _validate(node: Any, schema: Dict[str, Any], path: str, root: Dict[str, Any]
 
 
 def validate(node: Any, schema: Any, path: str = "$", root: Any = None) -> List[str]:
-    """Ritorna la lista degli errori (vuota = valido).
+    """Return the list of errors (empty = valid).
 
-    `root` e' lo schema contro cui risolvere i `$ref` locali (default: `schema`).
-    Solleva SchemaError se lo schema usa keyword fuori allowlist.
+    `root` is the schema against which local `$ref` are resolved (default: `schema`).
+    Raises SchemaError if the schema uses keywords outside the allowlist.
     """
     root = schema if root is None else root
     check_schema(schema, path, root)

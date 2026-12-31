@@ -138,7 +138,7 @@ def _parse_pricing_yaml_regex(path):
         out = float(out_vals[-1]) if out_vals else 0.0
         cr  = float(cr_vals[-1])  if cr_vals  else 0.0
         cw  = float(cw_vals[-1])  if cw_vals  else 0.0
-        # senza prezzo a TTL 1h la scrittura a 1h si paga come quella a 5m
+        # without a 1h-TTL price the 1h write is paid as the 5m one
         cw1h = float(cw1h_vals[-1]) if cw1h_vals else cw
 
         for key in [mid_raw] + aliases:
@@ -233,7 +233,7 @@ def _cost_usd(usage, model_id, pricing_dict):
     if prices is None:
         return None
     inp_rate, out_rate, cr_rate, cw_rate, cw1h_rate = prices
-    # cache_write e' il totale scritto in cache, cache_write_1h la parte a TTL 1h
+    # cache_write is the total written to cache, cache_write_1h the 1h-TTL part
     cw_all = usage.get("cache_write", 0) or 0
     cw_1h = min(usage.get("cache_write_1h", 0) or 0, cw_all)
     cost = (
@@ -263,9 +263,9 @@ def _ts_ms(ts):
 # ── P85 percentile (stdlib) ────────────────────────────────────────────────────
 
 def _percentile(values, q):
-    """Percentile nearest-rank (q in 0..100), identico a tools/analytics/team-velocity.py.
+    """Nearest-rank percentile (q in 0..100), identical to tools/analytics/team-velocity.py.
 
-    Con pochi dati non interpola valori mai osservati: per n=20 il p85 e' il 17o valore.
+    With little data it does not interpolate never-observed values: for n=20 the p85 is the 17th value.
     """
     v = sorted(values)
     return v[max(0, -(-len(v) * q // 100) - 1)]

@@ -30,7 +30,7 @@ from typing import Any
 SCHEMA_VERSION = "1.0"
 
 # Spaced repetition — simplified SM-2 (TSK-358)
-MAX_INTERVAL_DAYS = 30   # cap superiore all'intervallo di ripasso (SR-2)
+MAX_INTERVAL_DAYS = 30   # upper cap on the review interval (SR-2)
 RESET_INTERVAL_DAYS = 1  # intervallo di reset su risposta errata (SR-3)
 
 # Default node compliant with TSK-356 scheme
@@ -48,12 +48,12 @@ DEFAULT_NODE: dict[str, Any] = {
 
 
 class StudentModel:
-    """Modello persistente di competenze dello studente su DAG.
+    """Persistent model of the student's competences on a DAG.
 
-    Il modello viene serializzato in ``memory/student-model.json`` (o in un
-    path alternativo) al termine di ogni sessione e ricaricato all'inizio
-    della successiva.  Ogni nodo rappresenta una competenza con i campi
-    definiti in ``DEFAULT_NODE``; gli archi del DAG vivono in
+    The model is serialized in ``memory/student-model.json`` (or in an
+    alternative path) at the end of every session and reloaded at the start
+    of the next one.  Each node represents a competence with the fields
+    defined in ``DEFAULT_NODE``; the DAG edges live in
     ``node["prerequisite_ids"]``.
     """
 
@@ -64,12 +64,12 @@ class StudentModel:
     # ------------------------------------------------------------------
 
     def __init__(self, path: str | None = None, student_id: str = "default") -> None:
-        """Carica il modello dal file; se assente crea un modello vuoto.
+        """Load the model from the file; if absent create an empty model.
 
         Args:
-            path: path al file JSON (default ``DEFAULT_PATH``).
-            student_id: identificatore dello studente (usato solo alla
-                        creazione di un nuovo modello).
+            path: path to the JSON file (default ``DEFAULT_PATH``).
+            student_id: identifier of the student (used only when
+                        creating a new model).
         """
         self._path: str = path if path is not None else self.DEFAULT_PATH
         self._student_id: str = student_id
@@ -82,13 +82,13 @@ class StudentModel:
     # ------------------------------------------------------------------
 
     def load(self, path: str) -> None:
-        """Carica da file JSON.  Crea struttura vuota se il file e' assente.
+        """Load from a JSON file.  Create an empty structure if the file is absent.
 
-        Se ``schema_version`` nel file e' diversa da ``SCHEMA_VERSION``
-        logga un warning su stderr e prosegue senza bloccare.
+        If ``schema_version`` in the file differs from ``SCHEMA_VERSION``
+        log a warning on stderr and proceed without blocking.
 
         Args:
-            path: path al file JSON da leggere.
+            path: path to the JSON file to read.
         """
         p = Path(path)
         if not p.exists():
@@ -117,14 +117,14 @@ class StudentModel:
         self._data = raw
 
     def save(self, path: str | None = None) -> None:
-        """Salva il modello su file JSON.
+        """Save the model to a JSON file.
 
-        Crea la directory se assente.  Usa scrittura atomica (write su file
-        temporaneo con suffisso ``.tmp`` nella stessa directory, poi
-        ``os.replace``) per evitare corruzione in caso di interruzione.
+        Create the directory if absent.  Uses an atomic write (write to a
+        temporary file with suffix ``.tmp`` in the same directory, then
+        ``os.replace``) to avoid corruption in case of interruption.
 
         Args:
-            path: path di destinazione (default ``self._path``).
+            path: destination path (default ``self._path``).
         """
         target = Path(path if path is not None else self._path)
 
@@ -151,25 +151,25 @@ class StudentModel:
     # ------------------------------------------------------------------
 
     def get_node(self, node_id: str) -> dict | None:
-        """Ritorna il nodo o ``None`` se assente.
+        """Return the node or ``None`` if absent.
 
         Args:
-            node_id: slug univoco del nodo (es. ``"retrieval-protocol"``).
+            node_id: unique slug of the node (e.g. ``"retrieval-protocol"``).
 
         Returns:
-            Dizionario del nodo o ``None``.
+            Dictionary of the node or ``None``.
         """
         return self._data["nodes"].get(node_id)
 
     def upsert_node(self, node_id: str, **fields: Any) -> None:
-        """Crea o aggiorna il nodo con i campi forniti.
+        """Create or update the node with the given fields.
 
-        I campi esistenti vengono mantenuti; i campi mancanti sono
-        inizializzati da ``DEFAULT_NODE``.
+        Existing fields are kept; missing fields are
+        initialized from ``DEFAULT_NODE``.
 
         Args:
-            node_id: slug univoco del nodo.
-            **fields: campi da impostare/aggiornare.
+            node_id: unique slug of the node.
+            **fields: fields to set/update.
         """
         nodes: dict = self._data["nodes"]
         if node_id not in nodes:
@@ -185,16 +185,16 @@ class StudentModel:
         nodes[node_id].update(fields)
 
     def update_mastery(self, node_id: str, delta: float) -> float:
-        """Aggiorna ``mastery`` del nodo applicando ``delta`` e clamp ``[0.0, 1.0]``.
+        """Update the ``mastery`` of the node applying ``delta`` and clamp ``[0.0, 1.0]``.
 
-        Crea il nodo se assente.  Ritorna il nuovo valore.
+        Create the node if absent.  Return the new value.
 
         Args:
-            node_id: slug univoco del nodo.
-            delta: incremento/decremento (positivo o negativo).
+            node_id: unique slug of the node.
+            delta: increment/decrement (positive or negative).
 
         Returns:
-            Nuovo valore di ``mastery`` dopo clamp.
+            New value of ``mastery`` after clamping.
         """
         if node_id not in self._data["nodes"]:
             self.upsert_node(node_id)
@@ -211,20 +211,20 @@ class StudentModel:
     # ------------------------------------------------------------------
 
     def get_prerequisites(self, node_id: str) -> list[str]:
-        """Ritorna la lista piatta dei prerequisiti in ordine topologico.
+        """Return the flat list of prerequisites in topological order.
 
-        Implementazione BFS (Kahn's algorithm) sul sottoDAG raggiungibile a
-        partire dai prerequisiti di ``node_id``.  Il nodo ``node_id`` stesso
-        NON e' incluso nel risultato.
+        BFS implementation (Kahn's algorithm) on the sub-DAG reachable
+        from the prerequisites of ``node_id``.  The node ``node_id`` itself
+        is NOT included in the result.
 
         Args:
-            node_id: slug del nodo di destinazione.
+            node_id: slug of the destination node.
 
         Returns:
-            Lista ordinata di ``node_id`` prerequisiti (radici per prime).
+            Ordered list of prerequisite ``node_id`` (roots first).
 
         Raises:
-            ValueError: se il grafo contiene cicli.
+            ValueError: if the graph contains cycles.
         """
         # Collects all nodes in the subDAG (transitive prerequisites)
 
@@ -286,18 +286,18 @@ class StudentModel:
         return topo_order
 
     def topological_order(self, start_node_id: str) -> list[str]:
-        """Ritorna il percorso di apprendimento: prerequisiti + nodo finale.
+        """Return the learning path: prerequisites + final node.
 
-        Chiama ``get_prerequisites()`` e appende ``start_node_id`` alla fine.
+        Call ``get_prerequisites()`` and append ``start_node_id`` at the end.
 
         Args:
-            start_node_id: slug del nodo obiettivo.
+            start_node_id: slug of the goal node.
 
         Returns:
-            Lista ``[prereq_1, ..., prereq_N, start_node_id]``.
+            List ``[prereq_1, ..., prereq_N, start_node_id]``.
 
         Raises:
-            ValueError: se il grafo contiene cicli.
+            ValueError: if the graph contains cycles.
         """
         prereqs = self.get_prerequisites(start_node_id)
         return prereqs + [start_node_id]
@@ -312,35 +312,35 @@ class StudentModel:
         correct: bool,
         today: date | None = None,
     ) -> str:
-        """Calcola e imposta ``next_review`` per il nodo usando SM-2 semplificato.
+        """Compute and set ``next_review`` for the node using a simplified SM-2.
 
-        ALGORITMO:
-        - Se ``correct=True``:
+        ALGORITHM:
+        - If ``correct=True``:
               interval = max(1, prev_interval * 2)
-              interval = min(interval, MAX_INTERVAL_DAYS)   # cap 30 gg (SR-2)
+              interval = min(interval, MAX_INTERVAL_DAYS)   # cap 30 days (SR-2)
               next_review = today + timedelta(days=interval)
-        - Se ``correct=False``:
+        - If ``correct=False``:
               interval = RESET_INTERVAL_DAYS (1)            # reset (SR-3)
               next_review = today + timedelta(days=interval)
-              aggiunge entry a node["errors"]
+              adds an entry to node["errors"]
 
-        INVARIANTE SR-1: schedule_next_review(node, correct=True) produce
-        next_review strettamente maggiore di schedule_next_review(node,
-        correct=False) sulla stessa data (intervallo ≥ 2 vs intervallo = 1).
+        INVARIANT SR-1: schedule_next_review(node, correct=True) produces
+        a next_review strictly greater than schedule_next_review(node,
+        correct=False) on the same date (interval >= 2 vs interval = 1).
 
-        Il campo ``_internal_interval_days`` (prefisso underscore = interno,
-        fuori schema pubblico TSK-356) persiste l'intervallo corrente per
-        il raddoppio iterativo.  Al primo scheduling su un nodo il valore
-        di partenza e' 1.
+        The ``_internal_interval_days`` field (underscore prefix = internal,
+        outside the public schema TSK-356) persists the current interval for
+        the iterative doubling.  At the first scheduling on a node the starting
+        value is 1.
 
         Args:
-            node_id: slug univoco del nodo.
-            correct: ``True`` se risposta corretta, ``False`` altrimenti.
-            today: data di riferimento (default ``date.today()``); iniettabile
-                   per test deterministici.
+            node_id: unique slug of the node.
+            correct: ``True`` if the answer is correct, ``False`` otherwise.
+            today: reference date (default ``date.today()``); injectable
+                   for deterministic tests.
 
         Returns:
-            ``next_review`` come stringa ISO-8601 (es. ``"2026-07-20"``).
+            ``next_review`` as an ISO-8601 string (e.g. ``"2026-07-20"``).
         """
         if today is None:
             today = date.today()
@@ -377,19 +377,19 @@ class StudentModel:
         source_path: str,
         content_hash: str,
     ) -> None:
-        """Registra/aggiorna la provenance del nodo.
+        """Record/update the provenance of the node.
 
-        Imposta:
+        Sets:
             ``node["source_ref"]["path"]`` = ``source_path``
             ``node["source_ref"]["version_hash"]`` = ``content_hash``
-            ``node["is_stale"]`` = ``False``  (appena aggiornato, non stale)
+            ``node["is_stale"]`` = ``False``  (just updated, not stale)
 
-        Crea il nodo se non esiste (via ``upsert_node``).
+        Create the node if it does not exist (via ``upsert_node``).
 
         Args:
-            node_id: slug univoco del nodo.
-            source_path: path alla fonte (wiki page o file codebase).
-            content_hash: hash MD5 del contenuto al momento della stima.
+            node_id: unique slug of the node.
+            source_path: path to the source (wiki page or codebase file).
+            content_hash: MD5 hash of the content at the time of the estimate.
         """
         if node_id not in self._data["nodes"]:
             self.upsert_node(node_id)
@@ -405,20 +405,20 @@ class StudentModel:
         source_path: str,
         current_hash: str,
     ) -> list[str]:
-        """Confronta ``current_hash`` con ``version_hash`` per tutti i nodi
-        che referenziano ``source_path``.
+        """Compare ``current_hash`` with ``version_hash`` for all the nodes
+        that reference ``source_path``.
 
-        Per ogni nodo con ``source_ref.path == source_path``:
-            se ``source_ref.version_hash != current_hash`` → ``is_stale = True``
+        For each node with ``source_ref.path == source_path``:
+            if ``source_ref.version_hash != current_hash`` → ``is_stale = True``
 
-        Non chiama ``save()`` automaticamente — il caller decide quando salvare.
+        Does not call ``save()`` automatically — the caller decides when to save.
 
         Args:
-            source_path: path della fonte da controllare.
-            current_hash: hash corrente (MD5 hex) della fonte.
+            source_path: path of the source to check.
+            current_hash: current hash (MD5 hex) of the source.
 
         Returns:
-            Lista di ``node_id`` marcati ``is_stale=True`` in questa chiamata.
+            List of ``node_id`` marked ``is_stale=True`` in this call.
         """
         stale_ids: list[str] = []
         for node_id, node in self._data["nodes"].items():
@@ -430,14 +430,14 @@ class StudentModel:
         return stale_ids
 
     def compute_content_hash(self, file_path: str) -> str:
-        """Calcola MD5 del contenuto del file (confronto di freshness, non crittografico).
+        """Compute the MD5 of the file content (freshness comparison, not cryptographic).
 
         Args:
-            file_path: path al file da hashare.
+            file_path: path to the file to hash.
 
         Returns:
-            Hex digest MD5 del file, o ``""`` se il file e' assente
-            (hash assente = stale implicito).
+            MD5 hex digest of the file, or ``""`` if the file is absent
+            (absent hash = implicitly stale).
         """
         p = Path(file_path)
         if not p.exists():

@@ -19,7 +19,7 @@ if [[ ! -d "$REPO_PATH" ]]; then
   exit 1
 fi
 
-# R.CI2: prerequisite check — SKIP non STOP se ctags non disponibile
+# R.CI2: prerequisite check — SKIP not STOP if ctags is not available
 if ! command -v ctags &>/dev/null; then
   echo "[L1-SKIP] universal-ctags not installed — brew install universal-ctags (macOS) or apt-get install universal-ctags (Linux)"
   exit 0

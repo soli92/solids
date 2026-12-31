@@ -1,18 +1,18 @@
 """
-voice/audio/capture.py — Cattura audio real-time via PortAudio (sounddevice).
+voice/audio/capture.py — Real-time audio capture through PortAudio (sounddevice).
 
 Design:
-- Il callback PortAudio gira sul thread real-time di sounddevice e NON deve mai
-  bloccare (US-143 AC7, §5.3).
-- I frame numpy vengono depositati nella queue thread-safe via `put_nowait()`.
-- `sounddevice` e' importato lazily dentro `start()`, non a livello di modulo,
-  cosi' l'import del modulo non fallisce se sounddevice non e' installato.
-- AEC pre-filtro opzionale (US-147 AC5): cattura → AEC → VAD → ...
-  Se `aec_processor` e' fornito, ogni frame viene passato attraverso
-  `aec_processor.process(mic_frame, far_end_ref)` prima di essere depositato
-  in queue. Se None (default), il comportamento e' identico a quello precedente.
+- The PortAudio callback runs on the sounddevice real-time thread and must NEVER
+  block (US-143 AC7, §5.3).
+- numpy frames are put in the thread-safe queue through `put_nowait()`.
+- `sounddevice` is imported lazily inside `start()`, not at module level,
+  so importing the module does not fail if sounddevice is not installed.
+- Optional AEC pre-filter (US-147 AC5): capture → AEC → VAD → ...
+  If `aec_processor` is given, every frame is passed through
+  `aec_processor.process(mic_frame, far_end_ref)` before being put
+  in the queue. If None (default), the behaviour is identical to the previous one.
 
-Uso tipico (Fase 1, sequenziale):
+Typical use (Phase 1, sequential):
     from voice.config import load_config
     from voice.audio.capture import AudioCapture
 
@@ -22,7 +22,7 @@ Uso tipico (Fase 1, sequenziale):
     try:
         while True:
             frame = capture.queue.get()   # numpy array float32, shape (chunk, channels)
-            ...                            # passa a STT, ecc.
+            ...                            # pass to STT, etc.
     finally:
         capture.stop()
 """
@@ -38,29 +38,29 @@ if TYPE_CHECKING:
     from voice.config import VoiceConfig
 
 
-# Parametri di default per Fase 1 (push-to-talk sequenziale)
-_DEFAULT_SAMPLERATE: int = 16000   # Hz — compatibile con faster-whisper
+# Default parameters for Phase 1 (sequential push-to-talk)
+_DEFAULT_SAMPLERATE: int = 16000   # Hz — compatible with faster-whisper
 _DEFAULT_CHANNELS: int = 1         # mono
-_DEFAULT_DTYPE: str = "float32"    # formato nativo sounddevice (no conversione)
-_DEFAULT_CHUNK_MS: int = 32        # ms per chunk → blocksize = 512 frame @ 16kHz (min Silero VAD)
+_DEFAULT_DTYPE: str = "float32"    # sounddevice native format (no conversion)
+_DEFAULT_CHUNK_MS: int = 32        # ms per chunk → blocksize = 512 frames @ 16kHz (min Silero VAD)
 
-# Capacita' della coda dei frame: 100 frame da 30 ms = 3 s di audio (~63 KB/s).
-LIMITE_FRAME_CODA: int = 100
+# Capacity of the frame queue: 100 frames of 30 ms = 3 s of audio (~63 KB/s).
+FRAME_QUEUE_LIMIT: int = 100
 
 
-class CodaFrame(queue.Queue):
-    """Coda thread-safe limitata con politica «scarta il piu' vecchio».
+class FrameQueue(queue.Queue):
+    """Bounded thread-safe queue with a "drop the oldest" policy.
 
-    Se il consumatore si ferma (trascrizione sincrona, VAD lunga) la coda non
-    cresce oltre `maxsize`: `put_nowait()` non blocca mai e non solleva `Full`,
-    ma elimina il frame in testa (il piu' vecchio) per far posto al nuovo.
-    Si scarta il vecchio perche' il consumatore, quando riparte, deve vedere
-    l'audio piu' recente (parlato in corso), non quello di secondi prima.
+    If the consumer stalls (synchronous transcription, long VAD) the queue does
+    not grow beyond `maxsize`: `put_nowait()` never blocks and never raises `Full`,
+    but drops the frame at the head (the oldest) to make room for the new one.
+    The old one is dropped because the consumer, when it resumes, must see the
+    most recent audio (speech in progress), not what was said seconds ago.
     """
 
-    def __init__(self, maxsize: int = LIMITE_FRAME_CODA) -> None:
+    def __init__(self, maxsize: int = FRAME_QUEUE_LIMIT) -> None:
         super().__init__(maxsize=maxsize)
-        self.scartati: int = 0
+        self.dropped: int = 0
 
     def put_nowait(self, item: object) -> None:  # type: ignore[override]
         while True:
@@ -70,7 +70,7 @@ class CodaFrame(queue.Queue):
             except queue.Full:
                 try:
                     super().get_nowait()
-                    self.scartati += 1
+                    self.dropped += 1
                 except queue.Empty:
                     pass
 
@@ -80,20 +80,20 @@ class CodaFrame(queue.Queue):
 
 class AudioCapture:
     """
-    Cattura audio real-time da un device PortAudio.
+    Real-time audio capture from a PortAudio device.
 
-    Il callback `_audio_callback` gira sul thread PortAudio real-time e deposita
-    ogni frame numpy nella `queue` thread-safe usando `put_nowait()` (non-blocking,
-    mai bloccante — US-143 AC7).
+    The `_audio_callback` callback runs on the real-time PortAudio thread and puts
+    every numpy frame in the thread-safe `queue` using `put_nowait()` (non-blocking,
+    never blocks; US-143 AC7).
 
-    Attributi pubblici:
-        queue   — `queue.Queue` thread-safe; ogni elemento e' un numpy array
-                  float32 di shape `(blocksize, channels)`.
+    Public attributes:
+        queue   — thread-safe `queue.Queue`; every element is a numpy array
+                  float32 with shape `(blocksize, channels)`.
 
-    Esempio:
+    Example:
         capture = AudioCapture(config)
         capture.start()
-        frame = capture.queue.get()   # blocca finche' arriva un frame
+        frame = capture.queue.get()   # blocks until a frame arrives
         capture.stop()
     """
 
@@ -104,46 +104,46 @@ class AudioCapture:
         far_end_sink: Optional["PlaybackFarEndSink"] = None,
     ) -> None:
         """
-        Inizializza AudioCapture.
+        Initialise AudioCapture.
 
         Args:
-            config:        VoiceConfig da `voice.config`. Il device di input (se
-                           configurato in config.audio.input_device) viene usato
-                           come default in `start()` quando device_index non e'
-                           specificato.
-            aec_processor: AECProcessor opzionale per la cancellazione eco
-                           (US-147 AC5). Se None, nessuna elaborazione AEC
-                           (backward compat totale). Posizione nella catena:
-                           cattura → AEC → queue → VAD → STT.
-            far_end_sink:  PlaybackFarEndSink opzionale che fornisce il segnale
-                           TTS in riproduzione come reference far-end per l'AEC.
-                           None in Fase 1 (push-to-talk sequenziale): il processore
-                           gestisce reference_frame=None con pass-through (AC4).
+            config:        VoiceConfig from `voice.config`. The input device (if
+                           set in config.audio.input_device) is used
+                           as the default in `start()` when device_index is not
+                           given.
+            aec_processor: optional AECProcessor for echo cancellation
+                           (US-147 AC5). If None, no AEC processing
+                           (full backward compat). Position in the chain:
+                           capture → AEC → queue → VAD → STT.
+            far_end_sink:  optional PlaybackFarEndSink that provides the
+                           TTS signal being played as the far-end reference for the AEC.
+                           None in Phase 1 (sequential push-to-talk): the processor
+                           handles reference_frame=None with pass-through (AC4).
         """
         self._config = config
-        # Calcola il blocksize di default: _DEFAULT_CHUNK_MS ms @ _DEFAULT_SAMPLERATE
+        # Compute the default blocksize: _DEFAULT_CHUNK_MS ms @ _DEFAULT_SAMPLERATE
         self._default_blocksize: int = max(
             1, int(_DEFAULT_SAMPLERATE * _DEFAULT_CHUNK_MS / 1000)
         )  # = 480 frame @ 16kHz + 30ms
 
-        # Queue thread-safe limitata (LIMITE_FRAME_CODA): se il chiamante non drena,
-        # i frame piu' vecchi vengono scartati (buffer circolare).
-        self._queue: queue.Queue = CodaFrame()
+        # Bounded thread-safe queue (FRAME_QUEUE_LIMIT): if the caller does not drain it,
+        # the oldest frames are dropped (circular buffer).
+        self._queue: queue.Queue = FrameQueue()
 
-        # AEC pre-filtro opzionale (US-147 AC5): cattura → AEC → VAD
-        # Se None: nessuna elaborazione AEC (NoOpProcessor implicito, zero overhead).
+        # Optional AEC pre-filter (US-147 AC5): capture -> AEC -> VAD
+        # If None: no AEC processing (implicit NoOpProcessor, zero overhead).
         self._aec_processor: Optional["AECProcessor"] = aec_processor
-        # Sink far-end: fornisce i frame TTS in riproduzione come reference per AEC.
-        # None in Fase 1 (push-to-talk: cattura e playback non si sovrappongono).
+        # Far-end sink: provides the TTS frames being played as the AEC reference.
+        # None in Phase 1 (push-to-talk: capture and playback do not overlap).
         self._far_end_sink: Optional["PlaybackFarEndSink"] = far_end_sink
 
-        # Stato interno
+        # Internal state
         self._stream: Optional[object] = None
         self._lock = threading.Lock()
 
     @property
     def queue(self) -> queue.Queue:
-        """Coda thread-safe dove il callback deposita i frame numpy (float32)."""
+        """Thread-safe queue where the callback puts the numpy frames (float32)."""
         return self._queue
 
     def start(
@@ -154,54 +154,54 @@ class AudioCapture:
         dtype: str = _DEFAULT_DTYPE,
     ) -> None:
         """
-        Avvia lo stream PortAudio e registra il callback real-time.
+        Start the PortAudio stream and register the real-time callback.
 
-        I parametri espliciti sovrascrivono i default. Quando `device_index` e'
-        None, viene usato `config.audio.input_device` (nome stringa) se impostato,
-        altrimenti il device di input di default del sistema.
+        Explicit parameters override the defaults. When `device_index` is
+        None, `config.audio.input_device` (a name string) is used if set,
+        otherwise the system default input device.
 
-        Chiamata idempotente: se lo stream e' gia' aperto, non fa nulla.
+        Idempotent call: if the stream is already open, it does nothing.
 
         Args:
-            device_index:  indice intero del device PortAudio (None = usa config
-                           o device di default).
-            samplerate:    frequenza di campionamento in Hz (default 16000).
-            channels:      numero di canali (default 1, mono).
-            dtype:         tipo numpy per i frame ('float32' default, consigliato
-                           per sounddevice).
+            device_index:  integer index of the PortAudio device (None = use config
+                           or the default device).
+            samplerate:    sampling rate in Hz (default 16000).
+            channels:      number of channels (default 1, mono).
+            dtype:         numpy type for the frames ('float32' default, recommended
+                           for sounddevice).
 
         Raises:
-            ImportError: se sounddevice non e' installato.
+            ImportError: if sounddevice is not installed.
         """
-        # Import lazy: sounddevice gira solo se richiamato (non a livello modulo)
+        # Lazy import: sounddevice is only loaded when called (not at module level)
         try:
             import sounddevice as sd  # noqa: PLC0415
         except ImportError as exc:
             raise ImportError(
-                "sounddevice non trovato. "
-                "Installa le dipendenze vocali: pip install '.[voice]'"
+                "sounddevice not found. "
+                "Install the voice dependencies: pip install '.[voice]'"
             ) from exc
 
         with self._lock:
             if self._stream is not None:
-                return  # gia' avviato, no-op
+                return  # already started, no-op
 
-            # Risolvi il device: priorita' → argomento esplicito → config → default
+            # Resolve the device: priority → explicit argument → config → default
             device = device_index
             if device is None and self._config.audio.input_device is not None:
-                device = self._config.audio.input_device  # stringa nome device
+                device = self._config.audio.input_device  # device name string
 
             blocksize = self._default_blocksize
 
             import logging as _log  # noqa: PLC0415
             _log.getLogger(__name__).info(
-                "AudioCapture: apertura stream device=%r samplerate=%d blocksize=%d",
+                "AudioCapture: opening stream device=%r samplerate=%d blocksize=%d",
                 device, samplerate, blocksize,
             )
             try:
                 dev_info = sd.query_devices(device, "input")
                 _log.getLogger(__name__).info(
-                    "AudioCapture: device selezionato → '%s'", dev_info.get("name", "?")
+                    "AudioCapture: selected device → '%s'", dev_info.get("name", "?")
                 )
             except Exception:  # noqa: BLE001
                 pass
@@ -217,9 +217,9 @@ class AudioCapture:
 
     def stop(self) -> None:
         """
-        Ferma la cattura e chiude lo stream PortAudio.
+        Stop the capture and close the PortAudio stream.
 
-        Idempotente: puo' essere chiamato piu' volte senza eccezioni.
+        Idempotent: it can be called several times without raising.
         """
         with self._lock:
             if self._stream is None:
@@ -238,51 +238,51 @@ class AudioCapture:
         status: object,
     ) -> None:
         """
-        Callback PortAudio — gira sul thread real-time di sounddevice.
+        PortAudio callback: runs on the sounddevice real-time thread.
 
-        Posizione nella catena: cattura → AEC (pre-filtro) → queue → VAD → STT
-        (US-147 AC5). Il processore AEC e' applicato qui, subito dopo la cattura
-        del frame, prima di depositarlo nella queue per il VAD.
+        Position in the chain: capture -> AEC (pre-filter) -> queue -> VAD -> STT
+        (US-147 AC5). The AEC processor is applied here, right after the frame
+        is captured, before it is put in the queue for the VAD.
 
-        VINCOLO (US-143 AC7): questo metodo NON deve mai bloccare.
-        Usa `put_nowait()` (non-blocking); se la queue e' piena il frame viene
-        il frame piu' vecchio viene scartato per far posto al nuovo (la coda e' limitata
-        a LIMITE_FRAME_CODA frame), cosi' il real-time budget e la memoria restano costanti.
+        CONSTRAINT (US-143 AC7): this method must NEVER block.
+        It uses `put_nowait()` (non-blocking); if the queue is full the oldest
+        frame is dropped to make room for the new one (the queue is bounded
+        to FRAME_QUEUE_LIMIT frames), so the real-time budget and memory stay constant.
 
         Args:
-            indata:      numpy array float32 shape `(blocksize, channels)` con i
-                         campioni audio del chunk corrente.
-            frames:      numero di frame nel chunk (= blocksize).
-            time_info:   dizionario con timing PortAudio (non usato in Fase 1).
-            status:      flag di stato PortAudio (overflow, underflow, ecc.).
+            indata:      numpy array float32 with shape `(blocksize, channels)` holding
+                         the audio samples of the current chunk.
+            frames:      number of frames in the chunk (= blocksize).
+            time_info:   dict with PortAudio timing (unused in Phase 1).
+            status:      PortAudio status flags (overflow, underflow, etc.).
         """
-        # Copia difensiva: indata e' un buffer temporaneo che sounddevice potrebbe
-        # riutilizzare dopo il ritorno del callback.
+        # Defensive copy: indata is a temporary buffer that sounddevice may
+        # reuse after the callback returns.
         frame = indata.copy()
 
-        # AEC pre-filtro (US-147 AC5): cattura → AEC → VAD.
-        # Se aec_processor e' None: nessuna elaborazione (zero overhead, backward compat).
-        # Se aec_processor e' impostato, ogni frame transita per il processore prima
-        # di essere depositato in queue — eliminando l'eco TTS prima del VAD.
+        # AEC pre-filter (US-147 AC5): capture → AEC → VAD.
+        # If aec_processor is None: no processing (zero overhead, backward compat).
+        # If aec_processor is set, every frame goes through the processor before
+        # being put in the queue, removing the TTS echo before the VAD.
         if self._aec_processor is not None:
-            # Flatten to mono (N,) per AECProcessor.process() — indata e' gia' float32
-            # per _DEFAULT_DTYPE='float32'. Se multi-canale, prende il primo canale.
+            # Flatten to mono (N,) for AECProcessor.process(): indata is already float32
+            # for _DEFAULT_DTYPE='float32'. If multi-channel, take the first channel.
             mic_mono = frame[:, 0] if frame.ndim > 1 else frame.ravel()
-            # Reference far-end: prossimi len(mic) campioni della clip TTS (dal sink),
-            # stessa lunghezza del microfono; zeri se la clip e' finita.
-            # None in Fase 1 (push-to-talk sequenziale: capture e playback non si
-            # sovrappongono). Il processore gestisce reference_frame=None con
-            # pass-through graceful (US-147 AC4).
+            # Far-end reference: the next len(mic) samples of the TTS clip (from the sink),
+            # same length as the microphone; zeros if the clip is over.
+            # None in Phase 1 (sequential push-to-talk: capture and playback do not
+            # overlap). The processor handles reference_frame=None with
+            # graceful pass-through (US-147 AC4).
             ref = (
                 self._far_end_sink.read(len(mic_mono))
                 if self._far_end_sink is not None
                 else None
             )
             processed = self._aec_processor.process(mic_mono, ref)
-            # Reshape (N,) → (N, 1) per compatibilita' con i consumer downstream
-            # (es. _drain_queue in state_machine.py che fa audio[:, 0] su shape
+            # Reshape (N,) → (N, 1) for compatibility with the downstream consumers
+            # (e.g. _drain_queue in state_machine.py, which does audio[:, 0] on shape
             # (total_frames, channels)).
             frame = processed.reshape(-1, 1)
 
-        # CodaFrame.put_nowait non blocca e non solleva Full: a coda piena scarta il piu' vecchio.
+        # FrameQueue.put_nowait does not block and does not raise Full: when full it drops the oldest.
         self._queue.put_nowait(frame)

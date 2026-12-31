@@ -14,7 +14,7 @@ import pytest
 
 RADICE = Path(__file__).resolve().parents[2]
 LINT = RADICE / 'tools' / 'lint'
-NON_ENTRYPOINT = {'lint_cfg_percorso.py', 'lint_comune.py', 'lint_config.py', 'lint_event_store.py', 'lint_fe.py',
+NON_ENTRYPOINT = {'italian_words.py', 'lint_cfg_percorso.py', 'lint_comune.py', 'lint_config.py', 'lint_event_store.py', 'lint_fe.py',
                   'pattern_modules.py', 'wikilink.py'}
 ENTRYPOINT = sorted(p.name for p in LINT.glob('*.py') if p.name not in NON_ENTRYPOINT)
 

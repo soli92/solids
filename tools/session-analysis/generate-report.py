@@ -115,7 +115,7 @@ def _read_factory_version() -> str:
     cfg = _find_factory_config()
     if cfg is not None:
         text = cfg.read_text(encoding="utf-8")
-        # La chiave sta sotto `project:`, quindi e' indentata.
+        # The key sits under `project:`, so it is indented.
         m = re.search(r'^\s*pattern_version:\s*["\']?([0-9.]+)["\']?', text, re.MULTILINE)
         if m:
             return m.group(1)
@@ -390,7 +390,7 @@ def _section_executive_summary(
     return "\n".join(lines)
 
 
-def _section_anomalie(anomalies: list) -> str:
+def _section_anomalies(anomalies: list) -> str:
     header = (
         "## Anomalie Rilevate\n\n"
         "| ID | Categoria | Subtype | Severity | Wave | Agent | Descrizione |"
@@ -419,7 +419,7 @@ def _section_anomalie(anomalies: list) -> str:
     return header + "\n" + "\n".join(rows)
 
 
-def _section_metriche(metrics_data: dict, parsed_meta: dict, advisory: "dict | None" = None) -> str:
+def _section_metrics(metrics_data: dict, parsed_meta: dict, advisory: "dict | None" = None) -> str:
     totals = metrics_data.get("session_totals") or {}
     eff = metrics_data.get("dispatch_efficiency") or {}
     per_model = metrics_data.get("per_model") or []
@@ -477,7 +477,7 @@ def _section_metriche(metrics_data: dict, parsed_meta: dict, advisory: "dict | N
     return "\n".join(lines)
 
 
-def _section_fix_proposti(anomalies: list) -> str:
+def _section_proposed_fixes(anomalies: list) -> str:
     lines = ["## Fix Proposti", ""]
 
     if not anomalies:
@@ -512,7 +512,7 @@ def _section_fix_proposti(anomalies: list) -> str:
     return "\n".join(lines)
 
 
-def _section_punti_aperti(anomalies: list, anomaly_meta: dict, advisory: "dict | None" = None) -> str:
+def _section_open_points(anomalies: list, anomaly_meta: dict, advisory: "dict | None" = None) -> str:
     lines = ["## Punti Aperti", ""]
 
     # LLM advisory is permitted only here; v1 uses static content from
@@ -662,7 +662,7 @@ def _load_advisory(path: str, session_id: str, depth: str) -> "tuple[dict | None
     return _redact_value(data), ""
 
 
-def _section_perimetro(parsed_meta: dict, anomaly_meta: dict, metrics_meta: dict) -> str:
+def _section_perimeter(parsed_meta: dict, anomaly_meta: dict, metrics_meta: dict) -> str:
     session_id = parsed_meta.get("session_id", "—")
     subagent_count = parsed_meta.get("subagent_files_found", 0)
     record_count = parsed_meta.get("records_total", 0)
@@ -712,7 +712,7 @@ def _section_perimetro(parsed_meta: dict, anomaly_meta: dict, metrics_meta: dict
     return "\n".join(lines)
 
 
-def _section_provenienza_limiti(
+def _section_provenance_limits(
     anomaly_meta: dict,
     parsed_meta: dict,
     factory_version: str,
@@ -847,17 +847,17 @@ def _build_markdown(
         "",
         _section_executive_summary(anomaly_summary, session_metrics, anomalies, metrics_data),
         "",
-        _section_anomalie(anomalies),
+        _section_anomalies(anomalies),
         "",
-        _section_metriche(metrics_data, parsed_meta, advisory),
+        _section_metrics(metrics_data, parsed_meta, advisory),
         "",
-        _section_fix_proposti(anomalies),
+        _section_proposed_fixes(anomalies),
         "",
-        _section_punti_aperti(anomalies, anomaly_meta, advisory),
+        _section_open_points(anomalies, anomaly_meta, advisory),
         "",
-        _section_perimetro(parsed_meta, anomaly_meta, metrics_meta),
+        _section_perimeter(parsed_meta, anomaly_meta, metrics_meta),
         "",
-        _section_provenienza_limiti(anomaly_meta, parsed_meta, factory_version, report_warnings),
+        _section_provenance_limits(anomaly_meta, parsed_meta, factory_version, report_warnings),
         "",
     ]
     return "\n".join(parts)

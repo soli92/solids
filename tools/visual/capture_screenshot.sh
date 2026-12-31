@@ -27,28 +27,28 @@
 # -----------------------------------------------------------------------------
 # INPUT CONTRACT (CLI)
 
-#   --target <string>              URL http/https | percorso file
-#   --viewports <string>           viewport da catturare, csv (default "desktop,mobile")
+#   --target <string>              URL http/https | file path
+#   --viewports <string>           viewports to capture, csv (default "desktop,mobile")
 #                                  recognized values: desktop (1280x800), mobile (375x812),
 
-#                                  tablet (768x1024), custom WxH (es. "1440x900")
+#                                  tablet (768x1024), custom WxH (e.g. "1440x900")
 #   --out <dir> output directory (default: current directory)
-#   --stable-ms <int>              finestra di stabilita' (ms): la pagina e' "stabile" quando
-#                                  altezza del documento, lunghezza del testo e numero di nodi
-#                                  non cambiano per questo tempo (default 1000)
-#   --settle-timeout <int>         tetto massimo (ms) dell'attesa di stabilita' per viewport,
-#                                  oltre il quale si scatta comunque (default 10000)
+#   --stable-ms <int>              stability window (ms): the page is "stable" when
+#                                  document height, text length and number of nodes
+#                                  do not change for this time (default 1000)
+#   --settle-timeout <int>         maximum cap (ms) of the stability wait per viewport,
+#                                  beyond which the shot is taken anyway (default 10000)
 
 #
 # OUTPUT CONTRACT (stdout, pure JSON)
 
 #   { target, stabile, screenshots:[{viewport, width, height, path, stabile, attesa_ms, motivo?}] }
-#   Prima di scattare: load + networkidle (best effort) + stabilita' del DOM (vedi sopra).
-#   `stabile: true`  -> la pagina e' rimasta ferma per --stable-ms prima dello scatto.
-#   `stabile: false` -> scatto su timeout (--settle-timeout): `motivo` dice perche'. Lo screenshot
-#                       puo' essere NON idratato: chi giudica deve dichiararlo, non ignorarlo.
-#   `stabile` di primo livello = AND di tutti i viewport. Campi aggiunti: i consumer esistenti
-#   (che leggono viewport/width/height/path) non si rompono.
+#   Before shooting: load + networkidle (best effort) + DOM stability (see above).
+#   `stabile: true`  -> the page stayed still for --stable-ms before the shot.
+#   `stabile: false` -> shot on timeout (--settle-timeout): `motivo` says why. The screenshot
+#                       may be NOT hydrated: whoever judges must declare it, not ignore it.
+#   top-level `stabile` = AND of all the viewports. Added fields: the existing consumers
+#   (which read viewport/width/height/path) do not break.
 #
 # EXIT CODES
 #   0 captures completed
@@ -161,9 +161,9 @@ if (!(stableMs >= 0) || !(settleTimeout > 0)) {
   process.exit(1);
 }
 
-// Attende che la pagina sia ferma: la firma (altezza, lunghezza testo, numero nodi) non cambia
-// per stableMs. Soglia fissa evitata: una pagina che idrata in 4 s e una in 400 ms funzionano
-// entrambe. Su timeout NON fallisce: ritorna stabile=false con la ragione.
+// Wait for the page to be still: the signature (height, text length, number of nodes) does not change
+// for stableMs. A fixed threshold is avoided: a page that hydrates in 4 s and one in 400 ms both
+// work. On timeout it does NOT fail: it returns stabile=false with the reason.
 async function waitStable(page) {
   const t0 = Date.now();
   let motivo = null;

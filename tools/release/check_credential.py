@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-check_credential.py -- Verifica permessi della credenziale prima del rilascio.
+check_credential.py -- Check the permissions of the credential before the release.
 
-Legge il token dalla variabile d'ambiente indicata con --auth-env.
-Non stampa mai il token.
+Reads the token from the environment variable given with --auth-env.
+It never prints the token.
 
-Esito JSON:
+JSON outcome:
   {"result": "PASS"|"FAIL"|"NON_VERIFICABILE", "provider": ..., "identity": ...,
    "operations": {"<op>": {"result": ..., "detail": ...}, ...}}
 
-Uso:
+Usage:
   python3 tools/release/check_credential.py \\
     --provider github \\
     --auth-env GITHUB_TOKEN \\
@@ -30,7 +30,7 @@ Uso:
 
   python3 tools/release/check_credential.py --provider none
 
-Exit code: 0 per PASS/NON_VERIFICABILE, 1 per FAIL.
+Exit code: 0 for PASS/NON_VERIFICABILE, 1 for FAIL.
 """
 
 import argparse
@@ -41,7 +41,7 @@ import sys
 import urllib.error
 import urllib.request
 
-# Operazioni attese per profilo (informativa -- la skill le passa esplicitamente).
+# Operations expected per profile (informative -- the skill passes them explicitly).
 # ci_provider: none elimina trigger_pipeline dall'elenco.
 OPERATIONS_BY_PROFILE = {
     "container-gitops": ["create_tag", "trigger_pipeline", "push_image"],
@@ -56,10 +56,10 @@ OPERATIONS_BY_PROFILE = {
 
 def _request(url: str, headers: dict) -> tuple:
     """
-    GET url con headers.
-    Restituisce (status_code: int, body: dict, resp_headers: dict).
-    Non propaga eccezioni: errori di rete → (0, {"_error": ...}, {}).
-    Non stampa mai il token contenuto negli headers.
+    GET url with headers.
+    Return (status_code: int, body: dict, resp_headers: dict).
+    It does not propagate exceptions: network errors → (0, {"_error": ...}, {}).
+    It never prints the token contained in the headers.
     """
     req = urllib.request.Request(url, headers=headers)
     try:
@@ -87,7 +87,7 @@ def _request(url: str, headers: dict) -> tuple:
 # ---------------------------------------------------------------------------
 
 def _aggregate(ops: dict) -> str:
-    """PASS se tutti PASS; FAIL se almeno uno FAIL; NON_VERIFICABILE altrimenti."""
+    """PASS if all PASS; FAIL if at least one FAIL; NON_VERIFICABILE otherwise."""
     results = [v["result"] for v in ops.values()]
     if not results:
         return "NON_VERIFICABILE"
@@ -143,7 +143,7 @@ def check_github(token: str, operations: list, pipeline_ref: str) -> dict:
     scopes = [s.strip() for s in scopes_raw.split(",") if s.strip()]
 
     # Permessi repo
-    repo_perms = None  # None = non verificato/non specificato
+    repo_perms = None  # None = not verified/not specified
     if owner and repo:
         s2, b2, _ = _request(f"https://api.github.com/repos/{owner}/{repo}", headers)
         if s2 == 200:
@@ -218,15 +218,15 @@ def check_github(token: str, operations: list, pipeline_ref: str) -> dict:
 
 def check_gitlab(token: str, operations: list, pipeline_ref: str) -> dict:
     """
-    Verifica permessi GitLab tramite:
-    - GET /api/v4/personal_access_tokens/self → scopes del PAT
+    Check GitLab permissions via:
+    - GET /api/v4/personal_access_tokens/self → scopes of the PAT
     - GET /api/v4/projects/{id} → permissions.project_access.access_level
 
-    Livelli di accesso: 10=Guest, 20=Reporter, 30=Developer, 40=Maintainer, 50=Owner.
-    create_tag e trigger_pipeline richiedono Developer (30) + scope api o write_repository.
+    Access levels: 10=Guest, 20=Reporter, 30=Developer, 40=Maintainer, 50=Owner.
+    create_tag and trigger_pipeline require Developer (30) + scope api or write_repository.
 
-    Riferimento: https://docs.gitlab.com/ee/api/personal_access_tokens.html
-                 https://docs.gitlab.com/ee/api/projects.html
+    Reference: https://docs.gitlab.com/ee/api/personal_access_tokens.html
+               https://docs.gitlab.com/ee/api/projects.html
     """
     if not token:
         return {"result": "FAIL", "provider": "gitlab", "detail": "Token assente (auth_env vuoto)"}
@@ -311,19 +311,19 @@ def check_gitlab(token: str, operations: list, pipeline_ref: str) -> dict:
 
 def check_ado(token: str, operations: list, pipeline_ref: str) -> dict:
     """
-    Verifica permessi ADO tramite API pubbliche documentate.
+    Check ADO permissions via documented public APIs.
 
-    Verifica di base: GET _apis/projects (200 = PAT valido con accesso all'org).
-    Verifica pipeline: GET _apis/pipelines/{id} (200 = accesso in lettura).
+    Basic check: GET _apis/projects (200 = valid PAT with access to the org).
+    Pipeline check: GET _apis/pipelines/{id} (200 = read access).
 
-    Limitazione: la verifica completa di CreateTag (namespace GitRepositories, bit 16)
-    e QueueBuilds (namespace Build, bit 128) richiede la security namespaces API
-    (GET _apis/securitynamespaces e GET _apis/accesscontrollists/{namespaceId}).
-    Questo endpoint e' documentato pubblicamente ma la struttura e' complessa;
-    queste operazioni sono marcate NON_VERIFICABILE con indicazione di cosa controllare.
-    da confermare sul provider: https://learn.microsoft.com/rest/api/azure/devops/security
+    Limitation: the full check of CreateTag (namespace GitRepositories, bit 16)
+    and QueueBuilds (namespace Build, bit 128) requires the security namespaces API
+    (GET _apis/securitynamespaces and GET _apis/accesscontrollists/{namespaceId}).
+    This endpoint is publicly documented but the structure is complex;
+    these operations are marked NON_VERIFICABILE with an indication of what to check.
+    to be confirmed on the provider: https://learn.microsoft.com/rest/api/azure/devops/security
 
-    Riferimento:
+    Reference:
       https://learn.microsoft.com/rest/api/azure/devops/core/projects/list
       https://learn.microsoft.com/rest/api/azure/devops/pipelines/pipelines/get
     """
@@ -342,10 +342,10 @@ def check_ado(token: str, operations: list, pipeline_ref: str) -> dict:
     b64 = base64.b64encode(f":{token}".encode()).decode()
     headers = {"Authorization": f"Basic {b64}", "Content-Type": "application/json"}
 
-    # Verifica accesso all'org (proxy di validita' PAT)
-    # Nota: un PAT scaduto su ADO puo' provocare un redirect a _signin invece di 401.
-    # urlopen segue il redirect e restituisce HTML; il parse JSON fallisce → (200, {}, {}).
-    # Rilevarlo: la risposta vuota o senza 'value' indica redirect silenzioso.
+    # Check access to the org (proxy of PAT validity)
+    # Note: an expired PAT on ADO may cause a redirect to _signin instead of 401.
+    # urlopen follows the redirect and returns HTML; the JSON parse fails → (200, {}, {}).
+    # To detect it: an empty response or one without 'value' indicates a silent redirect.
     identity = "unknown"
     status, body, _ = _request(
         f"https://dev.azure.com/{ado_org}/_apis/projects?api-version=7.1", headers
@@ -368,7 +368,7 @@ def check_ado(token: str, operations: list, pipeline_ref: str) -> dict:
     for op in operations:
         if op == "create_tag":
             # Richiede namespace GitRepositories, bit CreateTag (16).
-            # Non verificabile via sola API pubblica senza interrogare security namespaces.
+            # Not verifiable via the public API alone without querying the security namespaces.
             ops_result[op] = {"result": "NON_VERIFICABILE",
                                "detail": (
                                    "Verifica CreateTag richiede la security namespaces API: "
@@ -378,7 +378,7 @@ def check_ado(token: str, operations: list, pipeline_ref: str) -> dict:
                                )}
 
         elif op == "trigger_pipeline":
-            # GET sulla pipeline: 200 = lettura ok; QueueBuilds non verificabile via GET.
+            # GET on the pipeline: 200 = read ok; QueueBuilds not verifiable via GET.
             if ado_proj and ado_pid:
                 s2, b2, _ = _request(
                     f"https://dev.azure.com/{ado_org}/{ado_proj}/_apis/pipelines/{ado_pid}?api-version=7.1",
@@ -427,15 +427,15 @@ def main():
                         choices=["github", "gitlab", "ado", "none"],
                         help="Provider CI: github | gitlab | ado | none")
     parser.add_argument("--auth-env", default="",
-                        help="Nome variabile d'ambiente del token (mai stampato)")
+                        help="Name of the environment variable holding the token (never printed)")
     parser.add_argument("--operations", nargs="*", default=[],
                         help=("Operazioni da verificare: "
                               "create_tag trigger_pipeline push_image "
                               "publish_package edit_manifest"))
     parser.add_argument("--pipeline-ref", default="",
-                        help="pipeline_ref della voce release_targets[] (owner/repo, host/proj_id, org/proj/pid)")
+                        help="pipeline_ref of the release_targets[] entry (owner/repo, host/proj_id, org/proj/pid)")
     parser.add_argument("--registry", default="",
-                        help="Registry URL (informativo per future estensioni)")
+                        help="Registry URL (informative, for future extensions)")
     args = parser.parse_args()
 
     if args.provider == "none":

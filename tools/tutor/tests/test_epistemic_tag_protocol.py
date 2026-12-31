@@ -32,10 +32,10 @@ from tools.tutor.sandbox_exec_tool import execute_snippet
 # ---------------------------------------------------------------------------
 
 def test_l1_valid_with_exec_output() -> None:
-    """AC1: risposta L1 con exec_output reale e tag [L1:exec] → valid=True.
+    """AC1: L1 answer with a real exec_output and tag [L1:exec] → valid=True.
 
-    Simula il caso in cui il tutor ha eseguito sandbox_exec_tool e dispone
-    di un output reale (exit_code=0, stdout="42\n").
+    Simulate the case in which the tutor ran sandbox_exec_tool and has
+    a real output (exit_code=0, stdout="42\n").
     """
     exec_output = {
         "exit_code": 0,
@@ -54,10 +54,10 @@ def test_l1_valid_with_exec_output() -> None:
 # ---------------------------------------------------------------------------
 
 def test_l1_guard_without_exec_output() -> None:
-    """AC1/Guard INV-T1: exec_output=None → valid=False con reason 'esecuzione effettiva richiesta'.
+    """AC1/Guard INV-T1: exec_output=None → valid=False with reason 'esecuzione effettiva richiesta'.
 
-    Il tutor non ha eseguito sandbox_exec_tool per questa affermazione.
-    La guard INV-T1 blocca la risposta.
+    The tutor did not run sandbox_exec_tool for this claim.
+    The INV-T1 guard blocks the answer.
     """
     response = "La funzione ritorna 42"
     valid, reason = ev.validate_l1_response(response, exec_output=None)
@@ -73,7 +73,7 @@ def test_l1_guard_without_exec_output() -> None:
 # ---------------------------------------------------------------------------
 
 def test_l2_valid_with_citations() -> None:
-    """AC2: risposta L2 con citations non vuota e tag [L2:fonte] → valid=True."""
+    """AC2: L2 answer with non-empty citations and tag [L2:fonte] → valid=True."""
     citations = [
         {
             "source": "wiki/concepts/x.md",
@@ -91,10 +91,10 @@ def test_l2_valid_with_citations() -> None:
 # ---------------------------------------------------------------------------
 
 def test_l2_guard_without_citations() -> None:
-    """AC2/Guard INV-T2: citations=[] → valid=False con reason 'citazione alla fonte richiesta'.
+    """AC2/Guard INV-T2: citations=[] → valid=False with reason 'citazione alla fonte richiesta'.
 
-    Il retrieval-protocol non ha trovato hit (RETRIEVAL_NOT_FOUND).
-    La guard INV-T2 blocca la risposta.
+    The retrieval-protocol found no hit (RETRIEVAL_NOT_FOUND).
+    The INV-T2 guard blocks the answer.
     """
     response = "Il concetto X significa..."
     valid, reason = ev.validate_l2_response(response, citations=[])
@@ -122,10 +122,10 @@ def test_l3_valid_with_tag() -> None:
 # ---------------------------------------------------------------------------
 
 def test_l3_guard_without_tag() -> None:
-    """AC3/Guard INV-T3: tag [L3:giudizio-team] assente → valid=False.
+    """AC3/Guard INV-T3: tag [L3:giudizio-team] absent → valid=False.
 
-    Qualsiasi affermazione L3 richiede il tag obbligatorio (INV-T3).
-    Assenza del tag = risposta non conforme.
+    Any L3 claim requires the mandatory tag (INV-T3).
+    Absence of the tag = non-conforming answer.
     """
     response = "Praticamente usiamo sempre X, e' la nostra pratica"
     valid, reason = ev.validate_l3_response(response)
@@ -140,12 +140,12 @@ def test_l3_guard_without_tag() -> None:
 # ---------------------------------------------------------------------------
 
 def test_sandbox_exec_produces_real_output() -> None:
-    """AC6: execute_snippet('print(2+2)') produce stdout='4\\n' ed exit_code=0.
+    """AC6: execute_snippet('print(2+2)') produces stdout='4\\n' and exit_code=0.
 
-    Test REALE: nessun mock su execute_snippet. Verifica che sandbox_exec_tool
-    esegua effettivamente il codice in subprocess isolato e catturi l'output reale.
-    La stringa "print(2+2)" viene eseguita da python3 in un file temporaneo;
-    l'output atteso e' la stringa "4" seguita da newline.
+    REAL test: no mock on execute_snippet. It verifies that sandbox_exec_tool
+    really runs the code in an isolated subprocess and captures the real output.
+    The string "print(2+2)" is run by python3 in a temporary file;
+    the expected output is the string "4" followed by a newline.
     """
     result = execute_snippet("print(2+2)")
     assert result["stdout"] == "4\n", (

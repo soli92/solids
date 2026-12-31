@@ -49,6 +49,7 @@ Si eseguono e si citano, non si stimano: `python3 tools/lint/run-deterministic.p
 | 4bo | `tools/lint/check_lettori_registro_sessioni.py` (foglia `references/lint-checks-wiki-structure/check-4bo.md`; WARNING) |
 | 4bp | `tools/lint/check-agent-reparto.py` (foglia `references/lint-checks-wiki-structure/check-4bp.md`; ERROR) |
 | 4bq | `tools/lint/check_approvazione_corrente.py` (foglia `references/lint-checks-wiki-structure/check-4bq.md`; WARNING/INFO) |
+| 4br | `tools/lint/check_unit_paths.py` (percorsi citati nelle unita' `.claude` che non esistono, EP-133; WARNING; specifica nella docstring) |
 | 4bh, 4bi, 4j | `tools/lint/check_evidenza_test_be.py`, `check_tracciabilita_design.py`, `check_target_tsk.py` (foglie `references/lint-checks-kanban/check-4bh.md`, `check-4bi.md`, `check-4j.md`; default off) |
 | 4bj, 4bk, 4bl | `tools/lint/check-secrets.py` (oracolo dei segreti in `tools/security/`, vedi `CAPABILITIES.md` §controlli_sicurezza), `check-ingest-agent-tools.py`, `check-settings-paths.py` (sezioni in `lint-checks-kanban.md`; WARNING, ERROR da `required_from`) |
 | 4g | `tools/lint/check-depends-on.py` (sezione in `lint-checks-kanban.md`; drift solo come candidato INFO) |

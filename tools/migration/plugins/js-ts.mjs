@@ -1,18 +1,18 @@
-// plugins/js-ts.mjs — Plugin di default: JavaScript e TypeScript.
+// plugins/js-ts.mjs — Default plugin: JavaScript and TypeScript.
 //
-// Interfaccia dei plugin (vedi tools/migration/README.md §Plugin):
+// Plugin interface (see tools/migration/README.md §Plugin):
 //   name            string
-//   extensions      string[]                       file di cui il plugin e' proprietario
-//   accept?(abs)    boolean                        filtro fine (default: per estensione)
-//   prepare?(root, ctx)                            contesto per repo (alias...)
+//   extensions      string[]                       files the plugin owns
+//   accept?(abs)    boolean                        fine filter (default: by extension)
+//   prepare?(root, ctx)                            per-repo context (aliases...)
 //   resolveImports(file, src, ctx) -> { files[], unresolved[], externals[] }
-//   entryPoints?(root, kind) -> string[]           opzionale
-//   modeAudit?(files, root) -> { observable, reason?, authority?, entries[] }   opzionale
+//   entryPoints?(root, kind) -> string[]           optional
+//   modeAudit?(files, root) -> { observable, reason?, authority?, entries[] }   optional
 //
-// Riconosce: import/export ... from, import side-effect, import() dinamico, require(),
-// `import x = require()` (TS). Commenti rimossi prima del match (le stringhe restano).
-// Limiti dichiarati: specifier calcolati (`import(name)`), campo `imports` (#alias) di
-// package.json, alias definiti solo nel bundler (vite resolve.alias) non sono seguiti.
+// Recognizes: import/export ... from, side-effect import, dynamic import(), require(),
+// `import x = require()` (TS). Comments removed before matching (strings stay).
+// Declared limits: computed specifiers (`import(name)`), the `imports` field (#alias) of
+// package.json, aliases defined only in the bundler (vite resolve.alias) are not followed.
 
 /** Azzera i commenti `//` e `/* *\/` preservando stringhe e template literal. */
 export function stripJsComments(src) {
@@ -73,7 +73,7 @@ const SPECIFIER_RES = [
   /\brequire\s*\(\s*['"]([^'"\n]+)['"]\s*\)/g,
 ];
 
-/** Specifier importati da un sorgente JS/TS (ordine di comparsa, senza duplicati). */
+/** Specifiers imported by a JS/TS source (order of appearance, no duplicates). */
 export function extractSpecifiers(src) {
   const code = stripJsComments(src);
   const found = [];
@@ -113,7 +113,7 @@ const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'
 export default {
   name: 'js-ts',
   extensions: EXTENSIONS,
-  /** I file di dichiarazione non sono codice da migrare. */
+  /** Declaration files are not code to migrate. */
   accept(abs) {
     return !/\.d\.[cm]?ts$/.test(abs);
   },
