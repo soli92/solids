@@ -32,10 +32,10 @@ from tools.tutor.student_model import StudentModel
 # ---------------------------------------------------------------------------
 
 def test_persist_cross_session(tmp_path: Path) -> None:
-    """AC1: mastery aggiornata in sessione 1 e' visibile in sessione 2 dopo reload.
+    """AC1: mastery updated in session 1 is visible in session 2 after reload.
 
-    Setup: StudentModel su percorso temporaneo; update_mastery + save.
-    Assert: nuova istanza (stessa path) carica mastery=0.6.
+    Setup: StudentModel on a temporary path; update_mastery + save.
+    Assert: a new instance (same path) loads mastery=0.6.
     """
     path = str(tmp_path / "student-model.json")
     sm1 = StudentModel(path=path)
@@ -52,12 +52,12 @@ def test_persist_cross_session(tmp_path: Path) -> None:
 # Test 2 — AC2: minimum fields present
 # ---------------------------------------------------------------------------
 
-def test_campi_minimi(tmp_path: Path) -> None:
-    """AC2: upsert_node garantisce la presenza di tutti i campi obbligatori dello schema.
+def test_minimal_fields(tmp_path: Path) -> None:
+    """AC2: upsert_node guarantees the presence of all the mandatory schema fields.
 
-    Setup: StudentModel in memoria (tmp_path); upsert_node su un nodo "x".
-    Assert: i 5 campi obbligatori (mastery, errors, next_review, source_ref,
-            is_stale) sono presenti nel nodo restituito da get_node.
+    Setup: in-memory StudentModel (tmp_path); upsert_node on a node "x".
+    Assert: the 5 mandatory fields (mastery, errors, next_review, source_ref,
+            is_stale) are present in the node returned by get_node.
     """
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.upsert_node("x", mastery=0.3)
@@ -72,10 +72,10 @@ def test_campi_minimi(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_staleness_on_source_change(tmp_path: Path) -> None:
-    """AC3: is_stale diventa True quando check_staleness riceve un hash diverso.
+    """AC3: is_stale becomes True when check_staleness receives a different hash.
 
-    Setup: update_provenance con hash_old → is_stale=False.
-    Assert: check_staleness con hash_new → restituisce [node_id] e is_stale=True.
+    Setup: update_provenance with hash_old → is_stale=False.
+    Assert: check_staleness with hash_new → returns [node_id] and is_stale=True.
     """
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.update_provenance("x", "wiki/concepts/x.md", "hash_old")
@@ -91,10 +91,10 @@ def test_staleness_on_source_change(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_topological_sort(tmp_path: Path) -> None:
-    """AC4: topological_order restituisce i nodi in ordine prerequisiti-prima.
+    """AC4: topological_order returns the nodes in prerequisites-first order.
 
-    Grafo: C dipende da B, B dipende da A (A e' la radice).
-    Assert: A < B < C nell'ordine restituito.
+    Graph: C depends on B, B depends on A (A is the root).
+    Assert: A < B < C in the returned order.
     """
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.upsert_node("A", prerequisite_ids=[])
@@ -113,10 +113,10 @@ def test_topological_sort(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_update_mastery_persists(tmp_path: Path) -> None:
-    """AC5: la mastery aggiornata con delta e' salvata e ricaricata correttamente.
+    """AC5: the mastery updated with delta is saved and reloaded correctly.
 
-    Setup: upsert_node mastery=0.2, update_mastery delta=+0.3 (risultato 0.5), save.
-    Assert: nuova istanza sulla stessa path carica mastery=0.5.
+    Setup: upsert_node mastery=0.2, update_mastery delta=+0.3 (result 0.5), save.
+    Assert: a new instance on the same path loads mastery=0.5.
     """
     path = str(tmp_path / "m.json")
     sm = StudentModel(path=path)
@@ -133,11 +133,11 @@ def test_update_mastery_persists(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_spaced_repetition(tmp_path: Path) -> None:
-    """AC6: schedule_next_review(correct=True) produce una data futura piu' lontana
-    di schedule_next_review(correct=False) sulla stessa data di riferimento.
+    """AC6: schedule_next_review(correct=True) produces a future date farther away
+    than schedule_next_review(correct=False) on the same reference date.
 
-    Setup: today iniettato come 2026-07-09 per determinismo.
-    Assert: date_correct > date_wrong (SM-2: raddoppio intervallo vs reset a 1).
+    Setup: today injected as 2026-07-09 for determinism.
+    Assert: date_correct > date_wrong (SM-2: interval doubling vs reset to 1).
     """
     TODAY = date(2026, 7, 9)
     sm = StudentModel(path=str(tmp_path / "m.json"))

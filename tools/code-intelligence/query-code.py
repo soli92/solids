@@ -70,7 +70,7 @@ def show_status(db_path: str) -> None:
         slug_str = ", ".join(f"{slug} ({cnt})" for slug, cnt in slugs.items())
         print(f"slugs       : {slug_str}")
 
-    # Recupera modello da factory.config.yaml se disponibile
+    # Get the model from factory.config.yaml if available
     model_name = DEFAULT_MODEL
     try:
         import yaml
@@ -110,8 +110,8 @@ def main() -> None:
     )
     parser.add_argument("query", nargs="?", default=None, help="Query semantica")
     parser.add_argument("--top", type=int, default=5, help="Numero risultati (max 20)")
-    parser.add_argument("--lang", default=None, help="Filtra per linguaggio")
-    parser.add_argument("--type", dest="sym_type", default=None, help="Filtra per tipo simbolo")
+    parser.add_argument("--lang", default=None, help="Filter by language")
+    parser.add_argument("--type", dest="sym_type", default=None, help="Filter by symbol type")
     parser.add_argument("--db", default=DEFAULT_DB, help="Path indice LanceDB")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Sentence-transformer model")
     parser.add_argument("--json", action="store_true", help="Output JSON machine-readable")
@@ -143,7 +143,7 @@ def main() -> None:
 
     tbl = db.open_table(TABLE_NAME)
 
-    # Prefisso nomic per distinguere query da document
+    # nomic prefix to tell a query from a document
     if "nomic" in args.model.lower():
         query_text = f"search_query: {args.query}"
     else:
@@ -152,7 +152,7 @@ def main() -> None:
     model = SentenceTransformer(args.model, trust_remote_code=True)
     query_vec = model.encode(query_text, normalize_embeddings=True).tolist()
 
-    # Overquery per post-filter: recupera top_k * 3 e poi filtra
+    # Overquery for the post-filter: fetch top_k * 3, then filter
     q = tbl.search(query_vec, vector_column_name="vector").limit(top_k * 3)
     results_df = q.to_pandas()
 

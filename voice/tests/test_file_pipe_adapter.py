@@ -31,17 +31,17 @@ from voice.config import VoiceConfig
 
 
 # ---------------------------------------------------------------------------
-# Fixture — redirige i path globali del modulo a tmp_path per isolamento
+# Fixture — redirects the module's global paths to tmp_path for isolation
 # ---------------------------------------------------------------------------
 
 @pytest.fixture()
 def pipe_dir(tmp_path, monkeypatch):
     """
-    Redirige _PIPE_DIR, INBOX, _OUTBOX, _READY del modulo a tmp_path.
+    Redirect the module's _PIPE_DIR, INBOX, _OUTBOX, _READY to tmp_path.
 
-    Impedisce che i test creino o leggano file in ~/.local/share/soli-voice/
-    e garantisce isolamento completo tra test. monkeypatch ripristina i valori
-    originali automaticamente a fine test.
+    Prevents the tests from creating or reading files in ~/.local/share/soli-voice/
+    and guarantees complete isolation between tests. monkeypatch restores the
+    original values automatically at the end of the test.
     """
     monkeypatch.setattr(_fpa_mod, "_PIPE_DIR", tmp_path)
     monkeypatch.setattr(_fpa_mod, "INBOX",    tmp_path / "voice-in.json")  # TSK-370: _INBOX -> INBOX
@@ -51,7 +51,7 @@ def pipe_dir(tmp_path, monkeypatch):
 
 
 def _make_config(poll_ms: int = 100, timeout: int = 5) -> VoiceConfig:
-    """Restituisce un VoiceConfig minimale adatto ai test (timeout breve)."""
+    """Return a minimal VoiceConfig suited to the tests (short timeout)."""
     cfg = VoiceConfig()
     cfg.runtime.pipe_poll_ms = poll_ms
     cfg.runtime.pipe_timeout = timeout
@@ -62,19 +62,19 @@ def _make_config(poll_ms: int = 100, timeout: int = 5) -> VoiceConfig:
 # Test 1 — Latenza event-driven < 150 ms (AC2)
 # ---------------------------------------------------------------------------
 
-@pytest.mark.skipif(not _WATCHDOG_AVAILABLE, reason="watchdog non installato")
+@pytest.mark.skipif(not _WATCHDOG_AVAILABLE, reason="watchdog not installed")
 def test_latency_event_driven(pipe_dir):
     """
-    AC2: dal write di voice-out.json alla ricezione del primo evento di risposta
-    la latenza mediana deve essere < 150 ms su 3 ripetizioni.
+    AC2: from the write of voice-out.json to the reception of the first response event
+    the median latency must be < 150 ms over 3 repetitions.
 
-    Strategia (race-check path):
-      Il file voice-out.json è scritto DOPO aver ricevuto Acknowledgment (inbox già
-      pronto) ma PRIMA che il generator riprenda e avvii l'observer watchdog.
-      In _await_watchdog il race-check `if _OUTBOX.exists(): event.set()` scatta
-      immediatamente senza aspettare FSEvents/inotify, garantendo latenza < 10 ms
-      indipendente dalla piattaforma. Questo verifica che il path "file già presente
-      quando l'observer parte" funzioni e sia abbondantemente sotto la soglia di 150 ms.
+    Strategy (race-check path):
+      The voice-out.json file is written AFTER receiving Acknowledgment (inbox already
+      ready) but BEFORE the generator resumes and starts the watchdog observer.
+      In _await_watchdog the race check `if _OUTBOX.exists(): event.set()` fires
+      immediately without waiting for FSEvents/inotify, guaranteeing latency < 10 ms
+      regardless of the platform. This verifies that the "file already present
+      when the observer starts" path works and is well under the 150 ms threshold.
     """
 
     async def _run() -> None:
@@ -93,7 +93,7 @@ def test_latency_event_driven(pipe_dir):
             # the generator is suspended at yield (observer not started yet).
             first = await gen.__anext__()
             assert isinstance(first, Acknowledgment), (
-                f"Atteso Acknowledgment come primo evento, ricevuto {type(first).__name__}"
+                f"Expected Acknowledgment as the first event, got {type(first).__name__}"
             )
 
             # Step 2: read turn_id from inbox (written before yield)
@@ -122,7 +122,7 @@ def test_latency_event_driven(pipe_dir):
                 latencies.append(latency_ms)
 
         assert latencies, (
-            "Nessuna misurazione di latenza raccolta: verificare che submit() "
+            "No latency measurement collected: check that submit() "
             "emetta almeno SpokenSummary o Done"
         )
         median_ms = statistics.median(latencies)
@@ -140,11 +140,11 @@ def test_latency_event_driven(pipe_dir):
 
 def test_fallback_polling_log_and_poll_ms(pipe_dir, monkeypatch, caplog):
     """
-    AC3: con _WATCHDOG_AVAILABLE=False l'adapter emette il log INFO
-    "watchdog non disponibile" durante __init__ e imposta _poll_ms a 0.1 s (100 ms).
+    AC3: with _WATCHDOG_AVAILABLE=False the adapter emits the INFO log
+    "watchdog not available" during __init__ and sets _poll_ms to 0.1 s (100 ms).
 
-    Non avvia submit() né richiede un runtime reale: il test verifica solo
-    il comportamento dell'inizializzatore quando watchdog non è disponibile.
+    It does not start submit() nor does it need a real runtime: the test only verifies
+    the behaviour of the initialiser when watchdog is not available.
     """
     # Simulate environment without watchdog
     monkeypatch.setattr(_fpa_mod, "_WATCHDOG_AVAILABLE", False)
@@ -154,41 +154,41 @@ def test_fallback_polling_log_and_poll_ms(pipe_dir, monkeypatch, caplog):
     with caplog.at_level(logging.INFO, logger="voice.runtime.file_pipe_adapter"):
         adapter = FilePipeAdapter(config)
 
-    # AC3a — INFO log "watchdog non disponibile" emitted at init
-    matching_records = [r for r in caplog.records if "watchdog non disponibile" in r.message]
+    # AC3a — INFO log "watchdog not available" emitted at init
+    matching_records = [r for r in caplog.records if "watchdog not available" in r.message]
     assert matching_records, (
-        "Log INFO 'watchdog non disponibile' non trovato nei record — AC3.\n"
+        "INFO log 'watchdog not available' not found in the records — AC3.\n"
         f"Record trovati: {[r.message for r in caplog.records]}"
     )
     assert matching_records[0].levelno == logging.INFO, (
-        f"Il log deve essere a livello INFO, trovato: {matching_records[0].levelname}"
+        f"The log must be at INFO level, found: {matching_records[0].levelname}"
     )
 
     # AC3b — _poll_ms matches pipe_poll_ms / 1000 = 100 ms = 0.1 s
     assert adapter._poll_ms == pytest.approx(0.1), (
         f"_poll_ms atteso 0.1 s (100 ms), trovato {adapter._poll_ms} s (AC3).\n"
-        "Controllare che RuntimeConfig.pipe_poll_ms sia letto correttamente in __init__."
+        "Check that RuntimeConfig.pipe_poll_ms is read correctly in __init__."
     )
 
 
 # ---------------------------------------------------------------------------
-# Test 3 — Nessun ImportError senza watchdog (AC4)
+# Test 3 — No ImportError without watchdog (AC4)
 # ---------------------------------------------------------------------------
 
 def test_no_import_error_without_watchdog():
     """
-    AC4: il modulo voice.runtime.file_pipe_adapter non deve propagare ImportError
-    quando watchdog non è disponibile nell'ambiente.
+    AC4: the voice.runtime.file_pipe_adapter module must not propagate ImportError
+    when watchdog is not available in the environment.
 
-    Il test ricarica il modulo con sys.modules che espone watchdog=None (sentinella
-    standard Python per "import fallito"), verificando che il blocco try/except
-    ImportError nel modulo catturi l'errore e imposti _WATCHDOG_AVAILABLE=False
-    senza sollevare eccezioni verso l'importatore.
+    The test reloads the module with sys.modules exposing watchdog=None (the standard
+    Python sentinel for "import failed"), verifying that the try/except
+    ImportError block in the module catches the error and sets _WATCHDOG_AVAILABLE=False
+    without raising toward the importer.
     """
     module_key = "voice.runtime.file_pipe_adapter"
     m = sys.modules[module_key]
 
-    # Salva lo stato rilevante prima del reload per ripristinarlo nel finally
+    # Save the relevant state before the reload to restore it in the finally
     _saved = {
         "_WATCHDOG_AVAILABLE": m._WATCHDOG_AVAILABLE,
         "_PIPE_DIR": m._PIPE_DIR,
@@ -211,19 +211,19 @@ def test_no_import_error_without_watchdog():
                 importlib.reload(m)
             except ImportError as exc:
                 pytest.fail(
-                    f"ImportError inatteso: il modulo non deve propagare "
-                    f"l'ImportError di watchdog — AC4. Errore: {exc}"
+                    f"Unexpected ImportError: the module must not propagate "
+                    f"the watchdog ImportError — AC4. Error: {exc}"
                 )
 
             # After reload _WATCHDOG_AVAILABLE must be False
             assert m._WATCHDOG_AVAILABLE is False, (
-                "_WATCHDOG_AVAILABLE deve essere False quando watchdog non è "
-                "disponibile nel sys.modules (AC4)"
+                "_WATCHDOG_AVAILABLE must be False when watchdog is not "
+                "available in sys.modules (AC4)"
             )
 
             # FilePipeAdapter must be accessible (module is complete)
             assert hasattr(m, "FilePipeAdapter"), (
-                "FilePipeAdapter deve essere definita nel modulo anche senza watchdog (AC4)"
+                "FilePipeAdapter must be defined in the module even without watchdog (AC4)"
             )
 
     finally:

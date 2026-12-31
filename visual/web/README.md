@@ -81,7 +81,7 @@ Outcomes of commands go to `reportOutcome(text, problem?)` (`lib/announce.ts`) a
 
 No datum is shown without its source and its age (invariant 2). Use:
 
-- `<SourceLine source={...} ageS={...} note={...} />` (`features/source-line.tsx`): «Fonte: X · Età: N s»; an unknown age
+- `<SourceLine source={...} ageS={...} note={...} />` (`features/source-line.tsx`): «Fonte: X · Età: 3 min» (`humanAge` in `lib/age.ts`, the one age format: s, min, h, g); an unknown age
   prints «non osservabile», never 0.
 - `panelAgeSeconds(panel, channel.nowMs)`, `readingAgeSeconds(reading, panel, channel.nowMs)` (`lib/age.ts`): `null`
   when the server declared no age.
@@ -134,7 +134,7 @@ channel or the count of absent sources again. The sector change is announced by 
 
 ## Voice navigator contract
 
-The voice navigator (`voice/review/azioni_pagina.cjs` for the list of actions, `voice/review/esegui_azione.cjs` for
+The voice navigator (`voice/review/page_actions.cjs` for the list of actions, `voice/review/run_action.cjs` for
 executing one) reads the DOM. It never reads the page source. Proven against this page by
 `tests/visual/test_next_voice_contract.py` (modules used as they are, wide 1280 px and narrow 375 px). **Keep all of
 this true in every panel**; running `python3 -m pytest voice/tests tests/visual/test_next_voice_contract.py -q` after a
@@ -173,7 +173,7 @@ accessible name. Consequences for panels:
   taken from `aria-labelledby` or the first heading). An `aria-controls` must never be empty or invalid as an id.
 - Typing: a `textbox`/`searchbox` is filled with `fill()`; the effect is read from the field's `value`.
 
-**How the effect of an action is measured** (`fotografia` in `esegui_azione.cjs`), so the page must change one of these
+**How the effect of an action is measured** (`snapshot` in `run_action.cjs`), so the page must change one of these
 when an action works, and must **not** change them by itself:
 
 - `hash`, window size, scroll position (the max `scrollTop` of any element);

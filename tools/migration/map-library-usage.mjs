@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// map-library-usage.mjs — Asse B: superficie di una libreria consumata da un repo.
+// map-library-usage.mjs — Axis B: surface of a library consumed by a repo.
 //
 //   node tools/migration/map-library-usage.mjs <repo> --library <pkg> [--slug <s>] [--plugin <p>]
 //        [--src <d1,d2>] [--ignore <regex>] [--artifacts-home <dir>] [--factory-root <dir>] [--json] [--no-write]
 //
-// Per ogni simbolo importato da <pkg> (anche da subpath `<pkg>/x`): prop usate nei tag
-// (`<Nome prop=...>`, JSX/Svelte/Astro), occorrenze di tag, riferimenti non-tag, file
-// consumatori. Per file: peso di adeguamento (occorrenze + simboli distinti).
-// Eseguito su oracolo e target, il confronto per `name` mostra cosa cambia nel contratto.
+// For every symbol imported from <pkg> (also from subpath `<pkg>/x`): props used in tags
+// (`<Name prop=...>`, JSX/Svelte/Astro), tag occurrences, non-tag references, consumer
+// files. Per file: adaptation weight (occurrences + distinct symbols).
+// Run on oracle and target, the comparison by `name` shows what changes in the contract.
 //
-// La libreria e' un parametro (config `library_package` o --library): nessun nome cablato.
-// Limiti dichiarati (regex): un `>` dentro un'espressione di attributo tronca il tag;
-// l'uso via re-export locale (barrel del repo) non e' attribuito alla libreria.
+// The library is a parameter (config `library_package` or --library): no hard-wired name.
+// Declared limits (regex): a `>` inside an attribute expression truncates the tag;
+// use via local re-export (the repo's barrel) is not attributed to the library.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ import { loadMigrationConfig, parseArgs, isMain } from './lib/config.mjs';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** localName -> nome esportato, per import dalla libreria (named, default, namespace). */
+/** localName -> exported name, for imports from the library (named, default, namespace). */
 export function extractLibraryImports(src, library) {
   const code = stripJsComments(src);
   const map = new Map();
@@ -71,7 +71,7 @@ function stripAttrValues(attrs) {
   return out;
 }
 
-/** Uso di un nome locale: tag + prop, e riferimenti non-tag. */
+/** Use of a local name: tag + prop, and non-tag references. */
 export function extractUsage(src, localName) {
   const props = new Set();
   let tags = 0;

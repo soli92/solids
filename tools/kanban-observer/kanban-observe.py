@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
-"""Osservatore on-demand dello stato kanban remoto (EP-064 US-266 TSK-635).
+"""On-demand observer of the remote kanban state (EP-064 US-266 TSK-635).
 
-Risponde a due domande, non una:
+It answers two questions, not one:
 
-  1. Cosa hanno fatto gli altri che tu non vedi  — transizioni di `status:` nei TSK
-     presenti sul remote e assenti nel tuo checkout.
-  2. Cosa hai fatto tu che gli altri non vedono  — tue modifiche al kanban non
-     ancora pushate. E' la meta' che previene la collisione: rende visibile
-     all'autore il proprio silenzio.
+  1. What the others did that you do not see  — `status:` transitions in the TSK
+     present on the remote and absent from your checkout.
+  2. What you did that the others do not see  — your kanban changes not yet
+     pushed. This is the half that prevents the collision: it makes the author's
+     own silence visible.
 
-Cosa NON fa, per contratto (US-266 AC7): non impedisce la doppia presa, non risolve
-la contesa, non garantisce alcuna latenza. Mostra lo stato *all'ultimo push*, e
-dichiara quanto e' vecchio. Un osservatore che non dichiara la propria staleness
-reintroduce il board «bugiardamente fresco».
+What it does NOT do, by contract (US-266 AC7): it does not prevent double taking, does not
+resolve the contention, does not guarantee any latency. It shows the state *as of the last push*, and
+declares how old it is. An observer that does not declare its own staleness
+reintroduces the "falsely fresh" board.
 
-Non e' un demone (AC1): la forma watcher continuo e' stata scartata per activation
-gap — nessuno la tiene accesa. Va invocato, o innestato in un'azione che l'utente
-compie comunque (TSK-636).
+It is not a daemon (AC1): the continuous watcher form was discarded for the activation
+gap — nobody keeps it on. It must be invoked, or grafted onto an action the user
+performs anyway (TSK-636).
 
-Read-only assoluto (AC4): esegue `git fetch` e legge. Mai `push`, mai `pull`, mai
-una scrittura in `management/kanban/`.
+Absolutely read-only (AC4): it runs `git fetch` and reads. Never `push`, never `pull`, never
+a write in `management/kanban/`.
 
-Uso:
+Usage:
     python3 tools/kanban-observer/kanban-observe.py [--json] [--no-fetch] [<root>]
-Exit: 0 sempre, salvo errore d'uso. L'assenza di rete non e' un fallimento.
+Exit: 0 always, except for a usage error. The absence of network is not a failure.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ TSK_PATH_RE = re.compile(r"(TSK-\d+)\.md$")
 
 
 def git(root: pathlib.Path, *args: str, timeout: int = 30):
-    """Esegue git e ritorna (ok, stdout). Mai solleva: l'assenza di rete e' un esito."""
+    """Run git and return (ok, stdout). Never raises: the absence of network is an outcome."""
     try:
         r = subprocess.run(
             ["git", *args], cwd=root, capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace"
@@ -57,7 +57,7 @@ def upstream(root: pathlib.Path) -> str | None:
 
 
 def transitions(root: pathlib.Path, rev_range: str) -> list[dict]:
-    """Transizioni di `status:` sui TSK nel range, piu' recenti prima."""
+    """`status:` transitions on the TSK in the range, most recent first."""
     ok, out = git(
         root, "log", rev_range, "--no-merges",
         "--format=%x00%H%x1f%an%x1f%aI%x1f%s", "--unified=0", "-p", "--", KANBAN,
@@ -79,7 +79,7 @@ def transitions(root: pathlib.Path, rev_range: str) -> list[dict]:
             if not m:
                 continue
             states = STATUS_RE.findall(chunk)
-            # -old poi +new: interessa solo se lo status cambia davvero
+            # -old then +new: it matters only if the status really changes
             old = [s for s, line in zip(states, STATUS_RE.finditer(chunk)) if line.group(0).startswith("-")]
             new = [s for s, line in zip(states, STATUS_RE.finditer(chunk)) if line.group(0).startswith("+")]
             if not new:
@@ -92,10 +92,10 @@ def transitions(root: pathlib.Path, rev_range: str) -> list[dict]:
 
 
 def local_unpushed(root: pathlib.Path) -> dict:
-    """Cosa gli altri non possono vedere di te: non committato + committato non pushato."""
+    """What the others cannot see of you: uncommitted + committed but not pushed."""
     ok, out = git(root, "status", "--porcelain", "--", KANBAN)
-    # porcelain v1 e' `XY<spazio>PATH`, ma un rename e' `R  old -> new` e uno
-    # stato staged+dirty puo' avere due lettere: affettare a indice fisso sbaglia.
+    # porcelain v1 is `XY<space>PATH`, but a rename is `R  old -> new` and a
+    # staged+dirty state may have two letters: slicing at a fixed index is wrong.
     dirty = ([l[2:].strip() for l in out.splitlines() if l.strip()] if ok else [])
     ahead = []
     if upstream(root):
@@ -177,15 +177,15 @@ def render(res: dict) -> str:
                  f"dall'ultimo commit remoto sul kanban")
     L.append("")
 
-    altri = res.get("dagli_altri") or []
-    L.append(f"-- DAGLI ALTRI, che tu non vedi ancora ({len(altri)}) " + "-" * 24)
-    if not altri:
+    others = res.get("dagli_altri") or []
+    L.append(f"-- DAGLI ALTRI, che tu non vedi ancora ({len(others)}) " + "-" * 24)
+    if not others:
         L.append("   nessuna transizione di status sul remoto che non hai gia'.")
-    for e in altri[:20]:
+    for e in others[:20]:
         L.append(f"   {e['tsk']}: {e['da']} -> {e['a']}   [{e['autore']}, "
                  f"{age(e['quando'])} fa, {e['commit']}]")
-    if len(altri) > 20:
-        L.append(f"   ... e altre {len(altri) - 20}")
+    if len(others) > 20:
+        L.append(f"   ... e altre {len(others) - 20}")
     L.append("")
 
     mio = res.get("tuo_silenzio") or {}
@@ -217,9 +217,9 @@ def render(res: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Osservatore on-demand dello stato kanban remoto")
-    ap.add_argument("root", nargs="?", default=".", help="root del repo (default: .)")
+    ap.add_argument("root", nargs="?", default=".", help="repo root (default: .)")
     ap.add_argument("--json", action="store_true", help="output machine-readable")
-    ap.add_argument("--no-fetch", action="store_true", help="non contattare il remote")
+    ap.add_argument("--no-fetch", action="store_true", help="do not contact the remote")
     args = ap.parse_args()
 
     res = observe(pathlib.Path(args.root).resolve(), do_fetch=not args.no_fetch)

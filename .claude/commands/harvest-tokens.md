@@ -71,9 +71,13 @@ python3 "${CLAUDE_PROJECT_DIR}/tools/analytics/harvest-session-tokens.py" \
   "$TRANSCRIPT" $DRY_RUN_FLAG
 ```
 
-Il flag `--project` non viene passato: lo script ricava il `project_id` da
-`os.path.basename(os.getcwd())`, che e' il nome corretto per qualunque factory della
-flotta (nessuna costante da aggiornare nelle derivate).
+Il flag `--project` non viene passato: lo script ricava il `project_id` dal nome della factory,
+cosi' un clone con un'altra cartella o un worktree scrivono lo stesso progetto del checkout
+principale (nessuna costante da aggiornare nelle derivate). Ordine: `name:` di primo livello o
+`project.name` del primo `factory.config.yaml` risalendo dalla cartella corrente; senza nome, la
+cartella del checkout principale (dalla git common dir); fuori da git, la cartella corrente, con
+un avviso su stderr. Una derivata con `project.name` diverso dal nome della cartella cambia
+`project_id` dagli eventi successivi alla correzione (EP-135).
 
 ### Step 3 — Verifica evento scritto
 

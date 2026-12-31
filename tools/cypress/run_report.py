@@ -1,42 +1,42 @@
 #!/usr/bin/env python3
-"""Lancio di spec Cypress con un report scritto nella factory, mai nel repo di test.
+"""Launch Cypress specs with a report written in the factory, never in the test repo.
 
-Esegue uno o piu' spec con la config del repo di test e raccoglie l'output in
-`code_quality/cypress/<TSK-id>/run-<AAAAMMGG_HHMMSS>/`:
+Runs one or more specs with the config of the test repo and collects the output in
+`code_quality/cypress/<TSK-id>/run-<YYYYMMDD_HHMMSS>/`:
 
     run-<ts>/
-      esito.md                  totali, suite, test falliti, link (unico file versionato)
-      junit/*.xml               un JUnit per spec (reporter integrato di Cypress)
-      screenshots/              screenshot dei test falliti
-      html_report/              JUnit unito (junit-report.xml) + copia degli screenshot
-      <altro>                   cio' che aggiunge il profilo di reporter scelto
+      esito.md                  totals, suites, failed tests, links (the only versioned file)
+      junit/*.xml               one JUnit per spec (built-in Cypress reporter)
+      screenshots/              screenshots of the failed tests
+      html_report/              merged JUnit (junit-report.xml) + copy of the screenshots
+      <other>                   what the chosen reporter profile adds
 
-Profili di reporter (`--reporter`, o `reporter:` in `cypress_pipeline` / nella voce del repo):
+Reporter profiles (`--reporter`, or `reporter:` in `cypress_pipeline` / in the repo entry):
 
-  generic   (default) solo reporter integrati di Cypress (`junit`): nessuna dipendenza npm
-            oltre a Cypress, report markdown neutro. Selezionabile senza altro.
-  <custom>  punto di estensione: un modulo Python che espone `PROFILE`, istanza di una
-            sottoclasse di `ReporterProfile` (vedi `tools/cypress/README.md`), caricato con
-            `--reporter-module <file.py>`. Serve a chi deve riprodurre il formato di una
-            pipeline CI propria (mochawesome, HTML, ecc.): il profilo decide gli argomenti
-            del reporter di Cypress e gli artefatti da produrre dopo il lancio.
+  generic   (default) only built-in Cypress reporters (`junit`): no npm dependency
+            beyond Cypress, neutral markdown report. Selectable with nothing else.
+  <custom>  extension point: a Python module that exposes `PROFILE`, an instance of a
+            subclass of `ReporterProfile` (see `tools/cypress/README.md`), loaded with
+            `--reporter-module <file.py>`. For whoever must reproduce the format of a
+            CI pipeline of their own (mochawesome, HTML, etc.): the profile decides the arguments
+            of the Cypress reporter and the artifacts to produce after the run.
 
-La config del repo di test non si modifica: reporter e cartella degli screenshot si
-sovrascrivono da riga di comando. Cypress e gli strumenti del profilo sono quelli del
-`node_modules` del repo di test; se mancano lo script si ferma e indica `npm ci` nel repo
-(lo decide l'operatore).
+The config of the test repo is not modified: reporter and screenshot folder are
+overridden from the command line. Cypress and the profile tools are those of the
+`node_modules` of the test repo; if they are missing the script stops and points to `npm ci` in the repo
+(the operator decides).
 
-Esecuzione solo su richiesta dell'operatore: il login dello spec puo' essere interattivo.
+Runs only on operator request: the login of the spec may be interactive.
 
-Uso:
+Usage:
     python3 tools/cypress/run_report.py --tsk TSK-123 --repo <name> \\
         --spec "cypress/e2e/area/login.cy.js" [--spec ...] [--headed]
     python3 tools/cypress/run_report.py --tsk TSK-123 --test-path <path> --spec <spec>
     python3 tools/cypress/run_report.py --tsk TSK-123 --test-path <path> --merge-only <run-dir>
     python3 tools/cypress/run_report.py ... --dry-run
 
-Exit: 0 report prodotto (anche con test falliti: i falliti sono nell'esito), 1 errore di
-ambiente o di esecuzione, 2 argomenti non validi.
+Exit: 0 report produced (even with failed tests: the failed ones are in the outcome), 1 environment
+or execution error, 2 invalid arguments.
 """
 from __future__ import annotations
 
@@ -73,17 +73,17 @@ def tool_bin(test_path: Path, name: str) -> Path:
 # ---------------------------------------------------------------------------
 
 class ReporterProfile:
-    """Punto di estensione: come si lancia Cypress e quali artefatti si producono dopo.
+    """Extension point: how Cypress is launched and which artifacts are produced afterwards.
 
-    Una sottoclasse puo' ridefinire:
-      - `required_tools`: binari di `node_modules/.bin` oltre a `cypress`;
-      - `cypress_args(run_dir)`: argomenti di riga di comando del reporter (la config del
-        repo di test non si tocca);
-      - `finalize(test_path, run_dir, stamp, dry)`: artefatti post-lancio (merge, HTML...);
-        ritorna le righe markdown da aggiungere alla sezione «File» di `esito.md`.
-    Il JUnit unito, gli screenshot e `esito.md` li produce sempre lo script, dai file
-    `junit/*.xml`: un profilo custom che vuole totali coerenti deve far scrivere il JUnit
-    in `<run_dir>/junit/`.
+    A subclass may override:
+      - `required_tools`: binaries of `node_modules/.bin` besides `cypress`;
+      - `cypress_args(run_dir)`: command-line arguments of the reporter (the config of the
+        test repo is not touched);
+      - `finalize(test_path, run_dir, stamp, dry)`: post-run artifacts (merge, HTML...);
+        returns the markdown lines to add to the "File" section of `esito.md`.
+    The merged JUnit, the screenshots and `esito.md` are always produced by the script, from the
+    `junit/*.xml` files: a custom profile that wants consistent totals must have the JUnit
+    written in `<run_dir>/junit/`.
     """
 
     name = "base"
@@ -97,7 +97,7 @@ class ReporterProfile:
 
 
 class GenericProfile(ReporterProfile):
-    """Reporter `junit` integrato di Cypress: nessun pacchetto npm da aggiungere."""
+    """Built-in Cypress `junit` reporter: no npm package to add."""
 
     name = "generic"
 
@@ -111,21 +111,21 @@ PROFILES: Dict[str, ReporterProfile] = {GenericProfile.name: GenericProfile()}
 
 
 def load_profile_module(path: str) -> ReporterProfile:
-    """Carica un profilo custom da un file Python che espone `PROFILE`."""
+    """Load a custom profile from a Python file that exposes `PROFILE`."""
     file = Path(path)
     if not file.is_file():
         fail(f"--reporter-module non trovato: {path}", 2)
     spec = importlib.util.spec_from_file_location("cypress_reporter_profile", file)
     if spec is None or spec.loader is None:
         fail(f"--reporter-module non importabile: {path}", 2)
-    # il modulo puo' fare `from run_report import ReporterProfile`: stessa classe di questo processo
+    # the module may do `from run_report import ReporterProfile`: same class as this process
     if __name__ in sys.modules:
         sys.modules.setdefault("run_report", sys.modules[__name__])
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # type: ignore[union-attr]
     profile = getattr(module, "PROFILE", None)
-    # duck typing: il modulo puo' aver importato una copia della classe base
+    # duck typing: the module may have imported a copy of the base class
     if not all(hasattr(profile, a) for a in ("name", "cypress_args", "finalize")):
         fail(f"{path} deve esporre PROFILE, istanza di ReporterProfile", 2)
     PROFILES[profile.name] = profile
@@ -184,10 +184,10 @@ def run_cypress(args, profile: ReporterProfile, config_file: str, test_path: Pat
     print("[run_report] " + " ".join(f'"{c}"' if " " in c else c for c in cmd))
     if args.dry_run:
         return 0
-    # Le shell aperte da VS Code esportano ELECTRON_RUN_AS_NODE=1: con quella variabile il binario
-    # di Cypress (Electron) parte come Node e rifiuta le proprie opzioni («bad option: --no-sandbox»).
+    # Shells opened by VS Code export ELECTRON_RUN_AS_NODE=1: with that variable the Cypress
+    # binary (Electron) starts as Node and rejects its own options ("bad option: --no-sandbox").
     env = {k: v for k, v in os.environ.items() if k != "ELECTRON_RUN_AS_NODE"}
-    # Cypress esce con il numero di test falliti: non e' un errore dello script.
+    # Cypress exits with the number of failed tests: it is not a script error.
     return subprocess.run(cmd, cwd=str(test_path), env=env).returncode
 
 
@@ -196,7 +196,7 @@ def _suites(root: ET.Element) -> List[ET.Element]:
 
 
 def merge_junit(run_dir: Path) -> Path:
-    """JUnit unito: una <testsuites tests failures time> con tutte le testsuite per spec."""
+    """Merged JUnit: one <testsuites tests failures time> with all the testsuites per spec."""
     root = ET.Element("testsuites", {"name": "Cypress Tests"})
     tests = failures = skipped = 0
     time = 0.0
@@ -228,7 +228,7 @@ def copy_screenshots(run_dir: Path) -> int:
 
 
 def failed_tests(junit: Path) -> List[str]:
-    """«suite / test: messaggio» per ogni testcase con failure o error."""
+    """"suite / test: message" for every testcase with a failure or error."""
     out: List[str] = []
     if not junit.exists():
         return out
@@ -244,7 +244,7 @@ def failed_tests(junit: Path) -> List[str]:
     return out
 
 
-def write_esito(run_dir: Path, tsk: str, specs: List[str], junit: Path, n_shots: int,
+def write_outcome(run_dir: Path, tsk: str, specs: List[str], junit: Path, n_shots: int,
                 cypress_rc: Optional[int], profile: ReporterProfile, extra: List[str]) -> Path:
     totals = ET.parse(junit).getroot() if junit.exists() else None
     get = (lambda k: totals.get(k, "0")) if totals is not None else (lambda k: "n/d")
@@ -293,19 +293,19 @@ def _inside(path: Path, base: Path) -> bool:
 
 def main(argv: Optional[List[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--tsk", required=True, help="TSK di riferimento, es. TSK-123")
-    ap.add_argument("--repo", help="name del repo nel registro cypress_pipeline.repos (path e reporter)")
-    ap.add_argument("--test-path", help="radice del repo di test (alternativa a --repo)")
-    ap.add_argument("--spec", action="append", default=[], help="spec relativo al repo (ripetibile)")
+    ap.add_argument("--tsk", required=True, help="reference TSK, e.g. TSK-123")
+    ap.add_argument("--repo", help="name of the repo in the cypress_pipeline.repos registry (path and reporter)")
+    ap.add_argument("--test-path", help="root of the test repo (alternative to --repo)")
+    ap.add_argument("--spec", action="append", default=[], help="spec relative to the repo (repeatable)")
     ap.add_argument("--config-file", default=None,
-                    help="config di Cypress nel repo di test (default: cypress.config.{js,ts,mjs,cjs})")
-    ap.add_argument("--reporter", default=None, help="profilo di reporter (default: registro, poi generic)")
-    ap.add_argument("--reporter-module", default=None, help="file Python con PROFILE (profilo custom)")
+                    help="Cypress config in the test repo (default: cypress.config.{js,ts,mjs,cjs})")
+    ap.add_argument("--reporter", default=None, help="reporter profile (default: registry, then generic)")
+    ap.add_argument("--reporter-module", default=None, help="Python file with PROFILE (custom profile)")
     ap.add_argument("--browser", default="chrome")
     ap.add_argument("--headed", action="store_true", help="browser visibile (login interattivo)")
-    ap.add_argument("--out-root", default=None, help="default: code_quality/cypress/<TSK-id>/ nella factory")
-    ap.add_argument("--merge-only", metavar="RUN_DIR", help="rifa' solo merge e report su un lancio esistente")
-    ap.add_argument("--dry-run", action="store_true", help="stampa i comandi senza eseguirli")
+    ap.add_argument("--out-root", default=None, help="default: code_quality/cypress/<TSK-id>/ in the factory")
+    ap.add_argument("--merge-only", metavar="RUN_DIR", help="redo only merge and report on an existing run")
+    ap.add_argument("--dry-run", action="store_true", help="print the commands without running them")
     args = ap.parse_args(argv)
 
     if not TSK_RE.match(args.tsk):
@@ -363,9 +363,9 @@ def main(argv: Optional[List[str]] = None) -> None:
         return
     junit = merge_junit(run_dir)
     n_shots = copy_screenshots(run_dir)
-    esito = write_esito(run_dir, args.tsk, args.spec, junit, n_shots, cypress_rc, profile, extra)
+    outcome = write_outcome(run_dir, args.tsk, args.spec, junit, n_shots, cypress_rc, profile, extra)
     print(f"[run_report] report in {run_dir}")
-    print(f"[run_report] esito: {esito}")
+    print(f"[run_report] esito: {outcome}")
 
 
 if __name__ == "__main__":

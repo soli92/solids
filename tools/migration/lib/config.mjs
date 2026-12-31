@@ -1,8 +1,8 @@
-// config.mjs — Lettura del blocco `code_migration:` di factory.config.yaml + parser CLI.
+// config.mjs — Reading of the `code_migration:` block of factory.config.yaml + CLI parser.
 //
-// Nessuna dipendenza npm: si legge un sottoinsieme di YAML sufficiente al blocco
-// (mappe annidate per indentazione, scalari, liste inline `[a, b]`). Un blocco assente
-// non e' un errore: valgono i default. La precedenza e' flag CLI > config > default.
+// No npm dependency: a subset of YAML sufficient for the block is read
+// (maps nested by indentation, scalars, inline lists `[a, b]`). A missing block
+// is not an error: the defaults apply. Precedence is CLI flag > config > default.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -124,7 +124,7 @@ export function parseArgs(argv, booleans = []) {
   return { flags, positional };
 }
 
-/** True se il modulo e' eseguito direttamente da riga di comando. */
+/** True if the module is run directly from the command line. */
 export function isMain(metaUrl) {
   if (!process.argv[1]) return false;
   try {

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-utc-now.py — Generatore canonico di timestamp UTC ISO-8601.
-Cross-platform replacement per utc-now.sh (macOS / Linux / Windows).
+utc-now.py — Canonical generator of UTC ISO-8601 timestamps.
+Cross-platform replacement for utc-now.sh (macOS / Linux / Windows).
 
-ADR-030 §A: formato YYYY-MM-DDTHH:MM:SSZ (seconds) o
+ADR-030 §A: format YYYY-MM-DDTHH:MM:SSZ (seconds) or
             YYYY-MM-DDTHH:MM:SS.sssZ (milliseconds).
-Usato da: build-temporal-context.py, tutti i pattern EP-011 temporal
+Used by: build-temporal-context.py, all the EP-011 temporal patterns
          (US-045, US-046, US-047).
 Ref: [[temporal-awareness-multiagent-patterns]] §Pattern 1,
      [[temporal-awareness-llm]] §Knowledge cutoff
 
-USO:
+USAGE:
   python3 tools/temporal/utc-now.py [--precision=seconds|milliseconds]
   python3 tools/temporal/utc-now.py [--precision seconds|milliseconds]
 """

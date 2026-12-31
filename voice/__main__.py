@@ -1,4 +1,4 @@
-"""Supporto `python -m voice` — equivalente a `python -m voice.app`."""
+"""Support for `python -m voice` — equivalent to `python -m voice.app`."""
 from voice.app import cli
 
 cli()

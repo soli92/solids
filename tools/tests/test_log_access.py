@@ -1,9 +1,9 @@
 """
-Test di tools/logs/log_access.py (+ log_mask.py, log_client.py).
+Tests of tools/logs/log_access.py (+ log_mask.py, log_client.py).
 
-Nessun cluster reale: `log_access.open_client` e' sostituita da un client finto che registra le
-chiamate e risponde con documenti di prova. La factory di prova (config, registro, rumore, .env)
-vive in tmp_path. Compatibile con Python 3.9+.
+No real cluster: `log_access.open_client` is replaced by a fake client that records the
+calls and answers with test documents. The test factory (config, registry, noise, .env)
+lives in tmp_path. Compatible with Python 3.9+.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ _LOGS = _REPO_ROOT / "tools" / "logs"
 sys.path.insert(0, str(_LOGS))
 
 
-# Token finto composto a runtime: nessun segreto letterale nel sorgente (scanner di segreti).
+# Fake token built at runtime: no literal secret in the source (secrets scanner).
 _FAKE_JWT = ".".join(["eyJ" + "hbGciOiJIUzI1NiJ9", "eyJ" + "zdWIiOiIxMjM0NTYifQ", "abcdefghij"])
 
 def _load(name: str):
@@ -89,7 +89,7 @@ def make_root(tmp_path: Path, config: str = CONFIG, env: str = ENV, registry: st
     (root / "factory.config.yaml").write_text(config, encoding="utf-8")
     (root / "tools" / "logs" / "log-targets.yaml").write_text(registry, encoding="utf-8")
     noise = root / "tools" / "logs" / "noise" / "alpha.json"
-    if not noise.exists():                      # le chiamate successive di un test non azzerano le regole aggiunte
+    if not noise.exists():                      # subsequent calls within a test do not reset the added rules
         noise.write_text(json.dumps(NOISE), encoding="utf-8")
     (root / ".env.test").write_text(env, encoding="utf-8")
     return root
@@ -110,7 +110,7 @@ class FakeClient:
 
 @pytest.fixture(autouse=True)
 def _reset_masking():
-    """log_mask tiene la configurazione in memoria: ogni test riparte dai default (nessun pattern opt-in)."""
+    """log_mask keeps the configuration in memory: every test restarts from the defaults (no opt-in pattern)."""
     mask_mod.configure()
     yield
     mask_mod.configure()
@@ -118,7 +118,7 @@ def _reset_masking():
 
 @pytest.fixture
 def run(tmp_path, monkeypatch, capsys):
-    """Esegue main() con un client finto; ritorna (exit, stdout, client)."""
+    """Run main() with a fake client; return (exit, stdout, client)."""
     def _run(argv, responses=None, error=None, config=CONFIG, env=ENV):
         root = make_root(tmp_path, config=config, env=env)
         fake = FakeClient(responses, error)
@@ -152,12 +152,12 @@ def test_mask_cf_email_and_stable_hash():
     assert "RSSMRA80A01H501U" not in out.upper()
     assert "mario.rossi@example.it" not in out
     tags = [t for t in out.split() if t.startswith("<CF#")]
-    assert len(tags) == 2 and tags[0] == tags[1]          # stesso soggetto, stesso hash nella stessa esecuzione
+    assert len(tags) == 2 and tags[0] == tags[1]          # same subject, same hash in the same run
 
 
-def test_mask_piva_only_with_valid_check_digit():
+def test_mask_vat_only_with_valid_check_digit():
     mask_mod.configure(["it-partita-iva"])
-    assert "<PIVA#" in mask_mod.mask("piva 12345678903")             # cifra di controllo valida
+    assert "<PIVA#" in mask_mod.mask("piva 12345678903")             # valid check digit
     assert mask_mod.mask("numero 12345678900") == "numero 12345678900"   # 11 cifre qualsiasi: non toccate
 
 
@@ -166,7 +166,7 @@ def test_mask_secrets_and_tokens():
     out = mask_mod.mask(f"Authorization: Bearer {jwt} password=hunter2 client_secret: abc123xyz")
     assert jwt not in out and "hunter2" not in out and "abc123xyz" not in out
     assert "<SECRET>" in out
-    ado = "a" * 25 + "2" + "b" * 26                                    # 52 caratteri base32 con una cifra
+    ado = "a" * 25 + "2" + "b" * 26                                    # 52 base32 characters with one digit
     assert "<TOKEN>" in mask_mod.mask(f"token ado {ado}")
     assert "<CHIAVE-PRIVATA>" in mask_mod.mask("-----BEGIN RSA PRIVATE KEY-----\nMIIabc\n-----END RSA PRIVATE KEY-----")
     assert "<TOKEN>" in mask_mod.mask("ghp_" + "A1" * 15)
@@ -197,7 +197,7 @@ def test_trim_stack_keeps_exception_first_frame_and_app_frames():
     out = mask_mod.trim_stack(message, "com.example")
     assert "IllegalStateException" in out and "com.example.Service.call" in out
     assert "frame omessi" in out and len(out) < len(message)
-    no_pkg = mask_mod.trim_stack(message)                      # app_package vuoto di default: solo il primo frame
+    no_pkg = mask_mod.trim_stack(message)                      # app_package empty by default: only the first frame
     assert "com.example.Service.call" not in no_pkg and "IllegalStateException" in no_pkg
     short = "Ex: y\n\tat a.B.c(B.java:1)"
     assert mask_mod.trim_stack(short) == short
@@ -314,7 +314,7 @@ def test_username_strip_from_cuts_the_suffix_from_any_source():
     got = client_mod.resolve_credentials(cluster, {}, {"S_U": "jdoe.corp@example.com", "S_P": "pw"})
     assert got["user"] == "jdoe"
     plain = client_mod.resolve_credentials({"credentials": [["S_U", "S_P"]]}, {"S_U": "a.corp", "S_P": "p"}, {})
-    assert plain["user"] == "a.corp"                         # senza l'opzione lo username non si tocca
+    assert plain["user"] == "a.corp"                         # without the option the username is not touched
 
 
 def test_disabled_capability_is_exit_1(run):
@@ -333,7 +333,7 @@ def test_client_rejects_non_read_operations_and_bad_index():
 
 
 def test_client_timeout_and_connection_errors_map_to_exit_codes():
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     import requests
 
     class Session:
@@ -355,7 +355,7 @@ def test_client_timeout_and_connection_errors_map_to_exit_codes():
 
 
 def test_client_http_error_is_exit_5_and_basic_auth_skips_console_proxy():
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     class Resp:
         status_code = 500
         text = "boom"
@@ -396,7 +396,7 @@ class _RecordingSession:
 
 
 def test_search_always_sends_request_cache_false():
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     session = _RecordingSession()
     proxy = client_mod.Client({"base_url": "https://x.local"}, session, 1, 1, None)
     proxy.query("idx*", "_search", {})
@@ -406,12 +406,12 @@ def test_search_always_sends_request_cache_false():
     direct.query("idx*", "_search", {})
     direct.query("idx*", "_count", {})
     assert session.calls[2][0] == "https://x.local/idx*/_search?request_cache=false"
-    assert session.calls[3][0] == "https://x.local/idx*/_count"          # solo _search porta il parametro
+    assert session.calls[3][0] == "https://x.local/idx*/_count"          # only _search carries the parameter
 
 
 @pytest.mark.parametrize("status", [401, 403])
 def test_login_rejected_is_distinct_and_says_not_to_retry(status):
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(status), 1, 1, None)
     with pytest.raises(client_mod.ClientError) as err:
         client.login("user", "pwd")
@@ -420,7 +420,7 @@ def test_login_rejected_is_distinct_and_says_not_to_retry(status):
 
 
 def test_login_other_failure_has_no_retry_hint():
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(500), 1, 1, None)
     with pytest.raises(client_mod.ClientError) as err:
         client.login("user", "pwd")
@@ -428,7 +428,7 @@ def test_login_other_failure_has_no_retry_hint():
 
 
 def test_search_403_is_forbidden_not_login_error():
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     client = client_mod.Client({"base_url": "https://x.local"}, _RecordingSession(403), 1, 1, None)
     with pytest.raises(client_mod.ClientError) as err:
         client.query("idx*", "_search", {})
@@ -447,7 +447,7 @@ def _make_cert(tmp_path, name):
 
 
 def _serve_tls(cert, key):
-    """Server TLS locale in un thread: risponde 200 a ogni richiesta. Ritorna (porta, server socket)."""
+    """Local TLS server in a thread: answers 200 to every request. Return (port, server socket)."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(str(cert), str(key))
     server = socket.socket()
@@ -523,7 +523,7 @@ def test_cert_fingerprint_is_sha256_of_der(tmp_path):
 
 
 def test_open_client_missing_cert_is_actionable(tmp_path):
-    pytest.importorskip("requests")  # dipendenza runtime di log_access, non della CI
+    pytest.importorskip("requests")  # runtime dependency of log_access, not of CI
     cluster = {"base_url": "https://x.local", "cert_file": "tools/logs/certs/none.pem"}
     with pytest.raises(client_mod.ClientError) as err:
         client_mod.open_client(cluster, {"user": "u", "password": "p"}, tmp_path)
@@ -552,7 +552,7 @@ def test_search_masks_output_collapses_and_shows_stack(run):
     assert "RSSMRA80A01H501U" not in out.upper() and "<CF#" in out
     assert "x2" in out and "stack: java.lang.RuntimeException" in out
     assert "# prod/alpha cluster=c1 index=idx* namespace=alpha-prod" in out
-    assert "# PROTETTO" in out                                         # prod: avviso sul divieto di copia
+    assert "# PROTETTO" in out                                         # prod: warning about the copy ban
     index, operation, body, _ = fake.calls[0]
     assert (index, operation) == ("idx*", "_search")
     assert "stack_trace" in body["_source"]
@@ -651,7 +651,7 @@ def test_noise_proposes_candidates_without_writing_files(run, tmp_path):
     root_noise = tmp_path / "factory" / "tools" / "logs" / "noise" / "alpha.json"
     code, out, _ = run(["noise", "prod", "alpha"], [groups, sample])
     assert code == 0 and "regole candidate" in out and '"container": "svc"' in out
-    assert json.loads(root_noise.read_text(encoding="utf-8")) == NOISE      # le regole si aggiungono a mano
+    assert json.loads(root_noise.read_text(encoding="utf-8")) == NOISE      # the rules are added by hand
 
 
 def test_guide_lists_active_noise_rules(run):
@@ -674,7 +674,7 @@ def test_example_registry_is_consistent_neutral_and_resolvable():
             if app.get("noise"):
                 assert (_LOGS / "noise" / f"{app['noise']}.example.json").is_file()
                 assert (_LOGS / "handled" / f"{app['noise']}.example.json").is_file()
-    for env_name, env_def in registry["environments"].items():     # ogni target dell'esempio si risolve senza errori
+    for env_name, env_def in registry["environments"].items():     # every target of the example resolves without errors
         for app_name in env_def["apps"]:
             la.resolve_target(registry, env_name, app_name, la.DEFAULTS)
 
@@ -749,7 +749,7 @@ def test_noise_add_confirm_writes_rule_offline_and_is_idempotent(run, tmp_path):
     added = rules[-1]
     assert added["container"] == "chatty" and added["level"] == "DEBUG" and added["reason"] == "un DEBUG per richiesta"
     assert added["name"] == "chatty-debug" and added["added"] and len(rules) == 2
-    code, out, _ = run(args + ["--reason", "x", "--confirm", token])                       # stessa regola: nessun doppione
+    code, out, _ = run(args + ["--reason", "x", "--confirm", token])                       # same rule: no duplicate
     assert code == 0 and json.loads(out)["status"] == "already_present"
     assert len(json.loads(noise_file(tmp_path).read_text(encoding="utf-8"))["rules"]) == 2
 
@@ -758,7 +758,7 @@ def test_noise_add_rejects_wrong_token_missing_reason_and_empty_rule(run, tmp_pa
     base = ["noise-add", "prod", "alpha", "--container", "chatty"]
     code, out, _ = run(base + ["--reason", "r", "--confirm", "000000000000"])
     assert code == 4 and json.loads(out)["error"] == "bad_token"
-    forged = la.rule_token("alpha", {"container": "chatty"}, "chatty", False)    # hash giusto, ma nessuna anteprima
+    forged = la.rule_token("alpha", {"container": "chatty"}, "chatty", False)    # right hash, but no preview
     code, out, _ = run(base + ["--reason", "r", "--confirm", forged])
     assert code == 4 and json.loads(out)["error"] == "bad_token"
     _, out, _ = run(base, [impact(100, 10, {"DEBUG": 10})])
@@ -793,7 +793,7 @@ def test_noise_add_error_levels_need_explicit_allow_and_token_binds_it(run):
     payload = json.loads(out)
     assert code == 0 and payload["status"] == "needs_allow_error_level" and "token" not in payload
     assert any("ERROR/WARN" in w for w in payload["warnings"])
-    # senza anteprima con --allow-error-level non esiste alcun token valido, nemmeno calcolato a mano
+    # without a preview with --allow-error-level no valid token exists, not even computed by hand
     code, out, _ = run(args + ["--reason", "r", "--confirm", la.rule_token("alpha", conditions, "svc-timeout", False)])
     assert code == 4
     code, out, _ = run(args + ["--allow-error-level"], [impact(100, 30, {"ERROR": 20, "INFO": 10})])
@@ -835,7 +835,7 @@ def test_count_by_numeric_field_does_not_send_a_text_placeholder(run):
            "aggregations": {"by": {"buckets": [{"key": 200, "doc_count": 2}, {"key": 401, "doc_count": 1}]}}}
     code, out, fake = run(["count", "prod", "alpha", "--by", "status-code"], [caps, agg])
     assert code == 0 and "401" in out
-    assert "missing" not in fake.calls[1][2]["aggs"]["by"]["terms"]          # un numerico non accetta "(assente)"
+    assert "missing" not in fake.calls[1][2]["aggs"]["by"]["terms"]          # a numeric field does not accept "(assente)"
 
 
 # ---------------------------------------------------------------------------
@@ -906,13 +906,13 @@ def test_handled_add_previews_then_writes_to_the_handled_dir_not_the_noise_one(r
     code, out, _ = run(args, [impact(1000, 20, {"ERROR": 20})])
     payload = json.loads(out)
     assert code == 0 and payload["kind"] == "handled" and payload["status"] == "dry_run"
-    assert "token" in payload                              # ERROR/WARN non servono --allow-error-level per un errore gestito
+    assert "token" in payload                              # ERROR/WARN do not need --allow-error-level for a handled error
     token = payload["token"]
     code, out, fake = run(args + ["--reason", "atteso", "--confirm", token])
     assert code == 0 and json.loads(out)["status"] == "added" and fake.calls == []
     written = json.loads((tmp_path / "factory" / "tools" / "logs" / "handled" / "alpha.json").read_text(encoding="utf-8"))
     assert written["rules"][-1]["container"] == "svc" and written["rules"][-1]["reason"] == "atteso"
-    assert json.loads(noise_file(tmp_path).read_text(encoding="utf-8")) == NOISE            # il rumore non e' toccato
+    assert json.loads(noise_file(tmp_path).read_text(encoding="utf-8")) == NOISE            # the noise is not touched
 
 
 def test_noise_token_cannot_confirm_a_handled_rule(run):
@@ -1000,14 +1000,14 @@ def test_custom_fields_drive_query_source_noise_and_count(tmp_path, monkeypatch,
     assert code == 0 and "stack: java.lang.X" in out and "| svc/" in out and "trace=t1" in out
     assert {"match_phrase": {"k8s.ns": "alpha-prod"}} in body["query"]["bool"]["filter"][0]["bool"]["filter"]
     assert "k8s.container" in body["_source"] and "exception" in body["_source"] and "logLevel" not in body["_source"]
-    # il suffisso aggregabile del cluster si vede nelle regole di rumore (profilo alpha: container gateway)
+    # the aggregatable suffix of the cluster shows in the noise rules (alpha profile: container gateway)
     clause = body["query"]["bool"]["must_not"][0]["bool"]["filter"][0]
     assert clause == {"term": {"k8s.container.keyword": "gateway"}}
 
 
 def test_env_file_is_per_cluster_and_has_no_customer_default(run, tmp_path):
     assert la.DEFAULTS["env_file"] == ".env"
-    root = make_root(tmp_path, registry=FIELDS_REGISTRY, env="")          # il file del cfg e' vuoto
+    root = make_root(tmp_path, registry=FIELDS_REGISTRY, env="")          # the cfg file is empty
     (root / ".env.cluster").write_text("ONE_USER=u\nONE_PWD=p\n", encoding="utf-8")
     (root / ".env.app").write_text("", encoding="utf-8")
     code = la.main(["targets"], root=root)
@@ -1060,7 +1060,7 @@ def test_timezone_defaults_to_utc_and_is_used_in_query_and_output(run):
 
 
 # ---------------------------------------------------------------------------
-# --out: divieto di scrivere l'output di un ambiente protetto in raw/ e wiki/
+# --out: ban on writing the output of a protected environment into raw/ and wiki/
 # ---------------------------------------------------------------------------
 
 def test_out_into_raw_or_wiki_is_refused_for_protected_env_before_any_connection(run, tmp_path):
@@ -1094,7 +1094,7 @@ def test_out_refusal_resists_dotdot_symlink_and_relative_paths(run, tmp_path, mo
 def test_out_elsewhere_is_allowed_for_protected_and_anywhere_for_unprotected(run, tmp_path):
     scratch = tmp_path / "scratch" / "out.txt"
     code, out, fake = run(["search", "prod", "alpha", "--out", str(scratch)], [result([hit()])])
-    assert code == 0 and out == "" and "# PROTETTO" in scratch.read_text(encoding="utf-8")    # stdout vuoto: tutto nel file
+    assert code == 0 and out == "" and "# PROTETTO" in scratch.read_text(encoding="utf-8")    # stdout empty: everything in the file
     env = "TWO_USER=u\nTWO_PWD=p\n"
     free = tmp_path / "factory" / "raw" / "val.txt"
     code, _, _ = run(["search", "val", "alpha", "--out", str(free)], [result([hit()])], env=env)
@@ -1107,4 +1107,4 @@ def test_out_forbidden_dirs_are_configurable(run, tmp_path):
     code, out, _ = run(["count", "prod", "alpha", "--out", str(root / "secret" / "a.txt")], [result([])], config=config)
     assert code == 1 and json.loads(out)["forbidden_dirs"] == ["secret"]
     code, _, _ = run(["count", "prod", "alpha", "--out", str(root / "raw" / "a.txt")], [result([hit()])], config=config)
-    assert code == 0                                                       # raw non e' piu' vietata in questa config
+    assert code == 0                                                       # raw is no longer forbidden in this config

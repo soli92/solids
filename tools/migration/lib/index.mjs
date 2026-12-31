@@ -1,4 +1,4 @@
-// index.mjs — Barrel del core della verifica di migrazione.
+// index.mjs — Barrel of the migration verification core.
 export * from './schema.mjs';
 export * from './paths.mjs';
 export * from './walk.mjs';

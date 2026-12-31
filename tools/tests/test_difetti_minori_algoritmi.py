@@ -30,12 +30,12 @@ def _load(name, path, stubs=None):
 
 # --- (a) percentile ---------------------------------------------------------
 
-def test_p85_stessa_definizione_nei_due_moduli():
+def test_p85_same_definition_in_both_modules():
     fm = _load("fleet_metrics", _TOOLS / "session-analysis" / "fleet-metrics.py")
     tv = _load("team_velocity_a11", _TOOLS / "analytics" / "team-velocity.py")
-    valori = list(range(1, 21))  # n=20
-    assert tv.percentile(valori, 85) == 17          # nearest-rank: ceil(20*0.85)=17
-    assert fm._p85(valori) == tv.percentile(valori, 85)
+    values = list(range(1, 21))  # n=20
+    assert tv.percentile(values, 85) == 17          # nearest-rank: ceil(20*0.85)=17
+    assert fm._p85(values) == tv.percentile(values, 85)
     for n in (1, 2, 7, 20, 100):
         v = [i * 3 for i in range(n)]
         assert fm._p85(v) == tv.percentile(v, 85)
@@ -44,7 +44,7 @@ def test_p85_stessa_definizione_nei_due_moduli():
 
 # --- (b) timestamp illeggibile ---------------------------------------------
 
-def test_timestamp_illeggibile_scartato_con_avviso(capsys):
+def test_unreadable_timestamp_discarded_with_warning(capsys):
     at = _load("analyze_timeline_a11", _TOOLS / "analytics" / "analyze-timeline.py")
     ev = [
         {"task_id": "T1", "ts": "2026-01-01T10:00:00Z", "state": "started", "actor_type": "agent"},
@@ -61,10 +61,10 @@ def test_timestamp_illeggibile_scartato_con_avviso(capsys):
 
 # --- (c) walk() con stack esplicito ----------------------------------------
 
-class _Nodo:
-    def __init__(self, tipo, figli=()):
-        self.type = tipo
-        self.children = list(figli)
+class _Node:
+    def __init__(self, kind, children_arg=()):
+        self.type = kind
+        self.children = list(children_arg)
 
 
 def _stub_tree_sitter():
@@ -79,29 +79,29 @@ def _chunk_module():
                  stubs=_stub_tree_sitter())
 
 
-def test_walk_albero_profondo_senza_recursion_error():
+def test_walk_deep_tree_without_recursion_error():
     cc = _chunk_module()
-    profondita = sys.getrecursionlimit() * 3
-    radice = foglia = _Nodo("module")
-    for _ in range(profondita):
-        nuovo = _Nodo("function_definition")
-        foglia.children.append(nuovo)
-        foglia = nuovo
-    visti = []
-    cc.walk_nodes(radice, lambda n: visti.append(n.type))
-    assert len(visti) == profondita + 1
-    assert visti[0] == "module"
+    depth = sys.getrecursionlimit() * 3
+    root_node = leaf = _Node("module")
+    for _ in range(depth):
+        new_node = _Node("function_definition")
+        leaf.children.append(new_node)
+        leaf = new_node
+    seen = []
+    cc.walk_nodes(root_node, lambda n: seen.append(n.type))
+    assert len(seen) == depth + 1
+    assert seen[0] == "module"
 
 
-def test_walk_ordine_preorder():
+def test_walk_order_preorder():
     cc = _chunk_module()
-    albero = _Nodo("a", [_Nodo("b", [_Nodo("d")]), _Nodo("c")])
-    visti = []
-    cc.walk_nodes(albero, lambda n: visti.append(n.type))
-    assert visti == ["a", "b", "d", "c"]
+    tree = _Node("a", [_Node("b", [_Node("d")]), _Node("c")])
+    seen = []
+    cc.walk_nodes(tree, lambda n: seen.append(n.type))
+    assert seen == ["a", "b", "d", "c"]
 
 
-def test_stato_non_scritto_se_il_parsing_fallisce(tmp_path, monkeypatch):
+def test_state_not_written_if_parsing_fails(tmp_path, monkeypatch):
     cc = _chunk_module()
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -121,5 +121,5 @@ def test_stato_non_scritto_se_il_parsing_fallisce(tmp_path, monkeypatch):
                                       "--output", str(tmp_path / "o.jsonl")])
     cc.main()
     import json
-    stato = json.loads((tmp_path / ".code-search" / "chunk-state" / "s.json").read_text())
-    assert "a.py" not in stato["files"]
+    state = json.loads((tmp_path / ".code-search" / "chunk-state" / "s.json").read_text())
+    assert "a.py" not in state["files"]

@@ -1,15 +1,15 @@
-"""voice/tests/test_wake_word_filter.py — Test filtro wake-word post-attivazione (TSK-338).
+"""voice/tests/test_wake_word_filter.py — Post-activation wake-word filter tests (TSK-338).
 
-Scenari:
-  1. Trascritto simile alla wake word → scartato (AC2)
-  2. Trascritto comando reale → inoltrato a runtime.submit (AC3)
-  3. Log DEBUG contiene testo scartato e distanza Levenshtein (AC4)
-  4. Correttezza di levenshtein() su tre casi limite (AC - funzione)
-  5. No-op quando _skip_next_utterance=False → inoltro normale (AC6)
+Scenarios:
+  1. Transcript similar to the wake word → discarded (AC2)
+  2. Transcript of a real command → forwarded to runtime.submit (AC3)
+  3. DEBUG log contains the discarded text and the Levenshtein distance (AC4)
+  4. Correctness of levenshtein() on three edge cases (AC - function)
+  5. No-op when _skip_next_utterance=False → normal forwarding (AC6)
 
 Framework: pytest + unittest.mock.AsyncMock / MagicMock.
-Non avvia hardware audio: test unitari sulla logica FSM in isolamento.
-Le dipendenze I/O (input da stdin, playback HW) vengono patched via asyncio.to_thread.
+Does not start audio hardware: unit tests of the FSM logic in isolation.
+The I/O dependencies (stdin input, HW playback) are patched via asyncio.to_thread.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from voice.vad.wake_word import levenshtein
 
 
 def _make_config(keyword: str = "prometeus", filter_threshold: int = 3) -> VoiceConfig:
-    """Config minimale PTT (no wake-word hardware, no barge-in) per i test."""
+    """Minimal PTT config (no wake-word hardware, no barge-in) for the tests."""
     cfg = VoiceConfig()
     cfg.wake_word.keyword = keyword
     cfg.wake_word.filter_threshold = filter_threshold
@@ -46,7 +46,7 @@ def _build_fsm(
     filter_threshold: int = 3,
 ) -> tuple[VoiceStateMachine, MagicMock, AsyncMock, MagicMock]:
     """
-    Istanzia VoiceStateMachine con tutte le dipendenze iniettate come mock.
+    Instantiate VoiceStateMachine with all the dependencies injected as mocks.
 
     Returns:
         (fsm, capture, stt, runtime)
@@ -84,16 +84,16 @@ def _build_fsm(
 
 
 async def _empty_async_gen(*args, **kwargs):
-    """Async generator vuoto: simula runtime.submit senza eventi TTS prodotti."""
+    """Empty async generator: simulates runtime.submit with no TTS events produced."""
     return
-    yield  # pragma: no cover — rende la funzione un async generator
+    yield  # pragma: no cover — makes the function an async generator
 
 
 def _put_audio_frame(q: _queue_module.Queue) -> None:
-    """Inserisce un frame audio sintetico nella queue (evita ramo 'nessun audio').
+    """Insert a synthetic audio frame into the queue (avoids the 'no audio' branch).
 
-    Shape (512, 1) float32, energia non-zero perché il VAD RMS gate
-    richiede un segnale > 0.
+    Shape (512, 1) float32, non-zero energy because the VAD RMS gate
+    requires a signal > 0.
     """
     frame = np.zeros((512, 1), dtype=np.float32)
     frame[0, 0] = 0.1
@@ -102,22 +102,22 @@ def _put_audio_frame(q: _queue_module.Queue) -> None:
 
 async def _run_once_patched(fsm: VoiceStateMachine, transcript: str) -> None:
     """
-    Esegue run_once() con patch minimali per evitare I/O bloccante e hardware.
+    Run run_once() with minimal patches to avoid blocking I/O and hardware.
 
-    Patch:
-      - asyncio.to_thread → no-op async (bypassa input() da stdin e playback HW)
-      - stt.transcribe → AsyncMock che restituisce `transcript`
+    Patches:
+      - asyncio.to_thread -> async no-op (bypasses input() from stdin and HW playback)
+      - stt.transcribe -> AsyncMock returning `transcript`
 
-    Il frame audio sintetico inserito nella queue prima della chiamata garantisce
-    che captured_frames non sia vuota e audio_bytes sia non-empty.
+    The synthetic audio frame inserted into the queue before the call guarantees
+    that captured_frames is not empty and audio_bytes is non-empty.
 
-    Il runtime.submit deve essere configurato prima di chiamare questa funzione.
+    runtime.submit must be configured before calling this function.
     """
     _put_audio_frame(fsm._capture.queue)
     fsm._stt.transcribe.return_value = transcript
 
     async def _noop_to_thread(func, *args, **kwargs):
-        """Sostituisce asyncio.to_thread: ritorna None senza eseguire il callable."""
+        """Replaces asyncio.to_thread: returns None without running the callable."""
         return None
 
     with patch("asyncio.to_thread", new=_noop_to_thread):
@@ -125,14 +125,14 @@ async def _run_once_patched(fsm: VoiceStateMachine, transcript: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Test 1 — Trascritto wake-word scartato (AC2)
+# Test 1 — Wake-word transcript discarded (AC2)
 # ---------------------------------------------------------------------------
 
 
-def test_wake_word_utterance_scartata():
+def test_wake_word_utterance_discarded():
     """
-    AC2: con _skip_next_utterance=True e trascritto == wake word (distanza 0 < threshold 3),
-    runtime.submit NON viene chiamato e il flag viene resettato a False.
+    AC2: with _skip_next_utterance=True and transcript == wake word (distance 0 < threshold 3),
+    runtime.submit is NOT called and the flag is reset to False.
     """
     fsm, _capture, _stt, runtime = _build_fsm()
 
@@ -145,19 +145,19 @@ def test_wake_word_utterance_scartata():
 
     runtime.submit.assert_not_called()
     assert fsm._skip_next_utterance is False, (
-        "_skip_next_utterance deve essere resettato a False dopo il filtro"
+        "_skip_next_utterance must be reset to False after the filter"
     )
 
 
 # ---------------------------------------------------------------------------
-# Test 2 — Trascritto comando reale inoltrato (AC3)
+# Test 2 — Real command transcript forwarded (AC3)
 # ---------------------------------------------------------------------------
 
 
-def test_comando_reale_inoltrato():
+def test_real_command_is_forwarded():
     """
-    AC3: con _skip_next_utterance=True ma trascritto distante (distanza >> threshold),
-    runtime.submit VIENE chiamato con il testo trascritto e il flag viene resettato.
+    AC3: with _skip_next_utterance=True but a distant transcript (distance >> threshold),
+    runtime.submit IS called with the transcribed text and the flag is reset.
     """
     fsm, _capture, _stt, runtime = _build_fsm()
     fsm._skip_next_utterance = True
@@ -174,13 +174,13 @@ def test_comando_reale_inoltrato():
     asyncio.run(_run_once_patched(fsm, "apri il kanban"))
 
     assert len(submit_calls) == 1, (
-        "runtime.submit deve essere chiamato esattamente una volta"
+        "runtime.submit must be called exactly once"
     )
     assert submit_calls[0][0] == "apri il kanban", (
-        "runtime.submit deve ricevere il testo trascritto originale"
+        "runtime.submit must receive the original transcribed text"
     )
     assert fsm._skip_next_utterance is False, (
-        "_skip_next_utterance deve essere resettato anche quando il testo è inoltrato"
+        "_skip_next_utterance must be reset also when the text is forwarded"
     )
 
 
@@ -189,13 +189,13 @@ def test_comando_reale_inoltrato():
 # ---------------------------------------------------------------------------
 
 
-def test_log_debug_distanza(caplog: pytest.LogCaptureFixture):
+def test_debug_log_distance(caplog: pytest.LogCaptureFixture):
     """
-    AC4: quando il trascritto viene scartato, il log DEBUG riporta il testo
-    scartato e il valore di distanza Levenshtein calcolato.
+    AC4: when the transcript is discarded, the DEBUG log reports the discarded
+    text and the computed Levenshtein distance value.
 
-    Il logger atteso è 'voice.core.state_machine' (log = logging.getLogger(__name__)).
-    Il messaggio atteso è: "Wake-word utterance scartata: 'prometeus' (distanza Levenshtein=0)"
+    The expected logger is 'voice.core.state_machine' (log = logging.getLogger(__name__)).
+    The expected message is: "Wake-word utterance discarded: 'prometeus' (Levenshtein distance=0)"
     """
     fsm, _capture, _stt, runtime = _build_fsm()
     fsm._skip_next_utterance = True
@@ -205,24 +205,24 @@ def test_log_debug_distanza(caplog: pytest.LogCaptureFixture):
         asyncio.run(_run_once_patched(fsm, "prometeus"))
 
     assert "prometeus" in caplog.text, (
-        "Il log DEBUG deve contenere il testo scartato ('prometeus')"
+        "The DEBUG log must contain the discarded text ('prometeus')"
     )
-    assert "Levenshtein=0" in caplog.text, (
-        "Il log DEBUG deve contenere la distanza calcolata (0 per stringa identica)"
+    assert "distance=0" in caplog.text, (
+        "The DEBUG log must contain the computed distance (0 for an identical string)"
     )
 
 
 # ---------------------------------------------------------------------------
-# Test 4 — Correttezza levenshtein()
+# Test 4 — levenshtein() correctness
 # ---------------------------------------------------------------------------
 
 
-def test_levenshtein_correttezza():
+def test_levenshtein_correctness():
     """
-    Verifica la correttezza di levenshtein() per i tre casi documentati nel DoD di TSK-336:
-      - stringa identica → distanza 0
-      - un carattere aggiunto ('prometheus' vs 'prometeus') → distanza 1
-      - testo completamente diverso → distanza > threshold (3)
+    Verifies the correctness of levenshtein() for the three cases documented in the DoD of TSK-336:
+      - identical string -> distance 0
+      - one added character ('prometheus' vs 'prometeus') -> distance 1
+      - completely different text -> distance > threshold (3)
     """
     assert levenshtein("prometeus", "prometeus") == 0
     assert levenshtein("prometeus", "prometheus") == 1
@@ -230,15 +230,15 @@ def test_levenshtein_correttezza():
 
 
 # ---------------------------------------------------------------------------
-# Test 5 — No-op senza wake word (AC6)
+# Test 5 — No-op without wake word (AC6)
 # ---------------------------------------------------------------------------
 
 
-def test_no_op_senza_wake_word():
+def test_no_op_without_wake_word():
     """
-    AC6: quando _skip_next_utterance=False (default, nessuna attivazione wake word),
-    il filtro è un no-op trasparente: runtime.submit viene chiamato normalmente
-    per qualsiasi testo, indipendentemente dalla distanza dalla wake word.
+    AC6: when _skip_next_utterance=False (default, no wake word activation),
+    the filter is a transparent no-op: runtime.submit is called normally
+    for any text, regardless of the distance from the wake word.
     """
     fsm, _capture, _stt, runtime = _build_fsm()
 
@@ -257,6 +257,6 @@ def test_no_op_senza_wake_word():
     asyncio.run(_run_once_patched(fsm, "qualsiasi comando"))
 
     assert len(submit_calls) == 1, (
-        "runtime.submit deve essere chiamato anche senza attivazione wake word"
+        "runtime.submit must be called even without wake word activation"
     )
     assert submit_calls[0][0] == "qualsiasi comando"

@@ -60,8 +60,8 @@ def test_overwrite_changed_refreshes(mini_factory: Path):
     assert filecmp.cmp(custom, canon, shallow=False)
 
 
-def test_dev_agent_fuori_routing_non_creati(mini_factory: Path):
-    """EP-119 TSK-1177: un `<layer>-dev.mdc` assente si crea solo con routing agent (Check 4c)."""
+def test_dev_agents_outside_routing_not_created(mini_factory: Path):
+    """EP-119 TSK-1177: an absent `<layer>-dev.mdc` is created only with routing agent (Check 4c)."""
     cfg = mini_factory / "factory.config.yaml"
     cfg.write_text(cfg.read_text(encoding="utf-8")
                    + "routing:\n  be: agent\n  fe: human\n  db: human\n  qa: human\n", encoding="utf-8")
@@ -74,8 +74,8 @@ def test_dev_agent_fuori_routing_non_creati(mini_factory: Path):
     assert "SKIP (routing non agent" in r.stdout
 
 
-def test_dev_agent_gia_presente_resta(mini_factory: Path):
-    """Un dev-agent che la derivata ha gia' non si tocca: il filtro vale solo per i file nuovi."""
+def test_existing_dev_agent_stays(mini_factory: Path):
+    """A dev-agent that the derived factory already has is not touched: the filter applies only to new files."""
     cfg = mini_factory / "factory.config.yaml"
     cfg.write_text(cfg.read_text(encoding="utf-8") + "routing:\n  fe: human\n", encoding="utf-8")
     rules = mini_factory / ".cursor/rules"

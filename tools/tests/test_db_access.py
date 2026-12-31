@@ -1,9 +1,9 @@
 """
-Test di tools/db/db_access.py.
+Tests of tools/db/db_access.py.
 
-Nessun database reale: `_connect` e' sostituita da una connessione finta che registra le
-istruzioni, risponde con rowcount configurabili e puo' sollevare errori con SQLSTATE.
-La factory di prova (config, registro, .env) vive in tmp_path.
+No real database: `_connect` is replaced by a fake connection that records the
+statements, answers with configurable rowcounts and can raise errors with SQLSTATE.
+The test factory (config, registry, .env) lives in tmp_path.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ environments:
       app: {host: h, dbname: app, schemas: [public]}
 """
 
-# Valore finto, composto a runtime: nessun segreto nel sorgente (scanner di segreti).
+# Fake value, built at runtime: no secret in the source (secrets scanner).
 _FAKE_PWD = "".join(["s3cr", "#et^<>"])
 
 ENV = f"""# commento
@@ -147,13 +147,13 @@ def fake(monkeypatch):
 
 
 def plan(total_cost: float = 10.0, plan_rows: float = 5.0, as_text: bool = False):
-    """Risposta di `EXPLAIN (FORMAT JSON)`: una riga con una colonna che contiene il piano."""
+    """Answer of `EXPLAIN (FORMAT JSON)`: one row with a column that contains the plan."""
     doc = [{"Plan": {"Node Type": "Seq Scan", "Total Cost": total_cost, "Plan Rows": plan_rows}}]
     return ([(json.dumps(doc) if as_text else doc,)], -1)
 
 
 def _with_plan(inner, total_cost: float = 10.0, plan_rows: float = 5.0):
-    """Comportamento del DB finto: EXPLAIN risponde con il piano, il resto con `inner`."""
+    """Behavior of the fake DB: EXPLAIN answers with the plan, everything else with `inner`."""
     return lambda sql: plan(total_cost, plan_rows) if sql.startswith("EXPLAIN") else inner(sql)
 
 
@@ -355,7 +355,7 @@ def test_commit_happy_path_writes_audit_and_is_not_repeatable(factory, fake, cap
         encoding="utf-8").splitlines()
     entry = json.loads(lines[-1])
     assert entry["statements"] == [{"keyword": "UPDATE", "rowcount": 3}] and entry["sql"] == SQL_W
-    # idempotenza: lo stesso token non si riusa
+    # idempotence: the same token is not reused
     code, out = run(factory, "write", "test", "app", "--sql", SQL_W, "--commit", "--token", token,
                     capsys=capsys)
     assert code == 4 and out["error"] == "no_pending_dry_run"
@@ -385,7 +385,7 @@ def test_commit_expired_dry_run(factory, fake, capsys):
 
 
 def test_protected_commit_needs_confirm_env_and_audit_omits_sql(factory, fake, capsys):
-    # ambiente protetto ma scrivibile (prod e' in sola lettura di default: qui lo si toglie apposta)
+    # protected but writable environment (prod is read-only by default: here it is removed on purpose)
     (factory / "factory.config.yaml").write_text(
         "db_access:\n  enabled: true\n  protected_envs: [prod]\n  read_only_envs: []\n  write:\n    enabled: true\n", encoding="utf-8")
     token = _dry_run(factory, capsys, env="prod")["token"]
@@ -489,7 +489,7 @@ def test_write_path_blocks_dblink_but_allows_nextval(factory, fake, capsys):
     assert code == 0
 
 
-# --- credenziali solo dal .env, registro a piu' host e driver psycopg2 ----------
+# --- credentials only from the .env, multi-host registry and psycopg2 driver ----------
 
 REGISTRY_MULTI = """
 version: 1
@@ -528,7 +528,7 @@ def factory_multi(factory):
 
 
 def test_credentials_come_only_from_the_env_file(factory_multi, fake, capsys):
-    # Nessun ripiego fuori dal .env (niente credenziale generica di Windows o altro).
+    # No fallback outside the .env (no generic Windows credential or other).
     assert not hasattr(dba, "read_windows_credential")
     reg = dba.load_registry(factory_multi, dba.load_config(factory_multi))
     res = dba.resolve_target(reg, {}, "prod", "warehouse")
@@ -657,7 +657,7 @@ def test_example_registry_is_consistent():
 
 
 def test_application_name_default_has_no_factory_or_ai_term():
-    # Il nome della sessione lo vede il server (pg_stat_activity): deve restare neutro.
+    # The session name is seen by the server (pg_stat_activity): it must stay neutral.
     import re as _re
     name = dba.DEFAULTS["application_name"]
     assert not _re.search(r"factory|claude|anthropic|\bai\b|agent|llm", name, _re.I), name
@@ -816,7 +816,7 @@ def test_accept_cost_runs_once_and_is_audited_without_secrets(factory, fake, cap
     assert entry["event"] == "cost_gate_accepted" and entry["env"] == "prod" and entry["sql_sha256"]
     assert "sql" not in entry and "select * from big" not in json.dumps(entry)
     assert "password" not in json.dumps(entry) and '"pp"' not in json.dumps(entry)
-    # la conferma non resta valida: una nuova esecuzione senza l'opzione e' di nuovo bloccata
+    # the confirmation does not stay valid: a new run without the option is blocked again
     code, out = run(factory, *argv, capsys=capsys)
     assert code == 4 and out["error"] == "cost_gate"
     assert len(audit.read_text(encoding="utf-8").splitlines()) == 1
@@ -965,9 +965,9 @@ def test_default_env_file_and_registry_are_neutral():
 
 # --- EP-108 US-421: segreti mascherati nell'output ------------------------------------------------
 
-# JWT sintetico costruito a runtime: il letterale nel sorgente sarebbe un finding di gitleaks (4bj).
+# Synthetic JWT built at runtime: the literal in the source would be a gitleaks finding (4bj).
 _JWT = ".".join(["ey" + "JhbGciOiJIUzI1NiJ9", "ey" + "JzdWIiOiJ1c2VyIn0", "firmaFinta123"])
-_RIGHE = [
+_ROWS = [
     ["postgresql://app:S3cr3tPw@db:5432/x", "redis://:pw123@cache:6379"],
     ["Authorization: Bearer abcdefghijklmnop", "Basic dXNlcjpwYXNzd29yZA=="],
     [_JWT, "password=Hunter2!"],
@@ -978,46 +978,46 @@ _RIGHE = [
 
 def _payload():
     return {"ok": True, "target": {"env": "test", "target": "t"},
-            "results": [{"statement": 1, "columns": ["a", "b"], "rows": [list(r) for r in _RIGHE]}]}
+            "results": [{"statement": 1, "columns": ["a", "b"], "rows": [list(r) for r in _ROWS]}]}
 
 
-def test_safe_payload_maschera_i_segreti_e_lascia_i_valori_innocui():
+def test_safe_payload_masks_the_secrets_and_leaves_harmless_values():
     """US-421 AC2: JWT, Bearer/Basic, password in connection string e `password=`, token opachi."""
     out = json.dumps(dba._safe_payload(_payload()))
-    for segreto in ("S3cr3tPw", "pw123", "abcdefghijklmnop", "dXNlcjpwYXNzd29yZA==", _JWT,
+    for secret in ("S3cr3tPw", "pw123", "abcdefghijklmnop", "dXNlcjpwYXNzd29yZA==", _JWT,
                     "Hunter2!", "aB3dE5fG7hJ9kL1mN3pQ5rS"):
-        assert segreto not in out, segreto
-    for innocuo in ("3f2b1c4e-1a2b-4c3d-9e8f-001122334455", "http://host:8080/path", "42",
+        assert secret not in out, secret
+    for harmless in ("3f2b1c4e-1a2b-4c3d-9e8f-001122334455", "http://host:8080/path", "42",
                     "postgresql://app:<SECRET>@db"):
-        assert innocuo in out, innocuo
+        assert harmless in out, harmless
 
 
-def test_safe_payload_dichiara_il_mascheramento_in_testa():
-    """US-421 AC4: il mascheramento e' dichiarato nell'output, come in log_access."""
+def test_safe_payload_declares_the_masking_at_the_top():
+    """US-421 AC4: the masking is declared in the output, as in log_access."""
     out = dba._safe_payload(_payload())
     assert list(out)[0] == "mascheramento" and "dati personali NON mascherati" in out["mascheramento"]
 
 
-def test_safe_non_modifica_il_payload_originale():
+def test_safe_does_not_modify_the_original_payload():
     p = _payload()
     dba._safe_payload(p)
     assert p["results"][0]["rows"][0][0] == "postgresql://app:S3cr3tPw@db:5432/x"
 
 
-def test_emit_maschera_stdout_e_file(tmp_path, capsys):
-    """US-421 AC2 in ogni formato di uscita: stdout e file di output."""
+def test_emit_masks_stdout_and_file(tmp_path, capsys):
+    """US-421 AC2 in every output format: stdout and output file."""
     dba.emit(_payload(), protected=False, out_path=None)
     stdout = capsys.readouterr().out
     assert "S3cr3tPw" not in stdout and '"mascheramento"' in stdout
     f = tmp_path / "out.json"
     dba.emit(_payload(), protected=False, out_path=f)
     capsys.readouterr()
-    testo = f.read_text(encoding="utf-8")
-    assert "S3cr3tPw" not in testo and _JWT not in testo and '"mascheramento"' in testo
+    text = f.read_text(encoding="utf-8")
+    assert "S3cr3tPw" not in text and _JWT not in text and '"mascheramento"' in text
 
 
-def test_un_solo_insieme_di_pattern_per_log_e_db():
-    """US-421 AC1: tools/db non definisce regex di segreti proprie, usa log_mask."""
-    sorgente = (_REPO_ROOT / "tools" / "db" / "db_access.py").read_text(encoding="utf-8")
-    assert "log_mask.mask_secrets" in sorgente
-    assert not re.search(r"(JWT|BEARER|TOKEN|SECRET|PASSWORD)\w*_RE\s*=", sorgente)
+def test_a_single_pattern_set_for_log_and_db():
+    """US-421 AC1: tools/db defines no secret regexes of its own, it uses log_mask."""
+    source = (_REPO_ROOT / "tools" / "db" / "db_access.py").read_text(encoding="utf-8")
+    assert "log_mask.mask_secrets" in source
+    assert not re.search(r"(JWT|BEARER|TOKEN|SECRET|PASSWORD)\w*_RE\s*=", source)

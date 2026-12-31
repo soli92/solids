@@ -44,8 +44,8 @@ class SileroVAD(VADBase):
     ) -> None:
         if sample_rate not in self.SUPPORTED_SAMPLE_RATES:
             raise ValueError(
-                f"SileroVAD supporta solo sample_rate in {self.SUPPORTED_SAMPLE_RATES}, "
-                f"ricevuto: {sample_rate}"
+                f"SileroVAD only supports sample_rate in {self.SUPPORTED_SAMPLE_RATES}, "
+                f"got: {sample_rate}"
             )
         self.threshold = threshold
         self.sample_rate = sample_rate
@@ -86,9 +86,9 @@ class SileroVAD(VADBase):
             import torch  # noqa: PLC0415
         except ImportError as exc:
             raise ImportError(
-                "torch non e' installato. Per abilitare SileroVAD esegui:\n"
+                "torch is not installed. To enable SileroVAD run:\n"
                 "    pip install -e '.[voice]'\n"
-                "oppure installa torch separatamente: pip install torch"
+                "or install torch separately: pip install torch"
             ) from exc
 
         self._torch = torch
@@ -128,9 +128,9 @@ class SileroVAD(VADBase):
                     _ssl._create_default_https_context = _orig_ctx
         except Exception as exc:
             raise RuntimeError(
-                f"Impossibile caricare il modello Silero VAD da '{repo}'. "
-                "Verifica la connessione a internet o usa il path locale. "
-                f"Errore originale: {exc}"
+                f"Unable to load the Silero VAD model from '{repo}'. "
+                "Check the internet connection or use the local path. "
+                f"Original error: {exc}"
             ) from exc
 
         self._model = model
@@ -157,8 +157,8 @@ class SileroVAD(VADBase):
         """
         if samplerate != self.sample_rate:
             raise ValueError(
-                f"SileroVAD configurato per {self.sample_rate} Hz, "
-                f"ricevuto frame a {samplerate} Hz."
+                f"SileroVAD configured for {self.sample_rate} Hz, "
+                f"got a frame at {samplerate} Hz."
             )
 
         # Lazy model load on first use

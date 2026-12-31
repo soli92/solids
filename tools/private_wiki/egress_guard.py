@@ -63,10 +63,10 @@ from private_wiki import signatures as sigmod  # noqa: E402
 OFF = "OFF"
 PASS = "PASS"
 FAIL = "FAIL"
-VUOTO = sigmod.VUOTO
+EMPTY = sigmod.EMPTY
 NON_VERIFICABILE = sigmod.NON_VERIFICABILE
 CONFIG_ERROR = "CONFIG_ERROR"
-EXIT_CODES = {OFF: 0, PASS: 0, VUOTO: 0, FAIL: 1, CONFIG_ERROR: 2, NON_VERIFICABILE: 3}
+EXIT_CODES = {OFF: 0, PASS: 0, EMPTY: 0, FAIL: 1, CONFIG_ERROR: 2, NON_VERIFICABILE: 3}
 
 TAG = "[private_wiki]"
 MAX_LISTED = 50
@@ -223,8 +223,8 @@ def evaluate(root: Path) -> Result:
         return Result(CONFIG_ERROR, reason=str(exc), mode=mode)
     if sig.outcome == sigmod.NON_VERIFICABILE:
         return Result(NON_VERIFICABILE, reason=sig.reason, mode=mode)
-    if sig.outcome == sigmod.VUOTO:
-        return Result(VUOTO, reason=sig.reason, mode=mode)
+    if sig.outcome == sigmod.EMPTY:
+        return Result(EMPTY, reason=sig.reason, mode=mode)
     try:
         hits, files = scan(root, sig.terms)
     except GitError as exc:
@@ -253,7 +253,7 @@ def report(res: Result, hook: bool) -> Tuple[List[str], bool]:
         return [f"{TAG} errore di config: {res.reason}.",
                 f"{TAG} Commit rifiutato (fail-closed): con il blocco malformato non si sa se la wiki "
                 "privata e' accesa. Verifica: python3 tools/private_wiki/config.py"], hook
-    if res.outcome == VUOTO:
+    if res.outcome == EMPTY:
         return [f"{TAG} WARN: {res.reason}; nessuna verifica di contenuto, commit ammesso."], False
     if res.outcome == PASS:
         return [f"{TAG} PASS: nessuna delle {res.signatures} firme nei {res.files} file in stage."], False

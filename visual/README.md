@@ -77,8 +77,12 @@ Sono verificate da test, non solo dichiarate (`tests/visual/`).
 Solo loopback. Letture (GET): `/api/state`, `/api/identity`, `/api/eventi` (SSE),
 `/api/stato-dati`, `/api/fatti`, `/api/grafo/mappa`,
 `/api/grafo/ricerca`, `/api/grafo/citazioni`, `/api/grafo/nodo` e `/api/grafo/cerca` (instradate in `server.py`), `/healthz`, `/coordinamento/vista`, `/api/rilievi` (i candidati
-della review vocale, `api/findings.py`). Scritture (POST): verso il runtime o il ciclo di vita della
-voce, `/api/invia`, `/api/rispondi`, `/api/voce`; e `/api/rilievi/azione`, la direttiva sul candidato
+della review vocale, `api/findings.py`), `/api/console` (la console degli agenti, EP-134: eventi del turno, azioni
+della sessione che lo esegue, sub-agenti ed eventi recenti in un solo flusso, `api/console.py`), `/api/chat` (il filo
+della conversazione con la factory, EP-134, in memoria, `api/chat.py`). Scritture (POST): verso il runtime o il ciclo di vita della
+voce, `/api/invia`, `/api/rispondi`, `/api/voce`; `/api/chat` (un messaggio: un turno della stessa coda dei comandi,
+con le stesse risposte di `/api/invia`), `/api/chat/ferma` (ferma un messaggio in coda o in corso) e `/api/chat/nuovo`
+(filo nuovo); nessuna di queste scrive file; e `/api/rilievi/azione`, la direttiva sul candidato
 (conferma, riclassifica, scarta), eseguita dalla plancia dal punto unico di scrittura di ADR-EP121-001. L'elenco autorevole e' il dizionario
 `ROUTES_GET`/`ROUTES_POST` di ogni modulo in `api/`.
 

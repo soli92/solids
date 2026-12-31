@@ -1,31 +1,31 @@
 """
-voice/audio/aec.py — AECProcessor: interfaccia astratta + implementazioni concrete.
+voice/audio/aec.py — AECProcessor: abstract interface + concrete implementations.
 
-Posizione nella catena:  cattura → AEC → VAD → ...  (US-147 AC5)
+Position in the chain:  capture → AEC → VAD → ...  (US-147 AC5)
 
-Architettura (US-147 Note Tecniche §Implementazioni):
-    AEC (echo cancellation) != riduzione rumore.
-    L'AEC vero richiede la reference far-end (i frame TTS in playback) per
-    sottrarre l'eco correlata dal segnale microfono. La riduzione rumore
-    (NoiseReduceProcessor) non ha reference far-end: da sola non cancella
-    l'eco correlata al TTS — e' solo un pre-filtro complementare o fallback
-    degradato.
+Architecture (US-147 Technical Notes, implementations):
+    AEC (echo cancellation) != noise reduction.
+    A real AEC needs the far-end reference (the TTS frames being played) to
+    subtract the correlated echo from the microphone signal. Noise reduction
+    (NoiseReduceProcessor) has no far-end reference: on its own it does not cancel
+    the echo correlated with the TTS; it is only a complementary pre-filter or a
+    degraded fallback.
 
-    | Classe                | Reference far-end | Cosa rimuove                  |
+    | Class                 | Far-end reference | What it removes               |
     |-----------------------|-------------------|-------------------------------|
-    | WebRTCAPMProcessor    | Si'               | eco correlata al TTS          |
-    | SpeexDSPProcessor     | Si'               | eco correlata al TTS (lite)   |
-    | NoiseReduceProcessor  | No                | rumore ambientale stazionario |
-    | NoOpProcessor         | —                 | pass-through puro             |
+    | WebRTCAPMProcessor    | Yes               | echo correlated with the TTS  |
+    | SpeexDSPProcessor     | Yes               | echo correlated with the TTS (lite) |
+    | NoiseReduceProcessor  | No                | stationary ambient noise      |
+    | NoOpProcessor         | —                 | pure pass-through             |
 
-Degradazione graceful (US-147 AC3, AC4):
-    Se aec.enabled=False → NoOpProcessor (nessun import, zero overhead).
-    Se aec.enabled=True ma il provider non e' installabile:
-        webrtc-apm → speexdsp → noisereduce (solo noise) → NoOp + WARNING cuffie.
+Graceful degradation (US-147 AC3, AC4):
+    If aec.enabled=False → NoOpProcessor (no import, zero overhead).
+    If aec.enabled=True but the provider cannot be installed:
+        webrtc-apm → speexdsp → noisereduce (noise only) → NoOp + headphones WARNING.
 
 Frame format:
     mic_frame / reference_frame: numpy float32, shape (N,) — mono 1D.
-    Il chiamante e' responsabile di flatten da (N, 1) a (N,) se necessario
+    The caller is responsible for flattening (N, 1) to (N,) if needed
     (cf. voice/audio/capture.py: indata shape = (blocksize, channels)).
 
 Uso:
@@ -46,25 +46,25 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-# Frequenza di campionamento attesa (coerente con AudioCapture default)
+# Expected sampling rate (consistent with the AudioCapture default)
 _DEFAULT_SAMPLE_RATE: int = 16_000
 
 
 # ---------------------------------------------------------------------------
-# Interfaccia astratta
+# Abstract interface
 # ---------------------------------------------------------------------------
 
 class AECProcessor(ABC):
     """
-    Interfaccia astratta per l'Acoustic Echo Cancellation.
+    Abstract interface for Acoustic Echo Cancellation.
 
-    Filtra l'eco acustica dall'audio catturato dal microfono (near-end)
-    usando il segnale TTS in riproduzione (far-end reference) quando disponibile.
+    Filters the acoustic echo out of the audio captured by the microphone (near-end)
+    using the TTS signal being played (far-end reference) when available.
 
-    Le implementazioni concrete sono responsabili di:
-    - effettuare gli import lazy delle librerie di terze parti;
-    - gestire il proprio stato interno (reinizializzabile via reset());
-    - mantenere la stessa shape in input/output: (N,) float32.
+    Concrete implementations are responsible for:
+    - lazily importing third-party libraries;
+    - managing their own internal state (resettable via reset());
+    - keeping the same shape on input/output: (N,) float32.
     """
 
     @abstractmethod
@@ -74,42 +74,42 @@ class AECProcessor(ABC):
         reference_frame: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         """
-        Filtra l'eco dal frame del microfono.
+        Filter the echo out of the microphone frame.
 
         Args:
-            mic_frame:       PCM float32, shape (N,) — segnale near-end (microfono).
-            reference_frame: PCM float32, shape (N,) — segnale far-end (TTS in
-                             playback); None se non disponibile. Le implementazioni
-                             AEC vere (WebRTC, Speex) richiedono questa reference
-                             per cancellare l'eco correlata al TTS.
+            mic_frame:       PCM float32, shape (N,) — near-end signal (microphone).
+            reference_frame: PCM float32, shape (N,) — far-end signal (TTS being
+                             played); None if unavailable. Real AEC implementations
+                             (WebRTC, Speex) need this reference to cancel the
+                             echo correlated with the TTS.
 
         Returns:
-            PCM float32, shape (N,) — frame filtrato (echo-canceled o pass-through).
+            PCM float32, shape (N,) — filtered frame (echo-cancelled or pass-through).
         """
         ...
 
     @abstractmethod
     def reset(self) -> None:
         """
-        Reinizializza lo stato interno del processore.
+        Reinitialise the internal state of the processor.
 
-        Da chiamare tra sessioni vocali distinte o dopo pause prolungate
-        per evitare che lo stato AEC residuo contamini i frame successivi.
+        Call it between distinct voice sessions or after long pauses so that
+        leftover AEC state does not contaminate the following frames.
         """
         ...
 
 
 # ---------------------------------------------------------------------------
-# NoOpProcessor — pass-through puro (default quando aec.enabled: false)
+# NoOpProcessor — pure pass-through (default when aec.enabled: false)
 # ---------------------------------------------------------------------------
 
 class NoOpProcessor(AECProcessor):
     """
-    Pass-through puro: restituisce mic_frame invariato.
+    Pure pass-through: returns mic_frame unchanged.
 
-    Zero import, zero overhead. Utilizzato di default quando aec.enabled=False
-    (US-147 AC3) o come ultimo fallback della cascata graceful (AC4).
-    Con cuffie questo e' il comportamento corretto (canali fisicamente separati).
+    Zero imports, zero overhead. Used by default when aec.enabled=False
+    (US-147 AC3) or as the last fallback of the graceful cascade (AC4).
+    With headphones this is the correct behaviour (physically separate channels).
     """
 
     def process(
@@ -120,28 +120,28 @@ class NoOpProcessor(AECProcessor):
         return mic_frame
 
     def reset(self) -> None:
-        pass  # nessuno stato interno
+        pass  # no internal state
 
 
 # ---------------------------------------------------------------------------
-# WebRTCAPMProcessor — provider primario (webrtc-apm)
+# WebRTCAPMProcessor — primary provider (webrtc-apm)
 # ---------------------------------------------------------------------------
 
 class WebRTCAPMProcessor(AECProcessor):
     """
-    AEC tramite WebRTC Audio Processing Module (APM).
+    AEC through the WebRTC Audio Processing Module (APM).
 
-    Usa il binding Python del WebRTC APM per la cancellazione dell'eco.
-    Richiede la reference far-end (i frame TTS in playback) per la correlazione.
+    Uses the Python binding of the WebRTC APM for echo cancellation.
+    It needs the far-end reference (the TTS frames being played) for correlation.
 
-    NOTA INSTALLAZIONE: il binding webrtc_audio_processing non e' su PyPI come
-    pacchetto standard. Installazione tramite wheel precompilata o build da
-    sorgente (documentata nel runbook voice-channel-installation.md §Fase4).
-    Se non installato, questo costruttore solleva ImportError con messaggio chiaro.
+    INSTALLATION NOTE: the webrtc_audio_processing binding is not on PyPI as a
+    standard package. Install through a prebuilt wheel or build from
+    source (documented in the runbook voice-channel-installation.md, Phase 4).
+    If it is not installed, this constructor raises ImportError with a clear message.
 
-    Parametri:
-        sample_rate: frequenza di campionamento (default 16000 Hz).
-        frame_size:  dimensione frame in campioni (default 160 = 10 ms @ 16kHz).
+    Parameters:
+        sample_rate: sampling rate (default 16000 Hz).
+        frame_size:  frame size in samples (default 160 = 10 ms @ 16kHz).
     """
 
     def __init__(
@@ -149,15 +149,15 @@ class WebRTCAPMProcessor(AECProcessor):
         sample_rate: int = _DEFAULT_SAMPLE_RATE,
         frame_size: int = 160,
     ) -> None:
-        # Import lazy — non importare a livello di modulo (US-147 AC3).
+        # Lazy import: do not import at module level (US-147 AC3).
         try:
             import webrtc_audio_processing as webrtc_apm  # noqa: PLC0415
             self._webrtc_apm = webrtc_apm
         except ImportError as exc:
             raise ImportError(
-                "WebRTC APM non installato. Usa cuffie o installa il binding. "
-                "Vedi runbook voice-channel-installation.md §'Fase 4 (opzionale): "
-                "AEC per altoparlanti' per le istruzioni di installazione."
+                "WebRTC APM is not installed. Use headphones or install the binding. "
+                "See the runbook voice-channel-installation.md, section 'Phase 4 (optional): "
+                "AEC for speakers' for the installation instructions."
             ) from exc
 
         self._sample_rate = sample_rate
@@ -165,25 +165,25 @@ class WebRTCAPMProcessor(AECProcessor):
         self._apm = self._build_apm()
 
     def _build_apm(self) -> object:
-        """Costruisce e configura l'istanza APM con AEC attivo."""
+        """Build and configure the APM instance with AEC enabled."""
         try:
             apm = self._webrtc_apm.AudioProcessingModule()
-            # Abilita AEC (echo cancellation)
+            # Enable AEC (echo cancellation)
             if hasattr(apm, "enable_echo_cancellation"):
                 apm.enable_echo_cancellation(True)
             elif hasattr(apm, "set_config"):
-                # API alternativa presente in alcune versioni del binding
+                # Alternative API present in some versions of the binding
                 cfg = self._webrtc_apm.Config()
                 if hasattr(cfg, "echo_canceller"):
                     cfg.echo_canceller.enabled = True
                 apm.set_config(cfg)
             return apm
         except Exception as exc:  # noqa: BLE001
-            # Se l'istanza APM non supporta AEC, logga WARNING e usa pass-through.
+            # If the APM instance does not support AEC, log a WARNING and pass through.
             logger.warning(
-                "WebRTC APM installato ma AEC non supportato dall'API disponibile. "
-                "Il processore agira' come pass-through. "
-                "Dettaglio: %s", exc
+                "WebRTC APM is installed but AEC is not supported by the available API. "
+                "The processor will act as a pass-through. "
+                "Detail: %s", exc
             )
             return None
 
@@ -193,23 +193,23 @@ class WebRTCAPMProcessor(AECProcessor):
         reference_frame: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         if self._apm is None:
-            # APM non funzionante — pass-through (gia' loggato nel costruttore)
+            # APM not working: pass-through (already logged in the constructor)
             return mic_frame
 
         if reference_frame is None:
-            # Senza reference far-end l'AEC non puo' operare: pass-through.
+            # Without a far-end reference the AEC cannot operate: pass-through.
             logger.debug(
                 "WebRTCAPMProcessor.process: reference_frame=None, pass-through."
             )
             return mic_frame
 
         try:
-            # Converti in int16 PCM per l'API WebRTC APM (attesa da molte versioni
-            # del binding come int16 linear PCM).
+            # Convert to int16 PCM for the WebRTC APM API (expected by many versions
+            # of the binding as int16 linear PCM).
             mic_i16 = (np.clip(mic_frame, -1.0, 1.0) * 32767).astype(np.int16)
             ref_i16 = (np.clip(reference_frame, -1.0, 1.0) * 32767).astype(np.int16)
 
-            # Processa in chunk da frame_size se il frame e' piu' lungo.
+            # Process in chunks of frame_size if the frame is longer.
             if len(mic_i16) <= self._frame_size:
                 mic_chunks = [mic_i16]
                 ref_chunks = [ref_i16]
@@ -225,7 +225,7 @@ class WebRTCAPMProcessor(AECProcessor):
 
             out_chunks = []
             for m_chunk, r_chunk in zip(mic_chunks, ref_chunks):
-                # Imbottisci l'ultimo chunk se non multiplo di frame_size
+                # Pad the last chunk if it is not a multiple of frame_size
                 if len(m_chunk) < self._frame_size:
                     pad = self._frame_size - len(m_chunk)
                     m_chunk = np.pad(m_chunk, (0, pad))
@@ -236,57 +236,57 @@ class WebRTCAPMProcessor(AECProcessor):
                     if hasattr(self._apm, "set_stream_delay_ms"):
                         self._apm.set_stream_delay_ms(0)
                     out_chunk = self._apm.process_capture_frame(m_chunk, r_chunk)
-                # API 2: process con signature (mic, ref) — versioni alternative
+                # API 2: process with signature (mic, ref), alternative versions
                 elif hasattr(self._apm, "process"):
                     out_chunk = self._apm.process(m_chunk, r_chunk)
                 else:
-                    # API non riconosciuta: pass-through del chunk
+                    # Unrecognised API: pass the chunk through
                     out_chunk = m_chunk
 
                 out_chunks.append(out_chunk)
 
-            # Riassembla e converti in float32
+            # Reassemble and convert to float32
             out_i16 = np.concatenate(out_chunks)[: len(mic_frame)]
             return out_i16.astype(np.float32) / 32767.0
 
         except Exception as exc:  # noqa: BLE001
             logger.warning(
-                "WebRTCAPMProcessor.process: errore durante l'elaborazione (%s). "
-                "Pass-through per questo frame.", exc
+                "WebRTCAPMProcessor.process: error while processing (%s). "
+                "Pass-through for this frame.", exc
             )
             return mic_frame
 
     def reset(self) -> None:
-        """Reinizializza l'APM per una nuova sessione."""
+        """Reinitialise the APM for a new session."""
         if self._apm is not None:
             try:
                 if hasattr(self._apm, "initialize"):
                     self._apm.initialize()
             except Exception as exc:  # noqa: BLE001
                 logger.debug("WebRTCAPMProcessor.reset: %s", exc)
-            # Ricostruisce l'istanza in caso di errore o reset non supportato
+            # Rebuild the instance on error or when reset is not supported
             self._apm = self._build_apm()
 
 
 # ---------------------------------------------------------------------------
-# SpeexDSPProcessor — alternativa leggera (speexdsp)
+# SpeexDSPProcessor — lightweight alternative (speexdsp)
 # ---------------------------------------------------------------------------
 
 class SpeexDSPProcessor(AECProcessor):
     """
-    AEC tramite SpeexDSP EchoCanceller.
+    AEC through the SpeexDSP EchoCanceller.
 
-    Alternativa leggera a WebRTC APM. Richiede anch'essa la reference far-end
-    (i frame TTS in playback) per la cancellazione dell'eco correlata.
-    Installazione: pip install speexdsp
+    Lightweight alternative to WebRTC APM. It also needs the far-end reference
+    (the TTS frames being played) to cancel the correlated echo.
+    Installation: pip install speexdsp
 
-    Qualita' inferiore a WebRTC APM ma sufficiente per mitigare i falsi trigger
-    VAD causati dal TTS su altoparlanti (US-147 Note Tecniche).
+    Lower quality than WebRTC APM but enough to mitigate the VAD false triggers
+    caused by TTS on speakers (US-147 Technical Notes).
 
-    Parametri:
-        sample_rate:   frequenza di campionamento (default 16000 Hz).
-        frame_size:    dimensione frame in campioni (default 160 = 10 ms @ 16kHz).
-        filter_length: lunghezza filtro AEC in campioni (default 1600 = 100 ms).
+    Parameters:
+        sample_rate:   sampling rate (default 16000 Hz).
+        frame_size:    frame size in samples (default 160 = 10 ms @ 16kHz).
+        filter_length: AEC filter length in samples (default 1600 = 100 ms).
     """
 
     def __init__(
@@ -295,14 +295,14 @@ class SpeexDSPProcessor(AECProcessor):
         frame_size: int = 160,
         filter_length: int = 1600,
     ) -> None:
-        # Import lazy — non importare a livello di modulo (US-147 AC3).
+        # Lazy import: do not import at module level (US-147 AC3).
         try:
             import speexdsp  # noqa: PLC0415
             self._speexdsp = speexdsp
         except ImportError as exc:
             raise ImportError(
-                "speexdsp non installato. "
-                "Installa con: pip install speexdsp"
+                "speexdsp is not installed. "
+                "Install with: pip install speexdsp"
             ) from exc
 
         self._sample_rate = sample_rate
@@ -311,28 +311,28 @@ class SpeexDSPProcessor(AECProcessor):
         self._echo_canceller = self._build_canceller()
 
     def _build_canceller(self) -> object:
-        """Costruisce l'istanza SpeexEchoState."""
+        """Build the SpeexEchoState instance."""
         try:
-            # API standard speexdsp: EchoCanceller(frame_size, filter_length)
+            # Standard speexdsp API: EchoCanceller(frame_size, filter_length)
             if hasattr(self._speexdsp, "EchoCanceller"):
                 return self._speexdsp.EchoCanceller(
                     self._frame_size, self._filter_length
                 )
-            # API alternativa: SpeexEchoState
+            # Alternative API: SpeexEchoState
             elif hasattr(self._speexdsp, "SpeexEchoState"):
                 return self._speexdsp.SpeexEchoState(
                     self._frame_size, self._filter_length
                 )
             else:
                 logger.warning(
-                    "speexdsp installato ma nessuna API EchoCanceller trovata. "
-                    "Il processore agira' come pass-through."
+                    "speexdsp is installed but no EchoCanceller API was found. "
+                    "The processor will act as a pass-through."
                 )
                 return None
         except Exception as exc:  # noqa: BLE001
             logger.warning(
-                "SpeexDSPProcessor: errore durante la costruzione del canceller "
-                "(%s). Pass-through attivo.", exc
+                "SpeexDSPProcessor: error while building the canceller "
+                "(%s). Pass-through active.", exc
             )
             return None
 
@@ -355,13 +355,13 @@ class SpeexDSPProcessor(AECProcessor):
             mic_i16 = (np.clip(mic_frame, -1.0, 1.0) * 32767).astype(np.int16)
             ref_i16 = (np.clip(reference_frame, -1.0, 1.0) * 32767).astype(np.int16)
 
-            # Processa in chunk da frame_size
+            # Process in chunks of frame_size
             out_chunks = []
             for i in range(0, len(mic_i16), self._frame_size):
                 m_chunk = mic_i16[i : i + self._frame_size]
                 r_chunk = ref_i16[i : i + self._frame_size]
 
-                # Imbottisci se necessario
+                # Pad if necessary
                 if len(m_chunk) < self._frame_size:
                     pad = self._frame_size - len(m_chunk)
                     m_chunk = np.pad(m_chunk, (0, pad))
@@ -384,20 +384,20 @@ class SpeexDSPProcessor(AECProcessor):
 
         except Exception as exc:  # noqa: BLE001
             logger.warning(
-                "SpeexDSPProcessor.process: errore (%s). Pass-through per questo frame.",
+                "SpeexDSPProcessor.process: error (%s). Pass-through for this frame.",
                 exc,
             )
             return mic_frame
 
     def reset(self) -> None:
-        """Reinizializza il filtro AEC (nuova sessione vocale)."""
+        """Reinitialise the AEC filter (new voice session)."""
         try:
             if self._echo_canceller is not None and hasattr(
                 self._echo_canceller, "reset"
             ):
                 self._echo_canceller.reset()
             else:
-                # Ricostruisce l'istanza se reset() non e' disponibile
+                # Rebuild the instance if reset() is not available
                 self._echo_canceller = self._build_canceller()
         except Exception as exc:  # noqa: BLE001
             logger.debug("SpeexDSPProcessor.reset: %s", exc)
@@ -405,29 +405,29 @@ class SpeexDSPProcessor(AECProcessor):
 
 
 # ---------------------------------------------------------------------------
-# NoiseReduceProcessor — pre-filtro complementare (noisereduce)
+# NoiseReduceProcessor — complementary pre-filter (noisereduce)
 # ---------------------------------------------------------------------------
 
 class NoiseReduceProcessor(AECProcessor):
     """
-    Pre-filtro rumore stazionario tramite noisereduce (spectral gating).
+    Stationary-noise pre-filter based on noisereduce (spectral gating).
 
-    IMPORTANTE — NON e' un AEC vero: non usa reference far-end, non rimuove
-    l'eco correlata al TTS. Utile solo come stadio aggiuntivo dopo un AEC vero
-    per ripulire il rumore ambientale, oppure come fallback degradato quando
-    nessun AEC con reference far-end e' installabile. In quest'ultimo caso
-    il runbook deve indicare "cuffie come mitigazione raccomandata" poiche'
-    questo processore NON risolve il problema dei falsi trigger da TTS su
-    altoparlanti (US-147 Note Tecniche §Degradazione graceful).
+    IMPORTANT: this is NOT a real AEC: it uses no far-end reference and does
+    not remove the echo correlated with the TTS. It is only useful as an extra
+    stage after a real AEC to clean up ambient noise, or as a degraded
+    fallback when no AEC with a far-end reference can be installed. In the
+    latter case the runbook must recommend "headphones as mitigation", since
+    this processor does NOT solve the false triggers caused by TTS played on
+    speakers (US-147 Technical Notes, graceful degradation).
 
-    Installazione: pip install noisereduce
+    Installation: pip install noisereduce
 
-    Parametri:
-        sample_rate:      frequenza di campionamento (default 16000 Hz).
-        stationary:       True = riduzione rumore stazionario (piu' stabile,
-                          meno artefatti); False = non-stazionario (piu'
-                          aggressivo, piu' adatto a rumori variabili).
-        prop_decrease:    fattore di riduzione (0.0–1.0, default 0.9).
+    Parameters:
+        sample_rate:      sampling rate (default 16000 Hz).
+        stationary:       True = stationary-noise reduction (more stable,
+                          fewer artefacts); False = non-stationary (more
+                          aggressive, better suited to varying noise).
+        prop_decrease:    reduction factor (0.0-1.0, default 0.9).
     """
 
     def __init__(
@@ -436,14 +436,14 @@ class NoiseReduceProcessor(AECProcessor):
         stationary: bool = True,
         prop_decrease: float = 0.9,
     ) -> None:
-        # Import lazy — non importare a livello di modulo (US-147 AC3).
+        # Lazy import: do not import at module level (US-147 AC3).
         try:
             import noisereduce as nr  # noqa: PLC0415
             self._nr = nr
         except ImportError as exc:
             raise ImportError(
-                "noisereduce non installato. "
-                "Installa con: pip install noisereduce"
+                "noisereduce is not installed. "
+                "Install with: pip install noisereduce"
             ) from exc
 
         self._sample_rate = sample_rate
@@ -456,13 +456,13 @@ class NoiseReduceProcessor(AECProcessor):
         reference_frame: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         """
-        Applica spectral gating per riduzione rumore stazionario.
+        Apply spectral gating to reduce stationary noise.
 
-        reference_frame viene IGNORATO: questo processore non ha reference far-end
-        e non cancella l'eco correlata al TTS. Il parametro e' presente solo per
-        rispettare l'interfaccia AECProcessor.
+        reference_frame is IGNORED: this processor has no far-end reference
+        and does not cancel the echo correlated with the TTS. The parameter
+        is there only to honour the AECProcessor interface.
         """
-        # reference_frame ignorato — documentato sopra
+        # reference_frame ignored, as documented above
         try:
             out = self._nr.reduce_noise(
                 y=mic_frame,
@@ -473,41 +473,41 @@ class NoiseReduceProcessor(AECProcessor):
             return out.astype(np.float32)
         except Exception as exc:  # noqa: BLE001
             logger.warning(
-                "NoiseReduceProcessor.process: errore (%s). Pass-through per questo frame.",
+                "NoiseReduceProcessor.process: error (%s). Pass-through for this frame.",
                 exc,
             )
             return mic_frame
 
     def reset(self) -> None:
-        """No-op: noisereduce e' stateless (ogni chiamata e' indipendente)."""
+        """No-op: noisereduce is stateless (each call is independent)."""
         pass
 
 
 # ---------------------------------------------------------------------------
-# Factory function — cascata di fallback
+# Factory function: fallback cascade
 # ---------------------------------------------------------------------------
 
 def create_aec_processor(config) -> AECProcessor:
     """
-    Crea il processore AEC appropriato dalla config AECConfig.
+    Create the appropriate AEC processor from the AECConfig config.
 
-    Cascata di fallback (US-147 AC4, Note Tecniche §Degradazione graceful):
-        webrtc-apm → speexdsp → noisereduce (solo noise) → NoOp + avviso cuffie.
+    Fallback cascade (US-147 AC4, Technical Notes, graceful degradation):
+        webrtc-apm → speexdsp → noisereduce (noise only) → NoOp + headphones warning.
 
     Args:
-        config: AECConfig (da VoiceConfig.aec).
-                Deve avere gli attributi:
+        config: AECConfig (from VoiceConfig.aec).
+                It must have the attributes:
                   - enabled: bool
                   - provider: str ('webrtc-apm' | 'speexdsp' | 'noisereduce')
 
     Returns:
-        L'istanza AECProcessor piu' capace installabile nel sistema corrente.
+        The most capable AECProcessor instance installable on the current system.
 
-    Note:
-        - Se config.enabled=False: restituisce NoOpProcessor senza import (AC3).
-        - Se config.enabled=True ma il provider non e' installabile: fallback
-          graceful con WARNING, non crash (AC4).
-        - Il provider 'webrtc-apm' e' l'unico provider del MVP (US-147 AC2).
+    Notes:
+        - If config.enabled=False: returns NoOpProcessor without importing (AC3).
+        - If config.enabled=True but the provider cannot be installed: graceful
+          fallback with a WARNING, no crash (AC4).
+        - The 'webrtc-apm' provider is the only MVP provider (US-147 AC2).
     """
     # AC3: aec.enabled=False → NoOpProcessor, zero import
     if not config.enabled:
@@ -515,121 +515,121 @@ def create_aec_processor(config) -> AECProcessor:
 
     provider = getattr(config, "provider", "webrtc-apm")
 
-    # ---- webrtc-apm (provider primario) ------------------------------------
+    # ---- webrtc-apm (primary provider) -------------------------------------
     if provider == "webrtc-apm":
         try:
             processor = WebRTCAPMProcessor()
-            logger.info("AEC: WebRTCAPMProcessor attivo.")
+            logger.info("AEC: WebRTCAPMProcessor active.")
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC webrtc-apm non disponibile: %s. "
-                "Tentativo con speexdsp.", exc
+                "AEC webrtc-apm not available: %s. "
+                "Trying speexdsp.", exc
             )
 
         # Fallback 1: speexdsp
         try:
             processor = SpeexDSPProcessor()
             logger.warning(
-                "AEC: WebRTC APM non disponibile. Uso SpeexDSPProcessor (qualita' "
-                "inferiore). Per risultati migliori installa il binding WebRTC APM "
-                "(vedi runbook voice-channel-installation.md §Fase4)."
+                "AEC: WebRTC APM not available. Using SpeexDSPProcessor (lower "
+                "quality). For better results install the WebRTC APM binding "
+                "(see the runbook voice-channel-installation.md, Phase 4)."
             )
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC speexdsp non disponibile: %s. "
-                "Tentativo con noisereduce (SOLO riduzione rumore, NON AEC).", exc
+                "AEC speexdsp not available: %s. "
+                "Trying noisereduce (noise reduction ONLY, NOT AEC).", exc
             )
 
-        # Fallback 2: noisereduce (degradato — non e' AEC vero)
+        # Fallback 2: noisereduce (degraded: not a real AEC)
         try:
             processor = NoiseReduceProcessor()
             logger.warning(
-                "AEC: WebRTC APM e SpeexDSP non disponibili. "
-                "Uso NoiseReduceProcessor (SOLO riduzione rumore stazionario — "
-                "NON cancella l'eco del TTS). "
-                "RACCOMANDAZIONE: usa cuffie per evitare falsi trigger VAD da "
-                "altoparlanti, oppure installa webrtc-apm o speexdsp "
-                "(vedi runbook voice-channel-installation.md §Fase4)."
+                "AEC: WebRTC APM and SpeexDSP not available. "
+                "Using NoiseReduceProcessor (stationary noise reduction ONLY; "
+                "it does NOT cancel the TTS echo). "
+                "RECOMMENDATION: use headphones to avoid VAD false triggers from "
+                "speakers, or install webrtc-apm or speexdsp "
+                "(see the runbook voice-channel-installation.md, Phase 4)."
             )
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC noisereduce non disponibile: %s. "
-                "Degradazione al NoOpProcessor.", exc
+                "AEC noisereduce not available: %s. "
+                "Degrading to NoOpProcessor.", exc
             )
 
-        # Fallback finale: NoOp + avviso cuffie
+        # Final fallback: NoOp + headphones warning
         logger.warning(
-            "AEC: nessun provider AEC installato (webrtc-apm, speexdsp, noisereduce). "
-            "Il sistema avvia senza cancellazione eco. "
-            "RACCOMANDAZIONE CRITICA: usa cuffie per evitare falsi trigger VAD e "
-            "auto-barge-in causati dall'audio TTS su altoparlanti. "
-            "Per abilitare AEC, vedi runbook voice-channel-installation.md §Fase4."
+            "AEC: no AEC provider installed (webrtc-apm, speexdsp, noisereduce). "
+            "The system starts without echo cancellation. "
+            "CRITICAL RECOMMENDATION: use headphones to avoid VAD false triggers and "
+            "self barge-in caused by TTS audio on speakers. "
+            "To enable AEC, see the runbook voice-channel-installation.md, Phase 4."
         )
         return NoOpProcessor()
 
-    # ---- speexdsp (provider esplicito) ------------------------------------
+    # ---- speexdsp (explicit provider) -------------------------------------
     elif provider == "speexdsp":
         try:
             processor = SpeexDSPProcessor()
-            logger.info("AEC: SpeexDSPProcessor attivo.")
+            logger.info("AEC: SpeexDSPProcessor active.")
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC speexdsp non disponibile: %s. "
-                "Tentativo con noisereduce (SOLO riduzione rumore, NON AEC).", exc
+                "AEC speexdsp not available: %s. "
+                "Trying noisereduce (noise reduction ONLY, NOT AEC).", exc
             )
 
         try:
             processor = NoiseReduceProcessor()
             logger.warning(
-                "AEC: SpeexDSP non disponibile. "
-                "Uso NoiseReduceProcessor (NON AEC vero). "
-                "RACCOMANDAZIONE: usa cuffie."
+                "AEC: SpeexDSP not available. "
+                "Using NoiseReduceProcessor (NOT a real AEC). "
+                "RECOMMENDATION: use headphones."
             )
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC noisereduce non disponibile: %s. NoOpProcessor attivo.", exc
+                "AEC noisereduce not available: %s. NoOpProcessor active.", exc
             )
         logger.warning(
-            "AEC: nessun provider disponibile. Avvio senza AEC. Usa cuffie."
+            "AEC: no provider available. Starting without AEC. Use headphones."
         )
         return NoOpProcessor()
 
-    # ---- noisereduce (provider esplicito — solo riduzione rumore) ----------
+    # ---- noisereduce (explicit provider, noise reduction only) -------------
     elif provider == "noisereduce":
         try:
             processor = NoiseReduceProcessor()
             logger.warning(
-                "AEC: NoiseReduceProcessor attivo (provider='noisereduce'). "
-                "ATTENZIONE: NON e' un AEC vero — non cancella l'eco del TTS. "
-                "Usa cuffie o scegli provider='webrtc-apm' per AEC reale."
+                "AEC: NoiseReduceProcessor active (provider='noisereduce'). "
+                "WARNING: this is NOT a real AEC and does not cancel the TTS echo. "
+                "Use headphones or choose provider='webrtc-apm' for a real AEC."
             )
             return processor
         except ImportError as exc:
             logger.warning(
-                "AEC noisereduce non disponibile: %s. NoOpProcessor attivo.", exc
+                "AEC noisereduce not available: %s. NoOpProcessor active.", exc
             )
         return NoOpProcessor()
 
-    # ---- provider sconosciuto — fallback sicuro ----------------------------
+    # ---- unknown provider: safe fallback -----------------------------------
     else:
         logger.warning(
-            "AEC: provider sconosciuto %r. Fallback a cascata webrtc-apm.", provider
+            "AEC: unknown provider %r. Falling back to the webrtc-apm cascade.", provider
         )
-        # Riesegue con provider di default
+        # Run again with the default provider
         from dataclasses import replace  # noqa: PLC0415
         try:
             config_default = replace(config, provider="webrtc-apm")
             return create_aec_processor(config_default)
         except TypeError:
-            # config non e' un dataclass — usa attributo direttamente
+            # config is not a dataclass: set the attribute directly
             object.__setattr__(config, "provider", "webrtc-apm")
             return create_aec_processor(config)
 
 
-# Alias per compatibilita' con il DoD del TSK-306 (create_processor)
+# Alias kept for compatibility (create_processor)
 create_processor = create_aec_processor

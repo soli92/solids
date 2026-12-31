@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, Clock, LoaderCircle } from "lucide-react";
 import type { ComponentType } from "react";
 import type { QueueEntry } from "./types";
+import { humanAgo } from "@/lib/age";
 
 const SIGN: Record<string, { word: string; Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }> }> = {
   "in coda": { word: "In coda", Icon: Clock },
@@ -43,7 +44,7 @@ export function Queue({ queue, nowMs }: { queue: QueueEntry[]; nowMs: number }) 
           >
             {entry.sent_at !== undefined ? (
               <span className="sd-type-body-small text-on-surface-variant">
-                {`inviato ${Math.max(0, Math.floor(nowMs / 1000 - entry.sent_at))} s fa`}
+                {`inviato ${humanAgo(nowMs / 1000 - entry.sent_at)}`}
               </span>
             ) : null}
             <code>{entry.directive}</code>

@@ -1,12 +1,12 @@
-"""Supporto tecnico di log_access.py: credenziali, connessione TLS, login e chiamate in sola lettura.
+"""Technical support of log_access.py: credentials, TLS connection, login and read-only calls.
 
-Qui non ci sono regole di ricerca ne' di mascheramento. L'unica politica e' la sicurezza del canale:
-solo le operazioni di lettura in ALLOWED_OPERATIONS, index validato, certificato mai disattivato.
+There are no search or masking rules here. The only policy is channel security:
+only the read operations in ALLOWED_OPERATIONS, validated index, certificate never disabled.
 
-Due modalita' di accesso a un cluster (campo `auth` del registro):
-  dashboards-login  login su OpenSearch Dashboards (POST /auth/login, cookie in memoria) e chiamate
-                    tramite il proxy della console (/api/console/proxy)
-  basic             REST diretto sul cluster con Basic auth
+Two ways to access a cluster (`auth` field of the registry):
+  dashboards-login  login on OpenSearch Dashboards (POST /auth/login, cookie in memory) and calls
+                    through the console proxy (/api/console/proxy)
+  basic             direct REST on the cluster with Basic auth
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-# Le uniche operazioni ammesse verso un cluster, tutte di lettura.
+# The only operations allowed towards a cluster, all of them reads.
 ALLOWED_OPERATIONS = ("_search", "_count", "_field_caps")
 
 INDEX_RE = re.compile(r"^[A-Za-z0-9_.*-]+$")        # niente virgole, slash o query string: nessun path injection
@@ -37,7 +37,7 @@ EXIT_TIMEOUT = 6
 
 
 class ClientError(Exception):
-    """Errore di login o di ricerca. Il testo puo' contenere pezzi di log: chi lo stampa deve mascherarlo."""
+    """Login or search error. The text may contain pieces of log: whoever prints it must mask it."""
 
     def __init__(self, code: int, error: str, message: str, **extra: Any) -> None:
         super().__init__(message)
@@ -49,13 +49,13 @@ class ClientError(Exception):
 
 def resolve_credentials(cluster: dict, env_values: dict[str, str],
                         environ: dict[str, str] | None = None) -> dict[str, Any] | None:
-    """Prima sorgente completa fra: coppie del registro nel .env, stesse coppie nell'ambiente del processo.
-    Ritorna {user, password, source} (source e' solo un'etichetta, mai il valore)."""
+    """First complete source among: registry pairs in the .env, the same pairs in the process environment.
+    Return {user, password, source} (source is only a label, never the value)."""
     environ = os.environ if environ is None else environ
     cut = cluster.get("username_strip_from")
 
     def pick(user: str, password: str, source: str) -> dict[str, Any]:
-        # username_strip_from: lo username di login e' la parte prima di quel suffisso (es. ".corp")
+        # username_strip_from: the login username is the part before that suffix (e.g. ".corp")
         if cut and cut in user:
             user = user.split(cut, 1)[0]
         return {"user": user, "password": password, "source": source}
@@ -71,7 +71,7 @@ def resolve_credentials(cluster: dict, env_values: dict[str, str],
 
 def credentials_ready(cluster: dict, env_values: dict[str, str],
                       environ: dict[str, str] | None = None) -> str | None:
-    """Etichetta della sorgente se le credenziali ci sono, altrimenti None. Non espone valori."""
+    """Label of the source if the credentials are there, otherwise None. It does not expose values."""
     found = resolve_credentials(cluster, env_values, environ)
     return found["source"] if found else None
 
@@ -79,17 +79,17 @@ def credentials_ready(cluster: dict, env_values: dict[str, str],
 # --- Connessione ---------------------------------------------------------------------------------------------
 
 def cert_fingerprint(cert_file: Path) -> str:
-    """SHA-256 (hex) del primo certificato del PEM: e' il pin del cluster."""
+    """SHA-256 (hex) of the first certificate of the PEM: it is the pin of the cluster."""
     return hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert_file.read_text(encoding="utf-8"))).hexdigest()
 
 
 def _pinned_adapter(cert_file: Path, ssl_module=ssl):
-    """Adapter che si fida solo del certificato del cluster.
+    """Adapter that trusts only the certificate of the cluster.
 
-    Con OpenSSL il PEM fa da ancora di fiducia (VERIFY_X509_PARTIAL_CHAIN): restano verificati hostname e
-    scadenza. Il Python di sistema di macOS e' compilato con LibreSSL, che non ha quel flag e rifiuta la
-    catena anche col certificato giusto: li' si confronta l'impronta SHA-256 del certificato presentato con
-    quella del PEM. Un certificato diverso, anche valido, fa fallire la connessione.
+    With OpenSSL the PEM acts as a trust anchor (VERIFY_X509_PARTIAL_CHAIN): hostname and
+    expiry stay verified. The macOS system Python is built with LibreSSL, which lacks that flag and rejects the
+    chain even with the right certificate: there the SHA-256 fingerprint of the presented certificate is compared with
+    that of the PEM. A different certificate, even a valid one, makes the connection fail.
     """
     from requests.adapters import HTTPAdapter
 
@@ -110,8 +110,8 @@ def _pinned_adapter(cert_file: Path, ssl_module=ssl):
     fingerprint = cert_fingerprint(cert_file)
 
     class FingerprintAdapter(HTTPAdapter):
-        # La verifica della catena e' sostituita dal confronto dell'impronta, che urllib3 esegue a ogni
-        # connessione (assert_fingerprint) e che vale come verifica: niente InsecureRequestWarning.
+        # The chain verification is replaced by the fingerprint comparison, which urllib3 performs at every
+        # connection (assert_fingerprint) and which counts as verification: no InsecureRequestWarning.
         pin_mode = "fingerprint"
 
         def init_poolmanager(self, *args, **kwargs):
@@ -130,7 +130,7 @@ def _pinned_adapter(cert_file: Path, ssl_module=ssl):
 
 
 def presented_fingerprint(base_url: str) -> str:
-    """SHA-256 del certificato presentato ora dal server, letto SENZA verificarlo: solo per la diagnosi."""
+    """SHA-256 of the certificate presented now by the server, read WITHOUT verifying it: for diagnosis only."""
     context = ssl.create_default_context()
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
@@ -144,7 +144,7 @@ def presented_fingerprint(base_url: str) -> str:
 
 
 class Client:
-    """Sessione verso un cluster. Creata con `open_client`; i test la sostituiscono con una finta."""
+    """Session towards a cluster. Created with `open_client`; tests replace it with a fake one."""
 
     def __init__(self, cluster: dict, session, timeout: int, attempts: int, cert_file: Path | None) -> None:
         self.cluster = cluster
@@ -198,8 +198,8 @@ class Client:
         if not INDEX_RE.match(index):
             raise ValueError(f"index non ammesso: {index}")
         if operation == "_search":
-            # Con la sicurezza per documento dei ruoli di Dashboards, la cache delle richieste del cluster
-            # restituisce conteggi e aggregazioni calcolati per altri utenti: mai la cache.
+            # With per-document security of the Dashboards roles, the request cache of the cluster
+            # returns counts and aggregations computed for other users: never the cache.
             params = "&".join(p for p in (params, "request_cache=false") if p)
         path = f"{index}/{operation}" + (f"?{params}" if params else "")
         if self.auth == "basic":
@@ -220,7 +220,7 @@ class Client:
 
 def open_client(cluster: dict, creds: dict[str, Any], root: Path, timeout: int = DEFAULT_TIMEOUT,
                 attempts: int = 3) -> Client:
-    """Login sul cluster; il cookie di sessione vive solo in memoria, quindi la scadenza non e' mai un problema."""
+    """Login on the cluster; the session cookie lives only in memory, so expiry is never a problem."""
     import requests
 
     session = requests.Session()

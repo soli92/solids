@@ -1,20 +1,20 @@
-// resolve.mjs — Risoluzione degli specifier di import verso file del repo analizzato.
+// resolve.mjs — Resolution of import specifiers towards files of the analyzed repo.
 //
-// Condiviso dai plugin (js-ts, svelte): relativo + estensioni + index + alias da
-// `compilerOptions.paths`/`baseUrl` di tsconfig/jsconfig (con `extends` relativi).
-// Gli alias sono letti factory-side dal tsconfig del repo: nessuna dipendenza
-// (`tsconfig-paths`) va installata nel repo analizzato.
+// Shared by the plugins (js-ts, svelte): relative + extensions + index + aliases from
+// `compilerOptions.paths`/`baseUrl` of tsconfig/jsconfig (with relative `extends`).
+// Aliases are read factory-side from the repo's tsconfig: no dependency
+// (`tsconfig-paths`) must be installed in the analyzed repo.
 //
-// Esiti per specifier:
-//   { kind: 'file', path }       risolto a un file esistente del repo
-//   { kind: 'external', pkg }    specifier bare non coperto da alias: pacchetto esterno
-//   { kind: 'unresolved' }       relativo o alias che non risolve: va DICHIARATO, mai taciuto
+// Outcomes per specifier:
+//   { kind: 'file', path }       resolved to an existing file of the repo
+//   { kind: 'external', pkg }    bare specifier not covered by an alias: external package
+//   { kind: 'unresolved' }       relative or alias that does not resolve: it must be DECLARED, never kept quiet
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { isFile } from './walk.mjs';
 
-/** Rimuove commenti e virgole finali da un JSONC. */
+/** Remove comments and trailing commas from a JSONC. */
 export function parseJsonc(text) {
   const noComments = text.replace(/\\"|"(?:\\"|[^"])*"|(\/\/[^\n\r]*|\/\*[\s\S]*?\*\/)/g, (m, c) => (c ? ' ' : m));
   return JSON.parse(noComments.replace(/,(\s*[}\]])/g, '$1'));
@@ -40,14 +40,14 @@ export function readTsPaths(repoRoot, file = null, seen = new Set()) {
     let inherited = null;
     const ext = typeof cfg.extends === 'string' ? [cfg.extends] : Array.isArray(cfg.extends) ? cfg.extends : [];
     for (const e of ext) {
-      if (!e.startsWith('.')) continue; // extends da pacchetto: non seguito (limite dichiarato)
+      if (!e.startsWith('.')) continue; // extends from a package: not followed (declared limit)
       const target = path.resolve(dir, e.endsWith('.json') ? e : `${e}.json`);
       inherited = readTsPaths(repoRoot, target, seen) ?? inherited;
     }
     const baseUrl = co.baseUrl != null ? path.resolve(dir, co.baseUrl) : inherited?.baseUrl ?? null;
     const paths = co.paths ?? inherited?.paths ?? null;
     if (paths || baseUrl) {
-      // Semantica TS: senza baseUrl i `paths` sono relativi alla dir del tsconfig che li dichiara.
+      // TS semantics: without baseUrl the `paths` are relative to the dir of the tsconfig that declares them.
       const pathsBase = co.paths ? (co.baseUrl != null ? baseUrl : dir) : inherited?.pathsBase ?? baseUrl ?? dir;
       return { baseUrl, paths: paths ?? {}, pathsBase, source: path.relative(repoRoot, cfgFile) || cfgFile };
     }

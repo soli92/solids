@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """
-active_sessions.py — CLI per il registro locale delle sessioni (cooperative locking, EP-053).
+active_sessions.py — CLI for the local sessions registry (cooperative locking, EP-053).
 
-Posizione: il registro NON e' tracciato da git. Dentro un repo git vive sulla git common
-dir (`git rev-parse --git-common-dir`, file `active-sessions.yaml`): il checkout principale
-e tutti i suoi worktree risolvono lo stesso file. Fuori da git ripiega su
+Location: the registry is NOT tracked by git. Inside a git repo it lives on the git common
+dir (`git rev-parse --git-common-dir`, file `active-sessions.yaml`): the main checkout
+and all its worktrees resolve the same file. Outside git it falls back to
 `<root>/memory/active-sessions.yaml`.
 
-Lock: i comandi che scrivono (claim, release, gc) serializzano il read-modify-write con un
-lock sul file locale del registro (`<registro>.lock`, creato con O_EXCL, scaduto dopo 30 s).
-E' un lock sul file, non sui TSK ne' sui domain.
+Lock: the commands that write (claim, release, gc) serialize the read-modify-write with a
+lock on the local registry file (`<registry>.lock`, created with O_EXCL, expired after 30 s).
+It is a lock on the file, not on the TSK nor on the domains.
 
-Cosa NON garantisce: non vede le altre macchine (il registro e' locale al clone), non
-impedisce la doppia presa dello stesso TSK, non arbitra. Tra macchine resta valido
-`status: in-progress` pushato.
+What it does NOT guarantee: it does not see the other machines (the registry is local to the clone), it does not
+prevent double taking of the same TSK, it does not arbitrate. Across machines a pushed
+`status: in-progress` remains valid.
 
-Unico scrittore a comando del file: gli agenti e i protocolli (session-start,
-session-close, dev-protocol) lo chiamano invece di editare lo YAML a mano.
-Schema e parsing: `tools/session/claims.py` (puro, senza scritture).
+The only on-command writer of the file: agents and protocols (session-start,
+session-close, dev-protocol) call it instead of editing the YAML by hand.
+Schema and parsing: `tools/session/claims.py` (pure, no writes).
 
-I claim sono ADVISORY. `claim` e `conflicts` stampano avvisi ed escono 0: nessun
-lock, nessun lease, nessun arbitro (coerenza con EP-064). Chi legge l'avviso decide.
+Claims are ADVISORY. `claim` and `conflicts` print warnings and exit 0: no
+lock, no lease, no arbiter (consistent with EP-064). Whoever reads the warning decides.
 
-Uso:
+Usage:
   python3 tools/session/active_sessions.py list [--all] [--json]
   python3 tools/session/active_sessions.py gc [--dry-run] [--json]
   python3 tools/session/active_sessions.py conflicts [--domain D ...] [--json]
@@ -30,13 +30,13 @@ Uso:
           [--ttl N] [--context TXT] [--operator OP] [--uuid U] [--json]
   python3 tools/session/active_sessions.py release --domain D [--uuid U] [--kind K] [--json]
 
-Opzioni comuni: --root <factory_root> (default: CWD), --now <ISO8601> (test).
-Default di --uuid: `tools/session/session_id.py --short`. Default di --operator:
-`git config user.name`. `release` rimuove SOLO per uuid + domain, mai per operatore
-o posizione (piu' sessioni dello stesso operatore possono convivere).
+Common options: --root <factory_root> (default: CWD), --now <ISO8601> (test).
+Default of --uuid: `tools/session/session_id.py --short`. Default of --operator:
+`git config user.name`. `release` removes ONLY by uuid + domain, never by operator
+or position (several sessions of the same operator can coexist).
 
-Exit: 0 sempre per list/gc/conflicts/claim/release riusciti; 2 su argomenti o
-file illeggibile. Un conflitto NON cambia l'exit code.
+Exit: 0 always for successful list/gc/conflicts/claim/release; 2 on arguments or
+unreadable file. A conflict does NOT change the exit code.
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ LOCK_WAIT_S = 10
 
 
 def registry_path(root: Path) -> Path:
-    """Registro sulla git common dir; fuori da git, `<root>/memory/active-sessions.yaml`."""
+    """Registry on the git common dir; outside git, `<root>/memory/active-sessions.yaml`."""
     try:
         out = subprocess.run(["git", "-C", str(root), "rev-parse", "--git-common-dir"],
                              capture_output=True, text=True, timeout=5)
@@ -78,7 +78,7 @@ def registry_path(root: Path) -> Path:
 
 @contextlib.contextmanager
 def _locked(path: Path):
-    """Lock O_EXCL sul file locale del registro; un lock piu' vecchio di LOCK_STALE_S e' orfano."""
+    """O_EXCL lock on the local file of the registry; a lock older than LOCK_STALE_S is orphaned."""
     path.parent.mkdir(parents=True, exist_ok=True)
     lock = path.with_name(path.name + ".lock")
     deadline = time.monotonic() + LOCK_WAIT_S
@@ -246,7 +246,7 @@ def cmd_claim(args, path: Path) -> int:
     stamp = C.fmt_ts(now)
     mine = [e for e in entries if C.same_uuid(e.get("uuid"), uuid)
             and C.has_domain(e, args.domain)]
-    nuove = []
+    fresh = []
     if mine:
         mine[0]["last_seen"] = stamp
         if args.context:
@@ -261,10 +261,10 @@ def cmd_claim(args, path: Path) -> int:
         if args.context:
             entry["context"] = args.context
         entries.append(entry)
-        nuove = [entry]
+        fresh = [entry]
         action = "aggiunto"
     stessa = (lambda e: C.same_uuid(e.get("uuid"), uuid) and C.has_domain(e, args.domain))
-    _edit(path, header, entries, touch=(stessa, stamp) if mine else None, add=nuove)
+    _edit(path, header, entries, touch=(stessa, stamp) if mine else None, add=fresh)
     _emit(args, {"action": action, "uuid": uuid, "domain": args.domain,
                  "conflicts": found, "advisory": True},
           [f"claim {action}: {uuid} domain={args.domain}"] + _conflict_lines(found))
@@ -310,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--domain", required=True); s.add_argument("--uuid")
     s.add_argument("--kind", choices=("agent", "session"))
 
-    # --json / --root / --now accettati anche dopo il sottocomando
+    # --json / --root / --now also accepted after the subcommand
     for sp in sub.choices.values():
         sp.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
         sp.add_argument("--root", default=argparse.SUPPRESS)

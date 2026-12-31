@@ -1,18 +1,18 @@
-"""Mascheramento e riduzione dei log prima che arrivino a chi li legge.
+"""Masking and reduction of logs before they reach whoever reads them.
 
-Tutto quello che esce da log_access.py (righe, errori, dump) passa da `mask()`: email, nomi nei
-campi strutturati e i pattern di dati personali scelti in configurazione diventano segnaposto con
-un hash corto (HMAC con chiave nuova a ogni esecuzione: stabile solo dentro la stessa esecuzione, per
-correlare le righe senza esporre il dato); token, JWT, password e chiavi vengono sostituiti senza hash.
+Everything that comes out of log_access.py (lines, errors, dumps) goes through `mask()`: emails, names in
+structured fields and the personal-data patterns chosen in the configuration become placeholders with
+a short hash (HMAC with a new key on every run: stable only within the same run, to
+correlate lines without exposing the datum); tokens, JWTs, passwords and keys are replaced without a hash.
 
-I pattern di dati personali specifici di un paese o di un cliente NON sono cablati: sono insiemi
-nominati (`PATTERN_SETS`) da attivare con `log_access.mask_patterns` oppure regex proprie dichiarate in
-`log_access.mask_custom_patterns`. Senza configurazione restano attivi solo email e chiavi di persona. I dati personali si possono lasciare in chiaro con una
-scelta esplicita (`--no-mask`, `personal=False`); i segreti restano mascherati sempre.
+Personal-data patterns specific to a country or a customer are NOT hard-wired: they are named sets
+(`PATTERN_SETS`) to activate with `log_access.mask_patterns` or custom regexes declared in
+`log_access.mask_custom_patterns`. Without configuration only emails and person keys stay active. Personal data can be left in clear with an
+explicit choice (`--no-mask`, `personal=False`); secrets always stay masked.
 
-Qui vivono anche le funzioni che accorciano i log senza perdere il senso: schema del
-messaggio (`template`), stack trace ridotto (`trim_stack`), riassunto dei message JSON.
-Solo libreria standard.
+Here also live the functions that shorten logs without losing the meaning: message
+schema (`template`), reduced stack trace (`trim_stack`), summary of JSON messages.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -23,34 +23,34 @@ import json
 import re
 import secrets
 
-# Nuova a ogni esecuzione: gli hash non sono confrontabili tra esecuzioni diverse.
+# New on every run: hashes are not comparable between different runs.
 MASK_KEY = secrets.token_bytes(16)
 
-APP_PACKAGE = ""                # prefisso dei frame applicativi tenuti negli stack trace accorciati (vuoto: solo il primo frame)
-APP_FRAMES = 3                  # frame applicativi tenuti per ogni blocco dello stack trace
+APP_PACKAGE = ""                # prefix of the application frames kept in shortened stack traces (empty: only the first frame)
+APP_FRAMES = 3                  # application frames kept for every stack trace block
 
 # Pattern opt-in (vedi PATTERN_SETS): codice fiscale e partita IVA italiani.
 CF_RE = re.compile(r"\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b", re.IGNORECASE)
-PIVA_RE = re.compile(r"(?<![0-9A-Za-z])\d{11}(?![0-9A-Za-z])")     # anche il CF numerico degli enti
+VAT_RE = re.compile(r"(?<![0-9A-Za-z])\d{11}(?![0-9A-Za-z])")     # also the numeric tax code of organizations
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
 AUTH_HEADER_RE = re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE)
-# Token opachi o troncati (non JWT completi): stringhe lunghe con maiuscole, minuscole e cifre insieme.
-# Non toccano uuid e trace id (solo esadecimale minuscolo) ne' nomi di classe (senza cifre).
+# Opaque or truncated tokens (not complete JWTs): long strings with uppercase, lowercase and digits together.
+# They do not touch uuids and trace ids (lowercase hex only) nor class names (no digits).
 TOKEN_RE = re.compile(r"(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}={0,2}")
-# Segreti con formato proprio, gli stessi che tools/docs/redact.py cerca nei documenti.
+# Secrets with a format of their own, the same that tools/docs/redact.py looks for in documents.
 ADO_PAT_RE = re.compile(r"(?<![A-Za-z0-9])(?=[a-z2-7]*[2-7])[a-z2-7]{52}(?![A-Za-z0-9])")
 VENDOR_TOKEN_RE = re.compile(r"\b(?:gh[po]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b")
 PRIVATE_KEY_RE = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)")
 
-# Nomi di persona nei testi strutturati ("chiave":"valore" o chiave=valore): non hanno un formato
-# riconoscibile, si riconoscono dalla chiave. Il valore tra virgolette puo' contenere spazi e virgole
-# ("MARIO ROSSI,ANNA BIANCHI"). "name" da sola e' il nome di servizi, categorie, tipi processo: viene
-# mascherata solo se nel testo c'e' anche "surname".
+# Person names in structured texts ("key":"value" or key=value): they have no recognizable
+# format, they are recognized by the key. The quoted value may contain spaces and commas
+# ("MARIO ROSSI,ANNA BIANCHI"). "name" alone is the name of services, categories, process types: it is
+# masked only if the text also contains "surname".
 PERSON_KEYS = (r"signer\w*|(?:note_?)?author|first_?name|last_?name|full_?name|"
                r"display_?name|user_?name|name_user|surname|nome|cognome")
 SURNAME_RE = re.compile(r"\bsurname\b", re.IGNORECASE)
-# Password nella parte utente di un URI: schema://utente:password@host (connection string di DB, broker, ecc.).
+# Password in the user part of a URI: scheme://user:password@host (connection string of DB, broker, etc.).
 URI_PASSWORD_RE = re.compile(r"(\b[A-Za-z][A-Za-z0-9+.-]*://[^:/\s@]*:)[^@\s/]+(@)")
 SECRET_RE = re.compile(r"\b(password|passwd|pwd|secret|client_secret|api[_-]?key|access_token|refresh_token)"
                        r"([\"']?\s*[:=]\s*[\"']?)[^\s\"',;&}]+", re.IGNORECASE)
@@ -73,8 +73,8 @@ def tag(kind: str, value: str) -> str:
     return f"<{kind}#{digest}>"
 
 
-def valid_piva(digits: str) -> bool:
-    """Cifra di controllo della partita IVA: evita di mascherare numeri di 11 cifre qualsiasi."""
+def valid_vat(digits: str) -> bool:
+    """Check digit of the VAT number: avoids masking arbitrary 11-digit numbers."""
     total = 0
     for position, char in enumerate(digits[:10]):
         value = int(char)
@@ -85,7 +85,7 @@ def valid_piva(digits: str) -> bool:
 
 
 def mask_secrets(text: str) -> str:
-    """Segreti e credenziali: sempre mascherati, anche con il mascheramento dei dati personali spento."""
+    """Secrets and credentials: always masked, even with personal-data masking off."""
     text = PRIVATE_KEY_RE.sub("<CHIAVE-PRIVATA>", text)
     text = URI_PASSWORD_RE.sub(r"\1<SECRET>\2", text)
     text = JWT_RE.sub("<JWT>", text)
@@ -102,10 +102,10 @@ def _mask_with(spec: dict, text: str) -> str:
         lambda m: tag(spec["kind"], m.group(0)) if check is None or check(m.group(0)) else m.group(0), text)
 
 
-# Insiemi nominati di pattern di dati personali, attivabili da configurazione (`mask_patterns`).
+# Named sets of personal-data patterns, activatable from the configuration (`mask_patterns`).
 PATTERN_SETS: dict = {
     "it-codice-fiscale": {"regex": CF_RE, "kind": "CF", "template": "cf"},
-    "it-partita-iva": {"regex": PIVA_RE, "kind": "PIVA", "validator": valid_piva, "template": None},
+    "it-partita-iva": {"regex": VAT_RE, "kind": "PIVA", "validator": valid_vat, "template": None},
 }
 
 # Stato configurato (processo corrente): pattern attivi e chiavi di persona. Vedi configure().
@@ -114,24 +114,24 @@ _person_pair = (PERSON_RES, PERSON_WITH_NAME_RES)
 
 
 def configure(patterns=(), custom=None, person_keys=()) -> None:
-    """Imposta i pattern di dati personali attivi, le regex proprie e le chiavi di persona aggiuntive.
+    """Set the active personal-data patterns, the custom regexes and the additional person keys.
 
-    patterns: nomi di PATTERN_SETS. custom: {nome: regex}. person_keys: nomi di chiave in piu' (letterali).
-    Chiamata senza argomenti: solo email e chiavi di persona di default. Solleva ValueError su nomi o regex non validi.
+    patterns: names of PATTERN_SETS. custom: {name: regex}. person_keys: extra key names (literals).
+    Called without arguments: only email and default person keys. Raises ValueError on invalid names or regexes.
     """
     global _active, _person_pair
     active = []
     for name in patterns or ():
         if name not in PATTERN_SETS:
-            raise ValueError(f"pattern di mascheramento sconosciuto: {name} (disponibili: {', '.join(sorted(PATTERN_SETS))})")
+            raise ValueError(f"unknown masking pattern: {name} (available: {', '.join(sorted(PATTERN_SETS))})")
         active.append(PATTERN_SETS[name])
     for name, expression in (custom or {}).items():
         if not PATTERN_NAME_RE.match(str(name)):
-            raise ValueError(f"nome di pattern non valido (minuscole, cifre, trattini): {name}")
+            raise ValueError(f"invalid pattern name (lowercase, digits, hyphens): {name}")
         try:
             compiled = re.compile(str(expression))
         except re.error as error:
-            raise ValueError(f"regex non valida per il pattern {name}: {error}") from None
+            raise ValueError(f"invalid regex for the pattern {name}: {error}") from None
         active.append({"regex": compiled, "kind": str(name).upper(), "template": str(name)})
     extra = "|".join(re.escape(str(key)) for key in person_keys or ())
     _active = active
@@ -170,7 +170,7 @@ JSON_SUMMARY_KEYS = ("msg", "err.type", "err.message", "err.statusCode", "method
 
 
 def nested(source, dotted: str):
-    """Legge 'kubernetes.container_name' sia da campi annidati sia da chiavi con il punto."""
+    """Read 'kubernetes.container_name' both from nested fields and from dotted keys."""
     if not isinstance(source, dict):
         return None
     if dotted in source:
@@ -184,7 +184,7 @@ def nested(source, dotted: str):
 
 
 def json_summary(text: str):
-    """Per i message JSON (logger strutturati): i campi che dicono cosa e' successo, non il JSON grezzo."""
+    """For JSON messages (structured loggers): the fields that say what happened, not the raw JSON."""
     if not text.startswith("{"):
         return None
     try:
@@ -199,13 +199,13 @@ def json_summary(text: str):
 
 
 def template(message) -> str:
-    """Schema del messaggio: prima riga con dati personali, id, esadecimali e numeri sostituiti da segnaposto.
+    """Message schema: first line with personal data, ids, hex and numbers replaced by placeholders.
 
-    I dati personali vanno tolti PRIMA dei numeri: un CF con le cifre gia' sostituite non sarebbe piu'
-    riconosciuto dal mascheramento e uscirebbe in parte in chiaro.
+    Personal data must be removed BEFORE the numbers: a tax code with the digits already replaced would no longer be
+    recognized by the masking and would partly come out in clear.
     """
     first = json_summary(str(message).strip()) or str(message).strip().split("\n", 1)[0]
-    first = JWT_RE.sub("<jwt>", first)          # sulla riga intera: un token tagliato non sarebbe piu' riconosciuto
+    first = JWT_RE.sub("<jwt>", first)          # on the whole line: a truncated token would no longer be recognized
     first = AUTH_HEADER_RE.sub(lambda m: f"{m.group(1)} <token>", first)
     first = TOKEN_RE.sub("<token>", first)
     for spec in _active:
@@ -216,12 +216,12 @@ def template(message) -> str:
 
 
 def literal(schema: str) -> str:
-    """Il tratto fisso piu' lungo di uno schema (tra segnaposto e virgolette), da usare come frase di match."""
+    """The longest fixed stretch of a schema (between placeholders and quotes), to use as a match phrase."""
     return max((part.strip(" :;,=[](){}'") for part in PLACEHOLDER_RE.split(schema)), key=len, default="")
 
 
 def trim_stack(message: str, app_package: str = APP_PACKAGE) -> str:
-    """Tiene le righe d'eccezione, il primo frame di ogni blocco e fino a APP_FRAMES frame applicativi."""
+    """Keep the exception lines, the first frame of each block and up to APP_FRAMES application frames."""
     lines = message.split("\n")
     if sum(1 for line in lines if FRAME_RE.match(line)) < 5:
         return message

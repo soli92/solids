@@ -48,7 +48,7 @@
 
 #   --target <string> http/https URL of the page to check
 
-#   --tokens <file>     file JSON dei token di riferimento (output di extract_design_tokens.sh)
+#   --tokens <file>     JSON file of the reference tokens (output of extract_design_tokens.sh)
 #                       If not provided or non-existent → conformance: "to_verify" (NOT exit 1)
 
 #
@@ -173,7 +173,7 @@ const refTokens = refData.tokens || {};
 const tokenNames = Object.keys(refTokens);
 
 if (tokenNames.length === 0) {
-  // Nessun token DS nel file di riferimento → to_verify documentato
+  // No DS token in the reference file → documented to_verify
   const result = {
     target,
     tokens_file: tokensFile,
@@ -193,7 +193,7 @@ if (tokenNames.length === 0) {
     const page = await context.newPage();
     await page.goto(toUrl(target), { waitUntil: 'load', timeout: 30000 });
 
-    // Verifica la presenza dei token di riferimento nel DOM computato
+    // Check the presence of the reference tokens in the computed DOM
     const domCheck = await page.evaluate((tokenNames) => {
       const computed = getComputedStyle(document.documentElement);
       const results = {};

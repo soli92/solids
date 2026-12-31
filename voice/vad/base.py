@@ -1,29 +1,29 @@
-"""voice/vad/base.py — Interfaccia astratta Voice Activity Detection.
+"""voice/vad/base.py — Abstract Voice Activity Detection interface.
 
-Modulo importabile senza dipendenze esterne (lazy import nei sottomoduli).
-Nessuna dipendenza a livello di modulo: solo stdlib.
+Module importable without external dependencies (lazy import in the submodules).
+No module-level dependencies: stdlib only.
 """
 
 from abc import ABC, abstractmethod
 
 
 class VADBase(ABC):
-    """Interfaccia astratta per un rilevatore di attivita' vocale (VAD).
+    """Abstract interface for a voice activity detector (VAD).
 
-    Le implementazioni concrete (SileroVAD, WebRTCVAD) devono importare
-    le proprie dipendenze lazily per garantire l'importabilita' su ambienti
-    senza torch / webrtcvad installati.
+    Concrete implementations (SileroVAD, WebRTCVAD) must import their own
+    dependencies lazily to stay importable on environments without
+    torch / webrtcvad installed.
     """
 
     @abstractmethod
     def is_speech(self, frame: bytes, samplerate: int) -> bool:
-        """Ritorna True se il frame audio contiene parlato.
+        """Return True if the audio frame contains speech.
 
         Args:
-            frame: Chunk di audio grezzo PCM a 16-bit little-endian.
-            samplerate: Frequenza di campionamento in Hz (es. 16000).
+            frame: Chunk of raw 16-bit little-endian PCM audio.
+            samplerate: Sampling rate in Hz (e.g. 16000).
 
         Returns:
-            True se il frame e' classificato come parlato, False altrimenti.
+            True if the frame is classified as speech, False otherwise.
         """
         ...

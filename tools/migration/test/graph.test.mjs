@@ -1,4 +1,4 @@
-// graph.test.mjs — analyzeGraph: i cicli sono le componenti fortemente connesse.
+// graph.test.mjs — analyzeGraph: cycles are the strongly connected components.
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

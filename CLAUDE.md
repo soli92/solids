@@ -1,6 +1,6 @@
 # CLAUDE.md — SoliDS Design System
 
-Questo repo segue il pattern definito in [`PATTERN.md`](PATTERN.md) (v2.42 = Session Observability EP-061 + EP-062 opt-in; backward compat totale v2.41).
+Questo repo segue il pattern definito in [`PATTERN.md`](PATTERN.md) (v2.52).
 
 **Progetto**: `@soli92/solids` — Design System React (componenti, token, icone, Storybook, registry shadcn).
 
@@ -9,12 +9,13 @@ Questo repo segue il pattern definito in [`PATTERN.md`](PATTERN.md) (v2.42 = Ses
 | Adapter | Versione | Cartella |
 |---|---|---|
 | `.cursor/` | v2.32 (primario) | `.cursor/rules/`, `.cursor/commands/`, `.cursor/skills/` |
-| `.claude/` | v2.42 (secondario) | `.claude/agents/`, `.claude/commands/`, `.claude/skills/` |
+| `.claude/` | v2.52 (secondario) | `.claude/agents/`, `.claude/commands/`, `.claude/skills/` |
 
-L'adapter primario è `.cursor/`. L'adapter `.claude/` è aggiornato a v2.42 con Session Observability opt-in e porta in parità tutti gli agenti/comandi/skill con il pattern corrente.
+L'adapter primario è `.cursor/`. L'adapter `.claude/` è aggiornato a v2.52 e porta in parità tutti gli agenti/comandi/skill con il pattern corrente.
 
-## Pattern version: v2.42
+## Pattern version: v2.52
 
+- **v2.43 → v2.52**: vedi il CHANGELOG del master `soli-multi-agents-factory`; le capability nuove entrano spente
 - **v2.42**: Session Observability EP-061 + EP-062 opt-in — `tools/session-analysis/`, skill `session-analysis-protocol`, comando `/session-analysis`, harvest-session-tokens fix
 - **v2.41**: Fleet Health EP-060 opt-in — skill `refactor-agent-skills` + agente `fleet-doctor` + Check 4ap WARNING-only + PATTERN §36
 - **v2.40**: Backport delta portale-servizi-factory EP-059 — release-manager + tpm-reconcile + deep-functional-probe + release-protocol + statusline-ledger.py

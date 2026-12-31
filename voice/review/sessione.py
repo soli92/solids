@@ -61,7 +61,7 @@ from typing import Callable, Iterable
 
 import numpy as np
 
-from voice.review import comandi, costi_sessione, estrattore, filtro
+from voice.review import comandi, estrattore, filtro, session_costs
 from voice.review.parlato import Annunciatore, frase_esito
 from voice.review.logica import (_RIEMPITIVI, _normalizza, comando, dopo_parola_chiave, navigazione,
                                  ripetizione_sospetta, valuta_parte)
@@ -146,7 +146,7 @@ class Sessione:
     tts: oggetto con parla(frase) e in_corso() -> bool.
     clock: secondi correnti (iniettabile per i test).
     modello, trigger: estrattore a blocchi. `trigger` (`blocchi.TriggerBlocchi`) decide QUANDO, `modello`
-    (segmenti -> candidati grezzi, per esempio `modello_estrattore.ModelloEstrattore`) fa l'estrazione.
+    (segmenti -> candidati grezzi, per esempio `extractor_model.ExtractorModel`) fa l'estrazione.
     Senza entrambi la sessione non chiama nessun modello. Verso il modello va solo il blocco nuovo.
     L'estrazione gira in un thread (`asincrono`, default): il ciclo audio non la aspetta, un solo blocco alla
     volta e un blocco non riparte finche' il precedente non e' finito. Il risultato si raccoglie al giro
@@ -253,7 +253,7 @@ class Sessione:
         percorso = estrattore.percorso_stato(self.out)
         try:
             stato = estrattore.elabora_blocco(estrattore.carica(percorso), segmenti, self.modello,
-                                              costi_su=costi_sessione.percorso_costi(self.out))
+                                              costi_su=session_costs.costs_path(self.out))
             estrattore.salva(stato, percorso)
         except Exception as ex:
             errore = f"{type(ex).__name__}: {ex}"[:200]

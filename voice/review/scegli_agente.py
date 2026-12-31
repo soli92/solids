@@ -6,7 +6,7 @@
 
 `gia_eseguita` (facoltativo) e' il secondo passo dopo un cambio di compartimento (TSK-1235).
 
-La scelta la propone il modello (`agente_nav`) e la valida `scegli_azione.scegli`: un id fuori elenco non esce mai.
+La scelta la propone il modello (`agente_nav`) e la valida `choose_action.choose`: un id fuori elenco non esce mai.
 Codici di uscita: 0 = risposta valida (anche «nessuna azione»), 3 = agente non disponibile (chiamata reale
 spenta, `claude` assente, risposta non utilizzabile): il chiamante usa il ripiego dichiarato.
 
@@ -22,7 +22,7 @@ import json
 import sys
 
 from voice.review import agente_nav
-from voice.review.scegli_azione import scegli
+from voice.review.choose_action import choose
 
 NON_DISPONIBILE = 3
 RISPOSTA_NON_VALIDA = "risposta del modello non valida"
@@ -54,15 +54,15 @@ def main(argv: list[str] | None = None) -> int:
         entrata = json.load(sys.stdin)
         frase, elenco = entrata["frase"], entrata["elenco"]
         gia = entrata.get("gia_eseguita")
-        s = scegli(frase, elenco, agente_nav.modello_claude(exe, modello=modello),
+        s = choose(frase, elenco, agente_nav.modello_claude(exe, modello=modello),
                    gia if isinstance(gia, str) and gia else None)
     except Exception as ex:   # chiamata reale disattivata, claude assente, ingresso non valido...
         print(f"agente non disponibile: {type(ex).__name__}: {ex}", file=sys.stderr)
         return NON_DISPONIBILE
-    if s.id is None and s.motivo == RISPOSTA_NON_VALIDA:
+    if s.id is None and s.reason == RISPOSTA_NON_VALIDA:
         print("agente non disponibile: " + RISPOSTA_NON_VALIDA, file=sys.stderr)
         return NON_DISPONIBILE
-    print(json.dumps({"id": s.id, "motivo": s.motivo}, ensure_ascii=False))
+    print(json.dumps({"id": s.id, "motivo": s.reason}, ensure_ascii=False))
     return 0
 
 

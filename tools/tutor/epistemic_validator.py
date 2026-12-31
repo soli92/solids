@@ -18,24 +18,24 @@ def validate_l1_response(
     response: str,
     exec_output: dict | None,
 ) -> tuple[bool, str]:
-    """Valida una risposta L1 (asserzione su comportamento eseguibile di codice).
+    """Validate an L1 response (assertion about executable code behavior).
 
-    Una risposta L1 e' valida se:
-    - exec_output non e' None (il tutor ha eseguito sandbox_exec_tool)
-    - il tag [L1:exec] e' presente nella risposta
+    An L1 response is valid if:
+    - exec_output is not None (the tutor ran sandbox_exec_tool)
+    - the tag [L1:exec] is present in the response
 
-    Guard INV-T1 (epistemic-tag-protocol §Guard): se exec_output e' None la risposta
-    e' rifiutata indipendentemente dal contenuto, perche' nessuna esecuzione reale
-    ha avuto luogo.
+    Guard INV-T1 (epistemic-tag-protocol §Guard): if exec_output is None the response
+    is rejected regardless of the content, because no real execution
+    took place.
 
     Args:
-        response:    testo della risposta del tutor.
-        exec_output: dict con exit_code/stdout/stderr/elapsed_ms/timed_out,
-                     oppure None se sandbox_exec_tool non e' stato invocato.
+        response:    text of the tutor's response.
+        exec_output: dict with exit_code/stdout/stderr/elapsed_ms/timed_out,
+                     or None if sandbox_exec_tool was not invoked.
 
     Returns:
-        (True, "OK") se valida.
-        (False, reason) se non valida; reason contiene la stringa diagnostica.
+        (True, "OK") if valid.
+        (False, reason) if not valid; reason contains the diagnostic string.
     """
     if exec_output is None:
         return (
@@ -51,23 +51,23 @@ def validate_l2_response(
     response: str,
     citations: list[dict],
 ) -> tuple[bool, str]:
-    """Valida una risposta L2 (asserzione su concetto documentato nel wiki o codebase).
+    """Validate an L2 response (assertion about a concept documented in the wiki or codebase).
 
-    Una risposta L2 e' valida se:
-    - citations non e' vuota (il tutor ha recuperato almeno una citazione da retrieval-protocol)
-    - il tag [L2:fonte] e' presente nella risposta
+    An L2 response is valid if:
+    - citations is not empty (the tutor retrieved at least one citation from retrieval-protocol)
+    - the tag [L2:fonte] is present in the response
 
-    Guard INV-T2 (epistemic-tag-protocol §Guard): se citations e' vuota la risposta
-    e' rifiutata perche' nessuna fonte documentata supporta l'affermazione.
+    Guard INV-T2 (epistemic-tag-protocol §Guard): if citations is empty the response
+    is rejected because no documented source supports the claim.
 
     Args:
-        response:  testo della risposta del tutor.
-        citations: lista di wiki_citation o code_citation (schema retrieval-protocol).
-                   Lista vuota significa RETRIEVAL_NOT_FOUND.
+        response:  text of the tutor's response.
+        citations: list of wiki_citation or code_citation (retrieval-protocol schema).
+                   An empty list means RETRIEVAL_NOT_FOUND.
 
     Returns:
-        (True, "OK") se valida.
-        (False, reason) se non valida.
+        (True, "OK") if valid.
+        (False, reason) if not valid.
     """
     if not citations:
         return (
@@ -80,18 +80,18 @@ def validate_l2_response(
 
 
 def validate_l3_response(response: str) -> tuple[bool, str]:
-    """Valida una risposta L3 (giudizio-team su convenzione non documentata formalmente).
+    """Validate an L3 response (team judgment on a convention not formally documented).
 
-    Una risposta L3 e' valida se il tag [L3:giudizio-team] e' visibile nella risposta.
-    Guard INV-T3 (epistemic-tag-protocol §Guard): il tag e' obbligatorio per qualsiasi
-    affermazione L3. Non esiste REJECT per L3, ma l'assenza del tag e' una violazione.
+    An L3 response is valid if the tag [L3:giudizio-team] is visible in the response.
+    Guard INV-T3 (epistemic-tag-protocol §Guard): the tag is mandatory for any
+    L3 claim. There is no REJECT for L3, but the absence of the tag is a violation.
 
     Args:
-        response: testo della risposta del tutor.
+        response: text of the tutor's response.
 
     Returns:
-        (True, "OK") se il tag e' presente.
-        (False, reason) se il tag e' assente; reason contiene "tag [L3:giudizio-team] richiesto".
+        (True, "OK") if the tag is present.
+        (False, reason) if the tag is absent; reason contains "tag [L3:giudizio-team] richiesto".
     """
     if "[L3:giudizio-team" not in response:
         return (

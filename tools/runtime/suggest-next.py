@@ -50,7 +50,7 @@ def find_project_root():
 
 
 def read_log_tail(log_path, n=100):
-    """Legge le ultime n righe di wiki/log.md. Restituisce stringa o '' se assente."""
+    """Read the last n lines of wiki/log.md. Return a string or '' if absent."""
     try:
         p = Path(log_path)
         if not p.exists():
@@ -63,8 +63,8 @@ def read_log_tail(log_path, n=100):
 
 def read_config_flags(config_path):
     """
-    Parsing YAML manuale di factory.config.yaml per le chiavi rilevanti.
-    Restituisce dict con chiavi booleane; default False se file assente o chiave assente.
+    Manual YAML parsing of factory.config.yaml for the relevant keys.
+    Return a dict with boolean keys; default False if the file or the key is absent.
     """
     flags = {
         "a11y_enabled": False,
@@ -124,12 +124,12 @@ def read_config_flags(config_path):
 
 def has_recent_prototype_in_log(log_tail, us_id, days=7):
     """
-    Regola EP-035 — deduplication.
-    Restituisce True se wiki/log.md contiene un'entry PROTOTYPE_GENERATED
-    per us_id negli ultimi `days` giorni.
-    Pattern cercato: riga con PROTOTYPE_GENERATED + us_id (case-insensitive)
-    entro la finestra temporale.
-    Se us_id e' None/vuoto, non puo' deduplicare → assume nessun prototipo recente.
+    EP-035 rule — deduplication.
+    Return True if wiki/log.md contains a PROTOTYPE_GENERATED entry
+    for us_id in the last `days` days.
+    Pattern searched: line with PROTOTYPE_GENERATED + us_id (case-insensitive)
+    within the time window.
+    If us_id is None/empty, it cannot deduplicate → assume no recent prototype.
     """
     if not us_id:
         return False
@@ -168,13 +168,13 @@ def has_recent_prototype_in_log(log_tail, us_id, days=7):
 
 def has_design_spec_for_us(root, us_id):
     """
-    Regola EP-035 — verifica presenza di design-spec.
-    Cerca:
-      1. output/designs/{us_id}-spec.md (pattern esplicito EP-035)
-      2. wiki/sources/*{us_id}* con pattern 'design' o 'spec' nel nome
-      3. management/kanban/**/{us_id}**/design-spec.md (prossimita' dir US)
-    Restituisce True se almeno uno dei path esiste.
-    Se us_id e' None/vuoto → False (non puo' cercare).
+    EP-035 rule — check the presence of a design-spec.
+    Search:
+      1. output/designs/{us_id}-spec.md (explicit EP-035 pattern)
+      2. wiki/sources/*{us_id}* with pattern 'design' or 'spec' in the name
+      3. management/kanban/**/{us_id}**/design-spec.md (US dir proximity)
+    Return True if at least one of the paths exists.
+    If us_id is None/empty → False (cannot search).
     """
     if not us_id:
         return False
@@ -216,9 +216,9 @@ def has_design_spec_for_us(root, us_id):
 
 def extract_us_id_from_log(log_tail):
     """
-    Estrae l'us_id dall'ultima entry di log che menziona un layer fe.
-    Cerca pattern 'US-NNN' nelle vicinanze di 'layer: fe' o 'layer=fe'.
-    Restituisce il primo us_id trovato o None.
+    Extract the us_id from the last log entry that mentions an fe layer.
+    Search the pattern 'US-NNN' near 'layer: fe' or 'layer=fe'.
+    Return the first us_id found or None.
     """
     try:
         # Look for the last few lines that mention FE
@@ -257,8 +257,8 @@ def extract_us_id_from_log(log_tail):
 
 def command_installed(root, cmd_name):
     """
-    Verifica se .claude/commands/<cmd_name>.md esiste.
-    cmd_name deve essere senza slash (es. 'a11y', 'semantic-drift-scan').
+    Check whether .claude/commands/<cmd_name>.md exists.
+    cmd_name must be without a slash (e.g. 'a11y', 'semantic-drift-scan').
     """
     try:
         cmd_file = root / ".claude" / "commands" / f"{cmd_name}.md"
@@ -269,8 +269,8 @@ def command_installed(root, cmd_name):
 
 def evaluate_rules(command, log_tail, flags, root):
     """
-    Applica le regole statiche per il comando ricevuto.
-    Restituisce lista di stringhe di suggerimento (prefisso '💡' aggiunto dal caller).
+    Apply the static rules for the received command.
+    Return a list of suggestion strings (the '💡' prefix is added by the caller).
     """
     suggestions = []
     cmd = command.lstrip("/")
@@ -371,12 +371,12 @@ def main():
     parser.add_argument(
         "--command",
         required=True,
-        help="Nome del comando appena eseguito (es. /dev, /lint, /run, /review)",
+        help="Name of the command just run (e.g. /dev, /lint, /run, /review)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Stampa le regole valutate su stderr, nessun output suggerito (debug)",
+        help="Print the evaluated rules on stderr, no suggested output (debug)",
     )
     args = parser.parse_args()
 

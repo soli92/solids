@@ -101,6 +101,14 @@ def test_finding_fail(repo, finto):
     assert e.findings[0]["File"] == os.path.join("sub", "a.txt")  # relativo al repo
 
 
+def test_scan_texts_names_the_text_in_findings(repo, finto):
+    """In-memory texts in one run; `File` is the text name (EP-135, GitLab kanban mirror)."""
+    e = sg.scan_texts({"EP-1.txt": "clean", "TSK-2.txt": "x " + MARCATORE}, str(repo))
+    assert e.stato == sg.FAIL
+    assert [f["File"] for f in e.findings] == ["TSK-2.txt"]
+    assert sg.scan_texts({"EP-1.txt": "clean"}, str(repo)).stato == sg.PASS
+
+
 def test_pulito_pass(repo, finto):
     (repo / "a.txt").write_text("niente", encoding="utf-8")
     e = sg.scan(["a.txt"], str(repo))
@@ -210,6 +218,39 @@ def test_hook_nulla_in_stage_non_blocca_e_lo_dichiara(grepo, finto, capsys):
     (grepo / "factory.config.yaml").write_text("secrets_guard:\n  enabled: true\n  required_from: 2020-01-01\n", encoding="utf-8")
     assert sg.main(["--hook", "--root", str(grepo)]) == 0
     assert "nessuna verifica eseguita" in capsys.readouterr().out
+
+
+GITLINK = "160000," + "a" * 40 + ",vendor/sub"
+CFG_ERROR = "secrets_guard:\n  enabled: true\n  required_from: 2020-01-01\n"
+
+
+def test_hook_only_gitlinks_staged_do_not_block(grepo, finto, capsys):
+    """A commit that only moves a submodule pointer has no content of this repo to scan (EP-135)."""
+    (grepo / "factory.config.yaml").write_text(CFG_ERROR, encoding="utf-8")
+    _git(grepo, "update-index", "--add", "--cacheinfo", GITLINK)
+    assert sg.main(["--hook", "--root", str(grepo)]) == 0
+    assert "solo puntatori di submodule (1)" in capsys.readouterr().out
+
+
+def test_hook_gitlink_with_other_files_is_scanned(grepo, finto, capsys):
+    (grepo / "factory.config.yaml").write_text(CFG_ERROR, encoding="utf-8")
+    _git(grepo, "update-index", "--add", "--cacheinfo", GITLINK)
+    (grepo / "a.txt").write_text("x " + MARCATORE, encoding="utf-8")
+    _git(grepo, "add", "a.txt")
+    assert sg.main(["--hook", "--root", str(grepo)]) == 1
+    out = capsys.readouterr().out
+    assert "solo puntatori" not in out and "FAIL" in out
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink") or os.name == "nt", reason="symlink not available")
+def test_hook_only_symlink_stays_unverifiable(grepo, finto, capsys):
+    """A symlink blob is text: the exception holds for gitlinks only."""
+    (grepo / "factory.config.yaml").write_text(CFG_ERROR, encoding="utf-8")
+    os.symlink("target", str(grepo / "link"))
+    _git(grepo, "add", "link")
+    assert sg.main(["--hook", "--root", str(grepo)]) == 1
+    out = capsys.readouterr().out
+    assert "solo puntatori" not in out and "NON_VERIFICABILE" in out
 
 
 ALLARGA = "[allowlist]\npaths = ['.*']\n"

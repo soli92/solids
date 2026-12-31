@@ -1,6 +1,7 @@
 import { Check, RefreshCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChannelView } from "@/lib/use-channel";
+import { humanAge } from "@/lib/age";
 
 export const REASON_ID = "canale-ragione";
 
@@ -14,7 +15,7 @@ const TEXT = {
 export function ChannelChip({ channel }: { channel: ChannelView }) {
   const Icon = channel.status === "connesso" ? Check : channel.status === "caduto" ? X : RefreshCw;
   const text =
-    channel.status === "connesso" ? TEXT.connesso : `Aggiornamenti: ${TEXT[channel.status]} da ${channel.notConnectedForS} s`;
+    channel.status === "connesso" ? TEXT.connesso : `Aggiornamenti: ${TEXT[channel.status]} da ${humanAge(channel.notConnectedForS)}`;
   return (
     <span
       id="canale-chip"

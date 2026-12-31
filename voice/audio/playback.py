@@ -47,7 +47,7 @@ def resample_linear(signal: "np.ndarray", from_rate: int, to_rate: int) -> "np.n
     import numpy as _np  # noqa: PLC0415  # lazy: avoided when AEC disabled
 
     if from_rate <= 0 or to_rate <= 0:
-        raise ValueError(f"sample rate non valido: {from_rate} -> {to_rate}")
+        raise ValueError(f"invalid sample rate: {from_rate} -> {to_rate}")
     x = _np.asarray(signal, dtype=_np.float32)
     if from_rate == to_rate or len(x) == 0:
         return x
@@ -219,8 +219,8 @@ class AudioPlayback:
             import sounddevice as sd  # noqa: PLC0415
         except ImportError as exc:
             raise ImportError(
-                "sounddevice non trovato. "
-                "Installa le dipendenze vocali: pip install '.[voice]'"
+                "sounddevice not found. "
+                "Install the voice dependencies: pip install '.[voice]'"
             ) from exc
 
         # Reset flag: abort() called before play() must not stop current play.
@@ -253,7 +253,7 @@ class AudioPlayback:
         except Exception as _poll_exc:  # noqa: BLE001
             # Stream already closed or other non-critical error — do not propagate.
             # WARNING log makes PaErrorCode -9986 and similar visible.
-            log.warning("AudioPlayback: errore polling stream: %s", _poll_exc)
+            log.warning("AudioPlayback: stream polling error: %s", _poll_exc)
 
     def abort(self) -> None:
         """

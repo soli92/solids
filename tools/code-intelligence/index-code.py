@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""index-code.py — Embedding + LanceDB upsert per code chunks (EP-054 L2).
+"""index-code.py — Embedding + LanceDB upsert for code chunks (EP-054 L2).
 
 Usage:
     python3 index-code.py <chunks.jsonl> <slug> [--model=nomic-embed-code]
                           [--db=.code-search/index.lance] [--full-rebuild]
 
-Legge chunk JSONL da chunk-code.py, genera embeddings con sentence-transformers,
-fa upsert nella tabella LanceDB "code_chunks".
+Reads JSONL chunks from chunk-code.py, generates embeddings with sentence-transformers,
+upserts into the LanceDB table "code_chunks".
 """
 import sys
 import json

@@ -139,6 +139,7 @@ python3 tools/lint/run-deterministic.py --out wiki/lint/YYYY-MM-DD-deterministic
 | 4bo | `python3 tools/lint/check_lettori_registro_sessioni.py --root .` (lettori diretti di `memory/active-sessions.yaml` senza `registry_path()`; WARNING) |
 | 4bp | `python3 tools/lint/check-agent-reparto.py --root .` (ogni `.claude/agents/*.md` ha `reparto:` tra gli otto reparti; ERROR) |
 | 4bq | `python3 tools/lint/check_approvazione_corrente.py --root .` (pagine `approved` cambiate dopo `approved_at:`, WARNING; senza data, INFO) |
+| 4br | `python3 tools/lint/check_unit_paths.py --root .` (percorsi del repo citati fra backtick in `.claude/{commands,skills,agents}/` che non esistono, WARNING; perimetro e esenzioni nella docstring) |
 | 4bh | `python3 tools/lint/check_evidenza_test_be.py --root .` (regola `lint.kanban.be_test_evidence`, default off) |
 | 4bi | `python3 tools/lint/check_tracciabilita_design.py --root .` (chiave `design_traceability`, default off; no-op senza report W1) |
 | 4bj | `python3 tools/lint/check-secrets.py --root .` (gitleaks; assente = WARNING NON_VERIFICABILE; ERROR da `required_from` della guardia, vedi `CAPABILITIES.md` §controlli_sicurezza) |

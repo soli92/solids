@@ -1,14 +1,14 @@
-"""voice/audio/beep.py — Beep di conferma wake word e ricezione messaggio.
+"""voice/audio/beep.py — Confirmation beeps for the wake word and message reception.
 
-Genera toni sinusoidali float32 per due eventi distinti:
-  - generate_ready_beep(): 880 Hz singolo — "pronto ad ascoltare" (wake word)
-  - generate_ack_beep():   440→660 Hz doppio — "messaggio ricevuto" (dopo endpointing)
+Generates float32 sine tones for two distinct events:
+  - generate_ready_beep(): single 880 Hz: "ready to listen" (wake word)
+  - generate_ack_beep():   double 440→660 Hz: "message received" (after endpointing)
 
-Riproduzione:
-  - play_beep(audio, sr): usa afplay (macOS) → CoreAudio gestisce BT warmup;
-    fallback sounddevice su piattaforme non-macOS.
+Playback:
+  - play_beep(audio, sr): uses afplay (macOS) → CoreAudio handles the BT warmup;
+    sounddevice fallback on non-macOS platforms.
 
-Nessuna dipendenza esterna: solo numpy (+ stdlib wave/tempfile/asyncio).
+No external dependencies: only numpy (+ stdlib wave/tempfile/asyncio).
 """
 from __future__ import annotations
 
@@ -29,15 +29,15 @@ log = logging.getLogger(__name__)
 
 
 async def play_beep(audio: np.ndarray, samplerate: int = 22050) -> None:
-    """Riproduce un beep audio.
+    """Play an audio beep.
 
-    Su macOS usa afplay (CoreAudio) che gestisce la latenza di startup
-    Bluetooth (Jabra, AirPods, ecc.) meglio di PortAudio/sounddevice.
-    Su altre piattaforme usa sounddevice come fallback.
+    On macOS it uses afplay (CoreAudio), which handles the Bluetooth startup
+    latency (Jabra, AirPods, etc.) better than PortAudio/sounddevice.
+    On other platforms it uses sounddevice as a fallback.
 
     Args:
-        audio:      Array float32 mono (shape N,) con il segnale del beep.
-        samplerate: Sample rate Hz (default 22050).
+        audio:      Mono float32 array (shape N,) with the beep signal.
+        samplerate: Sample rate in Hz (default 22050).
     """
     if sys.platform == "darwin":
         await _play_via_afplay(audio, samplerate)
@@ -79,17 +79,17 @@ async def _play_via_sounddevice(audio: np.ndarray, samplerate: int) -> None:
         log.warning("play_beep: sounddevice fallito: %s", exc)
 
 
-_BT_PREAMBLE_MS = 700  # Silenzio iniziale per svegliare driver Bluetooth (Jabra Evolve 65: ~500ms)
+_BT_PREAMBLE_MS = 700  # Initial silence to wake the Bluetooth driver (Jabra Evolve 65: ~500ms)
 
 
 def generate_ack_beep(
     sample_rate: int = 22050,
 ) -> np.ndarray:
-    """Doppio-bip (440 Hz + 660 Hz) per confermare la ricezione del messaggio.
+    """Double beep (440 Hz + 660 Hz) confirming that the message was received.
 
-    Suona subito dopo l'endpointing VAD, mentre STT e LLM elaborano.
-    Il tono ascendente (440→660) distingue questo evento dal ready_beep (880 Hz).
-    Include preamble silenzioso per device Bluetooth (Jabra, AirPods, ecc.).
+    It plays right after VAD endpointing, while STT and the LLM are working.
+    The rising tone (440 to 660) tells this event apart from the ready_beep (880 Hz).
+    It includes a silent preamble for Bluetooth devices (Jabra, AirPods, etc.).
     """
     def _tone(freq: float, ms: int, vol: float = 0.65) -> np.ndarray:
         n = int(sample_rate * ms / 1000)
@@ -112,29 +112,29 @@ def generate_ready_beep(
     volume: float = 0.75,
     sample_rate: int = 22050,
 ) -> np.ndarray:
-    """Genera un tono sinusoidale float32 normalizzato.
+    """Generate a normalised float32 sine tone.
 
     Args:
-        freq:        Frequenza in Hz (default 880 = La5, tono "ready" naturale).
-        duration_ms: Durata in ms (default 180 ms).
-        volume:      Ampiezza [0.0–1.0] (default 0.75, con preamble BT).
-        sample_rate: Sample rate Hz (default 22050, compatibile con piper-tts output).
+        freq:        Frequency in Hz (default 880 = A5, natural "ready" tone).
+        duration_ms: Duration in ms (default 180 ms).
+        volume:      Amplitude [0.0–1.0] (default 0.75, with BT preamble).
+        sample_rate: Sample rate in Hz (default 22050, compatible with the piper-tts output).
 
     Returns:
-        np.ndarray float32 mono normalizzato, shape (N,).
+        Normalised mono float32 np.ndarray, shape (N,).
     """
     n_samples = int(sample_rate * duration_ms / 1000)
     t = np.linspace(0.0, duration_ms / 1000.0, n_samples, endpoint=False)
     tone = volume * np.sin(2.0 * np.pi * freq * t).astype(np.float32)
 
-    # Fade-in e fade-out 15 ms per evitare click
+    # 15 ms fade-in and fade-out to avoid clicks
     fade_n = int(sample_rate * 0.015)
     fade_n = min(fade_n, n_samples // 4)
     ramp = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
     tone[:fade_n] *= ramp
     tone[-fade_n:] *= ramp[::-1]
 
-    # Preamble silenzioso per device Bluetooth (Jabra, AirPods, ecc.)
+    # Silent preamble for Bluetooth devices (Jabra, AirPods, etc.)
     preamble = np.zeros(int(sample_rate * _BT_PREAMBLE_MS / 1000), dtype=np.float32)
     return np.concatenate([preamble, tone])
 
@@ -142,10 +142,10 @@ def generate_ready_beep(
 def generate_error_beep(
     sample_rate: int = 22050,
 ) -> np.ndarray:
-    """Tono discendente (330→220 Hz) per segnalare errore TTS/playback.
+    """Falling tone (330→220 Hz) to signal a TTS/playback error.
 
-    Suona quando piper-tts o il dispositivo audio fallisce, per evitare
-    silenzio non comunicativo (feedback #15 sessione E2E 2026-07-10).
+    It plays when piper-tts or the audio device fails, to avoid
+    a silence that tells nothing (feedback #15, E2E session 2026-07-10).
     """
     def _tone(freq: float, ms: int, vol: float = 0.60) -> np.ndarray:
         n = int(sample_rate * ms / 1000)

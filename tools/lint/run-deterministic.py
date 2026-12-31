@@ -27,6 +27,7 @@ stimarle o campionarle. I check non elencati restano a lettura (2 citazioni, 4c-
   4bo         lettori diretti di memory/active-sessions.yaml senza registry_path() (WARN)  check_lettori_registro_sessioni.py
   4bp         ogni agente ha reparto: tra gli otto reparti                       check-agent-reparto.py
   4bq         approvazione delle pagine wiki corrente (approved_at, WARN/INFO)   check_approvazione_corrente.py
+  4br         percorsi del repo citati nelle unita' .claude che non esistono (WARN)  check_unit_paths.py
   4aa, 4u, 4s.1 Check sull'event store: chain senza anchor (4aa), wave senza governor (4u), chain senza consistency (4s.1)  check-event-store.py
   4ab-bis     TSK XL in lavorazione o chiusi senza state file (WARNING, opt-in)  check-temporal-state.py
   4ae         Quarantena QA scaduta oltre stale_threshold (WARNING, opt-in)  check-qa-quarantine.py
@@ -123,6 +124,8 @@ CHECKS = [
      'check-agent-reparto.py', ['--root', '{root}']),
     (('4bq',), "Pagine wiki approved cambiate dopo approved_at: o senza data (WARN/INFO)",
      'check_approvazione_corrente.py', ['--root', '{root}']),
+    (('4br',), "Percorsi del repo citati fra backtick nelle unita' .claude che non esistono (WARN)",
+     'check_unit_paths.py', ['--root', '{root}']),
     (('4ad',), 'TSK qa in failed senza failure_classification (WARNING, opt-in)',
      'check-qa-failure-classification.py', ['--root', '{root}']),
     (('4ae',), 'Quarantena QA scaduta oltre stale_threshold (WARNING, opt-in)',

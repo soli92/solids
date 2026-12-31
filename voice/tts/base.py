@@ -1,7 +1,7 @@
-"""voice/tts/base.py — interfaccia astratta TTS.
+"""voice/tts/base.py — abstract TTS interface.
 
-Modulo importabile senza dipendenze esterne (lazy import nei sottomoduli).
-L'unica dipendenza è numpy, che fa parte dell'ambiente standard [voice].
+Module importable without external dependencies (lazy import in the submodules).
+The only dependency is numpy, which is part of the standard [voice] environment.
 """
 
 from abc import ABC, abstractmethod
@@ -10,25 +10,25 @@ import numpy as np
 
 
 class TTSBase(ABC):
-    """Interfaccia astratta per i motori Text-to-Speech.
+    """Abstract interface for Text-to-Speech engines.
 
-    Tutte le implementazioni concrete restituiscono audio PCM float32 mono
-    normalizzato in [-1.0, 1.0].
+    All the concrete implementations return mono float32 PCM audio
+    normalised to [-1.0, 1.0].
 
-    Uso asincrono raccomandato (da state_machine o router):
+    Recommended async use (from state_machine or router):
         audio: np.ndarray = await asyncio.to_thread(tts.synthesize, text)
     """
 
     @abstractmethod
     def synthesize(self, text: str) -> np.ndarray:
-        """Sintetizza *text* in audio PCM float32 mono.
+        """Synthesize *text* into mono float32 PCM audio.
 
         Args:
-            text: Testo da sintetizzare.
+            text: Text to synthesize.
 
         Returns:
-            np.ndarray float32 mono, valori in [-1.0, 1.0].
-            Shape: (N,) dove N e' il numero di campioni.
-            Array vuoto se la sintesi non produce output.
+            Mono float32 np.ndarray, values in [-1.0, 1.0].
+            Shape: (N,) where N is the number of samples.
+            Empty array if the synthesis produces no output.
         """
         ...

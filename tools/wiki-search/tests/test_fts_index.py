@@ -1,4 +1,4 @@
-"""Test del backend SQLite FTS5 su una wiki finta."""
+"""Tests of the SQLite FTS5 backend on a fake wiki."""
 from __future__ import annotations
 
 import sys
@@ -39,7 +39,7 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_build_e_ricerca_base(root: Path):
+def test_build_and_basic_search(root: Path):
     info = fts_index.build(root)
     assert info["pages"] == 4
     assert info["chunks"] >= 6
@@ -50,14 +50,14 @@ def test_build_e_ricerca_base(root: Path):
     assert "[Unleash]" in out["results"][0]["snippet"]
 
 
-def test_prefisso_e_diacritici(root: Path):
+def test_prefix_and_diacritics(root: Path):
     fts_index.build(root)
     assert fts_index.search(root, "attivita")["results"][0]["path"] == "wiki/runbooks/attivita.md"
     assert fts_index.search(root, "attività")["results"][0]["path"] == "wiki/runbooks/attivita.md"
     assert fts_index.search(root, "promoz")["results"]  # prefisso
 
 
-def test_query_con_caratteri_speciali(root: Path):
+def test_query_with_special_characters(root: Path):
     fts_index.build(root)
     for q in ['"ACME42" OR (', 'ACME42 AND', '*', '"', 'a:b NEAR(', "x' OR 1=1 --", ""]:
         out = fts_index.search(root, q)  # non deve sollevare
@@ -79,7 +79,7 @@ def test_heading_in_code_fence_non_divide(root: Path):
     assert out["results"] and out["results"][0]["section"] == "Reale"
 
 
-def test_filtri(root: Path):
+def test_filters(root: Path):
     fts_index.build(root)
     assert fts_index.search(root, "rilascio", section="runbooks")["results"] == []
     assert fts_index.search(root, "rilascio", section="decisions")["results"]
@@ -87,14 +87,14 @@ def test_filtri(root: Path):
     assert fts_index.search(root, "dichiarazione", status="draft")["results"]
 
 
-def test_ranking_titolo_pesa_piu_del_corpo(root: Path):
+def test_title_ranking_weighs_more_than_body(root: Path):
     _write(root, "tech/solo-corpo.md", "---\ntitle: Altro\n---\n## X\nrilascio rilascio rilascio\n")
     fts_index.build(root)
     out = fts_index.search(root, "rilascio")
     assert out["results"][0]["path"] == "wiki/decisions/adr-uno.md"  # "rilascio" nel titolo
 
 
-def test_incrementale_una_sola_pagina(root: Path):
+def test_incremental_single_page(root: Path):
     first = fts_index.build(root)
     assert first["reindexed"] == 4
     again = fts_index.build(root)
@@ -104,10 +104,10 @@ def test_incrementale_una_sola_pagina(root: Path):
     upd = fts_index.build(root)
     assert upd["reindexed"] == 1 and upd["changed"] == 1 and upd["unchanged"] == 3
     assert fts_index.search(root, "kiwi")["results"]
-    assert fts_index.search(root, "ACME42")["results"] == []  # il vecchio contenuto è sparito
+    assert fts_index.search(root, "ACME42")["results"] == []  # the old content is gone
 
 
-def test_pagine_aggiunte_e_rimosse(root: Path):
+def test_pages_added_and_removed(root: Path):
     fts_index.build(root)
     _write(root, "tech/nuova.md", "## A\nparola quokka\n")
     (root / "wiki" / "index.md").unlink()
@@ -117,20 +117,20 @@ def test_pagine_aggiunte_e_rimosse(root: Path):
     assert fts_index.search(root, "radicepage")["results"] == []
 
 
-def test_full_ricostruisce(root: Path):
+def test_full_rebuilds(root: Path):
     fts_index.build(root)
     info = fts_index.build(root, full=True)
     assert info["full"] and info["reindexed"] == 4
 
 
-def test_ricerca_senza_indice_lo_costruisce(root: Path):
+def test_search_without_index_builds_it(root: Path):
     assert not (root / ".wiki-search" / "fts.sqlite").exists()
     out = fts_index.search(root, "Unleash")
     assert out["built"] is not None and out["results"]
     assert fts_index.status(root)["exists"]
 
 
-def test_status_senza_indice(root: Path):
+def test_status_without_index(root: Path):
     assert fts_index.status(root)["exists"] is False
 
 
@@ -158,7 +158,7 @@ def test_searcher_backend_fts5(root: Path, monkeypatch):
     assert res["results"][0]["path"] == "wiki/decisions/adr-uno.md"
 
 
-def test_sezioni_secondarie_pesano_meno(root: Path):
+def test_secondary_sections_weigh_less(root: Path):
     _write(root, "sessions/s1.md", "---\ntitle: Sessione\n---\n## Note\nkappaterm kappaterm kappaterm kappaterm\n")
     _write(root, "entities/e1.md", "---\ntitle: Entita\n---\n## Note\nkappaterm\n")
     fts_index.build(root)
@@ -167,7 +167,7 @@ def test_sezioni_secondarie_pesano_meno(root: Path):
     assert fts_index.search(root, "kappaterm", section="sessions")["results"][0]["path"] == "wiki/sessions/s1.md"
 
 
-def test_una_riga_per_pagina(root: Path):
+def test_one_row_per_page(root: Path):
     _write(root, "entities/multi.md",
            "---\ntitle: Multi\n---\n## Uno\nomegaterm\n\n## Due\nomegaterm\n\n## Tre\nomegaterm\n")
     fts_index.build(root)
@@ -175,27 +175,27 @@ def test_una_riga_per_pagina(root: Path):
     assert paths == ["wiki/entities/multi.md"]
 
 
-def test_aggiornamento_automatico_senza_refresh(root: Path):
+def test_automatic_update_without_refresh(root: Path):
     import os
     fts_index.build(root)
     assert fts_index.search(root, "novitaunica")["results"] == []
     p = _write(root, "runbooks/nuova.md", "---\ntitle: Nuova\nstatus: draft\n---\n## Corpo\nNel testo c'e novitaunica.\n")
-    # mtime sicuramente piu' recente dell'ultima costruzione
+    # mtime surely more recent than the last build
     future = p.stat().st_mtime + 10
     os.utime(p, (future, future))
     out = fts_index.search(root, "novitaunica")          # niente refresh=True
     assert [r["path"] for r in out["results"]] == ["wiki/runbooks/nuova.md"]
     assert out["built"] is not None
-    # indice aggiornato: una seconda ricerca non ricostruisce
+    # index up to date: a second search does not rebuild
     assert fts_index.search(root, "novitaunica")["built"] is None
 
 
-def test_nessun_aggiornamento_se_wiki_invariata(root: Path):
+def test_no_update_if_wiki_unchanged(root: Path):
     fts_index.build(root)
     assert fts_index.search(root, "Unleash")["built"] is None
 
 
-def test_pagina_cancellata_rende_l_indice_stantio(root: Path):
+def test_deleted_page_makes_the_index_stale(root: Path):
     fts_index.build(root)
     db = fts_index.db_path_for(root)
     assert fts_index.is_stale(root, db) is False

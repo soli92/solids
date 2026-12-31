@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
-"""Mappa funzionalita' -> microservizio -> database/schema -> tabella e relazioni logiche tra database.
+"""Map features -> microservice -> database/schema -> table and logical relationships between databases.
 
-Lavora solo sui file: il catalogo DDL (memory/semantic/db-catalog/<env>/<db>/<schema>.sql), il registro
-(tools/db/db-targets.yaml) e la mappa (memory/semantic/db-catalog/feature-map.yaml). Nessuna connessione a
-database, nessuna lettura di righe: una relazione logica non si prova sui dati.
+It works on files only: the DDL catalog (memory/semantic/db-catalog/<env>/<db>/<schema>.sql), the registry
+(tools/db/db-targets.yaml) and the map (memory/semantic/db-catalog/feature-map.yaml). No connection to
+databases, no row reading: a logical relationship is not proven on the data.
 
-Sottocomandi (JSON su stdout, diagnostica su stderr):
+Subcommands (JSON on stdout, diagnostics on stderr):
 
   map-check [--env ENV]
-        Valida feature-map.yaml: schema, id unici, servizi presenti nel registro, ogni tabella e colonna citata
-        presente nel catalogo dell'ambiente (default prod; poi riporta in quali altri ambienti manca), fonti
-        esistenti su disco, regole di confidenza (verified e derived richiedono fonte e catalogo; unverified con
-        estremo assente dal catalogo finisce tra i `gap_candidates`, da portare in gaps.md).
+        Validate feature-map.yaml: schema, unique ids, services present in the registry, every cited table and column
+        present in the environment catalog (default prod; then it reports in which other environments it is missing), sources
+        existing on disk, confidence rules (verified and derived require source and catalog; unverified with
+        an endpoint absent from the catalog ends up among the `gap_candidates`, to be brought into gaps.md).
   map-suggest-relations [--env ENV] [--scope cross_db|cross_schema|intra_schema ...] [--write-candidates]
-        Legge le DDL di tutti i DB dell'ambiente e propone relazioni logiche senza chiave esterna dichiarata:
-        colonne `<entita>_id`, `<entita>_uid`, `uid_<entita>` (anche con prefissi: `parent_organization_id`,
-        alias `org`) il cui nome corrisponde a una tabella con chiave primaria `uid` o `id`. Ogni candidato e'
-        `derived`, mai `verified`. `--write-candidates` riscrive la sezione `relation_candidates` della mappa
-        (idempotente: stesso input, stesso file).
-  map-locate TERMINE [--env ENV]
-        Dato un termine (funzionalita', servizio, tabella, colonna) restituisce funzionalita', servizi, tabelle e
-        relazioni collegate, con fonti e confidenza, e per ogni tabella se esiste nel catalogo dell'ambiente.
+        Read the DDL of all the environment DBs and propose logical relationships without a declared foreign key:
+        columns `<entity>_id`, `<entity>_uid`, `uid_<entity>` (also with prefixes: `parent_organization_id`,
+        alias `org`) whose name matches a table with primary key `uid` or `id`. Every candidate is
+        `derived`, never `verified`. `--write-candidates` rewrites the `relation_candidates` section of the map
+        (idempotent: same input, same file).
+  map-locate TERM [--env ENV]
+        Given a term (feature, service, table, column) return features, services, tables and
+        related relationships, with sources and confidence, and for each table whether it exists in the environment catalog.
 
-Exit code: 0 ok | 1 mappa non valida o incompleta | 2 uso o configurazione (file mancanti, ambiente sconosciuto).
-Un risultato incompleto non esce mai con 0.
+Exit code: 0 ok | 1 invalid or incomplete map | 2 usage or configuration (missing files, unknown environment).
+An incomplete result never exits with 0.
 """
 
 from __future__ import annotations
@@ -63,8 +63,8 @@ CANDIDATE_KEYS = {"from", "to", "kind", "scope", "reason", "confidence", "env"}
 SOURCE_KEYS = {"path", "note", "line"}
 CODE_REF_KEYS = {"repo", "entity", "table", "note"}
 
-# Tabelle che non rappresentano un'entita' di dominio: storiche, backup, di servizio. Non sono ne' sorgente ne'
-# destinazione dei candidati (la storia di una tabella eredita il nome della colonna, non e' una relazione).
+# Tables that do not represent a domain entity: historical, backup, service tables. They are neither source nor
+# destination of the candidates (the history of a table inherits the column name, it is not a relationship).
 SKIP_TABLE = re.compile(
     r"(_history|_bk|_bck|_bak|_aud|_legacy|_backup|_\d{8})$"
     r"|^(flyway_schema_history|shedlock|transactional_outbox|batch_.+|temp_.+)$")
@@ -106,7 +106,7 @@ def _stat_key(path: Path, tag: str) -> tuple[str, int, int]:
 
 
 def load_yaml(path: Path) -> Any:
-    import yaml  # import pigro: il modulo resta leggero all'import
+    import yaml  # lazy import: the module stays light on import
 
     key = _stat_key(path, "yaml")
     if key not in _FILE_MEMO:
@@ -192,7 +192,7 @@ def _split_cols(text: str) -> list[str]:
 
 
 def parse_ddl(text: str, target: str, file_rel: str, stem: str) -> tuple[str, list[Table]]:
-    """Tabelle, chiavi primarie ed esterne di un file `<schema>.sql` del catalogo."""
+    """Tables, primary and foreign keys of a catalog `<schema>.sql` file."""
     schema = stem
     tables: dict[tuple[str, str], Table] = {}
     lines = text.split("\n")
@@ -261,7 +261,7 @@ def load_catalog(ctx: Ctx, env: str) -> Catalog:
 
 
 # ---------------------------------------------------------------------------
-# Riferimenti e stato di presenza nel catalogo
+# References and presence state in the catalog
 # ---------------------------------------------------------------------------
 
 def parse_table_ref(ref: str) -> tuple[str, str, str] | None:
@@ -288,7 +288,7 @@ def registry_targets(registry: dict[str, Any]) -> set[str]:
 
 def presence(cat: Catalog, targets_in_registry: set[str], target: str, schema: str, table: str,
              columns: list[str]) -> dict[str, Any]:
-    """Stato di (target, schema, tabella, colonne) nel catalogo dell'ambiente."""
+    """State of (target, schema, table, columns) in the environment's catalog."""
     if target not in targets_in_registry:
         return {"status": "target_not_in_registry"}
     if target not in cat.targets or target not in cat.schemas:
@@ -393,7 +393,7 @@ def _check_code_refs(rep: Report, where: str, item: dict[str, Any]) -> None:
 
 
 def _judge(rep: Report, where: str, conf: str | None, state: dict[str, Any], what: str) -> None:
-    """verified e derived esigono l'estremo nel catalogo; unverified con estremo assente e' un gap."""
+    """verified and derived require the endpoint in the catalog; unverified with the endpoint absent is a gap."""
     status = state["status"]
     if status == "ok":
         return
@@ -547,7 +547,7 @@ def check_map(ctx: Ctx, env: str) -> dict[str, Any]:
                 continue
             check_table_item(f"{w}.tables[{tab.get('ref')}]", tab, fsvc)
 
-    # servizi: solo attributi non presenti nel registro
+    # services: only attributes not present in the registry
     svc_attrs = data.get("services") or {}
     if not isinstance(svc_attrs, dict):
         rep.error("services_invalid", "services", "`services` deve essere un dizionario nome -> attributi")
@@ -610,7 +610,7 @@ def check_map(ctx: Ctx, env: str) -> dict[str, Any]:
             if states[env]["status"] == "ok":
                 _env_coverage(rep, f"{w}.{k}", rel[k], env, states, list(ENVS))
 
-    # candidati: derived o unverified, mai verified; estremi non piu' nel catalogo = candidato obsoleto
+    # candidates: derived or unverified, never verified; endpoints no longer in the catalog = obsolete candidate
     cands = data.get("relation_candidates") or []
     if not _is_list(cands):
         rep.error("candidates_invalid", "relation_candidates", "`relation_candidates` deve essere una lista")
@@ -676,7 +676,7 @@ def _compatible(a: str, b: str) -> bool:
 
 
 def _entity_names(column: str) -> list[str]:
-    """Nomi di entita' candidati per una colonna di collegamento, dal piu' specifico al meno specifico."""
+    """Candidate entity names for a link column, from the most specific to the least specific."""
     m = (re.match(r"^(?P<e>.+)_uid$", column) or re.match(r"^uid_(?P<e>.+)$", column)
          or re.match(r"^(?P<e>.+)_id$", column))
     if not m:
@@ -728,7 +728,7 @@ def suggest_relations(ctx: Ctx, env: str) -> dict[str, Any]:
                 continue
             for ent in _entity_names(col):
                 if any(m.key == tab.key for m in index.get(ent, [])):
-                    break  # auto-riferimento (es. uid_parent_service nella tabella service): non e' una relazione tra tabelle
+                    break  # self-reference (e.g. uid_parent_service in the service table): it is not a relationship between tables
                 matches = [m for m in index.get(ent, [])
                            if m.key != tab.key and _compatible(ctype, m.columns[m.pk[0]])]
                 if not matches:
@@ -756,7 +756,7 @@ def suggest_relations(ctx: Ctx, env: str) -> dict[str, Any]:
                         why += "; tipi uuid e testo: corrispondenza da verificare"
                     candidates[(frm, to)] = {"from": frm, "to": to, "kind": "logical", "scope": scope,
                                              "reason": why, "confidence": "derived", "env": env}
-                break  # il nome piu' specifico che corrisponde a una tabella vince
+                break  # the most specific name that matches a table wins
     ordered = sorted(candidates.values(), key=lambda c: (SCOPES.index(c["scope"]), c["from"], c["to"]))
     return {"candidates": ordered, "skipped_ambiguous": skipped_ambiguous}
 
@@ -772,7 +772,7 @@ _TOP_KEY = re.compile(r"^[A-Za-z_][\w-]*:")
 
 
 def write_candidates(ctx: Ctx, candidates: list[dict[str, Any]]) -> bool:
-    """Riscrive la sezione `relation_candidates` della mappa; idempotente. Ritorna True se il file e' cambiato."""
+    """Rewrite the `relation_candidates` section of the map; idempotent. Return True if the file changed."""
     if not ctx.map_path.is_file():
         raise ToolError(EXIT_USAGE, "map_missing", f"mappa non trovata: {ctx.rel(ctx.map_path)}")
     text = ctx.map_path.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -890,11 +890,11 @@ def locate(ctx: Ctx, env: str, term: str) -> dict[str, Any]:
         for tab in feat.get("tables") or []:
             tab_entry(tab, fid)
 
-    # un servizio cercato per nome compare anche se nessuna funzionalita' lo cita
+    # a service searched by name appears even if no feature cites it
     for name, reg in reg_services.items():
         if needle in _hay(name, *(reg.get("aliases") or [])):
             svc_entry(name)
-    # una tabella cercata per nome compare con le funzionalita' che la citano (gia' sopra) e col catalogo
+    # a table searched by name appears with the features that cite it (already above) and with the catalog
     catalog_matches = []
     for tab in sorted(cat.tables.values(), key=lambda t: t.key):
         ref = f"{tab.target}.{tab.schema}.{tab.name}"
@@ -937,23 +937,23 @@ def emit(ctx: Ctx, payload: dict[str, Any], name: str) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Mappa funzionalita' -> servizio -> tabella e relazioni logiche.")
+    p = argparse.ArgumentParser(description="Map features -> service -> table and logical relationships.")
     p.add_argument("--root", default=str(Path(__file__).resolve().parents[2]),
-                   help="radice della factory (default: dedotta dal path dello script)")
-    p.add_argument("--map", default=DEFAULT_MAP, help="percorso della mappa, relativo alla radice")
-    p.add_argument("--catalog-dir", default=DEFAULT_CATALOG, help="directory del catalogo, relativa alla radice")
-    p.add_argument("--registry", default=DEFAULT_REGISTRY, help="registro dei target, relativo alla radice")
+                   help="factory root (default: derived from the script path)")
+    p.add_argument("--map", default=DEFAULT_MAP, help="path of the map, relative to the root")
+    p.add_argument("--catalog-dir", default=DEFAULT_CATALOG, help="catalog directory, relative to the root")
+    p.add_argument("--registry", default=DEFAULT_REGISTRY, help="registry of the targets, relative to the root")
     sub = p.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("map-check", help="valida la mappa contro registro, catalogo e fonti")
+    c = sub.add_parser("map-check", help="validate the map against registry, catalog and sources")
     c.add_argument("--env", default="prod", choices=ENVS)
-    s = sub.add_parser("map-suggest-relations", help="propone relazioni logiche dalle DDL del catalogo")
+    s = sub.add_parser("map-suggest-relations", help="propose logical relationships from the catalog DDL")
     s.add_argument("--env", default="prod", choices=ENVS)
     s.add_argument("--scope", action="append", choices=SCOPES,
-                   help="limita ai tipi indicati (ripetibile); default: tutti")
+                   help="limit to the given kinds (repeatable); default: all")
     s.add_argument("--write-candidates", action="store_true",
-                   help="riscrive la sezione relation_candidates della mappa (idempotente; non con --scope)")
-    s.add_argument("--limit", type=int, default=0, help="mostra al massimo N candidati (0 = tutti)")
-    loc = sub.add_parser("map-locate", help="dal termine alla funzionalita', al servizio, alla tabella")
+                   help="rewrite the relation_candidates section of the map (idempotent; not with --scope)")
+    s.add_argument("--limit", type=int, default=0, help="show at most N candidates (0 = all)")
+    loc = sub.add_parser("map-locate", help="from the term to the feature, the service, the table")
     loc.add_argument("term")
     loc.add_argument("--env", default="prod", choices=ENVS)
     return p
@@ -973,8 +973,8 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_OK if payload["ok"] else EXIT_INVALID
         if args.cmd == "map-suggest-relations":
             if args.write_candidates and args.scope and set(args.scope) != set(SCOPES):
-                # la sezione relation_candidates si riscrive per intero: con un filtro sparirebbero
-                # i candidati degli altri tipi gia' presenti nella mappa
+                # the relation_candidates section is rewritten in full: with a filter the candidates
+                # of the other kinds already present in the map would disappear
                 raise ToolError(EXIT_USAGE, "scope_with_write",
                                 "--write-candidates riscrive tutta la sezione: non si combina con --scope")
             res = suggest_relations(ctx, args.env)

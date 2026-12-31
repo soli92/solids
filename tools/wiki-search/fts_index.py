@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Indice di ricerca SQLite FTS5 per la wiki: nessuna dipendenza oltre la libreria standard.
+"""SQLite FTS5 search index for the wiki: no dependency beyond the standard library.
 
-Un record per ogni sezione H2 di ogni pagina di `wiki/`. Colonne indicizzate: titolo
-della pagina, heading della sezione, corpo. Colonne non indicizzate: percorso, sezione
-della wiki (prima cartella sotto `wiki/`), stato del frontmatter, hash della pagina.
+One record for every H2 section of every page of `wiki/`. Indexed columns: page title,
+section heading, body. Non-indexed columns: path, wiki section (first folder under
+`wiki/`), frontmatter status, page hash.
 
-Uso:
+Usage:
     python3 tools/wiki-search/fts_index.py build [--full]
     python3 tools/wiki-search/fts_index.py search "<query>" [--top N] [--section S]
                                            [--status S] [--json] [--refresh]
     python3 tools/wiki-search/fts_index.py status
 
-L'indice vive in `<root>/.wiki-search/fts.sqlite` (percorso configurabile con
-`wiki_search.fts_db`). Se manca, `search` lo costruisce prima di rispondere; se una pagina
-della wiki e' piu' recente dell'ultima costruzione, lo aggiorna in modo incrementale
-(`--refresh` forza l'aggiornamento).
+The index lives in `<root>/.wiki-search/fts.sqlite` (path configurable with
+`wiki_search.fts_db`). If missing, `search` builds it before answering; if a wiki page
+is more recent than the last build, it updates it incrementally
+(`--refresh` forces the update).
 """
 
 from __future__ import annotations
@@ -32,9 +32,8 @@ from typing import Dict, List, Optional, Tuple
 DEFAULT_DB = ".wiki-search/fts.sqlite"
 DEFAULT_TOP = 5
 BM25_WEIGHTS = "10.0, 5.0, 1.0"  # title, heading, body
-# Fonti, sessioni, report di lint e file in radice (log, gaps, index) contano meno delle
-# pagine canoniche: senza questo peso le sessioni, molto più numerose, coprono i risultati.
-# Il filtro --section resta il modo per cercare proprio lì.
+# Sources, sessions, lint reports and root files (log, gaps, index) count less than the
+# canonical pages: without this weight the sessions, far more numerous, cover the results.
 SECONDARY_SECTIONS = ("sources", "sessions", "lint", "_root")
 SECONDARY_WEIGHT = 0.5
 SCHEMA_VERSION = "1"
@@ -46,7 +45,7 @@ _OPERATORS = {"AND", "OR", "NOT", "NEAR"}
 # ---------------------------------------------------------------------------
 
 def find_root(start: Optional[Path] = None) -> Path:
-    """Risale da `start` (default: questo file) fino alla cartella con factory.config.yaml."""
+    """Climb from `start` (default: this file) up to the folder with factory.config.yaml."""
     here = (start or Path(__file__)).resolve()
     for p in [here, *here.parents]:
         if (p / "factory.config.yaml").is_file():
@@ -86,7 +85,7 @@ def fts5_available() -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Lettura delle pagine e chunking per H2
+# Reading the pages and chunking by H2
 # ---------------------------------------------------------------------------
 
 def _parse_frontmatter(text: str) -> Tuple[dict, str]:
@@ -105,7 +104,7 @@ def _parse_frontmatter(text: str) -> Tuple[dict, str]:
         if isinstance(loaded, dict):
             fm = loaded
     except Exception:
-        # senza PyYAML o con YAML non valido: solo le coppie chiave: valore semplici
+        # without PyYAML or with invalid YAML: only simple key: value pairs
         for line in raw.splitlines():
             m = re.match(r"^(\w[\w-]*):\s*(.+?)\s*$", line)
             if m:
@@ -114,9 +113,9 @@ def _parse_frontmatter(text: str) -> Tuple[dict, str]:
 
 
 def split_h2(body: str) -> List[Tuple[str, str]]:
-    """Divide il corpo in (heading, testo). Gli `##` dentro i blocchi di codice non contano.
+    """Split the body into (heading, text). `##` inside code blocks do not count.
 
-    Il testo prima del primo H2 ha heading vuoto.
+    The text before the first H2 has an empty heading.
     """
     sections: List[Tuple[str, List[str]]] = [("", [])]
     fence = ""
@@ -143,12 +142,12 @@ def split_h2(body: str) -> List[Tuple[str, str]]:
 
 def read_pages(wiki_dir: Path, known: Optional[Dict[str, str]] = None,
                rel_root: Optional[Path] = None) -> Dict[str, dict]:
-    """Ritorna {percorso relativo a root: {hash, mtime, title, status, section, chunks}}.
+    """Return {path relative to root: {hash, mtime, title, status, section, chunks}}.
 
-    Se `known` ({percorso: hash} dell'indice) contiene la pagina con lo stesso hash, la pagina
-    non e' cambiata: non si interpreta il frontmatter e `chunks` resta vuoto (il chiamante la salta).
-    `rel_root` (default: la cartella sopra `wiki_dir`) e' la base dei percorsi restituiti: per un
-    corpus esplicito e' il corpus stesso, cosi' nessun percorso assoluto entra nell'indice.
+    If `known` ({path: hash} of the index) contains the page with the same hash, the page
+    has not changed: the frontmatter is not interpreted and `chunks` stays empty (the caller skips it).
+    `rel_root` (default: the folder above `wiki_dir`) is the base of the returned paths: for an
+    explicit corpus it is the corpus itself, so no absolute path enters the index.
     """
     pages: Dict[str, dict] = {}
     root = rel_root if rel_root is not None else wiki_dir.parent
@@ -208,7 +207,7 @@ def _drop_all(conn: sqlite3.Connection) -> None:
 
 
 def _corpus(root: Path, corpus: Optional[Path]) -> Tuple[Path, Optional[Path]]:
-    """(cartella dei .md, base dei percorsi relativi). Senza `corpus`: `<root>/wiki` come sempre."""
+    """(folder of the .md files, base of the relative paths). Without `corpus`: `<root>/wiki` as always."""
     if corpus is None:
         return root / "wiki", None
     corpus = Path(corpus)
@@ -217,10 +216,10 @@ def _corpus(root: Path, corpus: Optional[Path]) -> Tuple[Path, Optional[Path]]:
 
 def build(root: Path, full: bool = False, db: Optional[Path] = None,
           corpus: Optional[Path] = None) -> dict:
-    """Costruisce o aggiorna l'indice. Ritorna un riepilogo con i contatori.
+    """Build or update the index. Return a summary with the counters.
 
-    Con `corpus` esplicito si indicizza solo quella cartella e `db` e' obbligatorio: l'indice di un
-    corpus esplicito non cade mai sul DB di default (`.wiki-search/`).
+    With an explicit `corpus` only that folder is indexed and `db` is mandatory: the index of an
+    explicit corpus never falls on the default DB (`.wiki-search/`).
     """
     if corpus is not None and db is None:
         raise ValueError("un corpus esplicito richiede un db esplicito")
@@ -303,7 +302,7 @@ def build(root: Path, full: bool = False, db: Optional[Path] = None,
 
 
 def wiki_max_mtime(wiki_dir: Path) -> float:
-    """Mtime piu' recente fra i .md della wiki (solo stat, nessuna lettura dei file)."""
+    """Most recent mtime among the wiki .md files (stat only, no file reads)."""
     best = 0.0
     for md in wiki_dir.rglob("*.md"):
         try:
@@ -314,7 +313,7 @@ def wiki_max_mtime(wiki_dir: Path) -> float:
 
 
 def _paths_hash(rel_paths) -> str:
-    """Impronta dell'insieme dei path (ordine irrilevante): rileva le pagine cancellate."""
+    """Fingerprint of the set of paths (order irrelevant): detects deleted pages."""
     h = hashlib.sha256()
     for rel in sorted(rel_paths):
         h.update(rel.encode("utf-8"))
@@ -328,7 +327,7 @@ def wiki_paths_hash(wiki_dir: Path, rel_root: Optional[Path] = None) -> str:
 
 
 def is_stale(root: Path, db: Path, corpus: Optional[Path] = None) -> bool:
-    """True se una pagina della wiki e' piu' recente dell'ultima costruzione dell'indice."""
+    """True if a wiki page is more recent than the last build of the index."""
     wiki_dir, rel_root = _corpus(root, corpus)
     if not wiki_dir.is_dir():
         return False
@@ -342,13 +341,13 @@ def is_stale(root: Path, db: Path, corpus: Optional[Path] = None) -> bool:
     except sqlite3.Error:
         return True
     if row is None:
-        return True  # indice costruito prima che il valore fosse salvato
+        return True  # index built before the value was saved
     try:
         saved = float(row["value"])
     except ValueError:
         return True
     if prow is None or prow["value"] != wiki_paths_hash(wiki_dir, rel_root):
-        return True  # pagina aggiunta o cancellata (o indice senza impronta dei path)
+        return True  # page added or deleted (or index without a path fingerprint)
     return wiki_max_mtime(wiki_dir) > saved
 
 
@@ -359,7 +358,7 @@ def normalize_terms(query: str) -> List[str]:
 
 
 def to_match(terms: List[str], joiner: str = " ") -> str:
-    """Ogni termine come prefisso tra virgolette: "term"*. Le virgolette sono già rimosse."""
+    """Each term as a quoted prefix: "term"*. The quotes are already removed."""
     return joiner.join('"%s"*' % t.replace('"', "") for t in terms)
 
 
@@ -374,11 +373,11 @@ def search(
     read_only: bool = False,
     corpus: Optional[Path] = None,
 ) -> dict:
-    """Ricerca. Se l'indice manca lo costruisce. Ritorna {results, mode, built}.
+    """Search. If the index is missing it builds it. Return {results, mode, built}.
 
-    Con `read_only` non scrive mai: niente ricostruzione, ne' dell'indice stantio ne' di
-    quello assente (FileNotFoundError). Una query non scrive l'indice.
-    Con `corpus` esplicito serve anche `db` (vedi `build`).
+    With `read_only` it never writes: no rebuild, neither of the stale index nor of
+    the missing one (FileNotFoundError). A query does not write the index.
+    With an explicit `corpus` `db` is also needed (see `build`).
     """
     if corpus is not None and db is None:
         raise ValueError("un corpus esplicito richiede un db esplicito")
@@ -386,7 +385,7 @@ def search(
     built = None
     if read_only and not db.is_file():
         raise FileNotFoundError(db)
-    # aggiornamento incrementale automatico: l'indice e' piu' vecchio di una pagina della wiki
+    # automatic incremental update: the index is older than a wiki page
     if not read_only and (not db.is_file() or refresh or is_stale(root, db, corpus)):
         built = build(root, full=False, db=db, corpus=corpus)
     terms = normalize_terms(query)
@@ -411,7 +410,7 @@ def search(
                 args.append(status)
             sql += " ORDER BY rank LIMIT ?"
             args.append(int(top) * 8)
-            # una riga per pagina: la sezione col punteggio migliore
+            # one row per page: the section with the best score
             seen, out = set(), []
             for r in conn.execute(sql, args):
                 if r["path"] in seen:
@@ -471,19 +470,19 @@ def status(root: Path, db: Optional[Path] = None) -> dict:
 
 def _main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Indice FTS5 della wiki")
-    ap.add_argument("--root", help="radice factory (default: ricavata da factory.config.yaml)")
+    ap.add_argument("--root", help="factory root (default: derived from factory.config.yaml)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     pb = sub.add_parser("build", help="costruisce o aggiorna l'indice")
     pb.add_argument("--full", action="store_true", help="ricostruzione completa")
-    ps = sub.add_parser("search", help="cerca nella wiki")
+    ps = sub.add_parser("search", help="search the wiki")
     ps.add_argument("query")
     ps.add_argument("--top", type=int, default=DEFAULT_TOP)
-    ps.add_argument("--section", help="prima cartella sotto wiki/ (es. decisions)")
-    ps.add_argument("--status", help="stato del frontmatter (es. approved)")
+    ps.add_argument("--section", help="first folder under wiki/ (e.g. decisions)")
+    ps.add_argument("--status", help="frontmatter status (e.g. approved)")
     ps.add_argument("--json", action="store_true")
-    ps.add_argument("--refresh", action="store_true", help="aggiorna l'indice prima di cercare")
+    ps.add_argument("--refresh", action="store_true", help="update the index before searching")
     ps.add_argument("--read-only", action="store_true",
-                    help="non scrive l'indice: nessuna ricostruzione, anche se stantio o assente")
+                    help="does not write the index: no rebuild, even if stale or missing")
     sub.add_parser("status", help="stato dell'indice")
     args = ap.parse_args(argv)
 

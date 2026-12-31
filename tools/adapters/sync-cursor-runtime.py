@@ -77,7 +77,7 @@ def ensure_cursor_adapter(factory_path: Path, dry_run: bool) -> bool:
 
 
 def _routing(factory_path: Path) -> dict:
-    """`routing:` della derivata ({layer: agent|human}); vuoto se la config manca o non si legge."""
+    """`routing:` of the derived factory ({layer: agent|human}); empty if the config is missing or cannot be read."""
     cfg = factory_path / "factory.config.yaml"
     if not cfg.is_file():
         return {}
@@ -91,7 +91,7 @@ def _routing(factory_path: Path) -> dict:
 
 
 def _dev_agent_fuori_routing(rel: Path, routing: dict) -> bool:
-    """Regola unica di tools/factory_scope.py: un `<layer>-dev.mdc` nuovo si crea solo se
+    """Single rule of tools/factory_scope.py: a new `<layer>-dev.mdc` is created only if
     `routing.<layer>: agent` (Check 4c, orphan-dev-agent; EP-119 TSK-1177)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from factory_scope import dev_agent_fuori_routing

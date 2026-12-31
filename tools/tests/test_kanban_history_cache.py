@@ -35,11 +35,11 @@ def _commit(repo, msg, date):
 
 
 def _voci(repo):
-    return fc.stato(root=repo).get(kh.CACHE_NAME, {}).get("voci", 0)
+    return fc.status(root=repo).get(kh.CACHE_NAME, {}).get("voci", 0)
 
 
 def _sha_in_cache(repo):
-    d = fc.percorso(kh.CACHE_NAME, root=repo)
+    d = fc.cache_dir(kh.CACHE_NAME, root=repo)
     import json
     return [json.loads(f.read_text())["valore"]["sha"] for f in d.iterdir()]
 
@@ -47,7 +47,7 @@ def _sha_in_cache(repo):
 @pytest.fixture(autouse=True)
 def _accesa(monkeypatch):
     monkeypatch.delenv("FACTORY_CACHE", raising=False)
-    monkeypatch.setattr(fc, "_avvisato", False)
+    monkeypatch.setattr(fc, "_warned", False)
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ def test_freddo_caldo_off_svuota_identici(repo):
     assert kh.transitions([KB], root=repo) == ref          # a freddo (scrive)
     assert _voci(repo) == 1
     assert kh.transitions([KB], root=repo) == ref          # a caldo
-    fc.svuota(root=repo)
+    fc.clear(root=repo)
     assert kh.transitions([KB], root=repo) == ref          # dopo svuota
     assert list(kh.transitions([KB], root=repo)) == list(ref)   # stesso ordine
     assert _da_zero(repo) == ref
@@ -140,7 +140,7 @@ def test_since_e_paths_diversi_hanno_voci_diverse(repo):
 def test_voce_corrotta_non_cambia_il_risultato(repo):
     ref = _da_zero(repo)
     kh.transitions([KB], root=repo)
-    for f in fc.percorso(kh.CACHE_NAME, root=repo).iterdir():
+    for f in fc.cache_dir(kh.CACHE_NAME, root=repo).iterdir():
         f.write_text("{rotto", encoding="utf-8")
     assert kh.transitions([KB], root=repo) == ref
     assert kh.transitions([KB], root=repo) == ref

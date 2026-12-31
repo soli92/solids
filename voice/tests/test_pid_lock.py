@@ -2,13 +2,13 @@
 Unit tests for the pid_lock() context manager — TSK-331 (US-159).
 
 Covers 4 acceptance criteria:
-  AC2  — doppia istanza: processo vivo → SystemExit codice != 0, PID in stderr
-  AC3  — stale lock: file sovrascritto con PID corrente, nessuna SystemExit
-  AC4  — cleanup: PID file rimosso dopo uscita dal context manager
-  AC6  — auto-crea directory: mkdir -p implicito prima della scrittura
+  AC2  — double instance: live process → SystemExit code != 0, PID in stderr
+  AC3  — stale lock: file overwritten with the current PID, no SystemExit
+  AC4  — cleanup: PID file removed after leaving the context manager
+  AC6  — auto-create directory: implicit mkdir -p before the write
 
-Nessun hardware audio coinvolto: i test importano solo `pid_lock` da voice.app,
-che dipende esclusivamente da stdlib (os, pathlib, contextlib, sys).
+No audio hardware involved: the tests import only `pid_lock` from voice.app,
+which depends only on the stdlib (os, pathlib, contextlib, sys).
 """
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ from voice.app import pid_lock
 
 
 # ---------------------------------------------------------------------------
-# AC2 — doppia istanza: processo vivo → SystemExit != 0 + PID in stderr
+# AC2 — double instance: live process → SystemExit != 0 + PID in stderr
 # ---------------------------------------------------------------------------
 
 def test_pid_lock_alive_process_exits_with_nonzero_code(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
-    """Se il PID file contiene il PID del processo corrente (sicuramente vivo),
-    pid_lock deve sollevare SystemExit con codice != 0."""
+    """If the PID file contains the PID of the current process (certainly alive),
+    pid_lock must raise SystemExit with a code != 0."""
     pid_file = tmp_path / "voice.pid"
     pid_file.write_text(str(os.getpid()), encoding="utf-8")
 
@@ -38,8 +38,8 @@ def test_pid_lock_alive_process_exits_with_nonzero_code(tmp_path: Path, capsys: 
 
 
 def test_pid_lock_alive_process_stderr_contains_pid(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
-    """Se il PID file contiene il PID del processo corrente (sicuramente vivo),
-    il messaggio su stderr deve includere quel PID."""
+    """If the PID file contains the PID of the current process (certainly alive),
+    the message on stderr must include that PID."""
     pid_file = tmp_path / "voice.pid"
     own_pid = os.getpid()
     pid_file.write_text(str(own_pid), encoding="utf-8")
@@ -57,8 +57,8 @@ def test_pid_lock_alive_process_stderr_contains_pid(tmp_path: Path, capsys: pyte
 # ---------------------------------------------------------------------------
 
 def test_pid_lock_stale_lock_does_not_raise(tmp_path: Path) -> None:
-    """Se il PID file contiene un PID inesistente (stale lock),
-    pid_lock non deve sollevare SystemExit."""
+    """If the PID file contains a nonexistent PID (stale lock),
+    pid_lock must not raise SystemExit."""
     pid_file = tmp_path / "voice.pid"
     pid_file.write_text("99999999", encoding="utf-8")
 
@@ -68,15 +68,15 @@ def test_pid_lock_stale_lock_does_not_raise(tmp_path: Path) -> None:
 
 
 def test_pid_lock_stale_lock_overwrites_with_current_pid(tmp_path: Path) -> None:
-    """Dopo l'acquisizione del lock su stale lock, il file deve contenere
-    il PID del processo corrente, non il valore precedente."""
+    """After acquiring the lock over a stale lock, the file must contain
+    the PID of the current process, not the previous value."""
     pid_file = tmp_path / "voice.pid"
     pid_file.write_text("99999999", encoding="utf-8")
 
     with pid_lock(pid_file):
         content = pid_file.read_text(encoding="utf-8").strip()
         assert content == str(os.getpid()), (
-            f"Atteso PID corrente {os.getpid()}, trovato {content!r}"
+            f"Expected current PID {os.getpid()}, found {content!r}"
         )
 
 
@@ -85,19 +85,19 @@ def test_pid_lock_stale_lock_overwrites_with_current_pid(tmp_path: Path) -> None
 # ---------------------------------------------------------------------------
 
 def test_pid_lock_removes_pid_file_on_exit(tmp_path: Path) -> None:
-    """Dopo l'uscita dal blocco `with pid_lock(...)`, il PID file deve essere
-    stato rimosso (cleanup garantito dal finally interno)."""
+    """After leaving the `with pid_lock(...)` block, the PID file must have
+    been removed (cleanup guaranteed by the inner finally)."""
     pid_file = tmp_path / "voice.pid"
 
     with pid_lock(pid_file):
-        assert pid_file.exists(), "Il PID file deve esistere all'interno del context"
+        assert pid_file.exists(), "The PID file must exist inside the context"
 
-    assert not pid_file.exists(), "Il PID file deve essere rimosso dopo l'uscita dal context"
+    assert not pid_file.exists(), "The PID file must be removed after leaving the context"
 
 
 def test_pid_lock_pid_file_exists_during_context(tmp_path: Path) -> None:
-    """Durante l'esecuzione del blocco `with`, il PID file deve esistere
-    e contenere il PID del processo corrente."""
+    """While the `with` block runs, the PID file must exist
+    and contain the PID of the current process."""
     pid_file = tmp_path / "voice.pid"
 
     with pid_lock(pid_file):
@@ -110,21 +110,21 @@ def test_pid_lock_pid_file_exists_during_context(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_pid_lock_creates_missing_parent_directory(tmp_path: Path) -> None:
-    """pid_lock deve creare la directory padre se non esiste,
-    senza sollevare FileNotFoundError."""
+    """pid_lock must create the parent directory if it does not exist,
+    without raising FileNotFoundError."""
     nested_dir = tmp_path / "nonexistent" / "subdir"
     pid_file = nested_dir / "voice.pid"
 
-    assert not nested_dir.exists(), "La directory non deve preesistere"
+    assert not nested_dir.exists(), "The directory must not pre-exist"
 
     with pid_lock(pid_file):
-        assert nested_dir.exists(), "La directory deve essere stata creata"
-        assert pid_file.exists(), "Il PID file deve essere stato creato"
+        assert nested_dir.exists(), "The directory must have been created"
+        assert pid_file.exists(), "The PID file must have been created"
 
 
 def test_pid_lock_created_directory_contains_correct_pid(tmp_path: Path) -> None:
-    """Dopo la creazione automatica della directory, il PID file deve contenere
-    il PID del processo corrente."""
+    """After the automatic creation of the directory, the PID file must contain
+    the PID of the current process."""
     nested_dir = tmp_path / "auto" / "created"
     pid_file = nested_dir / "voice.pid"
 

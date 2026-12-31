@@ -1,18 +1,18 @@
 """
-test_close_collect.py - test pytest per tools/session/close_collect.py e tools/session/close_lock.py
+test_close_collect.py - pytest tests for tools/session/close_collect.py and tools/session/close_lock.py
 
-Copertura:
-  - schema della busta (campi, status/severity/gate/source per fonte, dimensione)
-  - exit code (0 completa, 3 incompleta, 2 argomenti non validi)
-  - timeout simulato di una fonte (nessun blocco, busta incompleta)
-  - mutex: doppio acquire, doppio release, GC dell'orfano (lock.json vecchio o mancante)
-  - claim idempotente e conflitti concorrenti (advisory, exit 0, `attention` valorizzato)
-  - coerenza tra i campi della busta e la tabella dei gate della skill
+Coverage:
+  - envelope schema (fields, status/severity/gate/source per source, size)
+  - exit codes (0 complete, 3 incomplete, 2 invalid arguments)
+  - simulated timeout of a source (no block, incomplete envelope)
+  - mutex: double acquire, double release, GC of the orphan (old or missing lock.json)
+  - idempotent claim and concurrent conflicts (advisory, exit 0, `attention` set)
+  - consistency between the envelope fields and the gate table of the skill
 
-Ogni test lavora su una root temporanea (git init locale, copia dei tool di sessione):
-nessuna scrittura nel clone reale, nessuna rete. I gate opt-in (repo-align, ai-policy)
-restano spenti perche' la config temporanea non li abilita; cost-alert e' sostituito da
-uno stub che esce con un JSON vuoto.
+Every test works on a temporary root (local git init, copy of the session tools):
+no write in the real clone, no network. The opt-in gates (repo-align, ai-policy)
+stay off because the temporary config does not enable them; cost-alert is replaced by
+a stub that exits with an empty JSON.
 """
 from __future__ import annotations
 
@@ -52,8 +52,8 @@ def _git(root: Path, *args: str) -> None:
 
 @pytest.fixture(scope="module")
 def _root_template(tmp_path_factory):
-    """Factory temporanea costruita una sola volta: repo git pulito, config con session_close
-    attivo, tool copiati, commit iniziale. Ogni test ne riceve una copia (vedi `root`)."""
+    """Temporary factory built only once: clean git repo, config with session_close
+    active, tools copied, initial commit. Every test gets a copy of it (see `root`)."""
     base = tmp_path_factory.mktemp("close_collect_template")
     _git(base, "init", "-q")
     _git(base, "config", "user.name", "tester")
@@ -77,7 +77,7 @@ def _root_template(tmp_path_factory):
 
 @pytest.fixture
 def root(tmp_path, monkeypatch, _root_template):
-    """Copia privata della factory temporanea: ogni test parte da uno stato pulito e identico."""
+    """Private copy of the temporary factory: every test starts from a clean, identical state."""
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", SESSION_UUID)
     shutil.copytree(_root_template, tmp_path, symlinks=True, dirs_exist_ok=True)
     return tmp_path
@@ -114,7 +114,7 @@ def _iso(dt: datetime) -> str:
 
 
 def gate_table(text: str) -> dict[str, str]:
-    """{nome gate: campo busta} dalla tabella dei gate della skill."""
+    """{gate name: envelope field} from the gate table of the skill."""
     rows = {}
     for line in text.splitlines():
         m = re.match(r"\|\s*`((?:STOP|ADV)-[A-Z-]+)`\s*\|.*\|\s*`([a-z_]+)`\s*\|\s*$", line)
@@ -124,7 +124,7 @@ def gate_table(text: str) -> dict[str, str]:
 
 
 def gate_mismatches(table: dict[str, str], sources: dict) -> list[str]:
-    """Differenze tra tabella dei gate e campi `sources` della busta (entrambe le direzioni)."""
+    """Differences between the gate table and the `sources` fields of the envelope (both directions)."""
     problems = []
     for gate, field in table.items():
         if field not in sources:
@@ -262,9 +262,9 @@ def test_timeout_of_required_source_is_incomplete_and_nonzero(root):
 
 
 def test_timeout_of_advisory_source_is_unavailable(root, monkeypatch):
-    # Il timeout dipende dalla sorgente finta, non dal carico (TSK-1313): solo cost_alert scende a
-    # 1 s e dorme 30; le altre fonti tengono i loro default (15-60 s), con `--timeout 1` globale
-    # sotto carico andava in timeout anche `conflicts`, che e' richiesta.
+    # The timeout depends on the fake source, not on the load: only cost_alert drops to
+    # 1 s and sleeps 30; the other sources keep their defaults (15-60 s), with a global `--timeout 1`
+    # under load `conflicts` timed out too, which is required.
     (root / "tools" / "analytics" / "cost_alert.py").write_text(
         "import time\ntime.sleep(30)\n", encoding="utf-8")
     monkeypatch.setitem(cc.DEFAULT_TIMEOUT, "cost_alert", 1)
@@ -420,7 +420,7 @@ def test_concurrent_claims_produce_attention(root):
     _sessions(root, "claim", "--agent", "session-close", "--domain", "raw/sessions", "--kind", "session",
               "--uuid", OTHER_UUID, "--operator", "altra-persona")
     cp, env = _collect(root)
-    assert cp.returncode == 0  # advisory: mai un exit non-zero per un conflitto
+    assert cp.returncode == 0  # advisory: never a non-zero exit for a conflict
     conflicts = env["sources"]["conflicts"]
     assert conflicts["status"] == "attention"
     assert conflicts["data"]["conflicts"]

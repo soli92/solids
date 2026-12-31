@@ -1,4 +1,4 @@
-"""Selezione del backend in HybridSearcher: con backend auto e indice .lance mancante si usa fts5."""
+"""Backend selection in HybridSearcher: with backend auto and a missing .lance index fts5 is used."""
 from __future__ import annotations
 
 import sys
@@ -18,14 +18,14 @@ def _cfg(tmp_path: Path, backend: str) -> Path:
     return f
 
 
-def test_auto_senza_indice_lance_ripiega_su_fts5(tmp_path, monkeypatch):
+def test_auto_without_lance_index_falls_back_to_fts5(tmp_path, monkeypatch):
     monkeypatch.setattr(searcher, "_hybrid_deps_importable", lambda: True)
     s = searcher.HybridSearcher(str(_cfg(tmp_path, "auto")))
     assert s._backend == "fts5"
     assert s._fallback is False
 
 
-def test_hybrid_esplicito_senza_indice_resta_hybrid_in_fallback(tmp_path, monkeypatch):
+def test_explicit_hybrid_without_index_stays_hybrid_in_fallback(tmp_path, monkeypatch):
     monkeypatch.setattr(searcher, "_hybrid_deps_importable", lambda: True)
     s = searcher.HybridSearcher(str(_cfg(tmp_path, "hybrid")))
     assert s._backend == "hybrid" and s._fallback is True

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """STT Benchmark — WER + latency for faster-whisper small vs medium models.
 
-Misura empirica della qualita' STT per i modelli Whisper ``small`` e ``medium``
-sul corpus factory (10 frasi con terminologia tecnica italiana).
+Empirical measurement of the STT quality of the Whisper ``small`` and ``medium`` models
+on the factory corpus (10 phrases with Italian technical terminology).
 
 Usage:
     # Simulated mode (CI-safe, no download, no audio):
@@ -12,18 +12,18 @@ Usage:
     python -m voice.tests.benchmarks.stt_benchmark
 
 Output:
-    - Risultati stampati su stdout
-    - Report Markdown: voice/tests/benchmarks/stt_benchmark_report.md
+    - Results printed on stdout
+    - Markdown report: voice/tests/benchmarks/stt_benchmark_report.md
 
-Modalita' di fallback:
-    Se ``faster-whisper`` non e' installato o la TTS non e' disponibile,
-    lo script entra automaticamente in modalita' simulata e documenta nel
-    report che i dati sono simulati.
+Fallback mode:
+    If ``faster-whisper`` is not installed or the TTS is not available,
+    the script automatically enters simulated mode and documents in the
+    report that the data is simulated.
 
-Metriche calcolate:
-    - WER (Word Error Rate): distanza Levenshtein a livello parola /
-      numero parole nel testo di riferimento.
-    - Latenza mediana + P95 per ciascun modello.
+Computed metrics:
+    - WER (Word Error Rate): word-level Levenshtein distance /
+      number of words in the reference text.
+    - Median latency + P95 for each model.
 """
 from __future__ import annotations
 
@@ -63,37 +63,37 @@ CORPUS: List[str] = [
 MODELS: List[str] = ["small", "medium"]
 
 # ---------------------------------------------------------------------------
-# Dati simulati
-# Rispecchiano il comportamento documentato di faster-whisper (CPU M1, int8).
-# Fonte: FasterWhisperSTT docstring (voice/stt/faster_whisper_stt.py).
+# Simulated data
+# They mirror the documented behaviour of faster-whisper (CPU M1, int8).
+# Source: FasterWhisperSTT docstring (voice/stt/faster_whisper_stt.py).
 # ---------------------------------------------------------------------------
 
 # Simulated transcriptions per model.
-# small: errori tipici sui termini tecnici factory (ID artefatti, versioni).
+# small: typical errors on the factory technical terms (artifact IDs, versions).
 # medium: molto migliore sui termini tecnici, errori rari.
 SIMULATED_TRANSCRIPTIONS: Dict[str, List[str]] = {
     "small": [
-        "mostrami il kanban dello sprint corrente",      # esatto
-        "crea una nuova epica per il monitoraggio",      # esatto
+        "mostrami il kanban dello sprint corrente",      # exact
+        "crea una nuova epica per il monitoraggio",      # exact
         "qual è lo stato della user story us 155",       # US-155 → us 155
         "il team deve pianificare le dipendenze",        # TPM → team
         "aggiorna il task tsk 330 a status done",        # TSK-330 → tsk 330
-        "lancia l'orchestratore per il prossimo sprint", # esatto
-        "ottimizza la pipeline di deploy del backend",   # esatto
-        "apri la sessione di architettura con il lead",  # esatto
+        "lancia l'orchestratore per il prossimo sprint", # exact
+        "ottimizza la pipeline di deploy del backend",   # exact
+        "apri la sessione di architettura con il lead",  # exact
         "genera il seed del meta-prompt v 2.30",         # v2.30 → v 2.30
-        "aggiungi una nota alla wiki sul voice channel", # esatto
+        "aggiungi una nota alla wiki sul voice channel", # exact
     ],
     "medium": [
-        "mostrami il kanban dello sprint corrente",      # esatto
-        "crea una nuova epica per il monitoraggio",      # esatto
-        "qual è lo stato della user story us-155",       # esatto
+        "mostrami il kanban dello sprint corrente",      # exact
+        "crea una nuova epica per il monitoraggio",      # exact
+        "qual è lo stato della user story us-155",       # exact
         "il tpn deve pianificare le dipendenze",         # tpm → tpn (1 char)
-        "aggiorna il task tsk-330 a status done",        # esatto
-        "lancia l'orchestratore per il prossimo sprint", # esatto
-        "ottimizza la pipeline di deploy del backend",   # esatto
-        "apri la sessione di architettura con il lead",  # esatto
-        "genera il seed del meta-prompt v2.30",          # esatto
+        "aggiorna il task tsk-330 a status done",        # exact
+        "lancia l'orchestratore per il prossimo sprint", # exact
+        "ottimizza la pipeline di deploy del backend",   # exact
+        "apri la sessione di architettura con il lead",  # exact
+        "genera il seed del meta-prompt v2.30",          # exact
         "aggiungi una nota alla wiki sul voice canale",  # channel → canale
     ],
 }
@@ -112,8 +112,8 @@ SIMULATED_LATENCIES: Dict[str, List[float]] = {
 # ---------------------------------------------------------------------------
 
 def _normalize(text: str) -> List[str]:
-    """Normalizza il testo: minuscolo, rimuove punteggiatura (eccetto - e .),
-    suddivide su spazi.
+    """Normalise the text: lowercase, remove punctuation (except - and .),
+    split on whitespace.
     """
     text = text.lower()
     # Keep alphanumerics, spaces, hyphens (for IDs like TSK-330), dots (v2.30)
@@ -122,8 +122,8 @@ def _normalize(text: str) -> List[str]:
 
 
 def _edit_distance(ref: List[str], hyp: List[str]) -> int:
-    """Distanza Levenshtein a livello di parola (inserzioni, cancellazioni,
-    sostituzioni).
+    """Word-level Levenshtein distance (insertions, deletions,
+    substitutions).
     """
     n, m = len(ref), len(hyp)
     # dp[j] = min distance for ref[:i] vs hyp[:j]
@@ -140,16 +140,16 @@ def _edit_distance(ref: List[str], hyp: List[str]) -> int:
 
 
 def compute_wer(reference: str, hypothesis: str) -> float:
-    """Calcola il WER (Word Error Rate) come frazione in [0, 1].
+    """Compute the WER (Word Error Rate) as a fraction in [0, 1].
 
     WER = edit_distance(ref_words, hyp_words) / len(ref_words)
 
     Args:
-        reference: Testo di riferimento (ground truth).
-        hypothesis: Testo trascritto dal modello STT.
+        reference: Reference text (ground truth).
+        hypothesis: Text transcribed by the STT model.
 
     Returns:
-        WER in [0, 1]. 0.0 = trascrizione perfetta.
+        WER in [0, 1]. 0.0 = perfect transcription.
     """
     ref_words = _normalize(reference)
     hyp_words = _normalize(hypothesis)
@@ -164,7 +164,7 @@ def compute_wer(reference: str, hypothesis: str) -> float:
 # ---------------------------------------------------------------------------
 
 def _median(values: List[float]) -> float:
-    """Mediana di una lista di float."""
+    """Median of a list of floats."""
     if not values:
         return 0.0
     s = sorted(values)
@@ -175,7 +175,7 @@ def _median(values: List[float]) -> float:
 
 
 def _percentile(values: List[float], p: float) -> float:
-    """Percentile p (0-100) con interpolazione lineare."""
+    """Percentile p (0-100) with linear interpolation."""
     if not values:
         return 0.0
     s = sorted(values)
@@ -196,11 +196,11 @@ def _percentile(values: List[float], p: float) -> float:
 def _generate_synthetic_audio(
     duration_s: float = 2.0, sample_rate: int = 16000
 ) -> np.ndarray:
-    """Genera audio sintetico (onda sinusoidale mista) come float32 mono.
+    """Generate synthetic audio (mixed sine wave) as mono float32.
 
-    Usato in modalita' reale quando PiperTTS non e' disponibile, per misurare
-    almeno la latenza del modello (WER non valido su audio sintetico).
-    L'ampiezza (0.3) supera il gate RMS 0.008 di FasterWhisperSTT.
+    Used in real mode when PiperTTS is not available, to measure at least
+    the model latency (WER is not valid on synthetic audio).
+    The amplitude (0.3) exceeds the 0.008 RMS gate of FasterWhisperSTT.
     """
     t = np.linspace(0, duration_s, int(sample_rate * duration_s), dtype=np.float32)
     audio = (
@@ -212,11 +212,11 @@ def _generate_synthetic_audio(
 
 
 def _try_piper_synthesis(text: str) -> Optional[bytes]:
-    """Tenta la sintesi TTS con PiperTTS.
+    """Try TTS synthesis with PiperTTS.
 
     Returns:
-        Audio PCM int16 come bytes, oppure None se PiperTTS non e' disponibile
-        o PIPER_MODEL_DIR non e' impostata.
+        int16 PCM audio as bytes, or None if PiperTTS is not available
+        or PIPER_MODEL_DIR is not set.
     """
     model_dir = os.environ.get("PIPER_MODEL_DIR", "")
     if not model_dir:
@@ -240,7 +240,7 @@ def _try_piper_synthesis(text: str) -> Optional[bytes]:
 async def _run_real_benchmark(
     model_size: str,
 ) -> Tuple[List[str], List[float], str]:
-    """Esegue il benchmark reale con FasterWhisperSTT.
+    """Run the real benchmark with FasterWhisperSTT.
 
     Returns:
         (transcriptions, latencies, audio_source)
@@ -250,7 +250,7 @@ async def _run_real_benchmark(
         from voice.stt.faster_whisper_stt import FasterWhisperSTT  # noqa: PLC0415
     except ImportError:
         logger.warning(
-            "faster-whisper non disponibile — uso dati simulati per il modello %s.",
+            "faster-whisper not available — using simulated data for model %s.",
             model_size,
         )
         return [], [], "unavailable"
@@ -290,13 +290,13 @@ async def _run_real_benchmark(
 # ---------------------------------------------------------------------------
 
 async def run_benchmark(simulate: bool) -> Dict[str, Any]:
-    """Esegue il benchmark per entrambi i modelli.
+    """Run the benchmark for both models.
 
     Args:
-        simulate: Se True, usa esclusivamente dati simulati.
+        simulate: If True, use simulated data only.
 
     Returns:
-        Dizionario con risultati per modello + metadati modalita'.
+        Dict with results per model + mode metadata.
     """
     results: Dict[str, Any] = {}
     mode = "simulata"
@@ -312,7 +312,7 @@ async def run_benchmark(simulate: bool) -> Dict[str, Any]:
             if not transcriptions:
                 # Automatic fallback to simulated data
                 logger.warning(
-                    "Benchmark reale non disponibile per %s — usando dati simulati.",
+                    "Real benchmark not available for %s — using simulated data.",
                     model_size,
                 )
                 transcriptions = SIMULATED_TRANSCRIPTIONS[model_size]
@@ -354,7 +354,7 @@ async def run_benchmark(simulate: bool) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def _get_hardware_info() -> str:
-    """Restituisce una stringa descrittiva dell'hardware corrente."""
+    """Return a descriptive string of the current hardware."""
     try:
         result = subprocess.run(
             ["sysctl", "-n", "machdep.cpu.brand_string"],
@@ -370,10 +370,10 @@ def _get_hardware_info() -> str:
 
 
 def generate_report(benchmark_results: Dict[str, Any], output_path: Path) -> str:
-    """Genera il report Markdown e lo scrive su ``output_path``.
+    """Generate the Markdown report and write it to ``output_path``.
 
     Returns:
-        Contenuto del report come stringa.
+        Content of the report as a string.
     """
     mode = benchmark_results["mode"]
     models = benchmark_results["models"]
@@ -526,7 +526,7 @@ def main() -> None:
     print(f"Report salvato: {output_path}")
     print()
     print("--- Estratto report ---")
-    # Stampa le prime 20 righe del report
+    # Print the first 20 lines of the report
     for line in report.splitlines()[:20]:
         print(line)
 

@@ -39,15 +39,15 @@ log = logging.getLogger(__name__)
 
 # ONLY these types are enqueued to the speech synthesizer.
 # Artifact and Done are not listed here: they have no path to tts_queue.
-#: Ogni quanto, al massimo, un avanzamento puo' essere PRONUNCIATO.
-#: Lo schermo li riceve tutti; la voce no, e non e' una limitazione tecnica ma il canale
-#: asimmetrico di PATTERN §30.1: un turno produce decine di `tool_use`, e leggerli tutti ad
-#: alta voce renderebbe il canale vocale inutilizzabile proprio per chi non ha lo schermo.
-PROGRESS_TTS_INTERVALLO_S: float = 25.0
+#: How often, at most, a progress update may be SPOKEN.
+#: The screen receives all of them; the voice does not, and this is not a technical limit but
+#: the asymmetric channel of PATTERN §30.1: a turn produces dozens of `tool_use`, and reading
+#: them all aloud would make the voice channel unusable for exactly those without a screen.
+PROGRESS_TTS_INTERVAL_S: float = 25.0
 
-#: Dal nome dello strumento a un verbo. Si pronuncia COSA sta facendo, non SU COSA: un
-#: percorso di file letto ad alta voce e' rumore, e cambia a ogni chiamata.
-_VERBO_PER_STRUMENTO: dict[str, str] = {
+#: From the tool name to a verb. It says WHAT is being done, not ON WHAT: a file path
+#: read aloud is noise, and it changes on every call.
+_VERB_BY_TOOL: dict[str, str] = {
     "Read": "sto leggendo", "Grep": "sto cercando", "Glob": "sto cercando",
     "Write": "sto scrivendo", "Edit": "sto scrivendo", "NotebookEdit": "sto scrivendo",
     "Bash": "sto eseguendo comandi", "Task": "ho delegato a un agente",
@@ -55,14 +55,14 @@ _VERBO_PER_STRUMENTO: dict[str, str] = {
 }
 
 
-def annuncio_grossolano(testo_progress: str) -> str:
+def coarse_announcement(progress_text: str) -> str:
     """«Read visual/server.py» -> «sto leggendo».
 
-    Il testo fine resta intatto per lo schermo: qui se ne ricava solo la classe di
-    attivita'. Uno strumento sconosciuto non e' un errore — si dice che si sta lavorando.
+    The fine-grained text stays intact for the screen: only the activity class is
+    derived here. An unknown tool is not an error: the spoken line says work is going on.
     """
-    strumento = (testo_progress or "").split(" ", 1)[0]
-    return _VERBO_PER_STRUMENTO.get(strumento, "sto lavorando")
+    tool = (progress_text or "").split(" ", 1)[0]
+    return _VERB_BY_TOOL.get(tool, "sto lavorando")
 
 
 TTS_ALLOWED: frozenset[type] = frozenset(
@@ -94,7 +94,7 @@ def spoken_summary_extractor(raw_text: str) -> tuple[list[str], list[str]]:
 
     Text outside fences is spoken candidate (SpokenSummary);
     fence content is artifact (code, diff, log, JSON...) — NEVER to TTS.
-    Fallback: text without fences → all in parlato_list.
+    Fallback: text without fences → all in spoken_list.
 
     This hook implements the syntactic separator contract (US-145 AC2, Option A):
     the fence pattern is what the LLM spontaneously produces for code/diff
@@ -104,35 +104,35 @@ def spoken_summary_extractor(raw_text: str) -> tuple[list[str], list[str]]:
         raw_text: raw text produced by the LLM (potentially mixed text + fence).
 
     Returns:
-        (parlato_list, artefatto_list) where:
-            parlato_list:   list of speakable text segments (outside fences).
-            artefatto_list: list of fence contents (code, diff...) — NEVER sent to TTS.
+        (spoken_list, artifact_list) where:
+            spoken_list:   list of speakable text segments (outside fences).
+            artifact_list: list of fence contents (code, diff...) — NEVER sent to TTS.
     """
     if not raw_text or not raw_text.strip():
         return ([], [])
 
-    artefatto_list: list[str] = []
-    parlato_parts: list[str] = []
+    artifact_list: list[str] = []
+    spoken_parts: list[str] = []
 
     last_end = 0
     for match in _FENCE_RE.finditer(raw_text):
         before = raw_text[last_end : match.start()].strip()
         if before:
-            parlato_parts.append(before)
+            spoken_parts.append(before)
         fence_content = match.group(1).rstrip()
         if fence_content:
-            artefatto_list.append(fence_content)
+            artifact_list.append(fence_content)
         last_end = match.end()
 
     after = raw_text[last_end:].strip()
     if after:
-        parlato_parts.append(after)
+        spoken_parts.append(after)
 
     # Fallback: no fence found → entire text is spoken candidate
-    if not artefatto_list and not parlato_parts and raw_text.strip():
-        parlato_parts = [raw_text.strip()]
+    if not artifact_list and not spoken_parts and raw_text.strip():
+        spoken_parts = [raw_text.strip()]
 
-    return (parlato_parts, artefatto_list)
+    return (spoken_parts, artifact_list)
 
 
 # ---------------------------------------------------------------------------
@@ -164,13 +164,13 @@ class EventRouter:
         """
         self._tts_queue = tts_queue
         self._sink: TextIO = visual_sink if visual_sink is not None else sys.stdout
-        #: Quando e' stato pronunciato l'ultimo avanzamento. `Acknowledgment` lo azzera,
-        #: perche' la strozzatura e' per turno: un turno nuovo non deve ereditare il
-        #: silenzio di quello prima.
-        #: -inf e non 0.0: «mai parlato». Con 0.0 il primo Progress passava solo se
-        #: time.monotonic() era gia' oltre l'intervallo, e non e' garantito: su macOS con
-        #: Python 3.9 l'orologio parte da ~0 col processo, e il primo avanzamento taceva 25 s.
-        self._ultimo_progress_parlato: float = float("-inf")
+        #: When the last progress update was spoken. `Acknowledgment` resets it,
+        #: because the throttle is per turn: a new turn must not inherit the
+        #: silence of the previous one.
+        #: -inf and not 0.0: "never spoken". With 0.0 the first Progress went through only if
+        #: time.monotonic() was already past the interval, which is not guaranteed: on macOS with
+        #: Python 3.9 the clock starts near 0 with the process, and the first update stayed silent for 25 s.
+        self._last_progress_spoken: float = float("-inf")
 
     async def route(self, event: RuntimeEvent) -> bool:
         """
@@ -195,13 +195,13 @@ class EventRouter:
         Note (AC5): if _to_tts receives a type not in TTS_ALLOWED (due to an
         external call error), it discards with WARNING without enqueuing to TTS.
         """
-        # if/elif e non match/case: il modulo deve importarsi anche su Python 3.9.
+        # if/elif and not match/case: the module must also import on Python 3.9.
         if isinstance(event, SpokenSummary):
             await self._to_tts(event, event.text)
             return True
 
         elif isinstance(event, Acknowledgment):
-            self._ultimo_progress_parlato = float("-inf")
+            self._last_progress_spoken = float("-inf")
             await self._to_tts(event, event.text)
             return True
 
@@ -218,19 +218,19 @@ class EventRouter:
 
         elif isinstance(event, Progress):
             pct_str = f" {event.pct:.0%}" if event.pct is not None else ""
-            # Lo schermo riceve l'avanzamento PIENO, sempre: e' la meta' fine del
-            # canale asimmetrico, e la plancia ci costruisce sopra il dettaglio del turno.
+            # The screen always receives the FULL progress update: it is the fine half of
+            # the asymmetric channel, and the dashboard builds the turn detail on top of it.
             self._sink.write(f"[PROGRESS{pct_str}] {event.text}\n")
-            # La voce riceve la meta' grossolana, e non piu' di una ogni
-            # PROGRESS_TTS_INTERVALLO_S. Prima questa chiamata era commentata con
-            # «default is visual only»: una scelta ragionevole finche' NESSUN adapter
-            # emetteva `Progress` — cioe' finche' la domanda non si poneva. Ora che
-            # arriva, tacere del tutto lascerebbe senza il segnale «sta ancora
-            # lavorando» proprio chi non ha lo schermo.
-            adesso = time.monotonic()
-            if event.text and adesso - self._ultimo_progress_parlato >= PROGRESS_TTS_INTERVALLO_S:
-                self._ultimo_progress_parlato = adesso
-                await self._to_tts(event, annuncio_grossolano(event.text))
+            # The voice receives the coarse half, and no more than one every
+            # PROGRESS_TTS_INTERVAL_S. This call used to be commented out with
+            # "default is visual only": a reasonable choice as long as NO adapter
+            # emitted `Progress`, that is while the question did not arise. Now that
+            # it does, staying silent would leave those without a screen without the
+            # "still working" signal.
+            now = time.monotonic()
+            if event.text and now - self._last_progress_spoken >= PROGRESS_TTS_INTERVAL_S:
+                self._last_progress_spoken = now
+                await self._to_tts(event, coarse_announcement(event.text))
             return True
 
         elif isinstance(event, Artifact):

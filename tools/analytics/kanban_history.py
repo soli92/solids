@@ -20,8 +20,8 @@ try:
     import factory_cache  # noqa: E402
 except ImportError:   # modulo copiato senza tools/lib: la cache e' un'ottimizzazione, si calcola da zero
     class factory_cache:  # noqa: N801
-        leggi = staticmethod(lambda *a, **k: None)
-        scrivi = staticmethod(lambda *a, **k: False)
+        read = staticmethod(lambda *a, **k: None)
+        write = staticmethod(lambda *a, **k: False)
 
 CACHE_NAME = "kanban_history"
 CACHE_SCHEMA = 1   # alzarlo a ogni cambio del formato della voce: le voci vecchie diventano invisibili
@@ -136,7 +136,7 @@ def _raccogli(root, kanban, paths, since, current, head):
     chiave = {"v": CACHE_SCHEMA, "since": since, "paths": list(paths), "kanban": kanban,
               "root": str(pathlib.Path(root).resolve())}
     usabile = since is None or ISO_DATE.match(since) is not None
-    voce = factory_cache.leggi(CACHE_NAME, chiave, root=root) if usabile else None
+    voce = factory_cache.read(CACHE_NAME, chiave, root=root) if usabile else None
     prev = by_path = None
     if voce and isinstance(voce.get("sha"), str) and _e_antenato(root, voce["sha"]):
         try:
@@ -169,7 +169,7 @@ def _raccogli(root, kanban, paths, since, current, head):
 
 
 def _salva(root, chiave, head, prev, by_path, old):
-    factory_cache.scrivi(CACHE_NAME, chiave, {
+    factory_cache.write(CACHE_NAME, chiave, {
         "sha": head, "prev": [[k, v] for k, v in prev.items()],
         "eventi": [[k, [list(e) for e in v]] for k, v in by_path.items()], "old": list(old)}, root=root)
 

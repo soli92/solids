@@ -1,11 +1,11 @@
-"""Test di tools/cypress/run_report.py: passi di merge e profili, senza Cypress.
+"""Tests of tools/cypress/run_report.py: merge steps and profiles, without Cypress.
 
-Coprono il JUnit unito, la copia degli screenshot, esito.md, la scelta del profilo di
-reporter (generic di default, profilo custom da modulo) e il rifiuto di una cartella di
-report dentro il repo di test. Il lancio reale richiede il node_modules del repo di test e
-si prova a mano.
+They cover the merged JUnit, the copy of the screenshots, esito.md, the choice of the reporter
+profile (generic by default, custom profile from a module) and the rejection of a report folder
+inside the test repo. The real run requires the node_modules of the test repo and
+is tried by hand.
 
-Si eseguono con pytest oppure direttamente: python3 tools/tests/test_cypress_run_report.py
+Run with pytest or directly: python3 tools/tests/test_cypress_run_report.py
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def _run_dir(tmp: Path) -> Path:
     return run
 
 
-def test_merge_junit_somma_le_testsuite():
+def test_merge_junit_sums_the_testsuites():
     with tempfile.TemporaryDirectory() as t:
         run = _run_dir(Path(t))
         out = rr.merge_junit(run)
@@ -73,7 +73,7 @@ def test_merge_junit_somma_le_testsuite():
         assert root.find("testsuite").get("file") == "cypress/e2e/A.cy.js"
 
 
-def test_screenshot_ed_esito_generic():
+def test_screenshots_and_outcome_generic():
     with tempfile.TemporaryDirectory() as t:
         run = _run_dir(Path(t))
         assert rr.copy_screenshots(run) == 0
@@ -84,29 +84,29 @@ def test_screenshot_ed_esito_generic():
         assert (run / "html_report" / "screenshots" / "A.cy.js" / "ko (failed).png").exists()
 
         junit = rr.merge_junit(run)
-        esito = rr.write_esito(run, "TSK-0001", ["a.cy.js"], junit, 1, 1,
+        outcome = rr.write_outcome(run, "TSK-0001", ["a.cy.js"], junit, 1, 1,
                                rr.PROFILES["generic"], []).read_text(encoding="utf-8")
-        assert "| 3 | 1 | 0 | 1.750 |" in esito
-        assert "- Area A / ko: atteso 1, trovato 2" in esito
-        assert "html_report/junit-report.xml" in esito
-        assert "Profilo di reporter: `generic`" in esito
+        assert "| 3 | 1 | 0 | 1.750 |" in outcome
+        assert "- Area A / ko: atteso 1, trovato 2" in outcome
+        assert "html_report/junit-report.xml" in outcome
+        assert "Profilo di reporter: `generic`" in outcome
 
 
-def test_profilo_generic_usa_il_reporter_integrato():
+def test_generic_profile_uses_the_built_in_reporter():
     args = rr.PROFILES["generic"].cypress_args(Path("/x/run"))
     assert args[:2] == ["--reporter", "junit"]
     assert "mochaFile=" in args[3] and "junit-report-[hash].xml" in args[3]
     assert rr.PROFILES["generic"].required_tools == ()
 
 
-def test_profilo_default_e_sconosciuto():
+def test_default_and_unknown_profile():
     assert rr.choose_profile(None, None, None).name == "generic"
     r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "TSK-1", "--test-path", ".",
                         "--reporter", "inesistente", "--spec", "x"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert r.returncode == 2 and "inesistente" in r.stderr
 
 
-def test_profilo_custom_da_modulo():
+def test_custom_profile_from_module():
     with tempfile.TemporaryDirectory() as t:
         mod = Path(t) / "profilo.py"
         mod.write_text(CUSTOM % str(SCRIPT.parent), encoding="utf-8")
@@ -116,7 +116,7 @@ def test_profilo_custom_da_modulo():
         assert profile.finalize(Path("/x"), Path("/y"), "s", True) == ["- Extra del profilo custom"]
 
 
-def test_modulo_senza_profile_rifiutato():
+def test_module_without_profile_rejected():
     with tempfile.TemporaryDirectory() as t:
         mod = Path(t) / "vuoto.py"
         mod.write_text("X = 1\n", encoding="utf-8")
@@ -125,7 +125,7 @@ def test_modulo_senza_profile_rifiutato():
         assert r.returncode == 2 and "PROFILE" in r.stderr
 
 
-def test_report_dentro_il_repo_di_test_rifiutato():
+def test_report_inside_the_test_repo_rejected():
     with tempfile.TemporaryDirectory() as t:
         repo = Path(t) / "repo"
         repo.mkdir()
@@ -139,7 +139,7 @@ def test_report_dentro_il_repo_di_test_rifiutato():
         assert "repo di test" in r.stderr
 
 
-def test_config_assente_e_tsk_non_valido():
+def test_missing_config_and_invalid_tsk():
     with tempfile.TemporaryDirectory() as t:
         r = subprocess.run([sys.executable, str(SCRIPT), "--tsk", "TSK-1", "--test-path", t, "--spec", "x"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -149,7 +149,7 @@ def test_config_assente_e_tsk_non_valido():
     assert r.returncode == 2
 
 
-def test_tsk_con_namespace_accettato():
+def test_tsk_with_namespace_accepted():
     assert rr.TSK_RE.match("TSK-873") and rr.TSK_RE.match("XX-TSK-0268")
     assert not rr.TSK_RE.match("US-12")
 

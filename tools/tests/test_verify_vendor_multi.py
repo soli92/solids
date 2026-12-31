@@ -1,4 +1,4 @@
-"""Test di verify_vendor con piu' copie in vendor/ (default, --vendor, --all, manomissione)."""
+"""Tests of verify_vendor with several copies in vendor/ (default, --vendor, --all, tampering)."""
 import pathlib
 import shutil
 import subprocess
@@ -12,7 +12,7 @@ def run(*args):
     return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
-def test_default_invariato():
+def test_default_unchanged():
     r = run()
     assert r.returncode == 0, r.stdout
     assert "mattpocock-skills" in r.stdout and "0 differenze" in r.stdout
@@ -30,27 +30,27 @@ def test_all():
     assert "mattpocock-skills" in r.stdout and "emilkowalski-skills" in r.stdout
 
 
-def test_file_manomesso(tmp_path):
-    copia = tmp_path / "emilkowalski-skills"
-    shutil.copytree(ROOT / "vendor" / "emilkowalski-skills", copia)
-    with open(copia / "skills" / "break-ui" / "SKILL.md", "ab") as f:
+def test_tampered_file(tmp_path):
+    copy_dir = tmp_path / "emilkowalski-skills"
+    shutil.copytree(ROOT / "vendor" / "emilkowalski-skills", copy_dir)
+    with open(copy_dir / "skills" / "break-ui" / "SKILL.md", "ab") as f:
         f.write(b"\nmodifica\n")
-    r = run("--vendor", str(copia))
+    r = run("--vendor", str(copy_dir))
     assert r.returncode == 1
     assert "modificato: skills/break-ui/SKILL.md" in r.stdout
 
 
-def test_file_non_dichiarato(tmp_path):
-    copia = tmp_path / "emilkowalski-skills"
-    shutil.copytree(ROOT / "vendor" / "emilkowalski-skills", copia)
-    (copia / "extra.md").write_text("x", encoding="utf-8")
-    r = run("--vendor", str(copia))
+def test_undeclared_file(tmp_path):
+    copy_dir = tmp_path / "emilkowalski-skills"
+    shutil.copytree(ROOT / "vendor" / "emilkowalski-skills", copy_dir)
+    (copy_dir / "extra.md").write_text("x", encoding="utf-8")
+    r = run("--vendor", str(copy_dir))
     assert r.returncode == 1
     assert "non dichiarato: extra.md" in r.stdout
 
 
-def test_all_senza_cartella_vendor_niente_traceback(tmp_path):
-    """Derivata aggiornata prima di EP-090: vendor/ assente -> messaggio ed exit 1, non un crash."""
+def test_all_without_vendor_folder_no_traceback(tmp_path):
+    """Derived factory updated before EP-090: vendor/ missing -> message and exit 1, not a crash."""
     tools = tmp_path / "tools" / "pocock"
     tools.mkdir(parents=True)
     shutil.copy(SCRIPT, tools / "verify_vendor.py")

@@ -12,13 +12,16 @@ Nasce da EP-118: 25 errori di misura documentati in sei giorni, cioè strumenti 
 **§1 — Esiti.** Ogni riga di un oracolo ha uno di quattro esiti: `pass`, `fail`, `non_applicabile`,
 `informativo`. `non_applicabile` (selettore assente, ramo non esercitato) e un test saltato **non sono pass**.
 L'esito riporta il conteggio dei `non_applicabile` e dei saltati; un verde senza quel conteggio non si cita.
-Fonte: `tools/a11y/oracoli/lib.js:5-6`; `ci-locale.sh` del 25/11, PASS con 166 test visivi saltati.
+Fonte: gli oracoli della plancia precedente (`tools/a11y/oracoli/lib.js`, tolti con quella plancia in
+EP-129, TSK-1386); `ci-locale.sh` del 25/11, PASS con 166 test visivi saltati.
 
 **§2 — Prova per mutazione.** Un oracolo vale solo se è verde senza il difetto e **rosso con il difetto
 iniettato**. La mutazione si applica davvero (una pagina che riscrive l'elemento la cancella in silenzio: va
 riapplicata), resta applicata per tutta la misura e sta nel dominio di ciò che l'oracolo legge. Le mutazioni
-sono file versionati (`tools/a11y/oracoli/mutazioni/`), lanciati con `--muta=<nome>`; un nome sconosciuto è un
-errore, non un lancio pulito. Fonte: TSK-1175, TSK-1127 AC8.
+sono versionate e si lanciano per nome: oggi `tests/visual/test_next_mutations.py` (una riga del sorgente
+cambiata, bundle ricostruito, che fallisce se la riga non c'è più) e `tests/visual/next_boundary_mutations.mjs`; un
+nome sconosciuto è un errore, non un lancio pulito. La cartella `tools/a11y/oracoli/mutazioni/` con `--muta=<nome>`
+è stata tolta con la plancia precedente (EP-129, TSK-1386). Fonte: TSK-1175, TSK-1127 AC8.
 
 **§3 — Guardia di precondizione.** La prova dimostra di aver provocato il caso che giudica: la caduta del
 canale è avvenuta, il riquadro era aperto, i dati sono cambiati fra due letture. Un'azione che non cambia
@@ -28,8 +31,8 @@ TSK-1174 (precondizione «riquadro aperto»).
 **§4 — I dati di prova accendono la funzione misurata.** Prima del giudizio una sonda verifica che la funzione
 sia accesa e abbia contenuto (l'endpoint risponde `ok`, l'elemento esiste e ha uno stato). L'esistenza del file
 della fixture non basta. Fixture spenta → `non_applicabile` dichiarato, mai un verde o un rosso.
-Fonte: TSK-1128, la radice di `tests/visual/_served_states.py` con il Grafo spento (l'intera colonna `grafo-wiki`
-aveva misurato un pannello vuoto).
+Fonte: TSK-1128, la radice di `tests/visual/_served_states.py` (tolto con la plancia precedente, EP-129)
+con il Grafo spento (l'intera colonna `grafo-wiki` aveva misurato un pannello vuoto).
 
 **§5 — Attesa: segnale, non tempo.** Si aspetta, in quest'ordine:
 1. il segnale di pronto della superficie (`html[data-pronto]`);

@@ -1,13 +1,13 @@
 import { KeptDetails } from "@/features/kept-details";
 import { StateMark } from "@/features/state-mark";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAge, humanAgo, channelStaleNote } from "@/lib/age";
 import { keptId } from "@/lib/keys";
 import type { ChannelView } from "@/lib/use-channel";
 import type { PanelDefinition } from "@/panels/registry";
 import { SCOPE } from "./scope";
 import { MARK_STATUS, SEVERITY, type DataStatus, type Group, type Row, type RowStatus } from "./types";
 import { useDataStatus } from "./use-data-status";
-import { agoText, ValueView } from "./value-view";
+import { ValueView } from "./value-view";
 import { inSentence, inWords } from "./words";
 
 /** Beyond this age a datum is also said with its own age (the same threshold as the overview). */
@@ -109,9 +109,9 @@ function SourceOfRow({ row }: { row: Row }) {
 function RowView({ row, receivedAtMs, nowMs }: { row: Row; receivedAtMs: number; nowMs: number }) {
   const age = ageSeconds(row.age_seconds, receivedAtMs, nowMs);
   const dataAge = ageSeconds(row.data_age_seconds, receivedAtMs, nowMs);
-  const parts = [`letta: ${age === null ? "età non osservabile" : agoText(age)}`];
-  if (row.status === "in_lettura" && row.loading_for_s !== null) parts.push(`in lettura da ${Math.round(row.loading_for_s)} s`);
-  if (dataAge !== null && dataAge > DATED_S) parts.push(`dato di ${agoText(dataAge)}`);
+  const parts = [`letta: ${age === null ? "età non osservabile" : humanAgo(age)}`];
+  if (row.status === "in_lettura" && row.loading_for_s !== null) parts.push(`in lettura da ${humanAge(row.loading_for_s)}`);
+  if (dataAge !== null && dataAge > DATED_S) parts.push(`dato di ${humanAgo(dataAge)}`);
   // The reason of a stale source repeats its age: the age says it.
   const reason = row.status === "stantia" ? "" : row.reason ?? "";
   const missing = row.missing_readings_reasons.filter(Boolean).join("; ") || "alcune letture mancano";
@@ -196,7 +196,7 @@ function GroupCard({ group, rows, receivedAtMs, nowMs }: { group: Group; rows: R
  */
 function DataStatusPanel({ channel }: { channel: ChannelView }) {
   const { data, receivedAtMs, neverRead, refreshFailed } = useDataStatus(channel);
-  const staleFor = channel.commandsEnabled ? null : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+  const staleFor = channel.commandsEnabled ? null : channelStaleNote(channel.status, channel.notConnectedForS);
   const stale = refreshFailed || staleFor !== null;
   return (
     <div
@@ -220,7 +220,7 @@ function DataStatusPanel({ channel }: { channel: ChannelView }) {
       {refreshFailed && data ? (
         <p role="status" data-errore className="sd-type-body-medium rounded-corner-medium border border-sd-danger p-3 text-on-surface">
           Lo stato dei dati non si aggiorna: il servizio non risponde. Sotto, l&apos;ultima lettura riuscita, di{" "}
-          {agoText(Math.max(0, (channel.nowMs - receivedAtMs) / 1000))}.
+          {humanAgo(Math.max(0, (channel.nowMs - receivedAtMs) / 1000))}.
         </p>
       ) : null}
       {!data && !neverRead ? <p data-attesa className="sd-type-body-medium text-on-surface">Lettura in corso…</p> : null}

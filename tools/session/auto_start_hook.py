@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
 """
-auto_start_hook.py — hook per l'auto-apertura di sessione (US-316).
+auto_start_hook.py — hook for the automatic opening of a session (US-316).
 
-Eventi gestiti:
-  UserPromptSubmit  vettore principale: scatta al primo messaggio di ogni chat, anche
-                    nell'estensione VS Code, e il contesto arriva accanto al messaggio.
-  SessionStart      ancora accettato. Nell'estensione VS Code scatta una volta sola
-                    all'avvio dell'estensione, con un session_id che non corrisponde a
-                    nessuna chat, e il suo contesto non arriva a nessuna chat: per questo
-                    non e' piu' registrato in `.claude/settings.json`.
+Handled events:
+  UserPromptSubmit  main vector: fires at the first message of every chat, also
+                    in the VS Code extension, and the context arrives next to the message.
+  SessionStart      still accepted. In the VS Code extension it fires only once
+                    at extension startup, with a session_id that matches
+                    no chat, and its context reaches no chat: for this reason
+                    it is no longer registered in `.claude/settings.json`.
 
-Contratto:
-  stdin   payload JSON dell'hook di Claude Code ({session_id, hook_event_name, source,
+Contract:
+  stdin   JSON payload of the Claude Code hook ({session_id, hook_event_name, source,
           prompt, transcript_path, cwd, ...}).
-  stdout  vuoto, oppure un solo JSON `hookSpecificOutput.additionalContext` che chiede
-          all'assistente di eseguire `/session-start --auto` (o `--quick`).
-  exit    sempre 0: un hook che fallisce non deve mai impedire l'apertura della chat.
+  stdout  empty, or a single JSON `hookSpecificOutput.additionalContext` that asks
+          the assistant to run `/session-start --auto` (or `--quick`).
+  exit    always 0: a failing hook must never prevent the opening of the chat.
 
-Esce 0 SENZA ALCUN OUTPUT (nemmeno su stderr) se in factory.config.yaml
-`session_start.enabled` o `session_start.auto_launch.enabled` non valgono `true`.
-A flag spenti la factory e' identica a prima.
+Exits 0 WITHOUT ANY OUTPUT (not even on stderr) if in factory.config.yaml
+`session_start.enabled` or `session_start.auto_launch.enabled` are not `true`.
+With the flags off the factory is identical to before.
 
-Guard di idempotenza: `memory/auto-launch-seen.yaml` (gitignorato, per macchina)
-registra i session_id gia' serviti; una entry vale `idempotency_ttl_minutes`
-(default 1440). Stesso session_id (o stesso prefisso di 8 caratteri) entro il TTL
-→ nessuna iniezione. `source` resume/clear/compact → nessuna iniezione (non e' una
-chat nuova). Con UserPromptSubmit: messaggio che e' gia' `/session-start` → id registrato,
-nessuna iniezione; transcript che contiene gia' una risposta dell'assistente (chat ripresa
-oltre il TTL) → id registrato, nessuna iniezione. Il session_id viene dal payload; altrimenti da
-`tools/session/session_id.py` (US-308). Se nemmeno quello lo riconosce (uuid4
-generato) non si puo' deduplicare: nessuna iniezione, nota su stderr.
+Idempotence guard: `memory/auto-launch-seen.yaml` (gitignored, per machine)
+records the session_ids already served; an entry is valid for `idempotency_ttl_minutes`
+(default 1440). Same session_id (or same 8-character prefix) within the TTL
+→ no injection. `source` resume/clear/compact → no injection (it is not a new
+chat). With UserPromptSubmit: a message that is already `/session-start` → id recorded,
+no injection; a transcript that already contains an assistant reply (chat resumed
+beyond the TTL) → id recorded, no injection. The session_id comes from the payload; otherwise from
+`tools/session/session_id.py` (US-308). If not even that recognizes it (generated
+uuid4) it cannot be deduplicated: no injection, note on stderr.
 
-L'hook NON scrive claim in `memory/active-sessions.yaml`: lo fa la Fase 5 del
-protocollo, se e quando gira.
+The hook does NOT write claims in `memory/active-sessions.yaml`: Phase 5 of the
+protocol does, if and when it runs.
 
-Snippet per `.claude/settings.json` (da aggiungere a mano, non lo fa questo script):
+Snippet for `.claude/settings.json` (to be added by hand, this script does not do it):
 
   "UserPromptSubmit": [{"hooks": [{"type": "command",
     "command": "python3 \\"$CLAUDE_PROJECT_DIR/tools/session/auto_start_hook.py\\" 2>/dev/null || true",
@@ -63,7 +63,7 @@ def _note(msg: str) -> None:
 
 
 def config_block(text: str, path: tuple[str, ...]) -> dict:
-    """Scalari figli diretti del blocco annidato `path` (parser per indentazione)."""
+    """Direct scalar children of the nested block `path` (indentation parser)."""
     stack: list[tuple[int, str]] = []
     out: dict = {}
     for raw in text.splitlines():
@@ -125,7 +125,7 @@ def _parse_ts(raw: str):
 
 
 def _transcript_has_reply(path_raw) -> bool:
-    """True se il transcript contiene gia' una risposta dell'assistente (chat non nuova)."""
+    """True if the transcript already contains an assistant reply (not a new chat)."""
     if not path_raw:
         return False
     try:
@@ -144,12 +144,12 @@ def _resolve_id(payload: dict, root: Path) -> tuple[str, str]:
         from session_id import resolve_session_id
         sid, source = resolve_session_id()
         return sid.lower(), source
-    except Exception:  # noqa: BLE001 — un hook non deve mai esplodere
+    except Exception:  # noqa: BLE001 — a hook must never blow up
         return "", "none"
 
 
 def run(payload: dict, root: Path, now: datetime | None = None) -> str | None:
-    """Ritorna il JSON da stampare, oppure None (nessun output)."""
+    """Return the JSON to print, or None (no output)."""
     cfg = root / "factory.config.yaml"
     if not cfg.is_file():
         return None
@@ -185,9 +185,9 @@ def run(payload: dict, root: Path, now: datetime | None = None) -> str | None:
     write_seen(seen_path, entries)
     if event == "UserPromptSubmit":
         if SESSION_START_PROMPT.match(str(payload.get("prompt") or "")):
-            return None  # l'utente lo sta gia' lanciando a mano
+            return None  # the user is already launching it by hand
         if _transcript_has_reply(payload.get("transcript_path")):
-            return None  # chat ripresa: non e' una chat nuova
+            return None  # resumed chat: it is not a new chat
     mode = auto.get("mode_default") or "auto"
     mode = mode if mode in ("auto", "quick") else "auto"
     hook_event = event if event in ("SessionStart", "UserPromptSubmit") else "SessionStart"

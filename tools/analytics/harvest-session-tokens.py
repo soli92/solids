@@ -8,6 +8,7 @@ but the JSONL transcript does (message.usage field).
 USE:
   # from CLI (backfill):
   harvest-session-tokens.py <transcript.jsonl> [--project <id>] [--dry-run]
+  # project_id defaults to project.name of the nearest factory.config.yaml (clones, worktrees)
   # verify a Claude Code version (read-only, exit 1 if not verified):
   harvest-session-tokens.py --verify-version <transcript.jsonl>
   # from hook Claude Code (Stop/SessionEnd): reads the hook JSON from stdin and extracts transcript_path
@@ -52,6 +53,70 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from record_inprocess import scrivi  # noqa: E402
 RECORD_TIMEOUT_S = 30
+
+
+def _config_project_name(cfg_path):
+    """Factory name from factory.config.yaml, read without dependencies: top-level `name:`, then
+    `project.name` (same order as smlib.factory_name). None when neither is set."""
+    in_project = False
+    project_name = None
+    for line in pathlib.Path(cfg_path).read_text(encoding="utf-8", errors="replace").splitlines():
+        top = re.match(r"^name:\s*(.*?)\s*(#.*)?$", line)
+        if top and top.group(1).strip("'\""):
+            return top.group(1).strip("'\"")
+        if re.match(r"^project:\s*(#.*)?$", line):
+            in_project = True
+            continue
+        if in_project:
+            if line and not line[0].isspace() and not line.lstrip().startswith("#"):
+                in_project = False  # end of the project: block
+                continue
+            m = re.match(r"^\s+name:\s*(.*?)\s*(#.*)?$", line)
+            if m and project_name is None:
+                project_name = m.group(1).strip("'\"") or None
+    return project_name
+
+
+def _main_checkout_name(cwd):
+    """Folder name of the main checkout (parent of the git common dir), or None outside git.
+    A worktree or a clone in another folder share it with the main checkout only through git."""
+    try:
+        out = subprocess.run(["git", "-C", str(cwd), "rev-parse", "--path-format=absolute",
+                              "--git-common-dir"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    common = out.stdout.strip()
+    if out.returncode != 0 or not common:
+        return None
+    common_dir = pathlib.Path(common)
+    return common_dir.parent.name if common_dir.name == ".git" else None
+
+
+def default_project_id(cwd):
+    """Harvest project_id: the factory's name, not the name of the current folder.
+
+    1. top-level `name:` or `project.name` of the first factory.config.yaml walking up from cwd;
+    2. otherwise the folder of the main checkout, so worktrees write the same id as the checkout;
+    3. otherwise the current folder name, with a warning.
+    Returns (project_id, warning or None).
+    """
+    here = pathlib.Path(cwd).resolve()
+    for d in (here, *here.parents):
+        cfg = d / "factory.config.yaml"
+        if cfg.is_file():
+            try:
+                name = _config_project_name(cfg)
+            except OSError:
+                name = None
+            if name:
+                return name, None
+            break
+    main = _main_checkout_name(here)
+    if main:
+        return main, None
+    folder = os.path.basename(os.path.normpath(str(cwd)))
+    return folder, (f"no factory name in factory.config.yaml above {cwd} and no git checkout: "
+                    f"project_id from the folder name ({folder})")
 
 
 def transcripts_dir(project_dir):
@@ -383,7 +448,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("transcript", nargs="?", help="path al transcript JSONL")
     ap.add_argument("--from-hook", action="store_true", help="leggi hook-json da stdin, estrai transcript_path")
-    ap.add_argument("--project", default=None, help="project_id (default: nome cwd)")
+    ap.add_argument("--project", default=None,
+                    help="project_id (default: project.name of factory.config.yaml; without config, the folder name)")
     ap.add_argument("--dry-run", action="store_true", help="stampa eventi, non li registra")
     ap.add_argument("--verify-version", action="store_true",
                     help="sola lettura: confronta il collettore con il conteggio indipendente per "
@@ -420,7 +486,12 @@ def main():
         print(json.dumps({"status": "ok", "transcript": transcript, **res}, indent=2))
         return 0 if res["supportable"] else 1
 
-    project_id = args.project or os.path.basename(os.getcwd())
+    if args.project:
+        project_id = args.project
+    else:
+        project_id, warning = default_project_id(os.getcwd())
+        if warning:
+            print(f"[harvest] warning: {warning}", file=sys.stderr)
     session_id = pathlib.Path(transcript).stem
 
     # --- Schema-version guard (TSK-546) ---

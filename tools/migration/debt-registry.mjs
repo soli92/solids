@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// debt-registry.mjs — Registro dei debiti di migrazione: crea il template, controlla il formato.
+// debt-registry.mjs — Registry of migration debts: creates the template, checks the format.
 //
 //   node tools/migration/debt-registry.mjs init  --oracle <slug-A> --target <slug-B> [--file <path>]
 //   node tools/migration/debt-registry.mjs check [--target <slug-B>] [--file <path>] [--json]
 //
-// Il registro accumula decisioni umane: e' versionato, non rigenerabile. `init` non
-// sovrascrive mai un registro esistente. Default: <artifacts_home>/<target>/debt-registry.md.
+// The registry accumulates human decisions: it is versioned, not regenerable. `init` never
+// overwrites an existing registry. Default: <artifacts_home>/<target>/debt-registry.md.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,7 +41,7 @@ export async function main(argv = process.argv.slice(2)) {
     if (flags.json) console.log(JSON.stringify({ file, ...r }, null, 2));
     else if (!r.observable) console.log(`NON OSSERVABILE — ${r.reason} (${file})`);
     else {
-      const open = r.entries.filter((e) => e.bloccante && (e.stato === 'open' || e.stato === 'in-analysis'));
+      const open = r.entries.filter((e) => e.bloccante && (e.status === 'open' || e.status === 'in-analysis'));
       console.log(`${file}: ${r.entries.length} voci, ${open.length} bloccanti aperte`);
       for (const e of open) console.log(`  ${e.id} — ${e.files.join(', ')}`);
     }

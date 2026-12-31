@@ -79,7 +79,7 @@ class MockAdapter(FactoryRuntime):
     # ------------------------------------------------------------------
 
     async def submit(  # type: ignore[override]
-        self, text: str, session_id: str
+        self, text: str, session_id: str, thread: str | None = None
     ) -> AsyncGenerator[RuntimeEvent, None]:
         """
         Emit a deterministic sequence of events in response to received text.
@@ -101,7 +101,7 @@ class MockAdapter(FactoryRuntime):
         """
         # Initialize (or reset) the cancel flag for this session
         self._cancelled[session_id] = False
-        logger.debug("MockAdapter.submit: avvio sessione=%s", session_id)
+        logger.debug("MockAdapter.submit: starting session=%s", session_id)
 
         # --- 1. Immediate Acknowledgment (contract §7.2) ---
         yield Acknowledgment("ricevuto, elaboro in modalita' mock...")
@@ -112,7 +112,7 @@ class MockAdapter(FactoryRuntime):
         # --- 3. Cancel check (barge-in, Phase 3 US-144) ---
         if self._cancelled.get(session_id):
             logger.info(
-                "MockAdapter: sessione %s cancellata dopo latenza simulata", session_id
+                "MockAdapter: session %s cancelled after simulated latency", session_id
             )
             return
 
@@ -124,7 +124,7 @@ class MockAdapter(FactoryRuntime):
 
         # --- 6. Done — closes the turn ---
         yield Done()
-        logger.debug("MockAdapter.submit: sessione=%s completata", session_id)
+        logger.debug("MockAdapter.submit: session=%s completed", session_id)
 
     # ------------------------------------------------------------------
     # cancel() — idempotent
@@ -141,7 +141,7 @@ class MockAdapter(FactoryRuntime):
             session_id: identifier of the session to interrupt.
         """
         self._cancelled[session_id] = True
-        logger.debug("MockAdapter.cancel: richiesto per sessione=%s", session_id)
+        logger.debug("MockAdapter.cancel: requested for session=%s", session_id)
 
     # ------------------------------------------------------------------
     # aclose() — resource release, idempotent

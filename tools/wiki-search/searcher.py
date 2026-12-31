@@ -48,7 +48,7 @@ SNIPPET_LEN = 200
 # ---------------------------------------------------------------------------
 
 def _hybrid_deps_importable() -> bool:
-    """True se lancedb e sentence_transformers sono installati (senza importarli)."""
+    """True if lancedb and sentence_transformers are installed (without importing them)."""
     import importlib.util
 
     try:
@@ -61,7 +61,7 @@ def _hybrid_deps_importable() -> bool:
 
 
 def resolve_backend(configured: str = "auto") -> str:
-    """auto → hybrid se le dipendenze ci sono, altrimenti fts5. Valore sconosciuto → auto."""
+    """auto → hybrid if the dependencies are there, otherwise fts5. Unknown value → auto."""
     configured = (configured or "auto").strip().lower()
     if configured in ("fts5", "hybrid"):
         return configured
@@ -145,14 +145,14 @@ class HybridSearcher:
         configured = str(cfg.get("backend", "auto")).strip().lower()
         self._backend = resolve_backend(configured)
         if self._backend == "hybrid" and configured not in ("hybrid", "fts5"):
-            # backend auto: le librerie ci sono ma l'indice .lance potrebbe mancare
+            # backend auto: the libraries are there but the .lance index may be missing
             self._init_table()
             if self._fallback or self._table is None:
                 self._fallback = False
                 self._table = None
                 self._backend = "fts5"
         if self._backend == "fts5":
-            # nessuna dipendenza: l'indice SQLite si costruisce alla prima ricerca
+            # no dependency: the SQLite index is built at the first search
             if self._root is None:
                 self._root = _fts_find_root()
             return
@@ -288,7 +288,7 @@ class HybridSearcher:
         return not self._fallback and self._table is not None
 
     def _search_fts5(self, query: str, top_k: int, filters: Optional[dict]) -> dict:
-        """Backend SQLite FTS5. Costruisce l'indice se manca. Mai eccezioni verso il chiamante."""
+        """SQLite FTS5 backend. Builds the index if missing. Never exceptions towards the caller."""
         try:
             import fts_index  # type: ignore
 

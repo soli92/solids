@@ -1,14 +1,14 @@
-# voice/runtime — Adattatori FactoryRuntime (unico contatto col runtime LLM)
+# voice/runtime — FactoryRuntime adapters (the only contact with the LLM runtime)
 #
-# Esporta il contratto pubblico del sotto-pacchetto:
-#   - FactoryRuntime (ABC) + tassonomia eventi (factory_runtime.py)
-#   - MockAdapter — adapter di test, nessuna dipendenza LLM (sempre disponibile)
-#   - CustomLoopAdapter (Opzione B) — disponibile solo se 'anthropic' e' installato
-#   - OllamaAdapter — runtime locale via Ollama HTTP ndjson; richiede httpx
-#     (dipendenza transitiva di 'anthropic') o urllib.request come fallback
+# Exports the public contract of the sub-package:
+#   - FactoryRuntime (ABC) + event taxonomy (factory_runtime.py)
+#   - MockAdapter — test adapter, no LLM dependency (always available)
+#   - CustomLoopAdapter (Option B) — available only if 'anthropic' is installed
+#   - OllamaAdapter — local runtime via Ollama HTTP ndjson; needs httpx
+#     (transitive dependency of 'anthropic') or urllib.request as a fallback
 #
-# Importazione lazy degli adapter LLM: non importarli a livello di modulo
-# se le rispettive dipendenze non sono installate (EP-041, dipendenze opzionali).
+# Lazy import of the LLM adapters: do not import them at module level
+# if their dependencies are not installed (EP-041, optional dependencies).
 from voice.runtime.factory_runtime import (
     Acknowledgment,
     Artifact,
@@ -33,8 +33,8 @@ __all__ = [
     "Done",
     "Error",
     "MockAdapter",
-    # CustomLoopAdapter: importata esplicitamente dal consumer quando anthropic e' disponibile
+    # CustomLoopAdapter: imported explicitly by the consumer when anthropic is available
     # from voice.runtime.custom_loop_adapter import CustomLoopAdapter
-    # OllamaAdapter: importata esplicitamente dal consumer (httpx dipendenza transitiva)
+    # OllamaAdapter: imported explicitly by the consumer (httpx is a transitive dependency)
     # from voice.runtime.ollama_adapter import OllamaAdapter
 ]

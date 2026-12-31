@@ -78,7 +78,12 @@ DEFAULT_RUOLI = {
 }
 RUOLI = dict(DEFAULT_RUOLI)
 GIT_TIMEOUT_S = 60
+# Fetch limits. Reading (delivery at session start, list, operators) keeps a low limit: if the
+# remote is slow, the files of the local clone are read instead. Publishing (read receipt, send,
+# register) cannot proceed without a fetch, and on a slow network the fetch can exceed a minute.
+# PROMEMORIA_FETCH_TIMEOUT_S (seconds) overrides both limits.
 FETCH_TIMEOUT_S = 20
+FETCH_TIMEOUT_PUBLISH_S = 120
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 NOME_GIT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")  # niente «-» iniziale: no option injection
 SI = ("s", "si", "sì", "y", "yes")
@@ -185,19 +190,58 @@ def repo_root() -> Path:
     return Path(proc.stdout.decode().strip())
 
 
-def fetch(root: Path) -> bool:
+def fetch_timeout(default: int) -> int:
+    """Fetch limit: PROMEMORIA_FETCH_TIMEOUT_S if it is a positive integer, otherwise default."""
+    try:
+        value = int(os.environ.get("PROMEMORIA_FETCH_TIMEOUT_S", ""))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+# Outcome of the last failed fetch, so the message can tell a slow remote from an unreachable one.
+_last_fetch = {"slow": False, "seconds": 0, "detail": ""}
+
+
+def fetch(root: Path, timeout: int | None = None) -> bool:
     """Aggiorna refs/promemoria/<ramo> da <remote> <ramo> senza toccare il remote-tracking ref.
 
     --refmap= vuoto disattiva l'aggiornamento opportunistico dei remote-tracking ref;
     --no-recurse-submodules evita di contattare i remoti dei submodule (altre credenziali).
+    Without an explicit timeout the low reading limit applies (see FETCH_TIMEOUT_S).
     """
+    limit = timeout if timeout is not None else fetch_timeout(FETCH_TIMEOUT_S)
     try:
         proc = git(root, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--refmap=",
-                   REMOTE, f"+refs/heads/{BRANCH}:{REF}", timeout=FETCH_TIMEOUT_S, check=False,
+                   REMOTE, f"+refs/heads/{BRANCH}:{REF}", timeout=limit, check=False,
                    env={"GIT_TERMINAL_PROMPT": "0"})
     except subprocess.TimeoutExpired:
+        _last_fetch.update(slow=True, seconds=limit, detail="")
         return False
-    return proc.returncode == 0
+    if proc.returncode != 0:
+        lines = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+        _last_fetch.update(slow=False, seconds=limit, detail=lines[-1][:200] if lines else "")
+        return False
+    return True
+
+
+def remote_note() -> str:
+    """One line about the failed fetch: slow remote (timeout) or unreachable (git error)."""
+    if _last_fetch["slow"]:
+        return (f"remoto lento: il fetch da {REMOTE} non è finito in {_last_fetch['seconds']} s "
+                "(il remoto può rispondere, ma oltre il limite)")
+    detail = f" ({_last_fetch['detail']})" if _last_fetch["detail"] else ""
+    return f"remoto non raggiunto{detail}"
+
+
+def fetch_for_publish(root: Path) -> None:
+    """Fetch before publishing, with the higher limit; if it fails, nothing is published."""
+    if fetch(root, timeout=fetch_timeout(FETCH_TIMEOUT_PUBLISH_S)):
+        return
+    if _last_fetch["slow"]:
+        raise Errore(remote_note() + ": riprova, o alza il limite con PROMEMORIA_FETCH_TIMEOUT_S=<secondi>; "
+                     "niente è stato pubblicato")
+    raise Errore(remote_note() + ": controlla rete e credenziali e riprova; niente è stato pubblicato")
 
 
 def ref_exists(root: Path) -> bool:
@@ -209,10 +253,23 @@ def files_in_ref(root: Path, prefix: str) -> dict[str, str]:
     if not ref_exists(root):
         return {}
     names = out(git(root, "ls-tree", "-r", "--name-only", REF, "--", prefix, check=False))
-    result = {}
-    for name in names.splitlines():
-        if name.endswith((".md", ".yaml")):
-            result[name] = out(git(root, "show", f"{REF}:{name}"))
+    wanted = [n for n in names.splitlines() if n.endswith((".md", ".yaml"))]
+    if not wanted:
+        return {}
+    # One process for all files: one `git show` per file (hundreds per operator) exceeded the
+    # timeout on a loaded machine.
+    request = "".join(f"{REF}:{name}\n" for name in wanted)
+    proc = git(root, "cat-file", "--batch", input_text=request)
+    data, pos, result = proc.stdout, 0, {}
+    for name in wanted:
+        end = data.index(b"\n", pos)
+        header = data[pos:end].split()
+        pos = end + 1
+        if len(header) < 3 or header[-1] == b"missing":
+            continue
+        size = int(header[2])
+        result[name] = data[pos:pos + size].decode("utf-8", "replace").strip()
+        pos += size + 1
     return result
 
 
@@ -537,7 +594,7 @@ def cmd_consegna(args, root: Path) -> int:
     oggi = dt.date.today().isoformat()
     seen = load_visti(root)
     items = da_leggere(root, op["slug"], oggi)
-    nota = "" if remoto else " (remoto non raggiunto: letti solo i file del clone locale)"
+    nota = "" if remoto else f" ({remote_note()}: letti solo i file del clone locale)"
     if not items:
         if not remoto:
             print(f"PROMEMORIA: nessuno da leggere{nota}.")
@@ -580,7 +637,7 @@ def cmd_lista(args, root: Path) -> int:
     if not args.tutti:
         items = [i for i in items if i["path"] not in letti]
     if not remoto:
-        print("(remoto non raggiunto: letti solo i file del clone locale)")
+        print(f"({remote_note()}: letti solo i file del clone locale)")
     if not items:
         print("Nessun promemoria." if args.tutti else "Nessun promemoria da leggere.")
         return 0
@@ -620,8 +677,7 @@ def scegli(items: list[dict], rif: list[str], tutti: bool) -> list[dict]:
 
 
 def cmd_letto(args, root: Path) -> int:
-    if not fetch(root):
-        raise Errore("remoto non raggiunto: controlla rete e riprova; niente è stato pubblicato")
+    fetch_for_publish(root)
     ops = load_operatori(root)
     email, op = current_operator(root, ops)
     if op is None:
@@ -728,8 +784,7 @@ def build_commit(root: Path, base_sha: str, files: dict[str, str], message: str)
 
 
 def cmd_invia(args, root: Path) -> int:
-    if not fetch(root):
-        raise Errore("remoto non raggiunto: controlla rete e riprova; niente è stato pubblicato")
+    fetch_for_publish(root)
     ops = load_operatori(root)
     email, me = current_operator(root, ops)
     if me is None:
@@ -833,7 +888,7 @@ def publish_files(root: Path, base: str, files: dict[str, str], message: str, re
         if tentativo == 1:
             # main si e' mosso nel frattempo: si ricostruisce il commit sul main nuovo (il file e'
             # nuovo, quindi non ci sono conflitti) e si riprova una sola volta
-            if not fetch(root):
+            if not fetch(root, timeout=fetch_timeout(FETCH_TIMEOUT_PUBLISH_S)):
                 break
             base = out(git(root, "rev-parse", REF))
             files = refiles(base)
@@ -845,8 +900,7 @@ def publish_files(root: Path, base: str, files: dict[str, str], message: str, re
 
 
 def cmd_registra(args, root: Path) -> int:
-    if not fetch(root):
-        raise Errore("remoto non raggiunto: controlla rete e riprova; niente è stato pubblicato")
+    fetch_for_publish(root)
     ops = load_operatori(root)
     name, email = git_identity(root)
     _, me = current_operator(root, ops)

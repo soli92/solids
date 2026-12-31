@@ -174,7 +174,7 @@ def test_percorso_intero(tmp_path):
     righe = [json.loads(r) for r in trascrizione.read_text().splitlines()]
 
     # AC2: la prima chiacchiera (fuori sessione, senza parola chiave) non e' mai stata trascritta
-    assert rilevatore.chiamate > 0 and s.gate.trattenuti >= 1
+    assert rilevatore.chiamate > 0 and s.gate.held_back >= 1
     assert len(chiamate) == len(COPIONE)
     assert righe[0]["id"] == "S001"      # la prima riga e' l'apertura: la chiacchiera non ne ha una
     assert "chiacchiera" not in trascrizione.read_text()
@@ -300,10 +300,10 @@ def test_cn_nuovo_e_il_primo_libero(tmp_path):
 
 
 def test_errore_del_modello_non_ferma_l_ascolto(tmp_path):
-    from voice.review.modello_estrattore import NonOsservabile
+    from voice.review.extractor_model import NotObservable
 
     def rotto(segmenti):
-        raise NonOsservabile("modello reale spento")
+        raise NotObservable("modello reale spento")
 
     clock, tts = Clock(), TtsFinto()
     a = ascolto_spike.argomenti(["--sessione", "e", "--consenso"])
@@ -320,7 +320,7 @@ def test_errore_del_modello_non_ferma_l_ascolto(tmp_path):
     s.esegui()
     assert len(t.read_text().splitlines()) == 2
     stato = json.loads(Path(str(t) + ".stato.json").read_text())
-    assert "NonOsservabile" in stato["estrattore_errore"]
+    assert "NotObservable" in stato["estrattore_errore"]
 
 
 # ---- AC7: percorso dell'eseguibile in configurazione ----------------------------------------------
@@ -331,32 +331,32 @@ def test_claude_bin_in_configurazione():
     assert ReviewConfig.from_dict({"claude_bin": "/x/claude"}).claude_bin == "/x/claude"
     s = ascolto_spike.monta(Path("/nonexistent/x.jsonl"), iter(()), lambda a: [], vad, TtsFinto(), Rilevatore(),
             config(Path("/nonexistent"), claude_bin="/x/claude"))
-    assert s.modello.eseguibile == "/x/claude"
+    assert s.modello.executable == "/x/claude"
 
 
 def test_il_trasporto_usa_l_eseguibile_dato(tmp_path, monkeypatch):
-    from voice.review import modello_estrattore as m
+    from voice.review import extractor_model as m
     exe = tmp_path / "claude"
     exe.write_text('#!/bin/sh\ncat > /dev/null\necho \'{"result": "{\\"candidati\\": []}", "total_cost_usd": 0.01, '
                    '"usage": {"input_tokens": 3, "output_tokens": 4}}\'\n')
     exe.chmod(0o755)
-    monkeypatch.setenv(m.VARIABILE, "1")
-    me = m.ModelloEstrattore(eseguibile=str(exe))
-    assert me([{"id": "S001", "testo": "x"}]) == [] and me.costi[0]["costo"] == 0.01
+    monkeypatch.setenv(m.ENV_VAR, "1")
+    me = m.ExtractorModel(executable=str(exe))
+    assert me([{"id": "S001", "testo": "x"}]) == [] and me.costs[0]["costo"] == 0.01
     monkeypatch.setenv("PATH", "/nonexistent")
     monkeypatch.setenv("HOME", str(tmp_path))          # niente estensione VS Code da trovare
-    with pytest.raises(m.NonOsservabile):
-        m.ModelloEstrattore()([{"id": "S001", "testo": "x"}])
+    with pytest.raises(m.NotObservable):
+        m.ExtractorModel()([{"id": "S001", "testo": "x"}])
 
 
 def test_trova_claude_ripiega_sull_estensione_vscode(tmp_path, monkeypatch):
     """claude_bin vuoto: fuori dal PATH si prende l'estensione VS Code piu' recente (nessun percorso in config)."""
-    from voice.review import modello_estrattore as m
+    from voice.review import extractor_model as m
     monkeypatch.setenv("PATH", "/nonexistent")
     monkeypatch.setenv("HOME", str(tmp_path))
-    assert m.trova_claude() is None
+    assert m.find_claude() is None
     for v in ("2.1.331", "2.1.332"):
         b = tmp_path / f".vscode/extensions/anthropic.claude-code-{v}-darwin-arm64/resources/native-binary/claude"
         b.parent.mkdir(parents=True)
         b.write_text("#!/bin/sh\n")
-    assert m.trova_claude().endswith("anthropic.claude-code-2.1.332-darwin-arm64/resources/native-binary/claude")
+    assert m.find_claude().endswith("anthropic.claude-code-2.1.332-darwin-arm64/resources/native-binary/claude")

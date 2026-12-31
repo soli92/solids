@@ -1,7 +1,7 @@
 import { KeptDetails } from "@/features/kept-details";
 import { ScrollRegion } from "@/features/scroll-region";
 import { SourceLine } from "@/features/source-line";
-import { panelAgeSeconds, readingAgeSeconds } from "@/lib/age";
+import { panelAgeSeconds, readingAgeSeconds, channelStaleNote } from "@/lib/age";
 import type { HeldPanel, Reading } from "@/lib/channel-types";
 import { keptId, panelKey, readingKey } from "@/lib/keys";
 import { useKeptValue } from "@/lib/kept-ui";
@@ -43,7 +43,7 @@ function FactsPanel({ channel }: { channel: ChannelView }) {
   const panels = channel.snapshot?.panels ?? [];
   const staleNote = channel.commandsEnabled
     ? null
-    : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channel.status, channel.notConnectedForS);
   const needle = filter.trim().toLowerCase();
   const shown = needle
     ? panels.filter((p) => `${p.title ?? ""} ${p.key}`.toLowerCase().includes(needle))

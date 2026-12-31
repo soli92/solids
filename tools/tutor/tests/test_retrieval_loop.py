@@ -32,10 +32,10 @@ from tools.tutor.student_model import StudentModel
 
 @contextmanager
 def mock_evaluate_answer(correct):
-    """Patcha evaluate_answer nel namespace retrieval_loop con un fake deterministico.
+    """Patch evaluate_answer in the retrieval_loop namespace with a deterministic fake.
 
     Args:
-        correct: bool | None — valore restituito nel campo "correct" del dict.
+        correct: bool | None — value returned in the "correct" field of the dict.
     """
     def fake_eval(question, student_answer):
         return {
@@ -78,7 +78,7 @@ def test_mastery_increases_on_correct(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_mastery_decreases_on_wrong(tmp_path):
-    """mastery_after <= mastery_before e nodo["errors"] non vuoto quando correct=False."""
+    """mastery_after <= mastery_before and node["errors"] non-empty when correct=False."""
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.upsert_node("test-node", mastery=0.5)
 
@@ -107,7 +107,7 @@ def test_mastery_decreases_on_wrong(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_schedules_differ_correct_vs_wrong(tmp_path):
-    """next_review(correct=True) > next_review(correct=False) per stesso nodo e stessa data."""
+    """next_review(correct=True) > next_review(correct=False) for the same node and the same date."""
     sm_correct = StudentModel(path=str(tmp_path / "correct.json"))
     sm_correct.upsert_node("x", mastery=0.3)
 
@@ -147,7 +147,7 @@ def test_schedules_differ_correct_vs_wrong(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_loop_always_schedules(tmp_path):
-    """INVARIANTE L-1: result['next_review'] e' non-None e non-'' anche per L3 (correct=None)."""
+    """INVARIANT L-1: result['next_review'] is non-None and non-'' even for L3 (correct=None)."""
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.upsert_node("x")
 
@@ -173,7 +173,7 @@ def test_loop_always_schedules(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_generator_and_evaluator_are_separate_modules():
-    """INVARIANTE L-3: question_generator non ha evaluate_answer, answer_evaluator non ha generate_recall_question."""
+    """INVARIANT L-3: question_generator has no evaluate_answer, answer_evaluator has no generate_recall_question."""
     import tools.tutor.question_generator as gen_mod
     import tools.tutor.answer_evaluator as eval_mod
 

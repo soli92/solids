@@ -1,12 +1,12 @@
 """
-voice/runtime/custom_loop_adapter.py — CustomLoopAdapter (Opzione B: custom loop LLM+tool).
+voice/runtime/custom_loop_adapter.py — CustomLoopAdapter (Option B: custom LLM+tool loop).
 
-Supporta tre provider LLM (voice_channel.runtime.provider):
-  - anthropic: Anthropic Async SDK (API key obbligatoria)
-  - ollama:    Ollama REST API via httpx (locale, nessuna API key)
-  - mock:      risposta fissa per test pipeline audio senza LLM
+Supports three LLM providers (voice_channel.runtime.provider):
+  - anthropic: Anthropic Async SDK (API key required)
+  - ollama:    Ollama REST API via httpx (local, no API key)
+  - mock:      fixed response to test the audio pipeline without an LLM
 
-Decisione runtime EP-041 §13.1: Opzione B selezionata.
+EP-041 runtime decision §13.1: Option B selected.
 """
 from __future__ import annotations
 
@@ -43,10 +43,10 @@ _MOCK_RESPONSE = (
 
 class CustomLoopAdapter(FactoryRuntime):
     """
-    Adapter Opzione B — loop LLM+tool custom, multi-provider.
+    Option B adapter — custom LLM+tool loop, multi-provider.
 
-    Provider supportati: anthropic | ollama | mock.
-    Selezione via voice_channel.runtime.provider in factory.config.yaml.
+    Supported providers: anthropic | ollama | mock.
+    Selection via voice_channel.runtime.provider in factory.config.yaml.
     """
 
     def __init__(self, config: VoiceConfig) -> None:
@@ -55,7 +55,7 @@ class CustomLoopAdapter(FactoryRuntime):
         self._cancelled: dict[str, bool] = {}
         self._llm_model: str = config.runtime.llm_model or _DEFAULT_LLM_MODEL
 
-        # Client Anthropic — importato solo se provider=anthropic
+        # Anthropic client — imported only if provider=anthropic
         self._anthropic_client = None
         if self._provider == "anthropic":
             try:
@@ -63,11 +63,11 @@ class CustomLoopAdapter(FactoryRuntime):
                 self._anthropic_client = _anthropic.AsyncAnthropic()
             except ImportError as exc:
                 raise ImportError(
-                    "Il pacchetto 'anthropic' non e' installato. "
-                    "Installarlo con: pip install -e '.[voice]'"
+                    "The 'anthropic' package is not installed. "
+                    "Install it with: pip install -e '.[voice]'"
                 ) from exc
 
-        # Client httpx per Ollama — importato solo se provider=ollama
+        # httpx client for Ollama — imported only if provider=ollama
         self._ollama_client = None
         self._ollama_url: str = ""
         self._ollama_model: str = ""
@@ -77,8 +77,8 @@ class CustomLoopAdapter(FactoryRuntime):
                 self._ollama_client = httpx.AsyncClient(timeout=120.0)
             except ImportError as exc:
                 raise ImportError(
-                    "Il pacchetto 'httpx' non e' installato. "
-                    "Installarlo con: pip install httpx"
+                    "The 'httpx' package is not installed. "
+                    "Install it with: pip install httpx"
                 ) from exc
             self._ollama_url = config.runtime.ollama_base_url.rstrip("/") + "/api/chat"
             self._ollama_model = config.runtime.ollama_model or "llama3.2"
@@ -89,21 +89,21 @@ class CustomLoopAdapter(FactoryRuntime):
             )
 
     # ------------------------------------------------------------------
-    # submit() — async generator (contratto §7)
+    # submit() — async generator (contract §7)
     # ------------------------------------------------------------------
 
     async def submit(  # type: ignore[override]
-        self, text: str, session_id: str
+        self, text: str, session_id: str, thread: str | None = None
     ) -> AsyncGenerator[RuntimeEvent, None]:
-        """Invia la direttiva al runtime LLM e itera gli eventi di risposta.
+        """Send the directive to the LLM runtime and iterate over the response events.
 
-        Routing per provider:
+        Routing by provider:
           - anthropic → _submit_anthropic()
           - ollama    → _submit_ollama()
           - mock      → _submit_mock()
         """
         self._cancelled[session_id] = False
-        logger.debug("CustomLoopAdapter.submit: provider=%s sessione=%s", self._provider, session_id)
+        logger.debug("CustomLoopAdapter.submit: provider=%s session=%s", self._provider, session_id)
 
         yield Acknowledgment("un momento...")
         if self._cancelled.get(session_id):
@@ -214,50 +214,50 @@ class CustomLoopAdapter(FactoryRuntime):
         if full_text.strip():
             yield SpokenSummary(full_text.strip())
         yield Done()
-        logger.debug("CustomLoopAdapter._submit_ollama: sessione=%s completata", session_id)
+        logger.debug("CustomLoopAdapter._submit_ollama: session=%s completed", session_id)
 
     # ------------------------------------------------------------------
-    # _submit_mock  (risposta fissa per test pipeline audio)
+    # _submit_mock  (fixed response to test the audio pipeline)
     # ------------------------------------------------------------------
 
     async def _submit_mock(
         self, text: str, session_id: str
     ) -> AsyncGenerator[RuntimeEvent, None]:
-        logger.info("CustomLoopAdapter._submit_mock: testo=%r", text[:60])
+        logger.info("CustomLoopAdapter._submit_mock: text=%r", text[:60])
         await asyncio.sleep(0.3)   # simula latenza LLM
         yield Artifact(kind="text", content=_MOCK_RESPONSE)
         yield SpokenSummary(_MOCK_RESPONSE)
         yield Done()
 
     # ------------------------------------------------------------------
-    # cancel() — idempotente
+    # cancel() — idempotent
     # ------------------------------------------------------------------
 
     async def cancel(self, session_id: str) -> None:
         """
-        Imposta il flag di cancel per la sessione indicata.
+        Set the cancel flag for the given session.
 
-        Il generator submit() controlla _cancelled[session_id] a ogni yield e
-        termina pulitamente senza lasciare task o thread appesi.
+        The submit() generator checks _cancelled[session_id] on every yield and
+        ends cleanly without leaving tasks or threads hanging.
 
-        Idempotente: chiamarlo su una session_id non attiva, gia' completata o gia'
-        cancellata non genera eccezioni (contratto §7.2).
+        Idempotent: calling it on a session_id that is not active, already completed or already
+        cancelled raises nothing (contract §7.2).
 
         Args:
-            session_id: identificatore della sessione da interrompere.
+            session_id: identifier of the session to interrupt.
         """
         self._cancelled[session_id] = True
-        logger.debug("CustomLoopAdapter.cancel: richiesto per sessione=%s", session_id)
+        logger.debug("CustomLoopAdapter.cancel: requested for session=%s", session_id)
 
     # ------------------------------------------------------------------
-    # aclose() — rilascio risorse, idempotente
+    # aclose() — resource release, idempotent
     # ------------------------------------------------------------------
 
     async def aclose(self) -> None:
-        """Chiude i client e ripulisce lo stato interno. Idempotente."""
+        """Close the clients and clean up the internal state. Idempotent."""
         self._cancelled.clear()
         if self._anthropic_client is not None:
             await self._anthropic_client.aclose()
         if self._ollama_client is not None:
             await self._ollama_client.aclose()
-        logger.debug("CustomLoopAdapter.aclose: risorse rilasciate (provider=%s)", self._provider)
+        logger.debug("CustomLoopAdapter.aclose: resources released (provider=%s)", self._provider)

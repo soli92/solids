@@ -1,9 +1,9 @@
 """
-Test di tools/db/db_map.py.
+Tests of tools/db/db_map.py.
 
-Nessun database, nessuna rete: catalogo, registro e mappa finti vivono in tmp_path. Il tool non apre connessioni e
-non esegue subprocess (non c'e' un timeout da simulare): un test ne verifica gli import. Un test finale controlla
-che la mappa reale del repo passi `map-check`.
+No database, no network: fake catalog, registry and map live in tmp_path. The tool opens no connections and
+runs no subprocess (there is no timeout to simulate): one test checks its imports. A final test checks
+that the real map of the repo passes `map-check`.
 """
 
 from __future__ import annotations
@@ -160,7 +160,7 @@ MAP_OK: dict[str, Any] = {
 
 
 def _write_lf(path: Path, text: str) -> None:
-    # Path.write_text(newline=...) esiste solo da Python 3.10
+    # Path.write_text(newline=...) exists only since Python 3.10
     with path.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
 
@@ -184,7 +184,7 @@ def factory(tmp_path: Path) -> Path:
     full = {"cust": {"public.sql": DDL_ANAG}, "reg": {"public.sql": DDL_REG},
             "cloud": {"main.sql": DDL_CLOUD_MAIN, "extra.sql": DDL_CLOUD_EXTRA}}
     _write_catalog(root, "prod", full)
-    # in test manca il database reg e lo schema extra di cloud
+    # in the test the reg database and the extra cloud schema are missing
     _write_catalog(root, "test", {"cust": {"public.sql": DDL_ANAG}, "cloud": {"main.sql": DDL_CLOUD_MAIN}})
     write_map(root, MAP_OK)
     return root
@@ -208,7 +208,7 @@ def run(root: Path, capsys, *argv: str) -> tuple[int, dict[str, Any]]:
 
 
 def mutated(**changes: Any) -> dict[str, Any]:
-    """Copia di MAP_OK con la prima funzionalita' modificata (chiavi di `changes`)."""
+    """Copy of MAP_OK with the first feature modified (keys of `changes`)."""
     data = json.loads(json.dumps(MAP_OK))
     data["features"][0].update(changes)
     return data
@@ -660,9 +660,9 @@ def test_suggest_skips_history_tables_declared_fks_and_self_references(factory, 
     assert not any(frm.endswith("organization_history.uid") for frm, _ in pairs)
     # FK dichiarata account.group_id -> group
     assert not any(frm == "cust.public.account.group_id" for frm, _ in pairs)
-    # parent_organization_id sta nella tabella organization stessa: auto-riferimento, non una relazione
+    # parent_organization_id lives in the organization table itself: self-reference, not a relationship
     assert not any(frm == "cust.public.organization.parent_organization_id" for frm, _ in pairs)
-    # la chiave primaria non e' un riferimento
+    # the primary key is not a reference
     assert not any(frm.endswith(".uid") for frm, _ in pairs)
 
 
@@ -671,9 +671,9 @@ def test_suggest_same_db_across_schemas_and_type_mismatch(factory, capsys):
     pairs = _pairs(out)
     key = ("cloud.extra.assignment.uid_supplier", "cloud.main.supplier.uid")
     assert pairs[key]["scope"] == "cross_schema"
-    # other_id e' bigint e non ha un'entita' `other`: nessun candidato
+    # other_id is bigint and has no `other` entity: no candidate
     assert not any(frm.endswith(".other_id") for frm, _ in pairs)
-    # uid_parent_supplier e' un auto-riferimento di supplier
+    # uid_parent_supplier is a self-reference of supplier
     assert not any(frm.endswith("uid_parent_supplier") for frm, _ in pairs)
 
 
@@ -714,7 +714,7 @@ def test_write_candidates_with_a_scope_filter_is_refused_and_leaves_the_map_unto
 def test_write_candidates_is_idempotent_and_preserves_the_rest_of_the_map(factory, capsys):
     path = factory / "memory" / "semantic" / "db-catalog" / "feature-map.yaml"
     _write_lf(path, map_text(factory) + "\nextra_tail: 1\n")
-    # `relation_candidates: []` non e' l'ultima sezione: il resto deve restare
+    # `relation_candidates: []` is not the last section: the rest must stay
     before = yaml.safe_load(path.read_text(encoding="utf-8"))
     out1 = _suggest(factory, capsys, "--write-candidates")
     after1 = path.read_text(encoding="utf-8")
@@ -841,7 +841,7 @@ def test_locate_empty_term_is_a_usage_error(factory, capsys):
 
 
 # ---------------------------------------------------------------------------
-# Registro di esempio del repo
+# Sample registry of the repo
 # ---------------------------------------------------------------------------
 
 def test_example_registry_services_are_unchanged_in_shape():

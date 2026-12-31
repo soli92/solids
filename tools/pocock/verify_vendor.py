@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-verify_vendor.py — controlla che una copia in vendor/<cartella>/ sia fedele al commit dichiarato.
+verify_vendor.py — check that a copy in vendor/<folder>/ is faithful to the declared commit.
 
-Per ogni riga di MANIFEST.sha1 ricalcola l'impronta git (blob SHA-1) del file e la confronta.
-Segnala file mancanti, file con impronta diversa e file presenti ma non dichiarati.
-Con --clone confronta anche il manifest con `git ls-tree` di un clone del repo sorgente
-al commit scritto in ORIGINE.md della cartella.
+For every line of MANIFEST.sha1 it recomputes the git fingerprint (blob SHA-1) of the file and compares it.
+It reports missing files, files with a different fingerprint and files present but not declared.
+With --clone it also compares the manifest with `git ls-tree` of a clone of the source repo
+at the commit written in ORIGINE.md of the folder.
 
-Uso:
+Usage:
   python3 tools/pocock/verify_vendor.py                              # mattpocock-skills (default)
   python3 tools/pocock/verify_vendor.py --vendor emilkowalski-skills
-  python3 tools/pocock/verify_vendor.py --all                        # ogni cartella di vendor/ con MANIFEST.sha1
-  python3 tools/pocock/verify_vendor.py --clone /percorso/clone
---vendor accetta un nome (sotto vendor/) oppure un percorso di cartella.
-Exit: 0 copia fedele, 1 differenze. Solo stdlib (+ git per --clone). Nessuna scrittura.
+  python3 tools/pocock/verify_vendor.py --all                        # every vendor/ folder with MANIFEST.sha1
+  python3 tools/pocock/verify_vendor.py --clone /path/to/clone
+--vendor accepts a name (under vendor/) or a folder path.
+Exit: 0 faithful copy, 1 differences. Stdlib only (+ git for --clone). No writes.
 """
 import argparse
 import hashlib
@@ -87,9 +87,9 @@ def verify(vendor, clone=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--clone", help="clone locale del repo sorgente (con --all non ammesso)")
+    ap.add_argument("--clone", help="local clone of the source repo (not allowed with --all)")
     ap.add_argument("--vendor", default=DEFAULT, help="cartella in vendor/ (nome o percorso)")
-    ap.add_argument("--all", action="store_true", help="verifica ogni cartella di vendor/ con MANIFEST.sha1")
+    ap.add_argument("--all", action="store_true", help="check every vendor/ folder with MANIFEST.sha1")
     a = ap.parse_args()
     if a.all:
         if a.clone:

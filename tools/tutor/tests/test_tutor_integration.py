@@ -52,10 +52,10 @@ def test_scaffold_low_mastery(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 def test_scaffold_medium_mastery(tmp_path: Path) -> None:
-    """AC4: mastery=0.5 (0.4..0.7) → livello 2 (esempio con buchi).
+    """AC4: mastery=0.5 (0.4..0.7) → level 2 (example with gaps).
 
-    Setup: StudentModel con nodo "x" a mastery=0.5.
-    Assert: select_scaffold_level ritorna 2.
+    Setup: StudentModel with node "x" at mastery=0.5.
+    Assert: select_scaffold_level returns 2.
     """
     sm = StudentModel(path=str(tmp_path / "m.json"))
     sm.upsert_node("x", mastery=0.5)
@@ -89,10 +89,10 @@ def test_scaffold_high_mastery(tmp_path: Path) -> None:
 
 # ---------------------------------------------------------------------------
 
-def test_sblocco_no_recall() -> None:
-    """AC5: modalita' Sblocco → should_ask_recall == False.
+def test_unblock_mode_skips_recall() -> None:
+    """AC5: "Sblocco" mode → should_ask_recall == False.
 
-    Nessuna fixture richiesta: funzione pura senza I/O.
+    No fixture required: pure function without I/O.
     """
     assert should_ask_recall("Sblocco") is False
 
@@ -102,10 +102,10 @@ def test_sblocco_no_recall() -> None:
 
 # ---------------------------------------------------------------------------
 
-def test_apprendimento_recall() -> None:
-    """AC5: modalita' Apprendimento → should_ask_recall == True.
+def test_learning_mode_asks_recall() -> None:
+    """AC5: "Apprendimento" mode → should_ask_recall == True.
 
-    Nessuna fixture richiesta: funzione pura senza I/O.
+    No fixture required: pure function without I/O.
     """
     assert should_ask_recall("Apprendimento") is True
 
@@ -116,10 +116,10 @@ def test_apprendimento_recall() -> None:
 # ---------------------------------------------------------------------------
 
 def test_scaffold_missing_node(tmp_path: Path) -> None:
-    """AC4: nodo non presente nel modello → mastery default 0.0 → livello 1.
+    """AC4: node not present in the model → default mastery 0.0 → level 1.
 
-    Setup: StudentModel vuoto (nessun nodo creato).
-    Assert: select_scaffold_level su "nodo_inesistente" ritorna 1.
+    Setup: empty StudentModel (no node created).
+    Assert: select_scaffold_level on "nodo_inesistente" returns 1.
     """
     sm = StudentModel(path=str(tmp_path / "m.json"))
     # No intentionally created nodes

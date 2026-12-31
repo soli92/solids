@@ -2,8 +2,8 @@
 import json
 
 from voice.review import estrattore as e
-from voice.review import prompt_estrattore as p
-from voice.review.modello_estrattore import ModelloEstrattore
+from voice.review import extractor_prompt as p
+from voice.review.extractor_model import ExtractorModel
 
 BLOCCO1 = [{"id": "S1", "testo": "la barra laterale copre il titolo"},
            {"id": "S2", "testo": "il pulsante resta grigio"}]
@@ -17,8 +17,8 @@ def cand(cit, segs, testo="t", **kw):
 
 def modello_finto(risposte, visti):
     """Modello deterministico che dichiara `confermati`, come il modello reale."""
-    def m(nuovi, confermati=None):
-        visti.append({"segmenti": [s["id"] for s in nuovi], "confermati": confermati})
+    def m(nuovi, confirmed=None):
+        visti.append({"segmenti": [s["id"] for s in nuovi], "confermati": confirmed})
         return risposte.pop(0)
     return m
 
@@ -68,20 +68,20 @@ def test_modello_a_un_argomento_resta_compatibile():
 
 
 def test_prompt_con_confermati_porta_parafrasi_e_non_citazione():
-    prompt = p.costruisci_prompt(BLOCCO1, [{"cn": "C6", "testo": "la barra copre il titolo"}])
+    prompt = p.build_prompt(BLOCCO1, [{"cn": "C6", "testo": "la barra copre il titolo"}])
     assert "RILIEVI GIA' CONFERMATI" in prompt and "[C6] la barra copre il titolo" in prompt
-    assert "RILIEVI GIA'" not in p.costruisci_prompt(BLOCCO1)
+    assert "RILIEVI GIA'" not in p.build_prompt(BLOCCO1)
 
 
 def test_parser_accetta_ripresa_di_opzionale_e_rifiuta_il_resto():
     ok = {"testo": "t", "citazione": "c", "segmenti": ["S1"], "ora": "10:00", "classe_proposta": "B",
           "motivazione": "m", "parlante": "non attribuito"}
-    assert p.analizza_risposta(json.dumps({"candidati": [{**ok, "ripresa_di": "C6"}]}))[0]["ripresa_di"] == "C6"
-    assert p.analizza_risposta(json.dumps({"candidati": [ok]}))
+    assert p.parse_response(json.dumps({"candidati": [{**ok, "ripresa_di": "C6"}]}))[0]["ripresa_di"] == "C6"
+    assert p.parse_response(json.dumps({"candidati": [ok]}))
     for cattivo in ({**ok, "ripresa_di": ""}, {**ok, "altro": 1}):
         try:
-            p.analizza_risposta(json.dumps({"candidati": [cattivo]}))
-        except p.FuoriSchema:
+            p.parse_response(json.dumps({"candidati": [cattivo]}))
+        except p.OutOfSchema:
             continue
         raise AssertionError("doveva essere rifiutato")
 
@@ -92,7 +92,7 @@ def test_modello_reale_inoltra_i_confermati_al_prompt():
     def trasporto(prompt):
         visti.append(prompt)
         return json.dumps({"result": json.dumps({"candidati": []})})
-    ModelloEstrattore(trasporto=trasporto)(BLOCCO1, confermati=[{"cn": "C6", "testo": "parafrasi"}])
+    ExtractorModel(transport=trasporto)(BLOCCO1, confirmed=[{"cn": "C6", "testo": "parafrasi"}])
     assert "[C6] parafrasi" in visti[0]
 
 

@@ -30,7 +30,7 @@ escludono per nome.
   enumerati (non e' l'elenco completo: i valori restano com'e' scritto, vedi R2 e la sezione Valori).
 - Colonna **Consumatori**: etichette dei file che citano la vecchia chiave come parola (`git grep -w`, escluso questo
   file e il verificatore): `BE` produttore Python in `visual/` (esclusi i collettori), `COL` collettori
-  `visual/collectors/`, `FE` frontend `visual/static/`, `AP` `voice/review/azioni_pagina.cjs`, `VOICE` altro codice in
+  `visual/collectors/`, `FE` frontend `visual/static/`, `AP` `voice/review/page_actions.cjs`, `VOICE` altro codice in
   `voice/`, `A11Y` `tools/a11y/`, `TOOLS` altri `tools/`, `T` test (`tests/`, `voice/tests/`); `T:12` = 12 file.
   E' un **sovrainsieme**: una parola comune (`stato`, `fonte`, `id`, `testo`) compare anche fuori dal contratto. Per
   l'elenco dei file di una chiave: `python3 tools/visual/check_contract_keys.py --consumers <chiave-vecchia>`. `-`
@@ -913,7 +913,7 @@ Nota: le righe `FE`, `A11Y` e `T` sono lo stato dei file al momento della rinomi
 
 Note sul perimetro, verificate con la stessa ricerca:
 
-- `AP` (`voice/review/azioni_pagina.cjs`) **non legge l'API**: elenca le azioni dall'albero di accessibilita' della pagina
+- `AP` (`voice/review/page_actions.cjs`) **non legge l'API**: elenca le azioni dall'albero di accessibilita' della pagina
   (id, `data-nav`, ruoli). La sua dipendenza dal contratto e' indiretta: passa dal DOM che il frontend nuovo produce, non
   dalle chiavi JSON. I match `AP` nelle righe sono omonimie. Il TSK che lo allinea deve guardare gli **id/`data-nav`**, non questa tabella.
 - `COL` (`visual/collectors/*.py`) **producono** le chiavi di `detail`/`value`: sono il lato server della rinomina, non consumatori.

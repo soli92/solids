@@ -23,6 +23,7 @@ from visual import access_log
 from visual.graph import Graph, register
 from visual.invalidation import (CONTEXT, TIME_DEPENDENT, MIN_REREAD_S,
                                   Watcher, default_sources)
+from visual.chat import Conversation
 from visual.submit import Submitter
 from visual.voice_channel import VoiceChannel
 
@@ -87,6 +88,8 @@ class Dashboard:
         # and keeps counting the artifacts it did not speak.
         self.voice = VoiceChannel(root)
         self.submitter.tee.add(self.voice)
+        # The conversation (EP-134): one thread in memory over the same queue; it writes nothing.
+        self.chat = Conversation(self.submitter)
 
     def active_capabilities(self) -> set[str]:
         """The `factory.config.yaml` blocks with `enabled: true`. The plancia's actions

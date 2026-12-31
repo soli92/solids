@@ -84,8 +84,8 @@ try:
     import factory_cache  # noqa: E402
 except ImportError:   # modulo copiato senza tools/lib: la cache e' un'ottimizzazione, si parsa da zero
     class factory_cache:  # noqa: N801
-        leggi = staticmethod(lambda *a, **k: None)
-        scrivi = staticmethod(lambda *a, **k: False)
+        read = staticmethod(lambda *a, **k: None)
+        write = staticmethod(lambda *a, **k: False)
 
 CACHE_NAME = "cost_alert_parse"
 CACHE_SCHEMA = 2   # alzarlo a ogni cambio del formato della voce o di parse_responses
@@ -410,7 +410,7 @@ def _project_folder(path: Path, force_scope) -> Path:
 def _agg_for(path: Path, force_scope) -> dict:
     folder = str(_project_folder(path, force_scope).resolve())
     if folder not in _AGG:
-        raw = factory_cache.leggi(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": folder})
+        raw = factory_cache.read(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": folder})
         files = raw.get("files") if isinstance(raw, dict) else None
         _AGG[folder] = {"folder": folder, "files": files if isinstance(files, dict) else {},
                         "seen": set(), "dirty": False}
@@ -460,7 +460,7 @@ def flush_cache() -> None:
         if gone:
             agg["dirty"] = True
         if agg["dirty"]:
-            factory_cache.scrivi(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": agg["folder"]},
+            factory_cache.write(CACHE_NAME, {"v": CACHE_SCHEMA, "folder": agg["folder"]},
                                  {"files": agg["files"]})
             agg["dirty"] = False
 

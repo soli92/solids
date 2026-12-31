@@ -40,8 +40,8 @@ ADAPTERS_DIR = REPO_ROOT / "adapters"
 MATRIX_PATH = ADAPTERS_DIR / "capability-matrix.yaml"
 CONFIG_PATH = REPO_ROOT / "factory.config.yaml"
 
-# US-319: il PATTERN e' indice + moduli. Un solo posto decide quali file sono «il
-# PATTERN» (tools/lint/pattern_modules.py, stdlib); qui lo si importa, non lo si rifa'.
+# US-319: the PATTERN is an index + modules. A single place decides which files are "the
+# PATTERN" (tools/lint/pattern_modules.py, stdlib); here it is imported, not redone.
 sys.path.insert(0, str(REPO_ROOT / "tools" / "lint"))
 from pattern_modules import missing_modules, pattern_files, pattern_text  # noqa: E402,F401
 
@@ -105,15 +105,15 @@ def check_template_integrity(
     if not templates_dir.is_dir():
         return errors, warnings  # adapter ships no templates (manifest-only): nothing to check
 
-    # `full` E `core` promettono un set di template spedito: per entrambi un template
-    # dichiarato e assente e' un ERRORE (TSK-571, EP-063). Solo `partial` puo' usare il
-    # manifest come roadmap — e da quando esiste la sezione `roadmap:` esplicita non ha
-    # piu' nemmeno bisogno di farlo: cio' che non si spedisce si dichiara li'.
+    # `full` AND `core` promise a shipped set of templates: for both, a declared and
+    # missing template is an ERROR (TSK-571, EP-063). Only `partial` may use the
+    # manifest as a roadmap — and since the explicit `roadmap:` section exists it no
+    # longer needs to: what is not shipped is declared there.
     #
-    # La severita' e' stata alzata SOLO DOPO aver ripagato il debito noto, non prima:
-    # con aider a 27 template fantasma e openai a 2, un check bloccante sarebbe stato
-    # rosso al primo giro e disattivato al secondo. L'ordine e' il punto — si ripara,
-    # poi si chiude la porta.
+    # The severity was raised ONLY AFTER repaying the known debt, not before:
+    # with aider at 27 phantom templates and openai at 2, a blocking check would have been
+    # red on the first run and disabled on the second. The order is the point — you repair,
+    # then you close the door.
     blocking = str(manifest.get("maturity", "")) in {"full", "core"}
     bucket = errors if blocking else warnings
 

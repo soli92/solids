@@ -19,7 +19,7 @@ check LLM a script). Legge il blocco `kanban_publish:` di factory.config.yaml, l
 | invalid-external-id-format | ERROR | `external_id` valorizzato non nella forma `<github|gitlab|jira|linear>:<id>` |
 | orphan-external-id | WARNING | `external_id` valorizzato con provider none |
 | external-id-cross-provider | WARNING | prefisso di `external_id` diverso dal provider configurato |
-| unpublished-active-artifact | WARNING | provider != none, `status` in-progress|done, `external_id` assente |
+| unpublished-active-artifact | WARNING | provider != none e non gitlab, `status` in-progress|done, `external_id` assente |
 | publish-without-summary | WARNING | una delle ultime 10 voci `publish` del log senza `provider:` o senza `created=N`/`updated=M` |
 
 Regole di no-op: senza blocco `kanban_publish:` nessun finding. Le verifiche «se provider != none»
@@ -35,6 +35,11 @@ Scelte dichiarate dove la specifica e' muta:
 - una voce `publish` e' un'intestazione `## [data] publish | ...` di wiki/log.md; il suo corpo arriva
   alla voce successiva. Senza nessuna voce `publish` non c'e' nulla da verificare: nessun finding.
 - `status` in-progress si accetta anche come `in_progress`.
+- provider `gitlab` (skill `gitlab-mapping`): l'identita' delle issue e' un marcatore `kanban-id:`
+  nel corpo e il publisher non scrive `external_id`; unpublished-active-artifact non si applica
+  (segnalerebbe ogni artefatto attivo). Un `external_id: gitlab:<n>` scritto a mano resta valido.
+- `chiave:  # commento` apre un blocco, non e' un valore; `**Provider:**` del template di
+  publisher-protocol vale come `provider:` (confronto senza maiuscole).
 
 Non garantisce: che `target` o `auth_env` siano raggiungibili o che il token esista; che il mapping
 sia quello giusto per il provider (solo che sta nell'enum); che i valori di `external_id` puntino a
@@ -56,6 +61,8 @@ import lint_comune as lc  # noqa: E402
 CHECK = '4f'
 PROVIDER = {'none', 'github', 'gitlab', 'jira', 'linear', 'custom'}
 PREFISSI = {'github', 'gitlab', 'jira', 'linear'}
+# Providers that never write external_id into the kanban (identity is a marker on the provider side).
+NO_EXTERNAL_ID_PROVIDERS = {'gitlab'}
 MAPPING = {
     'epic_to': {'milestone', 'issue-label', 'project-column'},
     'story_to': {'issue-label', 'issue-type-story'},
@@ -68,6 +75,8 @@ LOG = 'wiki/log.md'
 
 def _valore(grezzo):
     g = grezzo.strip()
+    if g.startswith('#'):  # `key:  # comment` opens a block, it is not a value
+        return ''
     if g[:1] in ('"', "'"):
         m = re.match(r'^(["\'])(.*?)\1', g)
         return m.group(2) if m else g.strip('"\'')
@@ -163,7 +172,7 @@ def verifica(radice):
         ext = lc.testo_di(fm.get('external_id')).strip().strip('"\'')
         if ext.lower() in ASSENTE:
             stato = lc.testo_di(fm.get('status')).strip().replace('_', '-')
-            if attivo and stato in ('in-progress', 'done'):
+            if attivo and provider not in NO_EXTERNAL_ID_PROVIDERS and stato in ('in-progress', 'done'):
                 f.append(lc.finding('WARNING', 'unpublished-active-artifact', CHECK,
                                     '%s: %s ma mai pubblicato (external_id assente); /kanban-publish run' % (a.id, stato), path=a.rel))
             continue
@@ -183,7 +192,7 @@ def verifica(radice):
     voci = _voci_publish(radice)[-10:]
     for v in voci:
         manca = [n for n, rx in (('provider:', r'provider:'), ('created=N', r'created=\d+'), ('updated=M', r'updated=\d+'))
-                 if not re.search(rx, v)]
+                 if not re.search(rx, v, re.I)]  # the publisher-protocol template writes **Provider:**
         if manca:
             f.append(lc.finding('WARNING', 'publish-without-summary', CHECK,
                                 'voce publish senza %s: %s' % (', '.join(manca), v.splitlines()[0]), path=LOG))

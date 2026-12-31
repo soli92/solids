@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { ScrollRegion } from "@/features/scroll-region";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, channelStaleNote } from "@/lib/age";
 import { announce, reportOutcome, resetOutcomes } from "@/lib/announce";
 import { keptId } from "@/lib/keys";
 import type { ChannelView } from "@/lib/use-channel";
@@ -64,7 +64,7 @@ function RilieviPanel({ channel }: { channel: ChannelView }) {
   const connected = channel.commandsEnabled;
   const staleNote = connected
     ? null
-    : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channel.status, channel.notConnectedForS);
   const actions = reading?.actions ?? { available: false, reason: "stato delle azioni non letto", minutes: null };
 
   let state: "in-lettura" | "non-osservabile" | "con-candidati" | "nessuno" | "fermo" | "pausa";

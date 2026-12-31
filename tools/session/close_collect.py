@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
 """
-close_collect.py - raccolta iniziale di /session-close (Fase 0) in una busta JSON, in sola lettura.
+close_collect.py - initial collection of /session-close (Phase 0) in a JSON envelope, read-only.
 
-Sostituisce i Bash separati con cui il modello raccoglie, all'inizio della chiusura, session id,
-operatore, stato dirty di wiki/ e management/, stato del lock, conflicts su raw/sessions,
-repo-align, ai-policy e cost-alert. Non scrive nulla: niente claim, niente lock acquire, niente
-`gc`, niente harvest dei token, niente record di cost_alert. Quei passi restano nella skill.
+It replaces the separate Bash calls with which the model collects, at the start of the close, session id,
+operator, dirty state of wiki/ and management/, lock state, conflicts on raw/sessions,
+repo-align, ai-policy and cost-alert. It writes nothing: no claim, no lock acquire, no
+`gc`, no token harvest, no cost_alert record. Those steps stay in the skill.
 
-La busta e' una proiezione delle regole scritte in `.claude/skills/session-close-protocol.md`
-e nelle sue foglie: non decide, non ridefinisce soglie ne' testi di STOP. Ogni fonte riporta
-`gate` (nome nella tabella dei gate della skill), `severity` (stop|advisory|info), `status`
-e `source` (ancora sorgente). Per i gate di Fase 2/3 (`schema`, `sync_error`) lo status e'
-`deferred`: non si raccolgono in Fase 0.
+The envelope is a projection of the rules written in `.claude/skills/session-close-protocol.md`
+and in its leaves: it does not decide, does not redefine thresholds nor STOP texts. Every source reports
+`gate` (name in the gate table of the skill), `severity` (stop|advisory|info), `status`
+and `source` (source anchor). For the Phase 2/3 gates (`schema`, `sync_error`) the status is
+`deferred`: they are not collected in Phase 0.
 
-Uso:
+Usage:
   python3 tools/session/close_collect.py [--root <factory_root>] [--skip-dirty-check]
-                                         [--timeout <secondi>]
+                                         [--timeout <seconds>]
 
-  --root        radice della factory (default: CWD)
-  --timeout     timeout di ogni subprocess in secondi (default: per fonte, 15-60)
-  --skip-dirty-check  registra la richiesta di bypass in `dirty.data`; lo status non cambia
+  --root        root of the factory (default: CWD)
+  --timeout     timeout of every subprocess in seconds (default: per source, 15-60)
+  --skip-dirty-check  records the bypass request in `dirty.data`; the status does not change
 
-Status per fonte: ok | fail (condizione di STOP verificata) | attention (advisory da riportare)
-| skipped (gate di config spento) | deferred | error | timeout.
+Status per source: ok | fail (STOP condition verified) | attention (advisory to report)
+| skipped (config gate off) | deferred | error | timeout.
 
-Fonti richieste (se in `error`/`timeout` la busta e' incompleta): config, session, dirty, lock,
-conflicts. Le fonti advisory opt-in (repo_align, ai_policy, cost_alert) in errore restano
-`status: error` e sono elencate in `unavailable`, senza rendere la busta incompleta:
-la skill dice per loro «non disponibile» e prosegue (MAI STOP).
+Required sources (if in `error`/`timeout` the envelope is incomplete): config, session, dirty, lock,
+conflicts. The opt-in advisory sources (repo_align, ai_policy, cost_alert) in error stay
+`status: error` and are listed in `unavailable`, without making the envelope incomplete:
+the skill says "not available" for them and goes on (NEVER STOP).
 
-`attention` e' sempre definito: lista, non vuota se `conflicts` ha elementi (advisory, da
-riportare in chat).
+`attention` is always defined: a list, non-empty if `conflicts` has elements (advisory, to
+report in chat).
 
-Exit: 0 busta completa; 3 busta incompleta (`complete:false`, ERR-14, messaggio su stderr);
-2 argomenti non validi. Risultato su stdout, diagnostica su stderr.
+Exit: 0 complete envelope; 3 incomplete envelope (`complete:false`, ERR-14, message on stderr);
+2 invalid arguments. Result on stdout, diagnostics on stderr.
 """
 from __future__ import annotations
 
@@ -58,8 +58,8 @@ EXIT_INCOMPLETE = 3
 SKILL = ".claude/skills/session-close-protocol.md"
 LEAF = ".claude/skills/references/session-close-protocol/"
 
-# Sorgente per fonte: ancora `file#sezione` della skill o della foglia da cui il campo deriva.
-# Ancore per titolo, non per numero di riga: non invecchiano quando la skill viene modificata.
+# Source per field: `file#section` anchor of the skill or leaf the field derives from.
+# Anchors by title, not by line number: they do not age when the skill is modified.
 SOURCES = {
     "config": [f"{SKILL}#Fase 0 passo 1"],
     "session": [f"{SKILL}#Fase 0 passo 2", f"{SKILL}#Fase 0 passo 4"],
@@ -103,8 +103,8 @@ def _src(name: str, status: str, data=None, note: str | None = None, **extra) ->
 
 
 def _run(cmd: list[str], cwd: Path, timeout: float) -> dict:
-    """Esegue un comando in sola lettura. Ritorna {rc, out, err, timeout, error}: un timeout o un
-    errore di avvio non sono mai un successo (il chiamante li rende `timeout`/`error`)."""
+    """Run a command read-only. Return {rc, out, err, timeout, error}: a timeout or a
+    start error is never a success (the caller turns them into `timeout`/`error`)."""
     started = time.monotonic()
     try:
         cp = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True,
@@ -120,7 +120,7 @@ def _run(cmd: list[str], cwd: Path, timeout: float) -> dict:
 
 
 def _failure(name: str, res: dict, timeout: float) -> dict | None:
-    """Record error/timeout se il comando non e' riuscito, altrimenti None."""
+    """error/timeout record if the command did not succeed, otherwise None."""
     cmd = " ".join("python3" if c == sys.executable else c for c in res["cmd"])[:120] or "?"
     if res["timeout"]:
         return _src(name, "timeout", note=f"timeout dopo {timeout:g}s: {cmd}",
@@ -143,10 +143,10 @@ def _json_out(name: str, res: dict) -> tuple[dict | None, dict | None]:
     return data, None
 
 
-# --- config (scanner di blocchi stdlib: PyYAML non e' garantito) -------------------------------
+# --- config (stdlib block scanner: PyYAML is not guaranteed) -------------------------------
 
 def _flag(text: str, block: str, key: str, sub: str | None = None):
-    """Valore booleano di `block.[sub.]key` in un YAML a blocchi semplici; None se assente."""
+    """Boolean value of `block.[sub.]key` in a simple block YAML; None if absent."""
     in_block = in_sub = False
     for raw in text.splitlines():
         line = raw.split(" #", 1)[0].rstrip()
@@ -285,7 +285,7 @@ def collect_ai_policy(root: Path, cfg: str | None, timeout: float) -> dict:
 
 
 def collect_cost_alert(root: Path, timeout: float) -> dict:
-    # check senza --record: nessun record su disco; l'harvest dei token resta nella skill (1h).
+    # check without --record: no record on disk; the token harvest stays in the skill (1h).
     res = _run([sys.executable, "tools/analytics/cost_alert.py", "check", "--period", "all",
                 "--json"], root, timeout)
     bad = _failure("cost_alert", res, timeout)
@@ -306,7 +306,7 @@ def collect_cost_alert(root: Path, timeout: float) -> dict:
 # --- busta -------------------------------------------------------------------------------------
 
 def _shrink(env: dict) -> None:
-    """Riduce le liste della busta finche' non rientra nel limite (ordine: dal meno al piu' utile)."""
+    """Reduce the lists of the envelope until it fits the limit (order: from the least to the most useful)."""
     s = env["sources"]
     for path in (("ai_policy", "excerpt"), ("dirty", "files"), ("repo_align", "not_aligned"),
                  ("conflicts", "conflicts")):

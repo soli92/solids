@@ -158,7 +158,7 @@ class WakeWordConfig:
     listen_chunk_ms: int = 100         # audio chunk duration in continuous listen (ms)
     min_detections: int = 2            # consecutive positive chunks to confirm (debounce)
     filter_threshold: int = 3          # max Levenshtein distance for first-turn filter (US-156)
-    soglia_dtw: Optional[float] = None  # distanza DTW (TSK-1233); None = SOGLIA_DTW_PROVVISORIA
+    soglia_dtw: Optional[float] = None  # distanza DTW (TSK-1233); None = PROVISIONAL_DTW_THRESHOLD
 
     @classmethod
     def from_dict(cls, d: dict) -> "WakeWordConfig":
@@ -196,29 +196,29 @@ class ReviewConfig:
     """Review mode (continuous listening + local transcript). Off by default: turn channel unchanged."""
     enabled: bool = False
     transcript_dir: str = DEFAULT_REVIEW_TRANSCRIPT_DIR  # must live outside any git repo
-    claude_bin: str = ""  # percorso dell'eseguibile `claude`; vuoto = lo si cerca nel PATH
-    modello: str = ""  # modello di `claude -p` per estrattore e navigazione; vuoto = predefinito della CLI
-    consent_phrase: str = ""  # avviso pronunciato all'avvio; vuoto = FRASE_CONSENSO (TSK-1215)
-    blocco_minuti: float = 5  # minuti tra due giri dell'estrattore (N)
-    pausa_blocco_s: float = 30  # secondi di pausa dopo cui l'estrattore parte senza attendere N (M)
+    claude_bin: str = ""  # path of the `claude` executable; empty = look it up in PATH
+    modello: str = ""  # `claude -p` model for the extractor and navigation; empty = the CLI default
+    consent_phrase: str = ""  # notice spoken at startup; empty = FRASE_CONSENSO (TSK-1215)
+    blocco_minuti: float = 5  # minutes between two runs of the extractor (N)
+    pausa_blocco_s: float = 30  # seconds of pause after which the extractor starts without waiting for N (M)
 
     @classmethod
     def from_dict(cls, d: dict) -> "ReviewConfig":
         enabled = d.get("enabled", False)
         if not isinstance(enabled, bool):
             raise TypeError(
-                f"voice_channel.review.enabled deve essere bool, ricevuto: {type(enabled).__name__!r}"
+                f"voice_channel.review.enabled must be a bool, got: {type(enabled).__name__!r}"
             )
-        def positivo(chiave: str, default: float) -> float:
-            v = d.get(chiave, default)
+        def positive(key: str, default: float) -> float:
+            v = d.get(key, default)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
-                raise ValueError(f"voice_channel.review.{chiave} deve essere un numero > 0, ricevuto: {v!r}")
+                raise ValueError(f"voice_channel.review.{key} must be a number > 0, got: {v!r}")
             return v
 
         return cls(
             enabled=enabled,
-            blocco_minuti=positivo("blocco_minuti", 5),
-            pausa_blocco_s=positivo("pausa_blocco_s", 30),
+            blocco_minuti=positive("blocco_minuti", 5),
+            pausa_blocco_s=positive("pausa_blocco_s", 30),
             transcript_dir=str(d.get("transcript_dir") or DEFAULT_REVIEW_TRANSCRIPT_DIR),
             claude_bin=str(d.get("claude_bin") or ""),
             modello=str(d.get("modello") or ""),
@@ -265,8 +265,8 @@ class RuntimeConfig:
         provider = str(d.get("provider", "anthropic")).lower()
         if provider not in _VALID_RUNTIME_PROVIDERS:
             raise ValueError(
-                f"voice_channel.runtime.provider deve essere in "
-                f"{sorted(_VALID_RUNTIME_PROVIDERS)}, ricevuto: {provider!r}"
+                f"voice_channel.runtime.provider must be in "
+                f"{sorted(_VALID_RUNTIME_PROVIDERS)}, got: {provider!r}"
             )
         return cls(
             provider=provider,
@@ -343,7 +343,7 @@ class VoiceConfig:
         enabled = vc.get("enabled", False)
         if not isinstance(enabled, bool):
             raise TypeError(
-                f"voice_channel.enabled deve essere bool, ricevuto: {type(enabled).__name__!r}"
+                f"voice_channel.enabled must be a bool, got: {type(enabled).__name__!r}"
             )
 
         # --- phase validation ---
@@ -352,21 +352,21 @@ class VoiceConfig:
             phase = int(phase_raw)
         except (TypeError, ValueError):
             raise ValueError(
-                f"voice_channel.phase deve essere intero in {sorted(_VALID_PHASES)}, "
-                f"ricevuto: {phase_raw!r}"
+                f"voice_channel.phase must be an integer in {sorted(_VALID_PHASES)}, "
+                f"got: {phase_raw!r}"
             )
         if phase not in _VALID_PHASES:
             raise ValueError(
-                f"voice_channel.phase deve essere in {sorted(_VALID_PHASES)}, "
-                f"ricevuto: {phase}"
+                f"voice_channel.phase must be in {sorted(_VALID_PHASES)}, "
+                f"got: {phase}"
             )
 
         # --- log_level validation (case-insensitive) ---
         log_level = str(vc.get("log_level", "INFO")).upper()
         if log_level not in _VALID_LOG_LEVELS:
             raise ValueError(
-                f"voice_channel.log_level deve essere in {sorted(_VALID_LOG_LEVELS)}, "
-                f"ricevuto: {log_level!r}"
+                f"voice_channel.log_level must be in {sorted(_VALID_LOG_LEVELS)}, "
+                f"got: {log_level!r}"
             )
 
         return cls(

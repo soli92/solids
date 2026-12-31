@@ -110,21 +110,21 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
 # Public function: crawl_wiki
 # ---------------------------------------------------------------------------
 
-def _jsonabile(valori: list) -> list[str]:
-    """Ogni voce come stringa, perche' PyYAML NON restituisce sempre stringhe.
+def _jsonable(values: list) -> list[str]:
+    """Each entry as a string, because PyYAML does NOT always return strings.
 
-    `tags: [2026-09-02]` non e' una lista di stringhe: PyYAML riconosce la forma
-    ISO-8601 e costruisce un `datetime.date`, che `json.dumps` non sa serializzare.
-    Il crawl dell'intero indice moriva su una sola pagina del wiki con una data fra i
-    tag (BUG-TSK-505-001), e il benchmark TSK-505 aveva aggirato il problema con una
-    copia locale della funzione invece di ripararla qui.
+    `tags: [2026-09-02]` is not a list of strings: PyYAML recognizes the ISO-8601
+    form and builds a `datetime.date`, which `json.dumps` cannot serialize.
+    The crawl of the whole index died on a single wiki page with a date among the
+    tags (BUG-TSK-505-001), and the TSK-505 benchmark had worked around the problem with a
+    local copy of the function instead of fixing it here.
 
-    La conversione e' su TUTTI i tipi non-stringa e non solo sulle date: `int`, `float`
-    e `bool` hanno la stessa forma di difetto — `version: 2` in un campo lista e'
-    un intero, e il giorno in cui qualcuno lo scrive il crawl tornerebbe a morire per
-    la stessa ragione con un altro nome.
+    The conversion is on ALL the non-string types and not only on dates: `int`, `float`
+    and `bool` have the same kind of defect — `version: 2` in a list field is
+    an integer, and the day someone writes it the crawl would go back to dying for
+    the same reason under another name.
     """
-    return [v if isinstance(v, str) else str(v) for v in valori]
+    return [v if isinstance(v, str) else str(v) for v in values]
 
 
 def crawl_wiki(wiki_root: str) -> list[dict]:
@@ -166,7 +166,7 @@ def crawl_wiki(wiki_root: str) -> list[dict]:
         title = str(fm.get("title", md_path.stem.replace("-", " ").title()))
         status = str(fm.get("status", "unknown"))
         raw_tags = fm.get("tags", [])
-        tags_json = json.dumps(_jsonabile(raw_tags) if isinstance(raw_tags, list) else [])
+        tags_json = json.dumps(_jsonable(raw_tags) if isinstance(raw_tags, list) else [])
 
         pages.append({
             "path": rel,

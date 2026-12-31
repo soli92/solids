@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Enumeratore deterministico di un repository locale: struttura e metadati git, mai contenuto.
+"""Deterministic enumerator of a local repository: structure and git metadata, never content.
 
-Produce su stdout un JSON con metadati git, albero delle directory e elenco dei file.
-Non apre, non legge e non interpreta nessun file del repository: usa solo
-`git -C <path> rev-parse/log/ls-tree` e la visita del filesystem (nomi e dimensioni).
-Il contenuto dei file e' input non fidato e lo legge un altro attore, senza shell.
+Produces on stdout a JSON with git metadata, directory tree and file list.
+It does not open, read or interpret any file of the repository: it only uses
+`git -C <path> rev-parse/log/ls-tree` and the filesystem walk (names and sizes).
+The content of the files is untrusted input and is read by another actor, without a shell.
 
-Uso:
+Usage:
     python3 tools/sync/repo_enumerate.py <path> [--depth N] [--max-files N]
 
-Exit code: 0 ok, 2 path non valido.
+Exit code: 0 ok, 2 invalid path.
 """
 import argparse
 import json
@@ -30,7 +30,7 @@ MANIFESTS = {
 
 
 def _git(path, *args):
-    """Esegue un sottocomando git di sola lettura sui metadati; '' se fallisce."""
+    """Run a read-only git subcommand on the metadata; '' if it fails."""
     try:
         out = subprocess.run(
             ["git", "-C", path] + list(args),
@@ -65,7 +65,7 @@ def git_metadata(path):
 
 
 def walk(path, depth, max_files):
-    """Visita nomi e dimensioni (lstat): nessuna open(), nessun follow dei symlink."""
+    """Visit names and sizes (lstat): no open(), no following of symlinks."""
     dirs, files, counts = [], [], {}
     total = 0
     root = os.path.abspath(path)

@@ -33,15 +33,15 @@ def import_piper():
 
 
 _DOWNLOAD_HINT = (
-    "Scarica il modello piper-tts italiano da:\n"
+    "Download the Italian piper-tts model from:\n"
     "  https://huggingface.co/rhasspy/piper-voices/tree/main/it/it_IT\n"
-    "Esempio (modello paola medium):\n"
+    "Example (paola medium model):\n"
     "  wget https://huggingface.co/rhasspy/piper-voices/resolve/main/"
     "it/it_IT/paola/medium/it_IT-paola-medium.onnx\n"
     "  wget https://huggingface.co/rhasspy/piper-voices/resolve/main/"
     "it/it_IT/paola/medium/it_IT-paola-medium.onnx.json\n"
-    "Poi scrivi voce e cartella in .env.voice-local alla radice della factory\n"
-    "(PIPER_VOICE, PIPER_MODEL_DIR; modello in .env.voice-local.example)."
+    "Then write the voice and folder in .env.voice-local at the root of the factory\n"
+    "(PIPER_VOICE, PIPER_MODEL_DIR; template in .env.voice-local.example)."
 )
 
 
@@ -78,9 +78,9 @@ class PiperTTS(TTSBase):
             import_piper()  # verify package presence
         except ImportError as exc:
             raise ImportError(
-                "Il pacchetto piper-tts non e' installato.\n"
-                "Installa con: pip install 'soli-multi-agents-factory[voice]'\n"
-                "o direttamente: pip install piper-tts"
+                "The piper-tts package is not installed.\n"
+                "Install with: pip install 'soli-multi-agents-factory[voice]'\n"
+                "or directly: pip install piper-tts"
             ) from exc
 
         self._voice_name = voice
@@ -100,7 +100,7 @@ class PiperTTS(TTSBase):
         model_path = self._model_dir / f"{self._voice_name}.onnx"
         if not model_path.exists():
             raise FileNotFoundError(
-                f"Modello piper-tts non trovato: {model_path}\n"
+                f"piper-tts model not found: {model_path}\n"
                 f"{_DOWNLOAD_HINT}"
             )
         return piper.PiperVoice.load(str(model_path))

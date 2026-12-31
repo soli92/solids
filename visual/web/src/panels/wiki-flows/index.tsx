@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAgo, channelStaleNote } from "@/lib/age";
 import { announce } from "@/lib/announce";
 import { useKeptValue } from "@/lib/kept-ui";
 import { keptId } from "@/lib/keys";
@@ -173,7 +173,7 @@ function WikiFlowsPanel({ channel }: { channel: ChannelView }) {
   const total = flows.length;
   const firstShown = allFlows === "1" ? 0 : Math.max(0, total - VISIBLE_FLOWS);
 
-  const stale = channel.commandsEnabled ? null : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+  const stale = channel.commandsEnabled ? null : channelStaleNote(channel.status, channel.notConnectedForS);
   const detail = (sessions.reading?.detail ?? {}) as { limit?: string; status?: string; reason?: string | null };
   const hasPlayback = sessions.state === "ok" && timeline.touches.length > 0;
   const playLabel = playing ? "Metti in pausa" : at >= timeline.length ? "Riproduci di nuovo" : at > 0 ? "Riprendi la riproduzione" : "Riproduci";
@@ -249,7 +249,7 @@ function WikiFlowsPanel({ channel }: { channel: ChannelView }) {
             <SourceLine
               source={sessions.reading?.source ?? sessions.panel?.source}
               ageS={readAge}
-              note={[lastEvent !== null ? `ultimo evento ${lastEvent} s fa` : null, detail.limit ? `limite: ${detail.limit}` : null].filter(Boolean).join(" · ") || null}
+              note={[lastEvent !== null ? `ultimo evento ${humanAgo(lastEvent)}` : null, detail.limit ? `limite: ${detail.limit}` : null].filter(Boolean).join(" · ") || null}
             />
           </div>
         )}

@@ -5,8 +5,8 @@ testato. Nessun audio su disco. Schema di `<sessione>.stato.json` e regole: docs
 
 Montaggio (tutto qui, ognuno dei moduli e' provato a parte):
 - avvio: `avvio.apri_sessione` e' l'unica via; senza `--consenso` la sessione non parte e non si dice nulla;
-- ascolto: `GateParola` davanti a Whisper; fuori sessione senza parola chiave non si trascrive;
-- estrazione: `TriggerBlocchi` decide quando, `ModelloEstrattore` (`claude -p`) estrae sul blocco nuovo;
+- ascolto: `WordGate` davanti a Whisper; fuori sessione senza parola chiave non si trascrive;
+- estrazione: `TriggerBlocchi` decide quando, `ExtractorModel` (`claude -p`) estrae sul blocco nuovo;
   parte solo con REVIEW_MODELLO_REALE=1 (altrimenti l'estrazione e' spenta e lo stato lo dichiara).
 
 Uso, dalla radice della factory, con l'ambiente vocale (faster-whisper + sounddevice + openwakeword):
@@ -22,8 +22,8 @@ import subprocess
 
 from voice.review import avvio
 from voice.review.blocchi import TriggerBlocchi
-from voice.review.gate_parola import GateParola
-from voice.review.modello_estrattore import ModelloEstrattore
+from voice.review.word_gate import WordGate
+from voice.review.extractor_model import ExtractorModel
 from voice.review.parlato import Annunciatore
 from voice.review.sessione import SILENZIO_MS, SR, Sessione
 
@@ -62,11 +62,11 @@ def monta(trascrizione, sorgente, trascrittore, vad, tts, rilevatore, config, *,
           ferma=lambda: False, clock=None, modello=None, orologio=None):
     """Sessione completa con i componenti dati. `modello` default: `claude -p` col percorso di configurazione."""
     ref = []
-    gate = GateParola(trascrittore, rilevatore, lambda: bool(ref) and ref[0].in_review)
+    gate = WordGate(trascrittore, rilevatore, lambda: bool(ref) and ref[0].in_review)
     kw = {"clock": clock} if clock else {}
     s = Sessione(str(trascrizione), sorgente, gate, vad, tts, device=device, ferma=ferma,
-                 modello=modello or ModelloEstrattore(eseguibile=config.review.claude_bin or None,
-                                           modello=getattr(config.review, "modello", "") or None),
+                 modello=modello or ExtractorModel(executable=config.review.claude_bin or None,
+                                           model=getattr(config.review, "modello", "") or None),
                  trigger=TriggerBlocchi(n_minuti=getattr(config.review, "blocco_minuti", 5),
                                         pausa_s=getattr(config.review, "pausa_blocco_s", 30), orologio=orologio), **kw)
     ref.append(s)
@@ -98,9 +98,9 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *_: fermo.append(1))
     modello = WhisperModel(a.model, device="cpu", compute_type="int8")
     opz = VadOptions(min_silence_duration_ms=SILENZIO_MS, threshold=0.35)
-    from voice.audio.capture import CodaFrame
+    from voice.audio.capture import FrameQueue
 
-    q = CodaFrame()   # limitata: a consumatore fermo scarta i frame piu' vecchi
+    q = FrameQueue()   # limitata: a consumatore fermo scarta i frame piu' vecchi
 
     def sorgente():
         while True:

@@ -12,7 +12,7 @@ Fonti: ADR-EP117-001 (riservatezza), invarianti 1 e 7 di EP-117, `visual/catalog
 
 Le direttive dei Rilievi (conferma, riclassifica, scarta) le esegue **la plancia**, nel proprio
 processo, da un solo punto di scrittura che rifiuta un file cambiato dopo la lettura
-(`voice.review.direttive.esegui`, `visual/rilievi_azioni.py`): e' il perimetro di
+(`voice.review.direttive.esegui`, `visual/findings_actions.py`): e' il perimetro di
 ADR-EP121-001 (`wiki/decisions/` del master), che ha revocato l'invariante
 «la plancia non scrive» di US-288. Questa procedura vale quando la direttiva arriva in chat, cioe'
 dalla sessione: stesso comando, stesse regole. In tutti e due i casi si scrive solo dopo un gesto

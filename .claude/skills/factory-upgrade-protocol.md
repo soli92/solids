@@ -97,7 +97,10 @@ modulo). Tre casi della factory target, nessuno dei quali e' un CONFLICT:
 Il piano li elenca come riga dedicata: `[PATTERN] <modo> · replace <file> · locali <§N (file)> · orfani <file>`.
 Implementazione deterministica: `python3 tools/factory-upgrade-apply.py <factory>` (dry-run di
 default: piano + STOP; `--dry-run` accettato, senza effetto; scrive solo con `--apply`, che il
-dry-run stampa in coda come comando pronto) (riga `PATTERN [...]`). Una sezione locale che collide per numero con una sezione del
+dry-run stampa in coda come comando pronto) (riga `PATTERN [...]`). **Sorgente al tag** (EP-133, TSK-1402): i file del master si leggono
+dal tag della sua `pattern_version` (`v<X>.0`), in un worktree staccato temporaneo, non dal checkout; il piano lo
+dichiara nella riga `SORGENTE:`. Master senza quel tag (o senza git): lo strumento si ferma, e legge il checkout solo
+con `--from-checkout`, dichiarato nel piano. Una sezione locale che collide per numero con una sezione del
 master **non** e' locale: vince il master (verbatim), e il piano la mostra fra i REPLACE.
 Le righe che il master aveva al tag `v<from>.0` non sono della factory (TSK-1345): il replace le cambia perche'
 le ha cambiate il master. Le **note della factory** dentro un file del PATTERN (righe proprie in sezioni comuni) vanno in una
@@ -224,6 +227,20 @@ in punti diversi) li dichiara il piano.
 STALE dipende solo dalla storia del master: vale anche per una derivata senza git, dove il resto degrada a
 CONFLICT dichiarato. CONFLICT non e' lavoro da fare: e' una decisione da prendere.
 
+**File cancellati o rinominati dal master** (EP-133, TSK-1401). La copia e' additiva, quindi un file che il master
+ha tolto fra il tag `v<from>.0` e oggi restava nella derivata accanto al sostituto (rollout v2.51: circa 226 file
+per derivata, tolti a mano). Candidati: solo i percorsi che `git diff --name-status --no-renames v<from>.0 HEAD`
+del master dà come cancellati, dentro il perimetro delle derivate (`SYNC_PATHS`, senza unita' del solo master).
+Una rinomina conta come cancellazione del vecchio percorso; il nuovo arriva con COPY.
+
+| Classe | Condizione | Azione |
+|---|---|---|
+| **CANCELLATI** identici | il blob della derivata compare nella storia del master per quel path | tolti con `--apply`, copia in `deleted/` del backup; nel commit `git add -u` |
+| **CANCELLATI** cambiati | la derivata li ha cambiati | **restano**, elencati: si decide a mano |
+
+Un file nato nella derivata non e' mai candidato: il master non l'ha mai avuto. Senza il tag `v<from>.0` le
+cancellazioni non si calcolano e il piano lo dichiara.
+
 Produci il **piano** in chat e **STOP** (R.6 report preliminare prima di scritture batch):
 
 ```
@@ -243,6 +260,7 @@ Catena delta: <v_from> → [<ver1>, <ver2>, ...] → <v_to>
 [SOLO_LOCALE] <L> cambiati solo dalla factory → SKIP
 [ENTRAMBI]  <E> cambiati da entrambi → proposta git merge-file, gate umano
 [CONFLICT]  <C> residui (motivo) → REVIEW MANUALE (vedi sotto)
+[CANCELLATI] <D>+<K> tolti dal master dopo v<from>: identici → tolti con --apply (backup); cambiati → restano
 
 [DETTAGLIO CONFLICT]   (richiedono la tua decisione)
 - <path>: la factory ha personalizzato questo file; il delta <ver> vorrebbe <cosa>.

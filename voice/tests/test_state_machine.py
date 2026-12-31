@@ -1,17 +1,17 @@
-"""voice/tests/test_state_machine.py — Test logica FSM handsfree (US-143..US-159).
+"""voice/tests/test_state_machine.py — FSM handsfree logic tests (US-143..US-159).
 
-Scenari testati (nessun hardware, nessun LLM):
-  SM-1: stato iniziale IDLE + proprietà `state` come stringa
-  SM-2: _transition() aggiorna lo stato e logga
+Scenarios tested (no hardware, no LLM):
+  SM-1: initial IDLE state + `state` property as a string
+  SM-2: _transition() updates the state and logs
   SM-3: _detect_voice_command() — keyword handsfree on/off, case-insensitive
-  SM-4: _handle_voice_command() — aggiorna _handsfree_mode / _continuous_mode + TTS locale
-  SM-5: _drain_queue() — conversione float32→PCM int16, mono, clip, empty queue
+  SM-4: _handle_voice_command() — updates _handsfree_mode / _continuous_mode + local TTS
+  SM-5: _drain_queue() — float32→int16 PCM conversion, mono, clip, empty queue
   TSK-396: FSM pickup post-shutdown consumer
-    SC1: consumer morto durante CATTURA (PTT) → FSM ritorna a IDLE
-    SC2: consumer morto durante CATTURA (continuous) → _continuous_mode resettato
-    SC3: run_loop() recupera da eccezione in run_once() — reset a IDLE + continua
+  SC1: consumer dead during CATTURA (PTT) → FSM returns to IDLE
+  SC2: consumer dead during CATTURA (continuous) → _continuous_mode reset
+  SC3: run_loop() recovers from an exception in run_once() — reset to IDLE + continues
 
-Framework: pytest + asyncio.run(). Nessun pytest-asyncio richiesto.
+Framework: pytest + asyncio.run(). No pytest-asyncio required.
 """
 from __future__ import annotations
 
@@ -106,16 +106,16 @@ class TestInitialState:
 class TestTransition:
     def test_transition_changes_state(self):
         fsm = _build_fsm()
-        fsm._transition(VoiceState.CATTURA, trigger="test")
+        fsm._transition(VoiceState.CAPTURE, trigger="test")
         assert fsm.state == "CATTURA"
 
     def test_transition_through_all_states(self):
         fsm = _build_fsm()
         for target, trigger in [
-            (VoiceState.CATTURA, "start"),
-            (VoiceState.TRASCRIZIONE, "vad"),
-            (VoiceState.ELABORAZIONE, "stt"),
-            (VoiceState.PARLATO, "llm"),
+            (VoiceState.CAPTURE, "start"),
+            (VoiceState.TRANSCRIPTION, "vad"),
+            (VoiceState.PROCESSING, "stt"),
+            (VoiceState.SPEAKING, "llm"),
             (VoiceState.IDLE, "done"),
         ]:
             fsm._transition(target, trigger=trigger)
@@ -124,7 +124,7 @@ class TestTransition:
     def test_transition_logs_info(self, caplog):
         fsm = _build_fsm()
         with caplog.at_level(logging.INFO, logger="voice.core.state_machine"):
-            fsm._transition(VoiceState.CATTURA, trigger="test_trigger")
+            fsm._transition(VoiceState.CAPTURE, trigger="test_trigger")
         assert any("IDLE" in r.message and "CATTURA" in r.message for r in caplog.records)
 
 
@@ -138,15 +138,15 @@ class TestDetectVoiceCommand:
         fsm = _build_fsm()
         assert fsm._detect_voice_command("handsfree") == "handsfree_on"
 
-    def test_mani_libere_keyword_detected(self):
+    def test_hands_free_italian_keyword_detected(self):
         fsm = _build_fsm()
         assert fsm._detect_voice_command("attiva mani libere ora") == "handsfree_on"
 
-    def test_disattiva_handsfree_detected(self):
+    def test_deactivate_handsfree_phrase_detected(self):
         fsm = _build_fsm()
         assert fsm._detect_voice_command("disattiva handsfree") == "handsfree_off"
 
-    def test_modalita_normale_detected(self):
+    def test_normal_mode_phrase_detected(self):
         fsm = _build_fsm()
         assert fsm._detect_voice_command("torna in modalità normale") == "handsfree_off"
 
@@ -203,11 +203,11 @@ class TestHandleVoiceCommand:
 
     def test_unknown_command_is_no_op(self):
         fsm = _build_fsm()
-        _run(fsm._handle_voice_command("comando_sconosciuto", tts_sr=22050))
+        _run(fsm._handle_voice_command("unknown_command", tts_sr=22050))
         fsm._tts.synthesize.assert_not_called()
 
     def test_tts_exception_does_not_propagate(self):
-        """Errore TTS in handle_voice_command non deve far esplodere la FSM."""
+        """A TTS error in handle_voice_command must not blow up the FSM."""
         fsm = _build_fsm()
         fsm._tts.synthesize.side_effect = RuntimeError("piper not found")
         _run(fsm._handle_voice_command("handsfree_on", tts_sr=22050))
@@ -216,7 +216,7 @@ class TestHandleVoiceCommand:
 
 
 # ===========================================================================
-# SM-5: _drain_queue — conversione float32→PCM int16
+# SM-5: _drain_queue — float32→int16 PCM conversion
 # ===========================================================================
 
 
@@ -240,7 +240,7 @@ class TestDrainQueue:
         for _ in range(3):
             q.put(np.zeros((160, 1), dtype=np.float32))
         result = _drain_queue(q)
-        # 3 frame × 160 campioni × 2 byte = 960 byte
+        # 3 frames × 160 samples × 2 bytes = 960 bytes
         assert len(result) == 3 * 160 * 2
 
     def test_multichannel_frame_converted_to_mono(self):
@@ -256,7 +256,7 @@ class TestDrainQueue:
         assert np.all(samples > 0)
 
     def test_clipping_at_plus_one(self):
-        """Valori float32 > 1.0 vengono clippati a int16 max (32767)."""
+        """float32 values > 1.0 are clipped to int16 max (32767)."""
         q = _queue_module.Queue()
         frame = np.full((1, 1), 2.0, dtype=np.float32)  # out of range
         q.put(frame)
@@ -265,7 +265,7 @@ class TestDrainQueue:
         assert sample == 32767
 
     def test_clipping_at_minus_one(self):
-        """Valori float32 < -1.0 vengono clippati a int16 min (-32767)."""
+        """float32 values < -1.0 are clipped to int16 min (-32767)."""
         q = _queue_module.Queue()
         frame = np.full((1, 1), -2.0, dtype=np.float32)
         q.put(frame)
@@ -298,7 +298,7 @@ class TestDrainQueue:
 def _build_fsm_with_dead_consumer(
     continuous_mode: bool = False,
 ) -> VoiceStateMachine:
-    """Helper: FSM con consumer morto (is_consumer_alive=False)."""
+    """Helper: FSM with a dead consumer (is_consumer_alive=False)."""
     cfg = _make_config(wake_word_enabled=False, barge_in_enabled=False)
     capture = MagicMock()
     capture.queue = _queue_module.Queue()  # empty queue, no frames needed
@@ -312,7 +312,7 @@ def _build_fsm_with_dead_consumer(
     tts.synthesize.return_value = np.zeros(1, dtype=np.float32)
     playback = MagicMock()
     runtime = MagicMock()
-    runtime.is_consumer_alive.return_value = False  # consumer morto
+    runtime.is_consumer_alive.return_value = False  # dead consumer
     runtime.aclose = AsyncMock()
     router = MagicMock()
     router.route = AsyncMock(return_value=False)
@@ -333,20 +333,20 @@ def _build_fsm_with_dead_consumer(
 class TestTSK396LivenessFix:
     """TSK-396 — Fix FSM pickup post-shutdown consumer.
 
-    Verifica i tre change implementati in state_machine.py:
-      SC1: liveness check periodico in CATTURA → FSM ritorna a IDLE (DoD).
-      SC2: consumer morto in CATTURA con continuous mode → _continuous_mode reset.
-      SC3: eccezione in run_once() → run_loop() recupera, resetta IDLE, continua.
+    Verifies the three changes implemented in state_machine.py:
+  SC1: periodic liveness check in CATTURA → FSM returns to IDLE (DoD).
+  SC2: dead consumer in CATTURA with continuous mode → _continuous_mode reset.
+  SC3: exception in run_once() → run_loop() recovers, resets to IDLE, continues.
     """
 
-    def test_sc1_cattura_dead_consumer_returns_idle(self, monkeypatch):
-        """SC1 (DoD): consumer termina durante CATTURA → FSM ritorna a IDLE.
+    def test_sc1_capture_dead_consumer_returns_idle(self, monkeypatch):
+        """SC1 (DoD): consumer terminates during CATTURA → FSM returns to IDLE.
 
-        Con _CATTURA_LIVENESS_INTERVAL_S=0.0 il check scatta al primo ciclo
-        del loop CATTURA (prima ancora di invocare queue.get o VAD).
-        Risultato atteso: FSM transita a IDLE senza completare STT.
+        With _CAPTURE_LIVENESS_INTERVAL_S=0.0 the check fires on the first cycle
+        of the CATTURA loop (even before invoking queue.get or the VAD).
+        Expected result: FSM moves to IDLE without completing the STT.
         """
-        monkeypatch.setattr(_sm_mod, "_CATTURA_LIVENESS_INTERVAL_S", 0.0)
+        monkeypatch.setattr(_sm_mod, "_CAPTURE_LIVENESS_INTERVAL_S", 0.0)
 
         async def _run():
             fsm = _build_fsm_with_dead_consumer(continuous_mode=False)
@@ -359,24 +359,24 @@ class TestTSK396LivenessFix:
         state, alive_called = asyncio.run(_run())
 
         assert state == "IDLE", (
-            f"SC1 FAIL: atteso stato IDLE dopo consumer morto in CATTURA, "
-            f"trovato {state!r}"
+            f"SC1 FAIL: expected IDLE state after a dead consumer in CATTURA, "
+            f"found {state!r}"
         )
         assert alive_called, (
-            "SC1 FAIL: is_consumer_alive() non è stato invocato durante CATTURA"
+            "SC1 FAIL: is_consumer_alive() was not invoked during CATTURA"
         )
 
-    def test_sc2_cattura_dead_consumer_resets_continuous_mode(self, monkeypatch):
-        """SC2: consumer morto durante CATTURA in continuous mode → _continuous_mode=False.
+    def test_sc2_capture_dead_consumer_resets_continuous_mode(self, monkeypatch):
+        """SC2: dead consumer during CATTURA in continuous mode → _continuous_mode=False.
 
-        Fix del busy-loop post-shutdown (TSK-396): senza reset, il prossimo
-        run_once() rientra immediatamente in CATTURA → loop infinito «Nessuna sessione».
+        Busy-loop fix after shutdown (TSK-396): without the reset, the next
+        run_once() immediately re-enters CATTURA → endless «Nessuna sessione» loop.
         """
-        monkeypatch.setattr(_sm_mod, "_CATTURA_LIVENESS_INTERVAL_S", 0.0)
+        monkeypatch.setattr(_sm_mod, "_CAPTURE_LIVENESS_INTERVAL_S", 0.0)
 
         async def _run():
             fsm = _build_fsm_with_dead_consumer(continuous_mode=True)
-            # Continuous mode: asyncio.sleep(1.0) e _speak_feedback vengono
+            # Continuous mode: asyncio.sleep(1.0) and _speak_feedback are
             # patched to avoid blocking the test.
             with patch("asyncio.sleep", AsyncMock()), \
                  patch.object(fsm, "_speak_feedback", AsyncMock()):
@@ -386,19 +386,19 @@ class TestTSK396LivenessFix:
         state, cont_mode = asyncio.run(_run())
 
         assert state == "IDLE", (
-            f"SC2 FAIL: atteso IDLE, trovato {state!r}"
+            f"SC2 FAIL: expected IDLE, found {state!r}"
         )
         assert cont_mode is False, (
-            "SC2 FAIL: _continuous_mode deve essere False dopo consumer morto in CATTURA "
-            "(fix busy-loop TSK-396); ancora True — il pickup post-shutdown è ancora attivo"
+            "SC2 FAIL: _continuous_mode must be False after a dead consumer in CATTURA "
+            "(TSK-396 busy-loop fix); still True — the post-shutdown pickup is still active"
         )
 
     def test_sc3_run_loop_recovers_from_exception(self):
-        """SC3: eccezione inattesa in run_once() → run_loop() resetta IDLE e continua.
+        """SC3: unexpected exception in run_once() → run_loop() resets to IDLE and continues.
 
-        Simula: primo run_once() lancia RuntimeError (es. OSError audio),
-        secondo run_once() lancia KeyboardInterrupt (shutdown nominale).
-        Atteso: stato IDLE dopo il recovery, run_loop() termina senza propagare errori.
+        Simulates: first run_once() raises RuntimeError (e.g. audio OSError),
+        second run_once() raises KeyboardInterrupt (nominal shutdown).
+        Expected: IDLE state after the recovery, run_loop() ends without propagating errors.
         """
         async def _run():
             fsm = _build_fsm_with_dead_consumer(continuous_mode=False)
@@ -409,9 +409,9 @@ class TestTSK396LivenessFix:
                 call_count[0] += 1
                 if call_count[0] == 1:
                     # Simulate exception in CATTURA path (e.g. OSError on AudioCapture)
-                    fsm._state = VoiceState.ELABORAZIONE  # stuck non-IDLE pre-fix
+                    fsm._state = VoiceState.PROCESSING  # stuck non-IDLE pre-fix
                     raise RuntimeError("simulated audio hardware error")
-                # Secondo giro: shutdown nominale
+                # Second round: nominal shutdown
                 raise KeyboardInterrupt
 
             with patch.object(fsm, "run_once", side_effect=_mock_run_once):
@@ -422,10 +422,10 @@ class TestTSK396LivenessFix:
         state, calls = asyncio.run(_run())
 
         assert state == "IDLE", (
-            f"SC3 FAIL: atteso IDLE dopo exception recovery in run_loop(), "
-            f"trovato {state!r} — la FSM è rimasta bloccata in stato non-IDLE"
+            f"SC3 FAIL: expected IDLE after the exception recovery in run_loop(), "
+            f"found {state!r} — the FSM stayed stuck in a non-IDLE state"
         )
         assert calls == 2, (
-            f"SC3 FAIL: attesi 2 call a run_once() (1 eccezione + 1 KeyboardInterrupt), "
-            f"trovati {calls} — il loop non ha ripreso dopo l'eccezione"
+            f"SC3 FAIL: expected 2 calls to run_once() (1 exception + 1 KeyboardInterrupt), "
+            f"found {calls} — the loop did not resume after the exception"
         )

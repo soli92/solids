@@ -206,7 +206,7 @@ function factsVerbatim(c: Context): string[] {
       if (source !== null && !line.startsWith(`Fonte: ${source}`)) {
         v.push(`${id}: fonte «${line}» invece di «${source}»`);
       }
-      if (withAge && !/Età: \d+ s$/.test(line)) v.push(`${id}: manca l'età della lettura`);
+      if (withAge && !/Età: \d+\u00a0(s|min|h|g)$/.test(line)) v.push(`${id}: manca l'età della lettura`);
     }
   }
   return v;

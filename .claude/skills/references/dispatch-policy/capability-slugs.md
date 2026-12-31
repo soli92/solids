@@ -33,6 +33,7 @@ Tabella completa — fonte autoritativa: `capabilities:` frontmatter di ogni age
 | `synthesis-promotion` | `wiki-query` | query → wiki/syntheses/ se salvata |
 | `health-check` | `wiki-lint` | check 1-4ai su wiki/ e management/kanban/ |
 | `lint-report` | `wiki-lint` | wiki/lint/YYYY-MM-DD-lint-report.md |
+| `code-search` | `Explore` | ricerca di file, simboli e testi in sola lettura, su Sonnet (EP-135, sostituisce il built-in) |
 
 **Planning layer**
 
@@ -99,6 +100,7 @@ Tabella completa — fonte autoritativa: `capabilities:` frontmatter di ogni age
 | Slug | Agente | Significato operativo |
 |---|---|---|
 | `kanban-publish` | `github-publisher` | EP/US/TSK → GitHub Issues/Milestones |
+| `kanban-publish` | `gitlab-publisher` | EP/US/TSK non chiusi → GitLab milestone/issue, assegnatari per la To-Do |
 | `prototype-generation` | `prototype-generator` | figma→penpot→react→html (EP-035) |
 | `tavola-rotonda-moderation` | `tavola-rotonda-moderatore` | 5 fasi collaborazione multi-agente (EP-039) |
 | `wiki_search` | `wiki-query` (enhanced) | Hybrid search (vector+FTS) su wiki/ via LanceDB embedded; `wiki_search.enabled` → HybridSearcher disponibile; `/wiki-search <query>` (EP-042, v2.29) |

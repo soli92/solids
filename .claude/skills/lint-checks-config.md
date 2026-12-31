@@ -129,6 +129,7 @@ Solo se `factory.config.yaml.kanban_publish` esiste:
     - Se `kanban_publish.provider ≠ none` e prefisso ≠ provider → **WARNING `external-id-cross-provider`** (il file è pubblicato su un provider diverso da quello attualmente configurato; il publisher attuale lo skipperà).
   - Frontmatter `external_id:` assente:
     - Se `kanban_publish.provider ≠ none` e `status: in-progress|done` → **WARNING `unpublished-active-artifact`** (l'artefatto è attivo ma mai pubblicato; suggerisci `/kanban-publish run`).
+      Non vale con `provider: gitlab`: `gitlab-mapping` riconosce le issue da un marcatore `kanban-id:` nel corpo e non scrive `external_id`.
 - `wiki/log.md` ultime 10 entry `publish`: presenza di `provider:` + `created=N`, `updated=M`. Assenza → **WARNING `publish-without-summary`**.
 
 ## Check 4ah — Branch Awareness config coherence (WARNING, opt-in — EP-034)

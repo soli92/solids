@@ -1,7 +1,7 @@
-"""Agente che sceglie l'azione di navigazione: adattatore di `claude -p` per `scegli_azione`.
+"""Agente che sceglie l'azione di navigazione: adattatore di `claude -p` per `choose_action`.
 
 Verso il modello partono solo la frase del comando e l'elenco delle azioni (id, ruolo, nome),
-quello che costruisce `scegli_azione.payload`. La risposta non e' fidata: la valida `scegli`.
+quello che costruisce `choose_action.payload`. La risposta non e' fidata: la valida `choose`.
 
 La chiamata reale a `claude -p --output-format json` si attiva solo con la variabile d'ambiente
 `REVIEW_NAV_CLAUDE_REALE=1` (o `REVIEW_MODELLO_REALE=1`, la stessa dell'estrattore); senza, `modello_claude` rifiuta di partire. I testi escono dalla
@@ -16,8 +16,8 @@ import time
 from dataclasses import dataclass
 from typing import Callable
 
-from voice.review.modello_estrattore import chiama_claude, trova_claude
-from voice.review.scegli_azione import Scelta, payload, scegli
+from voice.review.extractor_model import call_claude, find_claude
+from voice.review.choose_action import Choice, payload, choose
 
 VARIABILE_ATTIVAZIONE = "REVIEW_NAV_CLAUDE_REALE"
 
@@ -32,7 +32,7 @@ ISTRUZIONE = (
 # TSK-1235: il primo passo resta questo, parola per parola. Quattro varianti misurate col modello reale
 # (azione piu' vicina, sezione piu' probabile, etichetta `segue`, etichetta `manca`) hanno spostato le scelte:
 # S005 -> nessuna azione, «tema scuro» -> Preferenze, S009 -> nessuna. La risposta `{"id": null, "manca": true}`
-# resta accettata da `scegli_azione` (guardia), ma qui non si chiede.
+# resta accettata da `choose_action` (guardia), ma qui non si chiede.
 
 # Secondo passo (TSK-1235): prompt di sistema separato, cosi' il primo passo non cambia.
 ISTRUZIONE_SECONDO_PASSO = (
@@ -60,7 +60,7 @@ def perche_non_disponibile(eseguibile: str | None = None, env: dict | None = Non
     ambiente = os.environ if env is None else env
     if "1" not in (ambiente.get(VARIABILE_ATTIVAZIONE), ambiente.get("REVIEW_MODELLO_REALE")):
         return "chiamata reale spenta (manca REVIEW_MODELLO_REALE=1)"
-    exe = eseguibile or trova_claude()
+    exe = eseguibile or find_claude()
     if not exe:
         return "claude non trovato"
     if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
@@ -108,7 +108,7 @@ class Misura:
 
 def modello_claude(eseguibile: str | None = None, timeout: float = 60.0, misura: Misura | None = None,
                    env: dict | None = None, modello: str | None = None) -> Callable[[dict], dict | None]:
-    """Modello per `scegli`: invoca `claude -p`. Solo con la variabile d'ambiente esplicita."""
+    """Modello per `choose`: invoca `claude -p`. Solo con la variabile d'ambiente esplicita."""
     ambiente = os.environ if env is None else env
 
     def chiama(p: dict):
@@ -117,12 +117,12 @@ def modello_claude(eseguibile: str | None = None, timeout: float = 60.0, misura:
             raise ChiamataRealeDisattivata(f"imposta {VARIABILE_ATTIVAZIONE}=1 per chiamare il modello reale")
         if motivo:
             raise FileNotFoundError(motivo)
-        exe = eseguibile or trova_claude()
+        exe = eseguibile or find_claude()
         testo = prompt(p)
         t0 = time.monotonic()
-        # contesto minimo (vedi `modello_estrattore.opzioni_minime`): istruzione = prompt di sistema,
+        # contesto minimo (vedi `extractor_model.minimal_options`): istruzione = prompt di sistema,
         # frase + elenco da stdin, cartella di lavoro temporanea fuori dal repo
-        r = chiama_claude(exe, json.dumps(p, ensure_ascii=False), istruzione(p).strip(), modello, timeout)
+        r = call_claude(exe, json.dumps(p, ensure_ascii=False), istruzione(p).strip(), modello, timeout)
         if misura is not None:
             misura.chiamate += 1
             misura.token_in += stima_token(testo)
@@ -142,5 +142,5 @@ def modello_claude(eseguibile: str | None = None, timeout: float = 60.0, misura:
 
 
 def scegli_con_claude(frase: str, elenco: dict, modello: Callable[[dict], object] | None = None,
-                      gia_eseguita: str | None = None) -> Scelta:
-    return scegli(frase, elenco, modello or modello_claude(), gia_eseguita)
+                      gia_eseguita: str | None = None) -> Choice:
+    return choose(frase, elenco, modello or modello_claude(), gia_eseguita)

@@ -7,7 +7,7 @@ sceglie nulla, come il modello reale in 4 prove su 5.
 
 TSK-1323: la correzione non tocca il prompt (la frase sulle sezioni spostava tema e colore su Impostazioni col
 modello reale). Quando il modello non sceglie nulla, il codice apre la sezione del menu Settori che la testa
-del complemento oggetto nomina (`scegli_azione._sezione_nominata`): «flusso», non «grafo».
+del complemento oggetto nomina (`choose_action._named_section`): «flusso», non «grafo».
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import pytest
 
 from voice.review import agente_nav
 from voice.review.agente_nav import modello_claude, scegli_con_claude
-from voice.review.scegli_azione import Scelta
+from voice.review.choose_action import Choice
 
 FRASE = "attiva un flusso di un agente per verificare la visualizzazione sul grafo"
 
@@ -37,7 +37,7 @@ ELENCO = {
 
 
 def _claude_letterale(chiamate):
-    """chiama_claude finto: risponde come un modello letterale che segue solo cio' che l'istruzione dice."""
+    """call_claude finto: risponde come un modello letterale che segue solo cio' che l'istruzione dice."""
     def chiama(exe, utente, sistema, modello=None, timeout=60.0, cartella=None):
         chiamate.append(sistema)
         p = json.loads(utente)
@@ -54,13 +54,13 @@ def _claude_letterale(chiamate):
 
 
 def _modello(monkeypatch, chiamate):
-    monkeypatch.setattr(agente_nav, "chiama_claude", _claude_letterale(chiamate))
+    monkeypatch.setattr(agente_nav, "call_claude", _claude_letterale(chiamate))
     monkeypatch.setattr(agente_nav, "perche_non_disponibile", lambda *a, **k: None)
     return modello_claude("claude", env={agente_nav.VARIABILE_ATTIVAZIONE: "1"})
 
 
 def test_attiva_un_flusso_sceglie_la_sezione(monkeypatch):
-    assert scegli_con_claude(FRASE, ELENCO, _modello(monkeypatch, [])) == Scelta("az-4")
+    assert scegli_con_claude(FRASE, ELENCO, _modello(monkeypatch, [])) == Choice("az-4")
 
 
 def test_il_prompt_del_primo_passo_non_cambia(monkeypatch):
@@ -87,12 +87,12 @@ def test_le_regressioni_di_tsk_1323_restano_senza_sezione(monkeypatch, frase):
     ("Dobbiamo ridurre l'alatezza dei comandi, naviga su stato dei dati.", "az-5"),        # S043
 ])
 def test_altre_richieste_di_sezione(monkeypatch, frase, attesa):
-    assert scegli_con_claude(frase, ELENCO, _modello(monkeypatch, [])) == Scelta(attesa)
+    assert scegli_con_claude(frase, ELENCO, _modello(monkeypatch, [])) == Choice(attesa)
 
 
 def test_conta_la_testa_del_complemento_non_un_altra_parola(monkeypatch):
     # «grafo» sta nella frase ma non e' il complemento: «mostra il grafo dopo il flusso» va sul grafo
-    assert scegli_con_claude("mostra il grafo dopo il flusso", ELENCO, _modello(monkeypatch, [])) == Scelta("az-3")
+    assert scegli_con_claude("mostra il grafo dopo il flusso", ELENCO, _modello(monkeypatch, [])) == Choice("az-3")
 
 
 def test_al_secondo_passo_il_ripiego_non_scatta(monkeypatch):

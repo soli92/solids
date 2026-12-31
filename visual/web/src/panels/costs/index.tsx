@@ -4,7 +4,7 @@
 // Read only: taking a notice in charge stays with the session.
 import { KeptDetails } from "@/features/kept-details";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds } from "@/lib/age";
+import { ageSeconds, humanAgo, channelStaleNote } from "@/lib/age";
 import type { HeldPanel } from "@/lib/channel-types";
 import { keptId } from "@/lib/keys";
 import type { ChannelView } from "@/lib/use-channel";
@@ -18,12 +18,6 @@ const PERIOD_NAME = { session: "Sessione", daily: "Giorno", weekly: "Settimana" 
 const WINDOW = { session: "la sessione in corso", daily: "da mezzanotte", weekly: "dal lunedì" } as const;
 const ACTION: Record<string, string> = { warn: "avvisa", escalate: "passa a una persona" };
 const RELIABILITY: Record<string, string> = { affidabile: "affidabile", sottostima: "sottostima", "non verificabile": "non verificabile" };
-
-function hours(s: number): string {
-  if (s < 90) return `${s} s`;
-  if (s < 5400) return `${Math.round(s / 60)} min`;
-  return `${Math.round(s / 3600)} h`;
-}
 
 function PeriodCard({ item }: { item: PeriodReading }) {
   const { period, value, detail } = item;
@@ -165,7 +159,7 @@ function AttributionBlock({ a, panel, nowMs, note }: { a: Attribution; panel: He
     <Block id="attribuzione" title={title}>
       <p className="sd-type-body-medium text-on-surface">
         Mese corrente ({a.period}), {formatWhole(a.events)} eventi. Fonte: registro degli eventi del mese e strumento dei costi.
-        {dataAge !== null ? ` Dato di ${hours(dataAge)} fa.` : ""}
+        {dataAge !== null ? ` Dato di ${humanAgo(dataAge)}.` : ""}
       </p>
       <p className="sd-type-body-medium text-on-surface">
         {total ? `Totale dello strumento: ${total}. ` : ""}La somma dei gruppi non coincide con il totale: {formatWhole(a.unattributedTsk)} eventi
@@ -188,7 +182,7 @@ function AttributionBlock({ a, panel, nowMs, note }: { a: Attribution; panel: He
         <p className="sd-type-body-small text-on-surface-variant">Lo strumento non ha dato il costo di {a.withoutCost} task.</p>
       ) : null}
       <p className="sd-type-body-small text-on-surface-variant">Si mostrano al massimo 10 righe per gruppo, dalla più costosa.</p>
-      <BlockSource source={a.source} ageS={readingAge} note={note} extra={dataAge !== null ? `dato di ${hours(dataAge)} fa` : undefined} />
+      <BlockSource source={a.source} ageS={readingAge} note={note} extra={dataAge !== null ? `dato di ${humanAgo(dataAge)}` : undefined} />
     </Block>
   );
 }
@@ -232,7 +226,7 @@ function CostsPanel({ channel }: { channel: ChannelView }) {
   const reading = readCosts(snapshot?.panels ?? []);
   const note = channel.commandsEnabled
     ? null
-    : `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+    : channelStaleNote(channel.status, channel.notConnectedForS);
   const age = (declared: number | null, panel: HeldPanel | undefined) =>
     ageSeconds(declared, panel?.receivedAtMs ?? channel.nowMs, channel.nowMs);
   // The age shown keeps growing between messages: the declared age plus the time since the message arrived.

@@ -208,3 +208,48 @@ def test_transcripts_dir_examples():
     harvest = _load_module()
     assert harvest.transcripts_dir("/Users/a b/My_Dir&x.y").name == "-Users-a-b-My-Dir-x-y"
     assert harvest.transcripts_dir("C:\\Users\\a\\f.v2").name == "C--Users-a-f-v2"
+
+
+# --- default project_id (EP-135, TSK-1426) ---------------------------------------------
+
+def _git_repo(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    subprocess.run(["git", "-C", str(path), "-c", "user.email=t@example.com", "-c", "user.name=t",
+                    "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+    return path
+
+
+def test_project_id_from_project_name_in_any_subfolder(tmp_path):
+    harvest = _load_module()
+    clone = tmp_path / "other-folder-name"
+    (clone / "sub" / "dir").mkdir(parents=True)
+    (clone / "factory.config.yaml").write_text(
+        'pattern_version: "2.51"\nproject:\n  # comment\n  name: "my-factory"\n  owner: x\nother: 1\n',
+        encoding="utf-8")
+    assert harvest.default_project_id(clone / "sub" / "dir") == ("my-factory", None)
+
+
+def test_project_id_top_level_name_wins_over_project_block(tmp_path):
+    harvest = _load_module()
+    (tmp_path / "factory.config.yaml").write_text(
+        "name: top-name\nproject:\n  name: block-name\n", encoding="utf-8")
+    assert harvest.default_project_id(tmp_path) == ("top-name", None)
+
+
+def test_project_id_worktree_without_name_uses_main_checkout(tmp_path):
+    harvest = _load_module()
+    main = _git_repo(tmp_path / "main-checkout")
+    (main / "factory.config.yaml").write_text("project:\n  owner: x\n", encoding="utf-8")
+    wt = tmp_path / "wt-some-task"
+    subprocess.run(["git", "-C", str(main), "worktree", "add", "-q", "--detach", str(wt)], check=True)
+    assert harvest.default_project_id(wt) == ("main-checkout", None)
+
+
+def test_project_id_falls_back_to_folder_with_warning(tmp_path):
+    harvest = _load_module()
+    folder = tmp_path / "plain-folder"
+    folder.mkdir()
+    project_id, warning = harvest.default_project_id(folder)
+    assert project_id == "plain-folder"
+    assert warning and "plain-folder" in warning

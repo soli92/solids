@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# voice/tools/uninstall-service.sh — Rimuove il LaunchAgent canale vocale.
+# voice/tools/uninstall-service.sh — Removes the voice channel LaunchAgent.
 #
-# Uso: bash voice/tools/uninstall-service.sh
+# Usage: bash voice/tools/uninstall-service.sh
 
 set -euo pipefail
 

@@ -1,4 +1,4 @@
-"""Lettura dei path dei registri e del kanban dal blocco engineering_practices di factory.config.yaml."""
+"""Read the registry and kanban paths from the engineering_practices block of factory.config.yaml."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -6,7 +6,7 @@ DEFAULTS = {"kanban_path": "management/kanban", "analytics_path": "analytics/poc
 
 
 def settings(root=ROOT):
-    """Valori di engineering_practices.{kanban_path,analytics_path}; default se config o chiavi mancano."""
+    """Values of engineering_practices.{kanban_path,analytics_path}; defaults if the config or keys are missing."""
     out = dict(DEFAULTS)
     cfg = pathlib.Path(root) / "factory.config.yaml"
     if cfg.is_file():

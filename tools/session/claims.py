@@ -1,38 +1,38 @@
 #!/usr/bin/env python3
 """
-claims.py — lettura del registro sessioni (sulla git common dir, si trova con `registry_path()` di
-active_sessions.py; fuori da git sta in `memory/active-sessions.yaml`) (cooperative locking, EP-053).
+claims.py — reading of the sessions registry (on the git common dir, found with `registry_path()` of
+active_sessions.py; outside git it lives in `memory/active-sessions.yaml`) (cooperative locking, EP-053).
 
-Modulo PURO: nessuna scrittura su disco. Lo usano sia la CLI che scrive
-(`tools/session/active_sessions.py`) sia i lettori che non devono poter scrivere
-(`visual/collectors/sessions.py`). Stdlib soltanto: PyYAML non e' garantito.
+PURE module: no write to disk. It is used both by the CLI that writes
+(`tools/session/active_sessions.py`) and by the readers that must not be able to write
+(`visual/collectors/sessions.py`). Stdlib only: PyYAML is not guaranteed.
 
-Schema unico (US-316 / TSK-723) — lo schema EP-053 resta valido cosi' com'e':
+Single schema (US-316 / TSK-723) — the EP-053 schema stays valid as it is:
 
     sessions:
-      - uuid: <8 caratteri>     # obbligatorio — python3 tools/session/session_id.py --short
-        agent: <nome>           # obbligatorio — per kind: session vale «session-start»
-        domain: <dominio>       # obbligatorio — per kind: session vale «session»
-        started_at: <ISO8601>   # obbligatorio
-        ttl_min: 30             # obbligatorio
-        kind: agent             # opzionale — agent (default) | session
-        operator: <user.name>   # opzionale — git config user.name
-        last_seen: <ISO8601>    # opzionale — se presente la scadenza parte da qui
-        context: "<testo>"      # opzionale — intent della sessione
+      - uuid: <8 characters>    # mandatory — python3 tools/session/session_id.py --short
+        agent: <name>           # mandatory — for kind: session it is «session-start»
+        domain: <domain>        # mandatory — for kind: session it is «session»
+        started_at: <ISO8601>   # mandatory
+        ttl_min: 30             # mandatory
+        kind: agent             # optional — agent (default) | session
+        operator: <user.name>   # optional — git config user.name
+        last_seen: <ISO8601>    # optional — if present the expiry starts from here
+        context: "<text>"       # optional — intent of the session
 
-Scadenza: (last_seen se presente, altrimenti started_at) + ttl_min.
+Expiry: (last_seen if present, otherwise started_at) + ttl_min.
 
-Formati letti per retrocompatibilita':
-  - entry di sessione della derivata: {id, operator, opened_at, last_seen,
+Formats read for backward compatibility:
+  - session entry of the derived factory: {id, operator, opened_at, last_seen,
     ttl_minutes, claims: [{domain, operation}]} — `id`->uuid, `opened_at`->started_at,
-    `ttl_minutes`->ttl_min, kind dedotto `session`;
-  - `claimed_at` come alias di started_at (vecchi claim di wave).
+    `ttl_minutes`->ttl_min, kind inferred `session`;
+  - `claimed_at` as an alias of started_at (old wave claims).
 
-Scrittura: le entry nuove prendono il formato gia' usato dal file (`dialetto`): in un registro
-in forma di derivata si scrive in quella forma, con `kind: agent` esplicito per i claim di agente.
+Writing: new entries take the format already used by the file (`dialect`): in a registry
+in the derived form it is written in that form, with an explicit `kind: agent` for agent claims.
 
-I claim sono ADVISORY: `conflicts()` produce avvisi, mai un blocco. Nessun lock,
-nessun lease, nessun arbitro (coerenza con EP-064).
+Claims are ADVISORY: `conflicts()` produces warnings, never a block. No lock,
+no lease, no arbiter (consistent with EP-064).
 """
 from __future__ import annotations
 
@@ -69,10 +69,10 @@ def _scalar(raw: str):
 
 
 def parse(text: str) -> Tuple[List[str], List[dict]]:
-    """Ritorna (righe di intestazione prima di `sessions:`, entry grezze).
+    """Return (header lines before `sessions:`, raw entries).
 
-    Le entry sono dict con le chiavi come scritte nel file; `claims` annidati
-    diventano una lista di dict.
+    Entries are dicts with the keys as written in the file; nested `claims`
+    become a list of dicts.
     """
     header: List[str] = []
     entries: List[dict] = []
@@ -98,7 +98,7 @@ def parse(text: str) -> Tuple[List[str], List[dict]]:
         indent = len(line) - len(line.lstrip())
         is_item = stripped.startswith("- ") or stripped == "-"
         if indent == 0 and not is_item:
-            break  # chiave di primo livello successiva a `sessions:` (un `- ` a colonna 0 e' un'entry)
+            break  # top-level key following `sessions:` (a `- ` at column 0 is an entry)
         body = stripped[2:].strip() if is_item else stripped
 
         if is_item and (item_indent is None or indent == item_indent):
@@ -114,7 +114,7 @@ def parse(text: str) -> Tuple[List[str], List[dict]]:
             continue
 
         if nested_key is not None:
-            # lista annidata (`claims:`): item a indent >= quello delle chiavi dell'entry,
+            # nested list (`claims:`): item at indent >= that of the entry keys,
             # chiavi dell'item a indent maggiore del suo trattino
             if is_item and indent > (item_indent or 0):
                 nested_indent = indent
@@ -162,7 +162,7 @@ def fmt_ts(when: datetime) -> str:
 
 
 def normalize(raw: dict) -> dict:
-    """Entry nello schema unico. Le chiavi sconosciute restano; gli alias no."""
+    """Entry in the single schema. Unknown keys stay; aliases do not."""
     entry: dict = {}
     for key, value in raw.items():
         canon = _ALIASES.get(key, key)
@@ -195,8 +195,8 @@ def expires_at(entry: dict) -> Optional[datetime]:
 
 
 def is_expired(entry: dict, now: Optional[datetime] = None) -> bool:
-    """Scaduta = scadenza passata. Senza data leggibile: scaduta (dato storico,
-    non una sessione viva — tenerla in vita per sempre e' peggio che rimuoverla)."""
+    """Expired = expiry in the past. Without a readable date: expired (historical datum,
+    not a live session — keeping it alive forever is worse than removing it)."""
     end = expires_at(entry)
     return True if end is None else end < (now or datetime.now(timezone.utc))
 
@@ -230,16 +230,16 @@ def domains_of(entry: dict) -> List[str]:
 
 
 def has_domain(entry: dict, domain: str) -> bool:
-    """L'entry e' il claim di `domain`: nel campo `domain`, o come unico claim in `claims:` (forma
-    della derivata). Un'entry con piu' claim non e' il claim di uno solo: non si rilascia per uno."""
+    """The entry is the claim of `domain`: in the `domain` field, or as the only claim in `claims:` (form
+    of the derived factory). An entry with several claims is not the claim of just one: it is not released for one."""
     return entry.get("domain") == domain or domains_of(entry) == [domain]
 
 
 def conflicts(entries: Iterable[dict], my_uuid: Optional[str], my_operator: Optional[str],
               domains: Iterable[str] = (), now: Optional[datetime] = None) -> List[dict]:
-    """Avvisi, non blocchi. Entry vive di ALTRE sessioni che:
-      - dichiarano uno dei `domains` richiesti, oppure
-      - sono sessioni aperte (kind: session) di un operatore diverso.
+    """Warnings, not blocks. Live entries of OTHER sessions that:
+      - declare one of the requested `domains`, or
+      - are open sessions (kind: session) of a different operator.
     """
     wanted = {d for d in domains if d}
     out = []
@@ -258,7 +258,7 @@ def conflicts(entries: Iterable[dict], my_uuid: Optional[str], my_operator: Opti
 
 
 # ---------------------------------------------------------------------------
-# Resa (testo): la scrittura vera la fa il chiamante
+# Rendering (text): the real write is done by the caller
 # ---------------------------------------------------------------------------
 
 def _yaml_value(value) -> str:
@@ -271,7 +271,7 @@ def _yaml_value(value) -> str:
 
 
 def render(header: List[str], entries: Iterable[dict]) -> str:
-    """Testo del file nello schema unico. Gli alias legacy diventano chiavi canoniche."""
+    """File text in the single schema. Legacy aliases become canonical keys."""
     entries = list(entries)
     lines = list(header)
     if not entries:
@@ -296,20 +296,20 @@ def render(header: List[str], entries: Iterable[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_derivata(entries: Iterable[dict]) -> List[str]:
-    """Righe di entry nella forma di sessione della derivata ({id, operator, opened_at, last_seen,
-    ttl_minutes, context, claims: [{domain, operation}]}): in un registro scritto cosi' le entry
-    nuove non devono introdurre un secondo formato. `kind: agent` resta esplicito, perche' la
-    forma da sola si legge come sessione."""
+def render_derived_form(entries: Iterable[dict]) -> List[str]:
+    """Entry lines in the session form of the derived factory ({id, operator, opened_at, last_seen,
+    ttl_minutes, context, claims: [{domain, operation}]}): in a registry written this way the new
+    entries must not introduce a second format. `kind: agent` stays explicit, because the
+    form alone reads as a session."""
     lines: List[str] = []
     for e in entries:
-        campi = [("id", e.get("uuid")), ("operator", e.get("operator")),
+        fields = [("id", e.get("uuid")), ("operator", e.get("operator")),
                  ("opened_at", e.get("started_at")), ("last_seen", e.get("last_seen") or e.get("started_at")),
                  ("ttl_minutes", e.get("ttl_min")), ("context", e.get("context"))]
         if e.get("kind") == "agent":
-            campi.append(("kind", "agent"))
-        campi = [(k, v) for k, v in campi if v not in (None, "")]
-        for n, (k, v) in enumerate(campi):
+            fields.append(("kind", "agent"))
+        fields = [(k, v) for k, v in fields if v not in (None, "")]
+        for n, (k, v) in enumerate(fields):
             lines.append(f"{'  - ' if n == 0 else '    '}{k}: "
                          + (str(v) if isinstance(v, int) else '"' + str(v).replace('"', '\\"') + '"'))
         if e.get("domain") and e.get("domain") != "session":
@@ -318,23 +318,23 @@ def render_derivata(entries: Iterable[dict]) -> List[str]:
     return lines
 
 
-def dialetto(lines: List[str]) -> str:
-    """`derivata` se le entry del file usano `id:` e nessuna `uuid:`; altrimenti `canonico`."""
+def dialect(lines: List[str]) -> str:
+    """`derivata` if the entries of the file use `id:` and no `uuid:`; otherwise `canonico`."""
     start, spans = _entry_spans(lines)
-    primi = [lines[a].strip()[2:].split(":")[0] for a, _ in spans]
-    return "derivata" if primi and "id" in primi and "uuid" not in primi else "canonico"
+    firsts = [lines[a].strip()[2:].split(":")[0] for a, _ in spans]
+    return "derivata" if firsts and "id" in firsts and "uuid" not in firsts else "canonico"
 
 
 # ---------------------------------------------------------------------------
-# Scrittura chirurgica (EP-072): solo le entry toccate cambiano, il resto resta byte per byte
+# Surgical write (EP-072): only the touched entries change, the rest stays byte for byte
 # ---------------------------------------------------------------------------
 
 def _entry_spans(lines: List[str]) -> Tuple[int, List[Tuple[int, int]]]:
-    """(indice della riga `sessions:`, [(inizio, fine) di ogni entry]).
+    """(index of the `sessions:` line, [(start, end) of every entry]).
 
-    Un'entry va dal suo trattino alla riga prima del trattino successivo, di un commento a
-    colonna 0, di una riga vuota o della fine del blocco. Commenti a colonna 0 e righe vuote
-    fra le entry (lo storico delle rimozioni di una derivata) non appartengono a nessuna entry.
+    An entry goes from its dash to the line before the next dash, a comment at
+    column 0, a blank line or the end of the block. Comments at column 0 and blank lines
+    between entries (the removal history of a derived factory) belong to no entry.
     """
     start = next((i for i, l in enumerate(lines) if l.startswith("sessions:")), -1)
     spans: List[Tuple[int, int]] = []
@@ -367,12 +367,12 @@ def _entry_spans(lines: List[str]) -> Tuple[int, List[Tuple[int, int]]]:
 
 
 def edit_text(text: str, drop=None, touch=None, add: Iterable[dict] = ()) -> str:
-    """Applica al testo del registro le sole modifiche necessarie.
+    """Apply to the registry text only the necessary changes.
 
-    drop(entry_normalizzata) -> True: l'entry viene tolta (solo le sue righe).
-    touch: (predicato, ISO8601) -> `last_seen` dell'entry aggiornato o aggiunto, nient'altro.
-    add: entry nuove, subito dopo `sessions:`, nel formato gia' usato dal file (`dialetto`).
-    Commenti, righe vuote, entry altrui e loro formato restano come sono.
+    drop(normalized_entry) -> True: the entry is removed (only its lines).
+    touch: (predicate, ISO8601) -> `last_seen` of the entry updated or added, nothing else.
+    add: new entries, right after `sessions:`, in the format already used by the file (`dialect`).
+    Comments, blank lines, other people's entries and their format stay as they are.
     """
     lines = text.splitlines()
     start, spans = _entry_spans(lines)
@@ -382,14 +382,14 @@ def edit_text(text: str, drop=None, touch=None, add: Iterable[dict] = ()) -> str
     if lines[start].strip() == "sessions: []":
         lines[start] = "sessions:"
     out = list(lines)
-    rimaste = len(spans)
+    remaining = len(spans)
     for a, b in reversed(spans):
         raw_text = "\n".join(["sessions:"] + lines[a:b])
         parsed = parse(raw_text)[1]
         entry = normalize(parsed[0]) if parsed else {}
         if drop and drop(entry):
             del out[a:b]
-            rimaste -= 1
+            remaining -= 1
             continue
         if touch and touch[0](entry):
             block = out[a:b]
@@ -402,16 +402,16 @@ def edit_text(text: str, drop=None, touch=None, add: Iterable[dict] = ()) -> str
                 block[idx] = new
             out[a:b] = block
     if not add:
-        nuove = []
-    elif dialetto(lines) == "derivata":
-        nuove = render_derivata(add)
+        fresh = []
+    elif dialect(lines) == "derivata":
+        fresh = render_derived_form(add)
     else:
-        nuove = render([], list(add)).splitlines()[1:]
-    # i renderer rientrano il trattino di 2 spazi: con entry a colonna 0 (YAML valido anche
-    # cosi') le nuove si allineano, una lista con due rientri diversi non parsa
+        fresh = render([], list(add)).splitlines()[1:]
+    # the renderers indent the dash by 2 spaces: with entries at column 0 (valid YAML even
+    # so) the new ones are aligned, a list with two different indents does not parse
     if spans and not lines[spans[0][0]].startswith(" "):
-        nuove = [l[2:] if l.startswith("  ") else l for l in nuove]
-    out[start + 1:start + 1] = nuove
-    if not nuove and rimaste == 0:
-        out[start] = "sessions: []"   # `sessions:` senza entry vale null, non una lista vuota
+        fresh = [l[2:] if l.startswith("  ") else l for l in fresh]
+    out[start + 1:start + 1] = fresh
+    if not fresh and remaining == 0:
+        out[start] = "sessions: []"   # `sessions:` without entries is null, not an empty list
     return "\n".join(out) + "\n"

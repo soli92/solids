@@ -1,9 +1,9 @@
 """Test seam session-owner US-170 EP-046.
 
-Verifica:
-  TC1 — AC1: SessionContext e VoiceSessionManager importabili con struttura corretta
-  TC2 — AC3: should_reset() ritorna False in tutti gli scenari
-  TC3 — AC5: regressione suite esistente (import smoke test)
+Verifies:
+  TC1 — AC1: SessionContext and VoiceSessionManager importable with the right structure
+  TC2 — AC3: should_reset() returns False in all scenarios
+  TC3 — AC5: existing suite regression (import smoke test)
 """
 import pytest
 
@@ -14,8 +14,8 @@ from voice.core.session import SessionContext, VoiceSessionManager
 # TC1 — AC1: interface present and correct
 # ---------------------------------------------------------------------------
 
-def test_tc1_interfaccia_presente():
-    """SessionContext e VoiceSessionManager importabili con attributi e metodi corretti."""
+def test_tc1_interface_present():
+    """SessionContext and VoiceSessionManager importable with the right attributes and methods."""
     ctx = SessionContext()
     assert isinstance(ctx.session_id, str) and len(ctx.session_id) > 0
     assert isinstance(ctx.started_at, str) and "T" in ctx.started_at  # ISO 8601
@@ -29,8 +29,8 @@ def test_tc1_interfaccia_presente():
 # TC2 — AC3: should_reset() = False in all scenarios
 # ---------------------------------------------------------------------------
 
-def test_tc2_should_reset_sempre_false():
-    """should_reset() deve ritornare False in tutti i casi (no-op)."""
+def test_tc2_should_reset_always_false():
+    """should_reset() must return False in all cases (no-op)."""
     mgr = VoiceSessionManager()
     assert mgr.should_reset() is False
     assert mgr.should_reset() is False
@@ -41,12 +41,12 @@ def test_tc2_should_reset_sempre_false():
 # TC3 — AC5: existing suite regression (import smoke test)
 # ---------------------------------------------------------------------------
 
-def test_tc3_regressione_import_moduli_voice():
-    """I moduli principali del package voice/ devono importarsi senza errori."""
+def test_tc3_regression_import_voice_modules():
+    """The main modules of the voice/ package must import without errors."""
     import voice.core.session  # noqa: F401
     import voice.core.side_channel  # noqa: F401
     import voice.config  # noqa: F401
-    # VoiceSession e new_session esistenti invariati
+    # Existing VoiceSession and new_session unchanged
     from voice.core.session import VoiceSession, new_session
     s = new_session()
     assert isinstance(s, VoiceSession)

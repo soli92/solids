@@ -1,11 +1,11 @@
-// axis-d.test.mjs — Asse D (matrice di derivazione) e verdetto, su due mini-repo.
+// axis-d.test.mjs — Axis D (derivation matrix) and verdict, on two mini repos.
 //
-// Fixture: oracolo `repo-a` (con una history git costruita qui: commit al punto di fork
-// dallo stato `repo-a-fork`, poi la modifica di `divergent.ts`) e target `repo-b`.
-//   src/only-a.ts     solo nell'oracolo        -> onlyInA (PORTING)
-//   src/same.ts       in entrambi, identico    -> inBoth, contentEqual true
-//   src/divergent.ts  oracolo cambiato dopo il fork -> divergent (gate umano)
-//   src/only-b.ts     solo nel target          -> onlyInB
+// Fixture: oracle `repo-a` (with a git history built here: commit at the fork point
+// from the state `repo-a-fork`, then the change of `divergent.ts`) and target `repo-b`.
+//   src/only-a.ts     only in the oracle       -> onlyInA (PORTING)
+//   src/same.ts       in both, identical       -> inBoth, contentEqual true
+//   src/divergent.ts  oracle changed after the fork -> divergent (human gate)
+//   src/only-b.ts     only in the target       -> onlyInB
 
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -116,7 +116,7 @@ describe('verdetto fail-closed', () => {
     const noMode = { applicable: false, observable: false, reason: 'js-ts non ha modalita\'', entries: [] };
     const v = computeVerdict({ matrix: m, mapA, mapB: mapA, census: noMode, debt: cleanDebt, parity: allPass(m) });
     assert.equal(v.verdict, 'consolidated');
-    // lo stesso run senza asse C eseguito resta conditional: non eseguito non e' non applicabile
+    // the same run without axis C executed stays conditional: not executed is not not applicable
     assert.equal(computeVerdict({ matrix: m, mapA, mapB: mapA, debt: cleanDebt, parity: allPass(m) }).verdict, 'conditional');
     assert.deepEqual(v.gates, []);
   });

@@ -1,4 +1,4 @@
-"""Test dell'enumeratore: metadati e albero, mai il contenuto dei file."""
+"""Tests of the enumerator: metadata and tree, never the content of the files."""
 import builtins
 import importlib.util
 import os

@@ -125,6 +125,29 @@ def test_percorso_fissato_mancante_e_assente(repo, tmp_path):
     assert rc == 3 and json.loads(out)[0]["motivo"] == si.ASSENTE
 
 
+def test_pin_from_another_os_does_not_invalidate_local_ones(repo, tmp_path):
+    """The pin file is shared by all machines: a Windows entry read here is skipped, not fatal."""
+    exe, _ = finto(tmp_path / "bin")
+    windows = {"path": "C:\\Users\\op\\AppData\\Local\\gitleaks.exe", "sha256": "a" * 64, "version": "8.30.1"}
+    pinna(repo, {"gitleaks": [windows, pin_di(exe)]})
+    e = si.identifica("gitleaks", str(repo))
+    assert e.stato == si.IDENTIFICATO, e.messaggio
+    assert e.realpath == os.path.realpath(str(exe))
+
+
+@pytest.mark.parametrize("path, valid", [
+    ("/opt/homebrew/bin/gitleaks", True),
+    ("C:\\Users\\op\\gitleaks.exe", True),
+    ("C:/Users/op/gitleaks.exe", True),
+    ("bin/gitleaks", False),
+    ("gitleaks.exe", False),
+    ("C:gitleaks.exe", False),
+])
+def test_absolute_path_regardless_of_os(path, valid):
+    error = si._pin_valido({"path": path, "sha256": "a" * 64})
+    assert (error is None) is valid, error
+
+
 def test_piu_voci_la_prima_esistente_e_identica_vince(repo, tmp_path):
     exe, _ = finto(tmp_path / "bin")
     pinna(repo, {"gitleaks": [{"path": "/inesistente/gitleaks", "sha256": "0" * 64}, pin_di(exe)]})
@@ -345,3 +368,88 @@ def test_semgrep_in_un_venv_con_python_symlink(repo, tmp_path):
     pinna(repo, {"semgrep": [{"path": str(entry), "sha256": sha, "version": "1.95.0"}]})
     e = si.identifica("semgrep", str(repo))
     assert e.identificato and e.version == "1.95.0"
+
+
+# --- semgrep installed with pip on Windows (.exe launcher) -----------------------------------
+
+def _windows_launcher(entry, interpreter, quoted=False):
+    """pip (distlib) .exe launcher: fake executable, shebang line, zip holding __main__.py."""
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("__main__.py", "import semgrep\n")
+    line = '#!"%s"\r\n' % interpreter if quoted else "#!%s\r\n" % interpreter
+    # the launcher body may itself contain "#!": only the line right before the zip counts
+    entry.write_bytes(b"MZ\x90\x00 fake launcher #!/not/this\x00" + line.encode("utf-8") + buf.getvalue())
+    entry.chmod(0o755)
+
+
+def _windows_user_semgrep(root, quoted=False, core_exe=True):
+    """Windows per-user install: PythonXY/Scripts/semgrep.exe next to PythonXY/site-packages, the
+    interpreter in another folder (root of a Python install, python.exe next to Lib/)."""
+    # pip quotes only paths containing spaces: the space is there only in the quoted case
+    py = root / ("Python Interpreter" if quoted else "PythonInterpreter")
+    py.mkdir(parents=True)
+    interpreter = py / "python.exe"
+    interpreter.write_bytes(b"MZ fake interpreter")
+    interpreter.chmod(0o755)
+    user = root / "local-packages" / "Python313"
+    dist = user / "site-packages" / "semgrep-1.186.0.dist-info"
+    dist.mkdir(parents=True)
+    (dist / "RECORD").write_text("semgrep/bin/semgrep-core.exe,sha256=abc,123\n", encoding="utf-8")
+    core = user / "site-packages" / "semgrep" / "bin" / ("semgrep-core.exe" if core_exe else "semgrep-core")
+    core.parent.mkdir(parents=True)
+    core.write_bytes(b"MZ fake engine")
+    (user / "Scripts").mkdir()
+    entry = user / "Scripts" / "semgrep.exe"
+    _windows_launcher(entry, interpreter, quoted=quoted)
+    return entry, interpreter, core
+
+
+@pytest.mark.parametrize("quoted", [False, True])
+def test_semgrep_windows_launcher_user_install(repo, tmp_path, quoted):
+    entry, interpreter, core = _windows_user_semgrep(tmp_path, quoted=quoted)
+    real, sha, artifacts, error = si.misura("semgrep", str(entry))
+    assert error is None, error
+    roles = {a["ruolo"]: a["path"] for a in artifacts}
+    assert roles["interprete"] == os.path.realpath(str(interpreter))   # from the trailing shebang, not the body
+    assert roles["motore"] == os.path.realpath(str(core))              # semgrep-core.exe
+    pinna(repo, {"semgrep": [{"path": str(entry), "sha256": sha}]})
+    assert si.identifica("semgrep", str(repo)).identificato
+
+
+def test_semgrep_windows_launcher_venv(tmp_path):
+    """Windows venv: Scripts/python.exe and Scripts/semgrep.exe, package in Lib/site-packages."""
+    venv = tmp_path / "venv"
+    (venv / "Scripts").mkdir(parents=True)
+    interpreter = venv / "Scripts" / "python.exe"
+    interpreter.write_bytes(b"MZ interpreter")
+    interpreter.chmod(0o755)
+    dist = venv / "Lib" / "site-packages" / "semgrep-1.186.0.dist-info"
+    dist.mkdir(parents=True)
+    (dist / "RECORD").write_text("x\n", encoding="utf-8")
+    core = venv / "Lib" / "site-packages" / "semgrep" / "bin" / "semgrep-core.exe"
+    core.parent.mkdir(parents=True)
+    core.write_bytes(b"MZ engine")
+    entry = venv / "Scripts" / "semgrep.exe"
+    _windows_launcher(entry, interpreter)
+    _, sha, artifacts, error = si.misura("semgrep", str(entry))
+    assert error is None, error
+    assert [a["ruolo"] for a in artifacts] == ["entrypoint", "interprete", "motore", "record"]
+
+
+def test_semgrep_launcher_with_empty_interpreter_not_identifiable(tmp_path):
+    """App execution alias (Microsoft Store Python): an empty file, not the real interpreter."""
+    entry, interpreter, _ = _windows_user_semgrep(tmp_path)
+    interpreter.write_bytes(b"")
+    _, sha, artifacts, error = si.misura("semgrep", str(entry))
+    assert sha is None and artifacts == [] and "alias" in error
+
+
+def test_exe_without_trailing_zip_is_not_a_launcher(tmp_path):
+    entry = tmp_path / "semgrep.exe"
+    entry.write_bytes(b"MZ any executable #!/usr/bin/python3\n")
+    entry.chmod(0o755)
+    _, sha, _, error = si.misura("semgrep", str(entry))
+    assert sha is None and "shebang" in error

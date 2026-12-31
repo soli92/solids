@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Estrattore deterministico delle figure di un PDF: i binari delle immagini, mai il testo.
+"""Deterministic extractor of the figures of a PDF: the image binaries, never the text.
 
-Lanciato da `/sync-docs` PRIMA dell'agente `sync-docs`, che non ha Bash: lo script produce i file
-immagine, l'agente scrive testo e descrizioni. Stesso schema di `tools/sync/repo_enumerate.py`: la
-parte che ha bisogno di shell e' codice deterministico, l'agente che legge input non fidato no.
+Launched by `/sync-docs` BEFORE the `sync-docs` agent, which has no Bash: the script produces the image
+files, the agent writes text and descriptions. Same scheme as `tools/sync/repo_enumerate.py`: the
+part that needs a shell is deterministic code, the agent that reads untrusted input does not.
 
-Solo libreria standard. Il PDF e' input non fidato: lo script non esegue nulla, non segue link, non
-decompatta oltre `--max-bytes` per immagine (difesa dalle zip bomb), scrive solo in `--out`.
+Standard library only. The PDF is untrusted input: the script executes nothing, follows no links, does not
+decompress beyond `--max-bytes` per image (zip bomb defense), writes only in `--out`.
 
-Formati:
-  DCTDecode  (JPEG)       copiato com'e'                      -> .jpg
-  JPXDecode  (JPEG 2000)  copiato com'e'                      -> .jp2
-  FlateDecode             campioni ricostruiti come PNG       -> .png
-                          (DeviceGray/RGB/CMYK, ICCBased con /N, Indexed su RGB; 8 bit;
-                           predittori PNG 10-15 e TIFF 2 nelle DecodeParms)
-  altro                   saltato e dichiarato nel JSON (mai un file inventato)
+Formats:
+  DCTDecode  (JPEG)       copied as is                        -> .jpg
+  JPXDecode  (JPEG 2000)  copied as is                        -> .jp2
+  FlateDecode             samples rebuilt as PNG              -> .png
+                          (DeviceGray/RGB/CMYK, ICCBased with /N, Indexed over RGB; 8 bit;
+                           PNG predictors 10-15 and TIFF 2 in the DecodeParms)
+  other                   skipped and declared in the JSON (never an invented file)
 
-Pagina: ricavata dalle /Resources /XObject delle pagine (anche dentro object stream); se non si
-trova, `page: null` e lo si dichiara. Le immagini usate solo come maschera (SMask) non sono figure.
+Page: derived from the /Resources /XObject of the pages (also inside object streams); if it
+cannot be found, `page: null` and it is declared. Images used only as a mask (SMask) are not figures.
 
-Uso:
-    python3 tools/sync/pdf_figures.py <file.pdf> --out raw/images [--prefix <data>-<nome>] [--max-bytes N]
-Stampa un JSON su stdout. Exit code: 0 ok (anche con 0 figure), 2 PDF illeggibile o argomenti errati.
+Usage:
+    python3 tools/sync/pdf_figures.py <file.pdf> --out raw/images [--prefix <date>-<name>] [--max-bytes N]
+Prints a JSON on stdout. Exit code: 0 ok (even with 0 figures), 2 unreadable PDF or wrong arguments.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class PDFError(Exception):
 # ---------------------------------------------------------------- lettura degli oggetti
 
 def _dict_span(b: bytes, start: int) -> int:
-    """Indice subito dopo il `>>` che chiude il dizionario aperto a `start` (che punta a `<<`)."""
+    """Index right after the `>>` that closes the dictionary opened at `start` (which points to `<<`)."""
     depth, i, n = 0, start, len(b)
     while i < n - 1:
         if b[i:i + 2] == b'<<':
@@ -58,7 +58,7 @@ def _dict_span(b: bytes, start: int) -> int:
             if depth == 0:
                 return i
             continue
-        if b[i:i + 1] == b'(':  # stringa letterale: salta, con parentesi annidate ed escape
+        if b[i:i + 1] == b'(':  # literal string: skip, with nested parentheses and escapes
             d, i = 1, i + 1
             while i < n and d:
                 c = b[i:i + 1]
@@ -72,8 +72,8 @@ def _dict_span(b: bytes, start: int) -> int:
     raise PDFError('dizionario non chiuso')
 
 
-def _oggetti(b: bytes) -> dict[int, tuple[bytes, bytes | None]]:
-    """{numero: (dizionario, stream grezzo o None)} per gli oggetti in chiaro nel file."""
+def _objects(b: bytes) -> dict[int, tuple[bytes, bytes | None]]:
+    """{number: (dictionary, raw stream or None)} for the plain objects in the file."""
     out: dict[int, tuple[bytes, bytes | None]] = {}
     for m in OBJ_RE.finditer(b):
         num, i = int(m.group(1)), m.end()
@@ -82,12 +82,12 @@ def _oggetti(b: bytes) -> dict[int, tuple[bytes, bytes | None]]:
         if b[i:i + 2] != b'<<':
             continue
         try:
-            fine = _dict_span(b, i)
+            end_off = _dict_span(b, i)
         except PDFError:
             continue
-        d = b[i:fine]
+        d = b[i:end_off]
         stream = None
-        j = fine
+        j = end_off
         while j < len(b) and b[j:j + 1] in b' \r\n\t':
             j += 1
         if b[j:j + 6] == b'stream':
@@ -96,98 +96,98 @@ def _oggetti(b: bytes) -> dict[int, tuple[bytes, bytes | None]]:
                 j += 2
             elif b[j:j + 1] in b'\r\n':
                 j += 1
-            stream = (j, d)  # lunghezza risolta dopo, puo' essere un riferimento
+            stream = (j, d)  # length resolved later, it may be a reference
         out[num] = (d, stream)  # type: ignore[assignment]
     # risolve /Length (diretta o indiretta) e ritaglia gli stream
-    def intero(v: bytes) -> int | None:
+    def to_int(v: bytes) -> int | None:
         r = REF_RE.match(v.strip())
         if r:
-            v = _valore_grezzo(int(r.group(1)), b)
+            v = _raw_value(int(r.group(1)), b)
         mm = re.match(rb'\s*(\d+)', v)
         return int(mm.group(1)) if mm else None
-    risolti: dict[int, tuple[bytes, bytes | None]] = {}
+    resolved: dict[int, tuple[bytes, bytes | None]] = {}
     for num, (d, s) in out.items():
         if s is None:
-            risolti[num] = (d, None)
+            resolved[num] = (d, None)
             continue
-        inizio = s[0]
+        begin = s[0]
         m = re.search(rb'/Length\s+((?:\d+\s+\d+\s+R)|\d+)', d)
-        lung = intero(m.group(1)) if m else None
-        if lung is None or inizio + lung > len(b):  # fallback: fino a endstream
-            k = b.find(b'endstream', inizio)
-            lung = (k if k >= 0 else len(b)) - inizio
-        risolti[num] = (d, b[inizio:inizio + lung])
-    return risolti
+        length = to_int(m.group(1)) if m else None
+        if length is None or begin + length > len(b):  # fallback: fino a endstream
+            k = b.find(b'endstream', begin)
+            length = (k if k >= 0 else len(b)) - begin
+        resolved[num] = (d, b[begin:begin + length])
+    return resolved
 
 
-def _valore_grezzo(num: int, b: bytes) -> bytes:
-    """Valore di un oggetto non-dizionario (es. `12 0 obj 5267 endobj`), per /Length indiretti."""
+def _raw_value(num: int, b: bytes) -> bytes:
+    """Value of a non-dictionary object (e.g. `12 0 obj 5267 endobj`), for indirect /Length."""
     m = re.search(rb'(?<!\d)%d\s+0\s+obj\s+(.*?)\s*endobj' % num, b, re.S)
     return m.group(1) if m else b''
 
 
-def _inflate(data: bytes, limite: int) -> bytes:
+def _inflate(data: bytes, limit: int) -> bytes:
     d = zlib.decompressobj()
-    out = d.decompress(data, limite + 1)
-    if len(out) > limite or d.unconsumed_tail:
+    out = d.decompress(data, limit + 1)
+    if len(out) > limit or d.unconsumed_tail:
         raise PDFError('stream oltre il limite di decompressione')
     return out
 
 
-def _oggetti_da_objstm(oggetti: dict, limite: int) -> dict[int, bytes]:
+def _objects_from_objstm(objects: dict, limit: int) -> dict[int, bytes]:
     """Oggetti compressi negli object stream (PDF 1.5+): {numero: testo dell'oggetto}."""
-    extra: dict[int, bytes] = {}
-    for num, (d, s) in oggetti.items():
+    extra_objs: dict[int, bytes] = {}
+    for num, (d, s) in objects.items():
         if s is None or b'/ObjStm' not in d:
             continue
         try:
-            dati = _inflate(s, limite) if b'/FlateDecode' in d else s
+            data = _inflate(s, limit) if b'/FlateDecode' in d else s
         except (PDFError, zlib.error):
             continue
         n = int(re.search(rb'/N\s+(\d+)', d).group(1))
         first = int(re.search(rb'/First\s+(\d+)', d).group(1))
-        nums = list(map(int, dati[:first].split()))
-        coppie = list(zip(nums[0::2], nums[1::2]))[:n]
-        for k, (on, off) in enumerate(coppie):
-            fine = coppie[k + 1][1] if k + 1 < len(coppie) else len(dati) - first
-            extra[on] = dati[first + off:first + fine]
-    return extra
+        nums = list(map(int, data[:first].split()))
+        pairs = list(zip(nums[0::2], nums[1::2]))[:n]
+        for k, (on, off) in enumerate(pairs):
+            end_off = pairs[k + 1][1] if k + 1 < len(pairs) else len(data) - first
+            extra_objs[on] = data[first + off:first + end_off]
+    return extra_objs
 
 
 # ---------------------------------------------------------------- PNG
 
-def _png(larghezza: int, altezza: int, componenti: int, righe: bytes) -> bytes:
-    tipo = {1: 0, 3: 2, 4: 6}[componenti]  # gray, RGB, RGBA (CMYK gia' convertito)
-    def chunk(t: bytes, dati: bytes) -> bytes:
-        return struct.pack('>I', len(dati)) + t + dati + struct.pack('>I', zlib.crc32(t + dati) & 0xFFFFFFFF)
-    grezzo = b''.join(b'\x00' + righe[y * larghezza * componenti:(y + 1) * larghezza * componenti]
-                      for y in range(altezza))
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', larghezza, altezza, 8, tipo, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(grezzo, 9)) + chunk(b'IEND', b''))
+def _png(width_px: int, height_px: int, components: int, rows: bytes) -> bytes:
+    kind = {1: 0, 3: 2, 4: 6}[components]  # gray, RGB, RGBA (CMYK already converted)
+    def chunk(t: bytes, data: bytes) -> bytes:
+        return struct.pack('>I', len(data)) + t + data + struct.pack('>I', zlib.crc32(t + data) & 0xFFFFFFFF)
+    raw = b''.join(b'\x00' + rows[y * width_px * components:(y + 1) * width_px * components]
+                      for y in range(height_px))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width_px, height_px, 8, kind, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
-def _togli_predittore(dati: bytes, larghezza: int, comp: int, pred: int) -> bytes:
-    riga = larghezza * comp
+def _remove_predictor(data: bytes, width_px: int, comp: int, pred: int) -> bytes:
+    row_len = width_px * comp
     if pred == 2:  # TIFF
-        out = bytearray(dati)
-        for y in range(len(out) // riga):
-            for x in range(comp, riga):
-                out[y * riga + x] = (out[y * riga + x] + out[y * riga + x - comp]) & 0xFF
+        out = bytearray(data)
+        for y in range(len(out) // row_len):
+            for x in range(comp, row_len):
+                out[y * row_len + x] = (out[y * row_len + x] + out[y * row_len + x - comp]) & 0xFF
         return bytes(out)
-    out, prec = bytearray(), bytearray(riga)
-    for y in range(len(dati) // (riga + 1)):
-        filtro = dati[y * (riga + 1)]
-        r = bytearray(dati[y * (riga + 1) + 1:(y + 1) * (riga + 1)])
-        for x in range(riga):
+    out, prec = bytearray(), bytearray(row_len)
+    for y in range(len(data) // (row_len + 1)):
+        filter_name = data[y * (row_len + 1)]
+        r = bytearray(data[y * (row_len + 1) + 1:(y + 1) * (row_len + 1)])
+        for x in range(row_len):
             a = r[x - comp] if x >= comp else 0
             b_, c = prec[x], (prec[x - comp] if x >= comp else 0)
-            if filtro == 1:
+            if filter_name == 1:
                 r[x] = (r[x] + a) & 0xFF
-            elif filtro == 2:
+            elif filter_name == 2:
                 r[x] = (r[x] + b_) & 0xFF
-            elif filtro == 3:
+            elif filter_name == 3:
                 r[x] = (r[x] + (a + b_) // 2) & 0xFF
-            elif filtro == 4:
+            elif filter_name == 4:
                 p = a + b_ - c
                 pa, pb, pc = abs(p - a), abs(p - b_), abs(p - c)
                 r[x] = (r[x] + (a if pa <= pb and pa <= pc else b_ if pb <= pc else c)) & 0xFF
@@ -198,123 +198,123 @@ def _togli_predittore(dati: bytes, larghezza: int, comp: int, pred: int) -> byte
 
 # ---------------------------------------------------------------- estrazione
 
-def _nome(d: bytes, chiave: bytes) -> bytes | None:
-    m = re.search(rb'/' + chiave + rb'\s*(\[[^\]]*\]|/\w+|\d+\s+\d+\s+R)', d)
+def _name_entry(d: bytes, key: bytes) -> bytes | None:
+    m = re.search(rb'/' + key + rb'\s*(\[[^\]]*\]|/\w+|\d+\s+\d+\s+R)', d)
     return m.group(1) if m else None
 
 
-def _componenti(cs: bytes | None, testi: dict[int, bytes]) -> tuple[int | None, str]:
+def _components(cs: bytes | None, texts: dict[int, bytes]) -> tuple[int | None, str]:
     if cs is None:
         return None, 'assente'
     r = REF_RE.fullmatch(cs.strip())
     if r:
-        cs = testi.get(int(r.group(1)), b'').strip()
+        cs = texts.get(int(r.group(1)), b'').strip()
     if cs.startswith(b'['):
         if b'/ICCBased' in cs:
             ref = REF_RE.search(cs)
-            n = re.search(rb'/N\s+(\d+)', testi.get(int(ref.group(1)), b'')) if ref else None
+            n = re.search(rb'/N\s+(\d+)', texts.get(int(ref.group(1)), b'')) if ref else None
             return (int(n.group(1)) if n else None), 'ICCBased'
         if b'/Indexed' in cs:
             return -1, 'Indexed'
         cs = cs.strip(b'[]').split()[0]
-    nome = cs.decode('latin-1').lstrip('/')
-    return {'DeviceGray': 1, 'DeviceRGB': 3, 'DeviceCMYK': 4, 'CalGray': 1, 'CalRGB': 3}.get(nome), nome
+    name = cs.decode('latin-1').lstrip('/')
+    return {'DeviceGray': 1, 'DeviceRGB': 3, 'DeviceCMYK': 4, 'CalGray': 1, 'CalRGB': 3}.get(name), name
 
 
-def _pagine_per_oggetto(testi: dict[int, bytes]) -> dict[int, int]:
+def _pages_by_object(texts: dict[int, bytes]) -> dict[int, int]:
     """{numero dell'XObject immagine: pagina 1-based}, seguendo /Pages -> /Kids -> /Resources."""
-    radice = next((n for n, t in testi.items() if re.search(rb'/Type\s*/Catalog', t)), None)
-    if radice is None:
+    root_obj = next((n for n, t in texts.items() if re.search(rb'/Type\s*/Catalog', t)), None)
+    if root_obj is None:
         return {}
-    m = re.search(rb'/Pages\s+(\d+)\s+\d+\s+R', testi[radice])
-    ordine: list[int] = []
+    m = re.search(rb'/Pages\s+(\d+)\s+\d+\s+R', texts[root_obj])
+    order: list[int] = []
 
-    def visita(n: int, prof: int = 0) -> None:
-        t = testi.get(n, b'')
-        if prof > 50:
+    def visit(n: int, depth: int = 0) -> None:
+        t = texts.get(n, b'')
+        if depth > 50:
             return
         if re.search(rb'/Type\s*/Page\b', t):
-            ordine.append(n)
+            order.append(n)
             return
         kids = re.search(rb'/Kids\s*\[([^\]]*)\]', t)
         for r in REF_RE.finditer(kids.group(1) if kids else b''):
-            visita(int(r.group(1)), prof + 1)
+            visit(int(r.group(1)), depth + 1)
     if m:
-        visita(int(m.group(1)))
-    mappa: dict[int, int] = {}
-    for idx, pn in enumerate(ordine, 1):
-        t = testi.get(pn, b'')
+        visit(int(m.group(1)))
+    page_map: dict[int, int] = {}
+    for idx, pn in enumerate(order, 1):
+        t = texts.get(pn, b'')
         res = re.search(rb'/Resources\s+(\d+)\s+\d+\s+R', t)
-        res_t = testi.get(int(res.group(1)), b'') if res else t
+        res_t = texts.get(int(res.group(1)), b'') if res else t
         xo = re.search(rb'/XObject\s*(<<.*?>>|\d+\s+\d+\s+R)', res_t, re.S)
         if not xo:
             continue
-        corpo = xo.group(1)
-        rr = REF_RE.fullmatch(corpo.strip())
+        body = xo.group(1)
+        rr = REF_RE.fullmatch(body.strip())
         if rr:
-            corpo = testi.get(int(rr.group(1)), b'')
-        for r in REF_RE.finditer(corpo):
-            mappa.setdefault(int(r.group(1)), idx)
-    return mappa
+            body = texts.get(int(rr.group(1)), b'')
+        for r in REF_RE.finditer(body):
+            page_map.setdefault(int(r.group(1)), idx)
+    return page_map
 
 
-def estrai(pdf: pathlib.Path, out: pathlib.Path, prefisso: str, limite: int = MAX_BYTES) -> dict:
+def extract(pdf: pathlib.Path, out: pathlib.Path, prefix: str, limit: int = MAX_BYTES) -> dict:
     b = pdf.read_bytes()
     if not b.startswith(b'%PDF-'):
         raise PDFError('non e\' un PDF (intestazione %PDF- assente)')
-    oggetti = _oggetti(b)
-    testi = {n: d for n, (d, _) in oggetti.items()}
-    testi.update(_oggetti_da_objstm(oggetti, limite))
-    pagine = _pagine_per_oggetto(testi)
-    maschere = {int(r.group(1)) for d in testi.values() for r in re.finditer(rb'/SMask\s+(\d+)\s+\d+\s+R', d)}
+    objects = _objects(b)
+    texts = {n: d for n, (d, _) in objects.items()}
+    texts.update(_objects_from_objstm(objects, limit))
+    pages = _pages_by_object(texts)
+    masks = {int(r.group(1)) for d in texts.values() for r in re.finditer(rb'/SMask\s+(\d+)\s+\d+\s+R', d)}
 
     figure, saltate = [], []
-    immagini = sorted(n for n, (d, s) in oggetti.items()
-                      if s is not None and re.search(rb'/Subtype\s*/Image', d) and n not in maschere)
+    images = sorted(n for n, (d, s) in objects.items()
+                      if s is not None and re.search(rb'/Subtype\s*/Image', d) and n not in masks)
     out.mkdir(parents=True, exist_ok=True)
-    for k, num in enumerate(immagini, 1):
-        d, s = oggetti[num]
+    for k, num in enumerate(images, 1):
+        d, s = objects[num]
         w = int(re.search(rb'/Width\s+(\d+)', d).group(1))
         h = int(re.search(rb'/Height\s+(\d+)', d).group(1))
-        filtri = re.findall(rb'/(DCTDecode|JPXDecode|FlateDecode|LZWDecode|CCITTFaxDecode|JBIG2Decode|RunLengthDecode|ASCII85Decode|ASCIIHexDecode)', d)
-        filtro = filtri[-1].decode() if filtri else 'nessuno'
-        voce = {'n': k, 'oggetto': num, 'page': pagine.get(num), 'width': w, 'height': h, 'filtro': filtro}
-        nome = f'{prefisso}-fig-{k:02d}'
+        filters = re.findall(rb'/(DCTDecode|JPXDecode|FlateDecode|LZWDecode|CCITTFaxDecode|JBIG2Decode|RunLengthDecode|ASCII85Decode|ASCIIHexDecode)', d)
+        filter_name = filters[-1].decode() if filters else 'nessuno'
+        entry = {'n': k, 'oggetto': num, 'page': pages.get(num), 'width': w, 'height': h, 'filtro': filter_name}
+        name = f'{prefix}-fig-{k:02d}'
         try:
-            if filtri and filtri[-1] in (b'DCTDecode', b'JPXDecode') and len(filtri) == 1:
-                est = '.jpg' if filtro == 'DCTDecode' else '.jp2'
-                (out / (nome + est)).write_bytes(s)
-                voce['file'] = str(out / (nome + est))
-            elif filtri == [b'FlateDecode'] or not filtri:
+            if filters and filters[-1] in (b'DCTDecode', b'JPXDecode') and len(filters) == 1:
+                ext = '.jpg' if filter_name == 'DCTDecode' else '.jp2'
+                (out / (name + ext)).write_bytes(s)
+                entry['file'] = str(out / (name + ext))
+            elif filters == [b'FlateDecode'] or not filters:
                 bpc = int((re.search(rb'/BitsPerComponent\s+(\d+)', d) or re.match(rb'(8)', b'8')).group(1))
-                comp, cs = _componenti(_nome(d, b'ColorSpace'), testi)
+                comp, cs = _components(_name_entry(d, b'ColorSpace'), texts)
                 if bpc != 8 or comp in (None, -1):
                     raise PDFError(f'formato non gestito: {bpc} bit, spazio colore {cs}')
-                dati = _inflate(s, limite) if filtri else s
+                data = _inflate(s, limit) if filters else s
                 pm = re.search(rb'/Predictor\s+(\d+)', d)
                 if pm and int(pm.group(1)) > 1:
-                    dati = _togli_predittore(dati, w, comp, int(pm.group(1)))
-                attesi = w * h * comp
-                if len(dati) < attesi:
-                    raise PDFError(f'campioni insufficienti: {len(dati)} invece di {attesi}')
-                dati = dati[:attesi]
+                    data = _remove_predictor(data, w, comp, int(pm.group(1)))
+                expected = w * h * comp
+                if len(data) < expected:
+                    raise PDFError(f'campioni insufficienti: {len(data)} invece di {expected}')
+                data = data[:expected]
                 if comp == 4 and cs in ('DeviceCMYK', 'ICCBased'):  # CMYK -> RGB ingenuo, dichiarato
                     rgb = bytearray()
-                    for i in range(0, len(dati), 4):
-                        c, m_, y, kk = dati[i:i + 4]
+                    for i in range(0, len(data), 4):
+                        c, m_, y, kk = data[i:i + 4]
                         rgb += bytes((255 - min(255, c + kk), 255 - min(255, m_ + kk), 255 - min(255, y + kk)))
-                    dati, comp = bytes(rgb), 3
-                    voce['nota'] = 'CMYK convertito in RGB senza profilo colore'
-                (out / (nome + '.png')).write_bytes(_png(w, h, comp, dati))
-                voce['file'] = str(out / (nome + '.png'))
+                    data, comp = bytes(rgb), 3
+                    entry['nota'] = 'CMYK convertito in RGB senza profilo colore'
+                (out / (name + '.png')).write_bytes(_png(w, h, comp, data))
+                entry['file'] = str(out / (name + '.png'))
             else:
-                raise PDFError(f'filtro non gestito: {"+".join(f.decode() for f in filtri)}')
-            figure.append(voce)
+                raise PDFError(f'filtro non gestito: {"+".join(f.decode() for f in filters)}')
+            figure.append(entry)
         except (PDFError, zlib.error, ValueError, AttributeError) as e:
-            voce['saltata'] = str(e)
-            saltate.append(voce)
+            entry['saltata'] = str(e)
+            saltate.append(entry)
     return {'pdf': str(pdf), 'figure': figure, 'saltate': saltate,
-            'pagine_note': bool(pagine), 'limite_bytes': limite}
+            'pagine_note': bool(pages), 'limite_bytes': limit}
 
 
 def main(argv=None) -> int:
@@ -325,11 +325,11 @@ def main(argv=None) -> int:
     ap.add_argument('--max-bytes', type=int, default=MAX_BYTES)
     a = ap.parse_args(argv)
     try:
-        esito = estrai(a.pdf, a.out, a.prefix or a.pdf.stem, a.max_bytes)
+        outcome = extract(a.pdf, a.out, a.prefix or a.pdf.stem, a.max_bytes)
     except (OSError, PDFError) as e:
         print(json.dumps({'pdf': str(a.pdf), 'errore': str(e)}, ensure_ascii=False))
         return 2
-    print(json.dumps(esito, ensure_ascii=False, indent=2))
+    print(json.dumps(outcome, ensure_ascii=False, indent=2))
     return 0
 
 

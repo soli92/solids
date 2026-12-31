@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { humanAge } from "@/lib/age";
 
 /**
  * «Fonte: ... · Età: N s» under a datum: no datum is shown without its source and its age. An unknown age
@@ -17,7 +18,7 @@ export function SourceLine({
 }) {
   return (
     <p className={cn("sd-type-body-small wrap-anywhere text-on-surface-variant", className)}>
-      Fonte: {source ?? "non dichiarata"} · Età: {ageS === null ? "non osservabile" : `${ageS} s`}
+      Fonte: {source ?? "non dichiarata"} · Età: {ageS === null ? "non osservabile" : humanAge(ageS)}
       {note ? ` · ${note}` : ""}
     </p>
   );

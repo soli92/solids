@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// migration-verify.mjs — Esecuzione completa: assi A (entrambi), B (se c'e' una libreria),
-// C (target), D, verdetto. E' il motore di `/migration-verify`.
+// migration-verify.mjs — Complete run: axes A (both), B (if there is a library),
+// C (target), D, verdict. It is the engine of `/migration-verify`.
 //
 //   node tools/migration/migration-verify.mjs <oracle_repo> <target_repo>
-//        [--plugin js-ts|svelte|a,b] [--join-by path|name] [--fork <commit-ish> | --since <data>]
+//        [--plugin js-ts|svelte|a,b] [--join-by path|name] [--fork <commit-ish> | --since <date>]
 //        [--library <pkg>] [--entry full|dir:<d>|plugin:<kind>] [--src <d1,d2>] [--ignore <regex>]
-//        [--debt <file.md>] [--parity <esiti.json>] [--threshold 0.95]
+//        [--debt <file.md>] [--parity <results.json>] [--threshold 0.95]
 //        [--slug-a <s>] [--slug-b <s>] [--artifacts-home <dir>] [--factory-root <dir>] [--json]
 //
-// I due repo sono letti in sola lettura e sono destinazioni VIETATE della guard; gli
+// The two repos are read read-only and are FORBIDDEN destinations of the guard; the
+// artifacts go to <artifacts_home>/<slug>/. Exit: 0 consolidated · 1 conditional ·
+// 3 reject (human gate) · 2 input error.
 // artefatti vanno in <artifacts_home>/<slug>/. Exit: 0 consolidated · 1 conditional ·
 // 3 reject (gate umano) · 2 errore d'ingresso.
 
@@ -31,7 +33,7 @@ function checked(art) {
   return art;
 }
 
-/** Slug distinti anche quando i due repo hanno lo stesso basename (due worktree). */
+/** Distinct slugs even when the two repos have the same basename (two worktrees). */
 export function pickSlugs(oracleRepo, targetRepo, slugA, slugB) {
   let a = slugA ?? path.basename(path.resolve(oracleRepo));
   let b = slugB ?? path.basename(path.resolve(targetRepo));

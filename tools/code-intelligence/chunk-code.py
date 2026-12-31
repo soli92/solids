@@ -4,7 +4,7 @@
 Usage:
     python3 chunk-code.py <repo_path> <slug> [--output=chunks.jsonl] [--incremental]
 
-Output: JSONL (un chunk per riga) con schema:
+Output: JSONL (one chunk per line) with schema:
     {id, file, symbol, type, language, start_line, end_line, code, docstring}
 """
 import sys
@@ -67,7 +67,7 @@ CHUNK_MAX_LINES = 150
 
 
 def load_grammar(module_path: str):
-    """Carica grammar tree-sitter. Ritorna None se non disponibile (R.CI2)."""
+    """Load the tree-sitter grammar. Return None if not available (R.CI2)."""
     try:
         parts = module_path.split(".")
         if len(parts) == 1:
@@ -82,7 +82,7 @@ def load_grammar(module_path: str):
 
 
 def extract_symbol_name(node, source_bytes: bytes) -> str:
-    """Estrae il nome del simbolo dal nodo AST."""
+    """Extract the symbol name from the AST node."""
     for child in node.children:
         if child.type in ("identifier", "type_identifier", "property_identifier",
                           "field_identifier", "name"):
@@ -120,7 +120,7 @@ def extract_docstring(node, source_bytes: bytes, lines: list) -> str:
 
 def chunk_node(node, source_bytes: bytes, lines: list, file_rel: str,
                slug: str, language: str, chunk_max: int) -> list:
-    """Converte un nodo AST in uno o più chunk JSON."""
+    """Convert an AST node into one or more JSON chunks."""
     start = node.start_point[0]
     end = node.end_point[0]
     symbol = extract_symbol_name(node, source_bytes)
@@ -166,7 +166,7 @@ def file_hash(path: Path) -> str:
 
 
 def walk_nodes(root, visit):
-    """Visita l'albero in preordine con uno stack esplicito (nessun limite di profondita')."""
+    """Visit the tree in preorder with an explicit stack (no depth limit)."""
     stack = [root]
     while stack:
         node = stack.pop()
@@ -198,7 +198,7 @@ def main():
         with open(state_file, encoding="utf-8") as f:
             state = json.load(f).get("files", {})
 
-    # Pre-carica grammar (R.CI2: skip se non disponibile)
+    # Preload the grammar (R.CI2: skip if not available)
     grammars = {}
     for ext, (lang_name, mod_path, _) in LANG_MAP.items():
         if lang_name not in grammars:
@@ -256,7 +256,7 @@ def main():
                     total_chunks += 1
 
             walk_nodes(tree.root_node, visit)
-            # Stato scritto solo a parsing riuscito: un file fallito viene riprovato
+            # State written only on successful parsing: a failed file is retried
             new_state[rel] = fhash
         except Exception as e:
             print(f"[L2-WARN] parse error {rel}: {e}", file=sys.stderr)

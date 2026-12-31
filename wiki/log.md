@@ -349,3 +349,6 @@ context: Componente Chat (chat bot e console agentica), wiki approved, release 4
 - **pagine wiki aggiornate**: `sessions/index.md` (voce della sessione 2026-12-11), `index.md` (riga sezione Sessioni)
 - **gap**: nessuna variazione (GAP-027 gia' registrato in `gaps.md`; non riscritto)
 - **note**: decisioni e gap non duplicati, solo rimandi a `concepts/chat-component.md` (approved, non modificata), `sources/componente-chat.md`, `gaps.md`. Gli insight (flex-col/textarea, classi `sd-type-*`, `Children.count`, orchestrator senza Bash, `/wiki-correct` su approved, cache `npm view`, playwright) non hanno una pagina adatta in wiki: annotati solo in `sessions/index.md`. Contenuti dichiarati dalla fonte, non verificati. Nessuna modifica fuori da `wiki/`.
+
+## [2026-12-31] upgrade | factory 2.51 → 2.52
+`tools/factory-upgrade-apply.py` del master (tag `v2.52.0`). Nessuna capability nuova accesa.

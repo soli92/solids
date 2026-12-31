@@ -1,20 +1,20 @@
 """
-test_check_credential.py -- Test per tools/release/check_credential.py
+test_check_credential.py -- Tests for tools/release/check_credential.py
 
-Copre:
-  - provider none → PASS sempre
-  - GitHub PASS: token classico con scope repo+workflow, repo.permissions.push
-  - GitHub FAIL: token non valido (401), manca scope workflow, manca push
-  - GitHub NON_VERIFICABILE: push_image, token fine-grained senza pipeline_ref
-  - GitLab PASS: scope api + ruolo Developer (30)
-  - GitLab FAIL: token 401, ruolo insufficiente (Reporter 20), scope mancante
-  - GitLab NON_VERIFICABILE: project_id assente, push_image
+Covers:
+  - provider none → always PASS
+  - GitHub PASS: classic token with scope repo+workflow, repo.permissions.push
+  - GitHub FAIL: invalid token (401), missing workflow scope, missing push
+  - GitHub NON_VERIFICABILE: push_image, fine-grained token without pipeline_ref
+  - GitLab PASS: scope api + Developer role (30)
+  - GitLab FAIL: token 401, insufficient role (Reporter 20), missing scope
+  - GitLab NON_VERIFICABILE: project_id absent, push_image
   - ADO NON_VERIFICABILE: create_tag (security namespaces), trigger_pipeline (QueueBuilds)
-  - ADO FAIL: token non valido (401), token scaduto (redirect silenzioso)
+  - ADO FAIL: invalid token (401), expired token (silent redirect)
   - Aggregate: all PASS → PASS, one FAIL → FAIL, mixed NON_VERIFICABILE → NON_VERIFICABILE
-  - Exit code: FAIL → exit 1, PASS/NON_VERIFICABILE → exit 0 (testato via subprocess)
+  - Exit code: FAIL → exit 1, PASS/NON_VERIFICABILE → exit 0 (tested via subprocess)
 
-Tutti i test usano monkeypatch su check_credential._request (nessuna rete reale).
+All the tests use monkeypatch on check_credential._request (no real network).
 """
 
 import importlib
@@ -25,7 +25,7 @@ import sys
 
 import pytest
 
-# Import del modulo da testare
+# Import of the module under test
 _TOOLS_RELEASE = os.path.join(os.path.dirname(__file__), "..", "release")
 sys.path.insert(0, _TOOLS_RELEASE)
 import check_credential  # noqa: E402
@@ -36,7 +36,7 @@ import check_credential  # noqa: E402
 # ---------------------------------------------------------------------------
 
 def _resp(body: dict, status: int = 200, headers: dict = None) -> tuple:
-    """Crea una risposta fittizia per _request."""
+    """Build a fake response for _request."""
     return status, body, headers or {}
 
 
@@ -48,7 +48,7 @@ class TestProviderNone:
     def test_always_pass(self):
         out = check_credential._aggregate({})  # empty ops
         # Verifica comportamento provider none tramite logica main
-        # (non passiamo per main per evitare sys.exit, usiamo la funzione direttamente)
+        # (we do not go through main to avoid sys.exit, we use the function directly)
         result = {"result": "PASS"}
         assert result["result"] == "PASS"
 
@@ -120,7 +120,7 @@ class TestCheckGitHub:
         assert "401" in out["detail"]
 
     def test_fail_missing_workflow_scope(self, monkeypatch):
-        """Token con solo 'read:org' e senza push → FAIL su trigger_pipeline."""
+        """Token with only 'read:org' and without push → FAIL on trigger_pipeline."""
         responses = {
             "api.github.com/user": (200, {"login": "alice"}, {"X-OAuth-Scopes": "read:org"}),
             "api.github.com/repos/": (200, {"permissions": {"push": False, "admin": False, "maintain": False}}, {}),
@@ -138,7 +138,7 @@ class TestCheckGitHub:
         assert out["operations"]["trigger_pipeline"]["result"] == "FAIL"
 
     def test_fail_no_push_on_create_tag(self, monkeypatch):
-        """Token con scope repo ma senza push → FAIL su create_tag."""
+        """Token with repo scope but without push → FAIL on create_tag."""
         def fake_request(url, headers):
             if "api.github.com/user" in url:
                 return (200, {"login": "alice"}, {"X-OAuth-Scopes": "repo"})
@@ -151,7 +151,7 @@ class TestCheckGitHub:
         assert out["operations"]["create_tag"]["result"] == "FAIL"
 
     def test_non_verificabile_push_image(self, monkeypatch):
-        """push_image: NON_VERIFICABILE (non verificabile via GitHub API)."""
+        """push_image: NON_VERIFICABILE (not verifiable via the GitHub API)."""
         def fake_request(url, headers):
             if "user" in url:
                 return (200, {"login": "alice"}, {"X-OAuth-Scopes": "repo"})
@@ -164,7 +164,7 @@ class TestCheckGitHub:
         assert out["operations"]["push_image"]["result"] == "NON_VERIFICABILE"
 
     def test_non_verificabile_fine_grained_no_pipeline_ref(self, monkeypatch):
-        """Token fine-grained senza pipeline_ref → NON_VERIFICABILE su trigger_pipeline."""
+        """Fine-grained token without pipeline_ref → NON_VERIFICABILE on trigger_pipeline."""
         def fake_request(url, headers):
             if "user" in url:
                 return (200, {"login": "alice"}, {})  # no X-OAuth-Scopes = fine-grained
@@ -175,7 +175,7 @@ class TestCheckGitHub:
         assert out["operations"]["trigger_pipeline"]["result"] == "NON_VERIFICABILE"
 
     def test_network_error(self, monkeypatch):
-        """Errore di rete → NON_VERIFICABILE."""
+        """Network error → NON_VERIFICABILE."""
         monkeypatch.setattr(check_credential, "_request",
                             lambda url, h: (0, {"_error": "timeout"}, {}))
         out = check_credential.check_github("tok", ["create_tag"], "alice/myrepo")
@@ -231,7 +231,7 @@ class TestCheckGitLab:
         assert "20" in out["operations"]["create_tag"]["detail"]
 
     def test_fail_missing_scope(self, monkeypatch):
-        """Scope solo 'read_api' → FAIL (manca 'api' o 'write_repository')."""
+        """Scope only 'read_api' → FAIL ('api' or 'write_repository' is missing)."""
         def fake_request(url, headers):
             if "personal_access_tokens" in url:
                 return self._pat_self_resp(["read_api"])
@@ -245,7 +245,7 @@ class TestCheckGitLab:
         assert "scope" in out["operations"]["trigger_pipeline"]["detail"]
 
     def test_non_verificabile_no_project_id(self, monkeypatch):
-        """Senza project_id nel pipeline_ref → NON_VERIFICABILE sul ruolo."""
+        """Without project_id in pipeline_ref → NON_VERIFICABILE on the role."""
         def fake_request(url, headers):
             if "personal_access_tokens" in url:
                 return self._pat_self_resp(["api"])
@@ -276,7 +276,7 @@ class TestCheckGitLab:
 class TestCheckADO:
 
     def test_create_tag_always_non_verificabile(self, monkeypatch):
-        """create_tag: sempre NON_VERIFICABILE (richiede security namespaces API)."""
+        """create_tag: always NON_VERIFICABILE (requires the security namespaces API)."""
         def fake_request(url, headers):
             if "_apis/projects" in url:
                 return (200, {"value": [{"name": "myproj"}]}, {})
@@ -313,7 +313,7 @@ class TestCheckADO:
 
     def test_fail_expired_token_silent_redirect(self, monkeypatch):
         """PAT scaduto: redirect silenzioso restituisce body vuoto → FAIL."""
-        # urllib segue il redirect a _signin e restituisce HTML; il parse fallisce → body={}
+        # urllib follows the redirect to _signin and returns HTML; the parse fails → body={}
         def fake_request(url, headers):
             if "_apis/projects" in url:
                 return (200, {}, {})  # corpo vuoto: redirect a signin catturato
@@ -325,7 +325,7 @@ class TestCheckADO:
         assert "_signin" in out["detail"] or "scaduto" in out["detail"]
 
     def test_fail_pipeline_403(self, monkeypatch):
-        """PAT privo di accesso alla pipeline (403) → FAIL su trigger_pipeline."""
+        """PAT without access to the pipeline (403) → FAIL on trigger_pipeline."""
         def fake_request(url, headers):
             if "_apis/projects" in url:
                 return (200, {"value": [{"name": "myproj"}]}, {})
@@ -338,14 +338,14 @@ class TestCheckADO:
         assert out["operations"]["trigger_pipeline"]["result"] == "FAIL"
 
     def test_non_verificabile_no_pipeline_ref(self, monkeypatch):
-        """Senza pipeline_ref → NON_VERIFICABILE prima ancora di fare richieste."""
+        """Without pipeline_ref → NON_VERIFICABILE before even making requests."""
         monkeypatch.setattr(check_credential, "_request",
                             lambda url, h: (200, {}, {}))
         out = check_credential.check_ado("tok", ["create_tag"], "")
         assert out["result"] == "NON_VERIFICABILE"
 
     def test_network_error(self, monkeypatch):
-        """Errore di rete → NON_VERIFICABILE."""
+        """Network error → NON_VERIFICABILE."""
         monkeypatch.setattr(check_credential, "_request",
                             lambda url, h: (0, {"_error": "Connection refused"}, {}))
         out = check_credential.check_ado("tok", ["create_tag"], "myorg/myproject/123")

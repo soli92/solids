@@ -4,7 +4,7 @@ import { REASON_ID } from "@/features/channel-status";
 import { KeptDetails } from "@/features/kept-details";
 import { StateMark } from "@/features/state-mark";
 import { SourceLine } from "@/features/source-line";
-import { ageSeconds, panelAgeSeconds } from "@/lib/age";
+import { ageSeconds, panelAgeSeconds, channelStaleNote } from "@/lib/age";
 import { announce } from "@/lib/announce";
 import type { HeldPanel } from "@/lib/channel-types";
 import { keptId } from "@/lib/keys";
@@ -120,7 +120,7 @@ function GatePanel({ channel }: { channel: ChannelView }) {
   const age = receivedAtMs === undefined ? null : ageSeconds(0, receivedAtMs, channel.nowMs);
   const stale =
     reading.status === "stantio"
-      ? `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`
+      ? channelStaleNote(channel.status, channel.notConnectedForS)
       : null;
   const cost = readCostNotice(channel.snapshot?.panels ?? []);
   const atRest = !reading.question && reading.status !== "assente" && !sent;

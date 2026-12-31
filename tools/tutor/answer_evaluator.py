@@ -33,10 +33,10 @@ __all__ = ["evaluate_answer"]
 
 def _get_repo_root() -> Path:
     """
-    Risale dal CWD cercando .git/ o factory.config.yaml.
+    Climb from the CWD looking for .git/ or factory.config.yaml.
 
     Returns:
-        Path al root del repo, oppure CWD se non trovato.
+        Path to the repo root, or the CWD if not found.
     """
     current = Path.cwd().resolve()
     for candidate in [current, *current.parents]:
@@ -47,14 +47,14 @@ def _get_repo_root() -> Path:
 
 def _extract_code_snippet(text: str) -> str | None:
     """
-    Estrae il primo snippet di codice da text.
+    Extract the first code snippet from text.
 
-    Priorita':
-    1. Blocco delimitato da triple backtick (``` ... ```), con o senza language tag.
-    2. Linee consecutive che iniziano con 4+ spazi o tab (indentazione).
+    Priority:
+    1. Block delimited by triple backticks (``` ... ```), with or without a language tag.
+    2. Consecutive lines that start with 4+ spaces or a tab (indentation).
 
     Returns:
-        Il codice estratto come stringa, oppure None se non trovato.
+        The extracted code as a string, or None if not found.
     """
     # 1. Cerca blocchi ```...```
     pattern_fenced = re.compile(r"```(?:\w+)?\n?(.*?)```", re.DOTALL)
@@ -93,12 +93,12 @@ def _extract_code_snippet(text: str) -> str | None:
 
 def _eval_l1_code_exec(question: dict, student_answer: str) -> dict:
     """
-    Estrae lo snippet di codice dalla student_answer ed esegue via execute_snippet.
+    Extract the code snippet from student_answer and run it via execute_snippet.
 
     correct = (exit_code == 0)
     method  = "code_exec"
 
-    INVARIANTE V-2: usa esecuzione reale del codice, non pattern matching.
+    INVARIANT V-2: it uses real code execution, not pattern matching.
     """
     level = question.get("epistemic_level", 1)
     snippet = _extract_code_snippet(student_answer)
@@ -149,10 +149,10 @@ def _eval_l1_code_exec(question: dict, student_answer: str) -> dict:
 
 def _eval_l2_citation(question: dict, student_answer: str) -> dict:
     """
-    Verifica che student_answer contenga almeno un path wiki/ o tools/ che esiste nel repo.
+    Verify that student_answer contains at least one wiki/ or tools/ path that exists in the repo.
 
-    Cerca pattern `wiki/\\S+` o `tools/\\S+` nella risposta.
-    correct = True se almeno una fonte viene verificata come esistente (os.path.exists).
+    Search the pattern `wiki/\\S+` or `tools/\\S+` in the answer.
+    correct = True if at least one source is verified as existing (os.path.exists).
     method  = "citation_check"
     """
     level = question.get("epistemic_level", 2)
@@ -207,12 +207,12 @@ def _eval_l2_citation(question: dict, student_answer: str) -> dict:
 
 def _eval_l3_claim(question: dict, student_answer: str) -> dict:
     """
-    Non esiste valutatore automatico forte per affermazioni L3.
+    There is no strong automatic evaluator for L3 claims.
 
     correct = None, method = "L3_manual_check_required"
     feedback = "Affermazione L3: richiede revisione contestuale o umana."
 
-    INVARIANTE V-3: non invocare un secondo LLM come unico valutatore.
+    INVARIANT V-3: do not invoke a second LLM as the only evaluator.
     """
     level = question.get("epistemic_level", 3)
     return {
@@ -231,13 +231,13 @@ def _eval_l3_claim(question: dict, student_answer: str) -> dict:
 
 def evaluate_answer(question: dict, student_answer: str) -> dict:
     """
-    Verifica student_answer in base al livello epistemico della question.
+    Verify student_answer according to the epistemic level of the question.
 
     Args:
-        question:       dict prodotto da question_generator.generate_recall_question().
-                        Deve contenere la chiave "epistemic_level" (int 1|2|3).
-                        Se assente, fallback a L3.
-        student_answer: risposta testuale dello studente.
+        question:       dict produced by question_generator.generate_recall_question().
+                        It must contain the key "epistemic_level" (int 1|2|3).
+                        If absent, fall back to L3.
+        student_answer: textual answer of the student.
 
     Returns:
         {
@@ -248,9 +248,9 @@ def evaluate_answer(question: dict, student_answer: str) -> dict:
                                              # "L3_manual_check_required"
         }
 
-    INVARIANTE V-1: il Valutatore NON genera domande (no question logic).
-    INVARIANTE V-2: per L1, la verifica usa esecuzione reale del codice (non pattern matching).
-    INVARIANTE V-3: per L3, correct=None e method="L3_manual_check_required" — mai LLM-only.
+    INVARIANT V-1: the Evaluator does NOT generate questions (no question logic).
+    INVARIANT V-2: for L1, the verification uses real code execution (not pattern matching).
+    INVARIANT V-3: for L3, correct=None and method="L3_manual_check_required" — never LLM-only.
     """
     level: int = question.get("epistemic_level", 3)  # fallback L3 if absent
 

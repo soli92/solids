@@ -1,16 +1,16 @@
 """
-voice/core/session.py — Traccia il contesto di una singola sessione vocale.
+voice/core/session.py — Tracks the context of a single voice session.
 
-Ogni sessione nasce con un identificatore univoco breve (primi 8 char di uuid4)
-e registra l'istante di inizio e il numero di turni completati.
+Every session is born with a short unique identifier (first 8 chars of a uuid4)
+and records the start time and the number of completed turns.
 
-Uso tipico (dalla state machine):
+Typical use (from the state machine):
 
     from voice.core.session import new_session
 
     session = new_session()
     turn_id = session.new_turn()    # es. "a3f2b1c4-t1"
-    # passa turn_id o session.session_id al runtime.submit(...)
+    # pass turn_id or session.session_id to runtime.submit(...)
 """
 from __future__ import annotations
 
@@ -20,15 +20,15 @@ from datetime import datetime, timezone
 
 
 class VoiceSession:
-    """Contesto di una sessione vocale.
+    """Context of a voice session.
 
-    Attributi:
-        session_id:  Identificatore univoco breve (es. ``"a3f2b1c4"``).
-                     Derivato dai primi 8 caratteri di un uuid4. Passa a
-                     FactoryRuntime.submit() come session_id.
-        started_at:  Timestamp Unix (float) del momento di creazione.
-                     Compatibile con il campo DoD US-143 AC2 (``started_at: float``).
-        turn_count:  Numero di turni completati nella sessione (inizia a 0).
+    Attributes:
+        session_id:  Short unique identifier (e.g. ``"a3f2b1c4"``).
+                     Derived from the first 8 characters of a uuid4. Passed to
+                     FactoryRuntime.submit() as session_id.
+        started_at:  Unix timestamp (float) of the creation moment.
+                     Compatible with the DoD field of US-143 AC2 (``started_at: float``).
+        turn_count:  Number of turns completed in the session (starts at 0).
     """
 
     def __init__(self) -> None:
@@ -38,17 +38,17 @@ class VoiceSession:
 
     @property
     def started_at_dt(self) -> datetime:
-        """Timestamp di inizio come datetime UTC (conveniienza)."""
+        """Start timestamp as a UTC datetime (convenience)."""
         return datetime.fromtimestamp(self.started_at, tz=timezone.utc)
 
     def new_turn(self) -> str:
-        """Incrementa il contatore turni e restituisce l'ID del turno corrente.
+        """Increment the turn counter and return the ID of the current turn.
 
-        Formato: ``"{session_id}-t{turn_count}"`` — es. ``"a3f2b1c4-t1"``.
+        Format: ``"{session_id}-t{turn_count}"``, e.g. ``"a3f2b1c4-t1"``.
 
         Returns:
-            Stringa identificativa del turno (passata a runtime.submit() come
-            session_id se si vuole granularita' per-turno).
+            Identifier string of the turn (passed to runtime.submit() as
+            session_id if per-turn granularity is wanted).
         """
         self.turn_count += 1
         return f"{self.session_id}-t{self.turn_count}"
@@ -63,13 +63,13 @@ class VoiceSession:
 
 
 def new_session() -> VoiceSession:
-    """Crea e restituisce una nuova VoiceSession.
+    """Create and return a new VoiceSession.
 
-    Factory function (DoD US-143 AC2): equivalente a ``VoiceSession()``,
-    esportata come entry point nominato per chiarezza semantica.
+    Factory function (DoD US-143 AC2): equivalent to ``VoiceSession()``,
+    exported as a named entry point for semantic clarity.
 
     Returns:
-        VoiceSession con session_id univoco e turn_count=0.
+        VoiceSession with a unique session_id and turn_count=0.
     """
     return VoiceSession()
 
@@ -83,25 +83,25 @@ from dataclasses import dataclass, field  # noqa: E402
 
 @dataclass
 class SessionContext:
-    """Contesto identificativo di una sessione vocale.
-    Candidato owner: VoiceSessionManager (seam US-170 EP-046).
+    """Identifying context of a voice session.
+    Candidate owner: VoiceSessionManager (seam US-170 EP-046).
     """
     session_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     started_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class VoiceSessionManager:
-    """Candidato owner della qualità del contesto di sessione.
-    Interfaccia no-op: should_reset() ritorna sempre False.
-    Il timeout semantico è out-of-scope — vedi voice/docs/session-owner-gap.md.
+    """Candidate owner of the session context quality.
+    No-op interface: should_reset() always returns False.
+    The semantic timeout is out of scope; see voice/docs/session-owner-gap.md.
     """
     def __init__(self) -> None:
         self.context = SessionContext()
 
     def should_reset(self) -> bool:
-        """Hook per futura logica di reset sessione. Sempre False (no-op)."""
+        """Hook for future session-reset logic. Always False (no-op)."""
         return False
 
     def end(self) -> None:
-        """Stub — chiamato alla fine della sessione. Implementazione futura."""
+        """Stub called at the end of the session. Future implementation."""
         pass

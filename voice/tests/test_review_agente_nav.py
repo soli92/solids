@@ -6,7 +6,7 @@ import pytest
 from voice.review import agente_nav
 from voice.review.agente_nav import (ChiamataRealeDisattivata, Misura, estrai_json, modello_claude, prompt,
                                      scegli_con_claude, stima_token)
-from voice.review.scegli_azione import Scelta
+from voice.review.choose_action import Choice
 
 ELENCO = {
     "compartimento": "panoramica", "vista": {"larghezza": 1280, "altezza": 800},
@@ -51,7 +51,7 @@ def test_costo_in_token_registrato_per_frase():
     ("rispondi si", "az-1"), ("attiva un flusso", "az-2"), ("schermo intero", "az-3"), (LUNGA, "az-5"),
 ])
 def test_azione_giusta(frase, atteso):
-    assert scegli_con_claude(frase, ELENCO, fake_modello([])) == Scelta(atteso)
+    assert scegli_con_claude(frase, ELENCO, fake_modello([])) == Choice(atteso)
 
 
 def test_azione_inventata_respinta():
@@ -64,7 +64,7 @@ def test_chiamata_reale_disattivata_senza_variabile():
 
 
 def test_claude_non_disponibile(monkeypatch):
-    monkeypatch.setattr(agente_nav, "trova_claude", lambda: None)   # ne PATH ne estensione VS Code
+    monkeypatch.setattr(agente_nav, "find_claude", lambda: None)   # ne PATH ne estensione VS Code
     with pytest.raises(FileNotFoundError):
         modello_claude(env={agente_nav.VARIABILE_ATTIVAZIONE: "1"})({"frase": "x", "azioni": []})
 
@@ -75,7 +75,7 @@ def test_adattatore_con_eseguibile_finto(tmp_path):
     exe.chmod(0o755)
     mis = Misura()
     m = modello_claude(str(exe), misura=mis, env={agente_nav.VARIABILE_ATTIVAZIONE: "1"})
-    assert scegli_con_claude("schermo intero", ELENCO, m) == Scelta("az-3")
+    assert scegli_con_claude("schermo intero", ELENCO, m) == Choice("az-3")
     assert mis.chiamate == 1 and mis.token_in > 0 and len(mis.latenze_s) == 1
 
 
@@ -90,7 +90,7 @@ def test_busta_json_di_claude_costo_e_scelta(tmp_path):
     exe.chmod(0o755)
     mis = Misura()
     m = modello_claude(str(exe), misura=mis, env={"REVIEW_MODELLO_REALE": "1"})
-    assert scegli_con_claude("naviga sul grafo della wiki", ELENCO, m) == Scelta("az-5")
+    assert scegli_con_claude("naviga sul grafo della wiki", ELENCO, m) == Choice("az-5")
     assert mis.costo_usd == 0.25
 
 
@@ -117,5 +117,5 @@ def test_perche_non_disponibile(tmp_path, monkeypatch):
     exe.chmod(0o755)
     assert agente_nav.perche_non_disponibile(str(exe), env=on) is None
     assert agente_nav.perche_non_disponibile(str(exe), env={agente_nav.VARIABILE_ATTIVAZIONE: "1"}) is None
-    monkeypatch.setattr(agente_nav, "trova_claude", lambda: None)
+    monkeypatch.setattr(agente_nav, "find_claude", lambda: None)
     assert agente_nav.perche_non_disponibile(None, env=on) == "claude non trovato"

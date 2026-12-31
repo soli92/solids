@@ -29,4 +29,4 @@ __version__ = "0.1.0"
 # `collect()` of every collector without exceptions, no unavailable `Reading` for an
 # unexpected reason (only cost_alert, off by config), 184 data anomalies = the engine's own.
 # Repeatable: tests/visual/test_fumo_repo_reale.py.
-PATTERN_VERSION_EXPECTED = "2.51"
+PATTERN_VERSION_EXPECTED = "2.52"

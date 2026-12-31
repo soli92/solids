@@ -1,17 +1,17 @@
 """
-voice/core/side_channel.py — Lifecycle owner per i file di protocollo del canale vocale.
+voice/core/side_channel.py — Lifecycle owner of the voice channel protocol files.
 
-Centralizza:
-- Costanti path del side-channel (~/.local/share/soli-voice/)
-- SCHEMA_VERSION per evoluzione formato senza rottura
-- atomic_write_json: scrittura atomica POSIX (tmp+os.replace)
-- reset_state_file: helper per reset a stato IDLE
+Centralises:
+- Path constants of the side channel (~/.local/share/soli-voice/)
+- SCHEMA_VERSION for format evolution without breakage
+- atomic_write_json: atomic POSIX write (tmp+os.replace)
+- reset_state_file: helper to reset to the IDLE state
 
-Vincoli EP-041: solo stdlib (pathlib, os, json, typing).
-Il modulo e' importabile anche con voice_channel.enabled: false
-senza effetti collaterali (nessun import audio/STT/TTS/hardware).
+EP-041 constraints: stdlib only (pathlib, os, json, typing).
+The module can also be imported with voice_channel.enabled: false
+without side effects (no audio/STT/TTS/hardware imports).
 
-Prerequisito di TSK-364, TSK-365, TSK-370, TSK-371.
+Prerequisite of TSK-364, TSK-365, TSK-370, TSK-371.
 [^src: management/kanban/EP-046-voice-hardening/US-165-lifecycle-owner-side-channel/TSK-363.md]
 """
 
@@ -21,26 +21,26 @@ import json
 from typing import Any
 
 # ---------------------------------------------------------------------------
-# Costanti path — root unico per tutti i file di protocollo voice
+# Path constants: a single root for all the voice protocol files
 # ---------------------------------------------------------------------------
 
 SOLI_VOICE_DIR: Path = Path.home() / ".local" / "share" / "soli-voice"
-"""Directory radice del side-channel vocale. Creata on-demand da atomic_write_json."""
+"""Root directory of the voice side channel. Created on demand by atomic_write_json."""
 
 STATE_FILE: Path = SOLI_VOICE_DIR / "voice-state.json"
-"""Stato corrente della FSM vocale (es. {"state": "IDLE"})."""
+"""Current state of the voice FSM (e.g. {"state": "IDLE"})."""
 
 INBOX: Path = SOLI_VOICE_DIR / "voice-in.json"
-"""File-pipe in ingresso: comando scritto dal LLM verso il modulo voice."""
+"""Inbound file pipe: command written by the LLM toward the voice module."""
 
 READY: Path = SOLI_VOICE_DIR / "voice-ready"
-"""Sentinel file: presenza indica che il consumer voice e' pronto ad accettare input."""
+"""Sentinel file: its presence means the voice consumer is ready to accept input."""
 
 PID_FILE: Path = SOLI_VOICE_DIR / "voice.pid"
-"""PID del processo voice principale (singola istanza, EP-044 US-159)."""
+"""PID of the main voice process (single instance, EP-044 US-159)."""
 
 CONSUMER_ALIVE: Path = SOLI_VOICE_DIR / "voice-consumer.alive"
-"""Liveness marker del consumer; aggiornato periodicamente dal loop voice."""
+"""Liveness marker of the consumer; updated periodically by the voice loop."""
 
 # ---------------------------------------------------------------------------
 # Schema version
@@ -48,65 +48,65 @@ CONSUMER_ALIVE: Path = SOLI_VOICE_DIR / "voice-consumer.alive"
 
 SCHEMA_VERSION: str = "1"
 """
-Versione del formato dei file di protocollo voice-state.json e voice-in.json.
-Incrementare quando cambia la struttura in modo non retro-compatibile.
-Permite ai lettori di rilevare file scritti da versioni incompatibili.
+Format version of the voice-state.json and voice-in.json protocol files.
+Increment it when the structure changes in a non-backward-compatible way.
+It lets readers detect files written by incompatible versions.
 """
 
 # ---------------------------------------------------------------------------
-# I/O atomico
+# Atomic I/O
 # ---------------------------------------------------------------------------
 
 
 def atomic_write_json(path: Path, data: dict) -> None:
-    """Scrive *data* su *path* tramite pattern tmp+os.replace (atomico POSIX).
+    """Write *data* to *path* through the tmp+os.replace pattern (atomic on POSIX).
 
-    Il file temporaneo e' creato nella stessa directory di *path*
-    (path.with_suffix(path.suffix + ".tmp")), garantendo che tmp e target
-    risiedano sullo stesso filesystem. os.replace e' quindi atomico su POSIX:
-    nessun lettore vedra' mai un file parzialmente scritto.
+    The temporary file is created in the same directory as *path*
+    (path.with_suffix(path.suffix + ".tmp")), guaranteeing that tmp and target
+    live on the same filesystem. os.replace is therefore atomic on POSIX:
+    no reader will ever see a partially written file.
 
-    La directory parent viene creata automaticamente se assente.
+    The parent directory is created automatically if missing.
 
-    Parametri
-    ---------
+    Parameters
+    ----------
     path : Path
-        Percorso del file destinazione.
+        Path of the destination file.
     data : dict
-        Dati da serializzare in JSON (encoding UTF-8, indent=2).
+        Data to serialise as JSON (UTF-8 encoding, indent=2).
 
     Raises
     ------
     OSError
-        Propagato senza intercettazione silente se la scrittura o il replace
-        falliscono (es. permessi, filesystem read-only).
+        Propagated without silent interception if the write or the replace
+        fails (e.g. permissions, read-only filesystem).
     """
-    # Assicura che la directory esista prima di aprire il file tmp.
+    # Make sure the directory exists before opening the tmp file.
     path.parent.mkdir(parents=True, exist_ok=True)
 
     tmp: Path = path.with_suffix(path.suffix + ".tmp")
-    # Scrivi sul file temporaneo nella stessa directory del target.
+    # Write to the temporary file in the same directory as the target.
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    # Sostituisce atomicamente tmp -> path (POSIX: rename(2) e' atomico).
+    # Atomically replace tmp -> path (POSIX: rename(2) is atomic).
     os.replace(tmp, path)
 
 
 def reset_state_file() -> None:
-    """Scrive atomicamente {"state": "IDLE"} su STATE_FILE.
+    """Atomically write {"state": "IDLE"} to STATE_FILE.
 
-    Chiamata tipicamente all'avvio del modulo voice o dopo un errore
-    per garantire uno stato FSM noto e coerente.
+    Typically called at startup of the voice module or after an error
+    to guarantee a known, consistent FSM state.
 
     Raises
     ------
     OSError
-        Propagato se la scrittura su STATE_FILE fallisce.
+        Propagated if the write to STATE_FILE fails.
     """
     atomic_write_json(STATE_FILE, {"state": "IDLE"})
 
 
 # ---------------------------------------------------------------------------
-# Esportazioni pubbliche
+# Public exports
 # ---------------------------------------------------------------------------
 
 __all__ = [

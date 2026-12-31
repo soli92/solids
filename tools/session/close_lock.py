@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 """
-close_lock.py — mutex mkdir-lock di /session-close (Fase 0-ter, Passi A, B, D).
+close_lock.py — mkdir-lock mutex of /session-close (Phase 0-ter, Steps A, B, D).
 
-Sostituisce lo pseudocodice bash della foglia
-`.claude/skills/references/session-close-protocol/fase-0ter-detail.md`: stessa
-semantica, eseguita dal codice invece che dal modello.
+It replaces the bash pseudocode of the leaf
+`.claude/skills/references/session-close-protocol/fase-0ter-detail.md`: same
+semantics, run by code instead of by the model.
 
-Uso:
+Usage:
   python3 tools/session/close_lock.py acquire [--operator OP] [--session-label L] [--json]
   python3 tools/session/close_lock.py release [--json]
   python3 tools/session/close_lock.py status  [--json]
 
-Opzioni comuni: --root <factory_root> (default: CWD), --now <ISO8601> (test).
+Common options: --root <factory_root> (default: CWD), --now <ISO8601> (test).
 
-Semantica:
-  - LOCK_DIR = <root>/.session-close.lock, con lock.json {locked_at, operator,
-    session_label}. TTL = 10 minuti.
-  - acquire: se LOCK_DIR esiste e locked_at e' oltre il TTL, il lock e' orfano:
-    GC (messaggio su stderr) e prosegue. Se e' vivo: exit 1 (STOP-LOCK). La
-    primitiva atomica e' os.mkdir: se fallisce in race, exit 1 (STOP-LOCK).
-    Se lock.json manca o e' illeggibile, l'eta' si misura dall'mtime di LOCK_DIR.
-  - release: idempotente. Rilasciare un lock gia' rilasciato esce 0.
-  - status: sola lettura, esce 0 con lo stato nel JSON.
+Semantics:
+  - LOCK_DIR = <root>/.session-close.lock, with lock.json {locked_at, operator,
+    session_label}. TTL = 10 minutes.
+  - acquire: if LOCK_DIR exists and locked_at is beyond the TTL, the lock is orphaned:
+    GC (message on stderr) and go on. If it is alive: exit 1 (STOP-LOCK). The atomic
+    primitive is os.mkdir: if it fails in a race, exit 1 (STOP-LOCK).
+    If lock.json is missing or unreadable, the age is measured from the mtime of LOCK_DIR.
+  - release: idempotent. Releasing an already released lock exits 0.
+  - status: read-only, exits 0 with the state in the JSON.
 
-Exit: 0 riuscito; 1 lock vivo o race (STOP-LOCK); 2 errore di I/O o argomenti.
-Risultato su stdout (JSON con --json), diagnostica su stderr.
+Exit: 0 success; 1 live lock or race (STOP-LOCK); 2 I/O error or arguments.
+Result on stdout (JSON with --json), diagnostics on stderr.
 """
 from __future__ import annotations
 
@@ -76,8 +76,8 @@ def _emit(args, payload: dict, line: str) -> None:
 
 
 def _read_lock(lock_dir: Path) -> dict:
-    """Legge lock.json; ritorna {} se manca o non e' un JSON oggetto (nessun fail-open
-    silenzioso: il chiamante ripiega sull'mtime di LOCK_DIR, che resta una misura valida)."""
+    """Read lock.json; return {} if missing or not a JSON object (no silent
+    fail-open: the caller falls back to the mtime of LOCK_DIR, which remains a valid measure)."""
     try:
         data = json.loads((lock_dir / LOCK_FILE_NAME).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -86,7 +86,7 @@ def _read_lock(lock_dir: Path) -> dict:
 
 
 def _inspect(lock_dir: Path, now: datetime) -> dict:
-    """Stato del lock: exists, locked_at, age_minutes, orphan, e i campi di lock.json."""
+    """Lock state: exists, locked_at, age_minutes, orphan, and the lock.json fields."""
     if not lock_dir.is_dir():
         return {"exists": False}
     info = _read_lock(lock_dir)
@@ -142,7 +142,7 @@ def cmd_acquire(args, lock_dir: Path) -> int:
         (lock_dir / LOCK_FILE_NAME).write_text(json.dumps(lock, ensure_ascii=False) + "\n",
                                                encoding="utf-8")
     except OSError:
-        shutil.rmtree(lock_dir, ignore_errors=True)  # lock senza lock.json: non lasciarlo
+        shutil.rmtree(lock_dir, ignore_errors=True)  # lock without lock.json: do not leave it
         raise
     _emit(args, {"status": "acquired", "lock_dir": str(lock_dir), "lock": lock, "gc": gc},
           f"lock acquisito: {lock['session_label']}")
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("release")
     sub.add_parser("status")
 
-    # --json / --root / --now accettati anche dopo il sottocomando
+    # --json / --root / --now also accepted after the subcommand
     for sp in sub.choices.values():
         sp.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
         sp.add_argument("--root", default=argparse.SUPPRESS)

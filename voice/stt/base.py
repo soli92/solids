@@ -4,14 +4,14 @@ from abc import ABC, abstractmethod
 class BaseSTT(ABC):
     @abstractmethod
     async def transcribe(self, audio_bytes: bytes, sample_rate: int = 16000) -> str:
-        """Ritorna il testo trascritto.
+        """Return the transcribed text.
 
         Args:
-            audio_bytes: Audio grezzo in formato PCM int16 (little-endian).
-                         Se vuoto, restituisce stringa vuota senza chiamate esterne.
-            sample_rate: Frequenza di campionamento in Hz (default 16000).
+            audio_bytes: Raw audio in int16 PCM format (little-endian).
+                         If empty, returns an empty string without external calls.
+            sample_rate: Sampling rate in Hz (default 16000).
 
         Returns:
-            Testo trascritto come stringa. Stringa vuota se audio_bytes e' vuoto.
+            Transcribed text as a string. Empty string if audio_bytes is empty.
         """
         ...

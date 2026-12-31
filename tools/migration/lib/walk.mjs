@@ -1,6 +1,6 @@
-// walk.mjs — Camminata READ-ONLY dei sorgenti, chiave di join, hash del contenuto.
+// walk.mjs — READ-ONLY walk of the sources, join key, content hash.
 //
-// Usa solo fs.readdir/stat/readFile. Nessuna scrittura: le scritture passano da paths.mjs.
+// It only uses fs.readdir/stat/readFile. No writes: writes go through paths.mjs.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,7 @@ export function contentHash(absFile) {
   }
 }
 
-/** True se `p` esiste ed e' un file. */
+/** True if `p` exists and is a file. */
 export function isFile(p) {
   try {
     return fs.statSync(p).isFile();

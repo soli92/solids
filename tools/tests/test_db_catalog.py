@@ -1,10 +1,10 @@
 """
-Test di tools/db/db_catalog.py.
+Tests of tools/db/db_catalog.py.
 
-Nessun database reale e nessun git reale: `_connect` e' sostituita da una connessione finta che risponde per
-tipo di query (marcatore `/* db-catalog <tipo> */`), `_git` da un simulatore. La factory di prova (config,
-registro, .env, catalogo) vive in tmp_path. L'hash del fingerprint lo calcola il server: offline si provano il
-testo SQL, l'ordinamento e la DDL; il comportamento su un PostgreSQL vero resta da verificare sul campo.
+No real database and no real git: `_connect` is replaced by a fake connection that answers by
+query type (marker `/* db-catalog <type> */`), `_git` by a simulator. The test factory (config,
+registry, .env, catalog) lives in tmp_path. The fingerprint hash is computed by the server: offline the
+SQL text, the ordering and the DDL are tested; the behavior on a real PostgreSQL remains to be verified in the field.
 """
 
 from __future__ import annotations
@@ -256,7 +256,7 @@ def test_fingerprint_sql_uses_names_only_no_oid_no_sizes_no_data():
     for cls in cat.CLASSES:
         for name, expr in cls.fields:
             assert not re.fullmatch(r"\w+\.(oid|attnum|attrelid|relnamespace|seqrelid)", expr), (cls.kind, name)
-    for c in cat.CLASSES:                      # attnum solo come filtro/ordinamento interno, mai come valore
+    for c in cat.CLASSES:                      # attnum only as an internal filter/ordering, never as a value
         for n, expr in c.fields:
             cleaned = (expr.replace("a.attnum > 0", "").replace("order by a.attnum", "")
                        .replace("ra.attnum = dp.refobjsubid", ""))
@@ -268,7 +268,7 @@ def test_fingerprint_sql_excludes_dropped_columns_and_system_schemas():
     assert "not a.attisdropped" in sql
     assert "n.nspname !~ '^pg_'" in sql and "n.nspname <> 'information_schema'" in sql
     assert "!~~ all(%s::text[])" in sql
-    assert "not c.relispartition" in sql                 # le colonne delle partizioni seguono il padre
+    assert "not c.relispartition" in sql                 # the columns of the partitions follow the parent
 
 
 def test_fingerprint_sql_covers_every_semantic_object():
@@ -301,7 +301,7 @@ def test_fingerprint_sql_orders_every_aggregate_deterministically():
     assert len(calls) >= 5
     assert all(" order by " in c for c in calls)
     top = [c for c in calls if "l.line" in c][0]
-    assert 'l.kind collate "C", l.line collate "C"' in top           # indipendente da collation e ordine di creazione
+    assert 'l.kind collate "C", l.line collate "C"' in top           # independent of collation and creation order
     assert all('collate "C"' in c for c in calls if "conname" in c)
 
 
@@ -323,13 +323,13 @@ def test_extraction_sql_has_no_row_data_and_no_percent_besides_params():
         assert not re.search(r"\b(insert|copy|update|delete)\b", sql, re.I)
     assert "order by c.relname, a.attnum" in cat.extraction_sql(cat.CLASS_BY_KIND["column"])
     assert not any(c.order for c in cat.CLASSES if c.kind != "column")
-    assert "order by c.relname, a.attnum" not in cat.fingerprint_sql()    # l'ordine di colonna non entra nell'hash
+    assert "order by c.relname, a.attnum" not in cat.fingerprint_sql()    # the column order does not enter the hash
 
 
 def test_namespace_listing_dedups_and_excludes_namespace_packages_with_standard_pg_fallback():
     sql = cat.fingerprint_sql(True)
     assert "distinct on (n.nspname)" in sql
-    assert "to_jsonb(n) ->> 'nspparent'" in sql          # NULL (-> 0) su PostgreSQL standard: nessuna colonna non standard richiesta
+    assert "to_jsonb(n) ->> 'nspparent'" in sql          # NULL (-> 0) on standard PostgreSQL: no non-standard column required
     assert "nspparent')::bigint, 0) = 0" in sql
     assert "= 0 order by" not in cat.fingerprint_sql(False) and "nspparent')::bigint, 0) = 0" not in cat.fingerprint_sql(False)
     assert "distinct on (n.nspname)" in cat.extraction_sql(cat.CLASSES[0], False)
@@ -350,7 +350,7 @@ def test_default_system_schemas_are_standard_postgresql_and_extendable(factory, 
         db.extra_fp.append((sysname, True, "x", 5, 5))
     fake["dbs"]["customers"] = db
     code, out = scan(factory, fake, capsys)
-    # pg_toast e information_schema sono esclusi; "sys" non e' di sistema su PostgreSQL standard: resta
+    # pg_toast and information_schema are excluded; "sys" is not a system schema on standard PostgreSQL: it stays
     assert code == 0, out
     assert sorted(manifest(factory)["schemas"]) == ["public", "sys"]
 
@@ -469,21 +469,21 @@ def test_inherits_child_is_rendered_after_its_parent_and_keeps_the_relation():
     text = cat.assemble(_chunks(full_sample()))
     assert text.index("CREATE TABLE public.account_history") < text.index("CREATE TABLE public.account (")
     assert text.index("CREATE TABLE public.evento (") < text.index("CREATE TABLE public.evento_2026")
-    assert "CREATE TABLE public.evento_2026 (" not in text            # la partizione non ripete le colonne
+    assert "CREATE TABLE public.evento_2026 (" not in text            # the partition does not repeat the columns
 
 
 def test_ddl_has_no_data_owner_acl_or_sequence_state():
     text = cat.assemble(_chunks(full_sample()))
     for forbidden in ("INSERT", "COPY ", "setval", "last_value", "OWNER TO", "GRANT ", "REVOKE", "ALTER DEFAULT"):
         assert forbidden not in text
-    assert not re.search(r"-- .*\d{4}-\d{2}-\d{2}", text)           # nessuna data nel testo
+    assert not re.search(r"-- .*\d{4}-\d{2}-\d{2}", text)           # no date in the text
 
 
 def test_ddl_is_deterministic_whatever_the_row_order_from_the_server():
     sample = full_sample()
     first = cat.assemble(_chunks(sample))
     shuffled = {k: list(reversed(v)) for k, v in sample.items()}
-    # le colonne arrivano nell'ordine di attnum (ORDER BY dell'estrazione): l'ordine fra tabelle puo' variare
+    # columns arrive in attnum order (ORDER BY of the extraction): the order among tables may vary
     shuffled["column"] = [r for t in ("evento", "account") for r in sample["column"] if r[2] == t]
     assert cat.assemble(_chunks(shuffled)) == first
     assert cat.assemble(_chunks(sample)) == first
@@ -535,8 +535,8 @@ def test_weird_schema_name_in_scan_manifest_has_the_real_name(factory, fake, cap
 
 def make_test_customers(fake) -> FakeDB:
     db = cust_db()
-    db.schema("test", "fp-test", objects=3, relations=1)                  # accessibile, fuori registro
-    db.schema("public_ext", "fp-api", objects=4, relations=2)             # usato da un servizio
+    db.schema("test", "fp-test", objects=3, relations=1)                  # accessible, outside the registry
+    db.schema("public_ext", "fp-api", objects=4, relations=2)             # used by a service
     for name in ("billing-service", "customers_main", "restricted", "public_sandbox", "public_qa"):
         db.schema(name, None, usable=False)
     db.add("table", "public_ext", name="v", persistence="p", ispartition=False)
@@ -759,7 +759,7 @@ def test_secret_finding_reports_object_and_line_never_the_value(factory, fake, c
     f = out["targets"][0]["findings"][0]
     assert f["schema"] == "public" and f["object"] == "function touch()" and f["rule"].startswith("connection_url")
     assert set(f) == {"schema", "object", "line", "rule"}
-    # la riga indicata e' quella del file che sarebbe stato scritto
+    # the line reported is that of the file that would have been written
     text = cat.assemble(cat.render_schema("public", {c.kind: [dict(zip(c.names, r[1:])) for r in
                                                              fake["dbs"]["customers"].rows.get(c.kind, [])]
                                                       for c in cat.CLASSES}))
@@ -821,7 +821,7 @@ def test_reference_table_is_extracted_in_canonical_csv_with_fingerprint(factory,
     assert entry["rows"] == 4 and entry["reason"] == DECL[0]["reason"] and len(entry["content_fingerprint"]) == 64
     assert entry["file"] == "reference/public.settings.csv" and entry["scanned_at"]
     values_sql = [e for e in fake["executed"] if e[0].startswith("/* db-catalog reference-values")]
-    assert len(values_sql) == 1                                          # una sola lettura per tabella
+    assert len(values_sql) == 1                                          # a single read per table
     sql = values_sql[0][0]
     assert re.match(r"/\* [\w -]+ \*/ select ", sql) and " limit %s" in sql and values_sql[0][1] == (201,)
     assert not re.search(r"\b(insert|copy|update|delete|create)\b", sql, re.I)
@@ -893,7 +893,7 @@ def test_table_above_max_rows_is_refused_and_not_written(factory, fake, capsys):
     ref = out["targets"][0]["reference_tables"][0]
     assert code == 4 and ref["status"] == "refused" and "200" in ref["cause"] and "csv" not in ref
     values = [e for e in fake["executed"] if e[0].startswith("/* db-catalog reference-values")]
-    assert values[0][1] == (201,)                                       # il server non restituisce oltre max+1
+    assert values[0][1] == (201,)                                       # the server does not return beyond max+1
     assert not (catdir(factory) / "reference").exists()
     (factory / "factory.config.yaml").write_text(
         "db_access:\n  enabled: true\n  catalog:\n    max_reference_rows: 300\n", encoding="utf-8")
@@ -987,7 +987,7 @@ def test_check_fresh_is_one_query_per_database_and_has_no_warning(factory, fake,
     code, out = check(factory, capsys)
     t = out["targets"][0]
     assert code == 0 and t["state"] == "fresh" and out["catalog_warning"] is None and out["needs_sync"] is False
-    assert [e[0].split()[2] for e in fake["executed"]] == ["fingerprint"]       # nessuna query per tabella o schema
+    assert [e[0].split()[2] for e in fake["executed"]] == ["fingerprint"]       # no query per table or schema
     assert len(fake["params"]) == 1 and t["reference"]["source"] == "local"
     assert "riferimento non aggiornato" in t["reference"]["note"]
 
@@ -1050,7 +1050,7 @@ def test_check_without_connect_privilege_is_inaccessible_exit_2_with_cause(facto
     code, out = check(factory, capsys, "--refresh")
     t = out["targets"][0]
     assert code == 2 and t["state"] == "inaccessible" and "CONNECT" in t["cause"]
-    assert len(fake["params"]) == 1                                      # un solo tentativo
+    assert len(fake["params"]) == 1                                      # a single attempt
     assert out["ok"] is False and "non accessibile" in out["catalog_warning"]
 
 
@@ -1067,7 +1067,7 @@ def test_unverifiable_check_is_stale_only_past_the_threshold(env, days, expected
     code, out = check(factory, capsys, env=env)
     t = out["targets"][0]
     assert code == 2 and t["state"] == expected and t["snapshot_age_days"] == days
-    assert t["schemas"]["public"]["state"] == expected                 # lo snapshot non viene scartato
+    assert t["schemas"]["public"]["state"] == expected                 # the snapshot is not discarded
     assert "non verificato" in out["catalog_warning"]
     if expected == "stale":
         assert f"soglia di {7 if env in ('test', 'staging') else 14}" in out["catalog_warning"]
@@ -1188,19 +1188,19 @@ def test_reference_from_origin_main_wins_over_a_newer_local_manifest(factory, fa
     code, out = check(factory, capsys, "--refresh")
     t = out["targets"][0]
     assert t["state"] == "drift" and t["needs_commit"] is True
-    assert t["needs_sync"] is False and t["local_is_current"] is True   # basta il commit, non un nuovo scan
+    assert t["needs_sync"] is False and t["local_is_current"] is True   # the commit is enough, not a new scan
     assert out["needs_commit"] is True and "non committato" in out["catalog_warning"]
 
 
 def test_local_files_not_on_origin_main_return_needs_commit(factory, fake, capsys):
     scanned(factory, fake, capsys)
-    git_with(fake, None, rc_missing=True)                                # origin/main raggiungibile ma senza il file
+    git_with(fake, None, rc_missing=True)                                # origin/main reachable but without the file
     code, out = check(factory, capsys)
     t = out["targets"][0]
     assert t["reference"]["source"] == "local" and t["needs_commit"] is True and t["state"] == "fresh"
 
 
-def test_reference_falls_back_to_local_and_says_riferimento_non_aggiornato(factory, fake, capsys):
+def test_reference_falls_back_to_local_and_says_outdated_reference(factory, fake, capsys):
     scanned(factory, fake, capsys)
     git_with(fake, None, rc_missing=False)
     code, out = check(factory, capsys)
@@ -1304,7 +1304,7 @@ def test_scan_db_without_connect_privilege_is_recorded_and_exits_nonzero(factory
     assert code == 2 and m["accessible"] is False and "CONNECT" in m["cause"] and m["since"] == "2026-11-06"
     clock.advance(days=5)
     scan(factory, fake, capsys)
-    assert manifest(factory)["since"] == "2026-11-06"                   # la data resta quella della prima osservazione
+    assert manifest(factory)["since"] == "2026-11-06"                   # the date stays that of the first observation
     code, out = check(factory, capsys)
     assert out["targets"][0]["state"] == "inaccessible"
 
@@ -1406,26 +1406,26 @@ def test_module_import_is_light_and_does_not_touch_the_network_or_filesystem(mon
 
 # --- letterali fiscali mascherati nella DDL ------------------------------------------------------------------
 
-def test_mask_fiscal_literals_masks_cf_and_valid_piva_only():
-    # 12345678903 ha cifra di controllo valida; 12345678901 no (resta: e' un numero qualsiasi)
+def test_mask_fiscal_literals_masks_cf_and_valid_vat_only():
+    # 12345678903 has a valid check digit; 12345678901 does not (it stays: it is an arbitrary number)
     ddl = ("CREATE VIEW v AS SELECT * FROM t WHERE cf = ANY (ARRAY['RSSMRA85T10A562S'::text, "
            "'rssmra85t10a562s'::text, '12345678903'::text, '12345678901'::text, 'RSSMRA8LT10A562S'::text]);")
     out, counts = cat.mask_fiscal_literals(ddl)
     assert "RSSMRA85T10A562S" not in out.upper() and "12345678903" not in out
-    assert "'12345678901'" in out                                   # non e' una partita IVA valida
+    assert "'12345678901'" in out                                   # it is not a valid VAT number
     assert counts == {"codice_fiscale": 3, "partita_iva": 1}
-    assert out.count(f"'{cat.CF_PLACEHOLDER}'") == 3 and out.count(f"'{cat.PIVA_PLACEHOLDER}'") == 1
+    assert out.count(f"'{cat.CF_PLACEHOLDER}'") == 3 and out.count(f"'{cat.VAT_PLACEHOLDER}'") == 1
 
 
 def test_mask_fiscal_literals_leaves_structure_untouched():
     ddl = "CREATE TABLE t (fiscal_code character varying(16), piva character(11) DEFAULT '00000000000'::bpchar);"
     out, counts = cat.mask_fiscal_literals(ddl)
-    assert out == ddl and counts == {}                               # tutti zeri: non e' una partita IVA
+    assert out == ddl and counts == {}                               # all zeros: it is not a VAT number
 
 
-def test_piva_check_digit():
-    assert cat.piva_valid("12345678903") and not cat.piva_valid("12345678901")
-    assert not cat.piva_valid("00000000000") and not cat.piva_valid("1234567890")
+def test_vat_check_digit():
+    assert cat.vat_valid("12345678903") and not cat.vat_valid("12345678901")
+    assert not cat.vat_valid("00000000000") and not cat.vat_valid("1234567890")
 
 
 def test_audit_columns_are_refused_unless_excluded_by_an_explicit_column_list(factory, fake, capsys):

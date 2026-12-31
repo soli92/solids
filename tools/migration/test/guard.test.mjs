@@ -1,10 +1,10 @@
-// guard.test.mjs — NESSUNA scrittura del tooling puo' cadere dentro un repo analizzato.
+// guard.test.mjs — NO write of the tooling may fall inside an analyzed repo.
 //
-// La suite «porting» riproduce uno per uno i 39 assert della guard della derivata
-// (dove la radice vietata era la costante `code_repos/`), adattati alla guard generica
-// (radici vietate = repo passati all'analisi). La suite «generalizzazione» copre cio'
-// che la costante non poteva esprimere: configurazioni insicure rifiutate alla
-// costruzione, symlink, e un'esecuzione completa che non tocca i repo.
+// The "porting" suite reproduces one by one the 39 asserts of the guard of the derived factory
+// (where the forbidden root was the constant `code_repos/`), adapted to the generic guard
+// (forbidden roots = repos passed to the analysis). The "generalization" suite covers what
+// the constant could not express: unsafe configurations rejected at
+// construction, symlinks, and a complete run that does not touch the repos.
 //
 //   node --test "tools/migration/**/*.test.mjs"
 
@@ -106,7 +106,7 @@ describe('generalizzazione della guard', () => {
     try {
       fs.symlinkSync(TARGET, path.join(ART, 'link-al-target'), 'dir');
     } catch (e) {
-      // Windows senza privilegi: lo skip e' dichiarato nel report del runner, non silenzioso.
+      // Windows without privileges: the skip is declared in the runner report, not silent.
       t.skip(`symlink non consentiti su questa piattaforma (${e.code})`);
       return;
     }

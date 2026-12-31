@@ -12,6 +12,7 @@ import { Queue } from "./queue";
 import { byFamily, matches } from "./search";
 import { errorSentence, outcomeSentence, postCommand, startedSentence } from "./send";
 import type { CommandAction, ConcurrencyState, WriteState } from "./types";
+import { humanAgo } from "@/lib/age";
 
 const SCOPE = "commands";
 const NO_ACTIONS: CommandAction[] = [];
@@ -154,7 +155,7 @@ function CommandsPanel({ channel }: { channel: ChannelView }) {
       <OutcomeLog />
       {concurrency?.warning ? (
         <p id="concorrenza" className="sd-type-body-medium text-on-surface">
-          {`${concurrency.warning} Osservato ${concurrency.observation_age_s ?? "non osservabile"} s fa.`}
+          {`${concurrency.warning} ${typeof concurrency.observation_age_s === "number" ? `Osservato ${humanAgo(concurrency.observation_age_s)}.` : "Età dell'osservazione: non osservabile."}`}
         </p>
       ) : null}
       <div className="flex flex-col gap-2">

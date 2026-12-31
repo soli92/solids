@@ -22,6 +22,7 @@ import {
 } from "./structure";
 import { useFacts } from "./use-facts";
 import type { FactsPayload } from "./types";
+import { channelStaleNote } from "@/lib/age";
 
 const GROUPINGS = [
   [BY_DEPARTMENT, "Per reparto"],
@@ -30,7 +31,7 @@ const GROUPINGS = [
 
 /** The phrase every fact carries while the channel is not connected, written once on the fact of the channel. */
 function channelPhrase(channel: ChannelView): string {
-  return `stantio: canale ${channel.status === "caduto" ? "caduto" : "in riconnessione"} da ${channel.notConnectedForS} s`;
+  return channelStaleNote(channel.status, channel.notConnectedForS);
 }
 
 interface View {

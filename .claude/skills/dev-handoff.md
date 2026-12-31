@@ -141,6 +141,13 @@ renderlo impossibile. La mancata segnalazione e' la violazione.
 > per altro. Se la sessione fosse finita li', il file sarebbe rimasto nel working tree come
 > lavoro non attribuito.
 
+### Codice in inglese sulle righe cambiate (EP-130, avviso)
+
+Prima di chiudere, esegui `python3 tools/lint/check_english_code.py --changed` e riporta nella tabella AC
+l'esito (numero di segnalazioni) accanto agli altri comandi. La gravita' e' `english_code_check.severity` in
+`factory.config.yaml` (oggi `warning`: non blocca); ogni segnalazione su codice che hai scritto o toccato si
+traduce, o si motiva nel TSK. Metodo e limiti: docstring dello script e `CAPABILITIES.md`.
+
 ### Semantica di `done` — lo stato si deriva dalla tabella AC
 
 `status: done` non puo' essere scelto indipendentemente dalla tabella degli AC. Il passo di

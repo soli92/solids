@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from voice.review.costi_sessione import accoda
+from voice.review.session_costs import append_record
 from voice.review.logica import verifica_citazioni
 
 CLASSI = ("A", "B", "C", "D")
@@ -84,7 +84,7 @@ def rilievi_confermati(stato: dict) -> list[dict]:
 
 def _accetta_confermati(modello: Callable) -> bool:
     try:
-        return "confermati" in inspect.signature(modello).parameters
+        return "confirmed" in inspect.signature(modello).parameters
     except (TypeError, ValueError):
         return False
 
@@ -105,11 +105,11 @@ def elabora_blocco(stato: dict, segmenti: list[dict], modello: Callable[[list[di
     if not nuovi:
         return stato
     elenco = rilievi_confermati(stato)
-    gia = len(getattr(modello, "costi", ()))
+    gia = len(getattr(modello, "costs", ()))
     # Ai modelli che lo accettano arrivano id e parafrasi dei rilievi confermati (mai la citazione).
-    grezzi = modello(nuovi, confermati=elenco) if elenco and _accetta_confermati(modello) else modello(nuovi)
-    for r in list(getattr(modello, "costi", ()))[gia:] if costi_su else ():
-        accoda(costi_su, r)           # un record per blocco, in coda al file della sessione
+    grezzi = modello(nuovi, confirmed=elenco) if elenco and _accetta_confermati(modello) else modello(nuovi)
+    for r in list(getattr(modello, "costs", ()))[gia:] if costi_su else ():
+        append_record(costi_su, r)           # un record per blocco, in coda al file della sessione
     per_id = {s["id"]: s for s in nuovi}
     # Gli id interni li assegna questo modulo: il modello non sceglie gli identificativi.
     numerati = [{**c, "id": f"K{stato['n_candidati'] + i + 1}"} for i, c in enumerate(grezzi)]

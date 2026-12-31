@@ -1,22 +1,22 @@
-// plugins/svelte.mjs — Plugin Svelte/Astro.
+// plugins/svelte.mjs — Svelte/Astro plugin.
 //
-// Grafo: import dai blocchi <script> dei .svelte e dal frontmatter/script dei .astro
-// (estrazione condivisa con js-ts). Alias da tsconfig; `$lib` -> `src/lib` come default
-// se il repo ha `src/lib` e nessun alias lo ridefinisce.
+// Graph: imports from the <script> blocks of the .svelte files and from the frontmatter/script of the .astro files
+// (extraction shared with js-ts). Aliases from tsconfig; `$lib` -> `src/lib` as a default
+// if the repo has `src/lib` and no alias redefines it.
 //
-// Asse C (modeAudit): censimento legacy | runes per componente .svelte. L'AUTORITA' e'
-// il compilatore installato NEL REPO ANALIZZATO (`svelte/compiler`, risolto con
-// createRequire dal suo package.json). Se non e' risolvibile l'asse e' dichiarato
-// «non osservabile» con la ragione: mai zero, mai un default. Se il compilatore non
-// espone `metadata.runes` (Svelte 4) la classificazione e' euristica e l'artefatto lo
-// dichiara (`authority: heuristic`).
+// Axis C (modeAudit): census legacy | runes per .svelte component. The AUTHORITY is
+// the compiler installed IN THE ANALYZED REPO (`svelte/compiler`, resolved with
+// createRequire from its package.json). If it cannot be resolved the axis is declared
+// "not observable" with the reason: never zero, never a default. If the compiler does not
+// expose `metadata.runes` (Svelte 4) the classification is heuristic and the artifact
+// declares it (`authority: heuristic`).
 //
-// Nota: caricare il compilatore del repo analizzato significa eseguire codice di quel
-// repo (il suo `node_modules`). E' lo stesso compromesso dell'originale: l'autorita'
-// sulla modalita' e' la versione di Svelte che quel repo usa davvero.
+// Note: loading the compiler of the analyzed repo means executing code of that
+// repo (its `node_modules`). It is the same compromise as the original: the authority
+// on the mode is the Svelte version that repo really uses.
 //
-// Entry point opzionali: `astro-pages` (src/pages/**/*.astro) e `storybook-stories`
-// (file *.stories.* sotto stories/ o src/).
+// Optional entry points: `astro-pages` (src/pages/**/*.astro) and `storybook-stories`
+// (*.stories.* files under stories/ or src/).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { extractSpecifiers, resolveSpecifiers } from './js-ts.mjs';
 import { walkSources, readSource, relKey } from '../lib/walk.mjs';
 
-/** Codice JS di un .svelte (blocchi <script>) o di un .astro (frontmatter + <script>). */
+/** JS code of a .svelte (<script> blocks) or of a .astro (frontmatter + <script>). */
 export function scriptContent(file, src) {
   const parts = [];
   if (file.endsWith('.astro')) {
@@ -37,8 +37,8 @@ export function scriptContent(file, src) {
 }
 
 // ---------------------------------------------------------------- asse C ---
-// Classificazione portata dall'originale della derivata (stati e marcatori invariati),
-// con la mappatura sulle severita' normalizzate di schema.mjs.
+// Classification ported from the original of the derived factory (states and markers unchanged),
+// with the mapping onto the normalized severities of schema.mjs.
 
 const STATUS_SEVERITY = {
   'NON-COMPILA': 'error',
@@ -183,7 +183,7 @@ export function stripCommentsAndStrings(src) {
   return stripMarkupSpans(s);
 }
 
-/** Classifica un componente. `compiler` = module.exports di svelte/compiler del repo. */
+/** Classify a component. `compiler` = module.exports of the repo's svelte/compiler. */
 export function classify(absFile, repoRoot, compiler) {
   const source = readSource(absFile);
   const scan = stripCommentsAndStrings(source);
@@ -221,7 +221,7 @@ export function classify(absFile, repoRoot, compiler) {
   };
 }
 
-/** Il compilatore del repo analizzato, o la ragione per cui non c'e'. */
+/** The compiler of the analyzed repo, or the reason why there is none. */
 export function resolveCompiler(repoRoot) {
   const nodeMajor = Number(process.versions.node.split('.')[0]);
   if (nodeMajor < 18) {
@@ -230,8 +230,8 @@ export function resolveCompiler(repoRoot) {
   try {
     const root = path.resolve(repoRoot);
     const req = createRequire(pathToFileURL(path.join(root, 'package.json')));
-    // La risoluzione di Node risale le directory: un svelte trovato SOPRA il repo non e'
-    // il compilatore di quel repo. Fail-closed: non osservabile, con il path trovato.
+    // Node's resolution climbs directories: a svelte found ABOVE the repo is not
+    // that repo's compiler. Fail-closed: not observable, with the path found.
     const where = fs.realpathSync(req.resolve('svelte/compiler'));
     const rel = path.relative(fs.realpathSync(root), where);
     if (rel.startsWith('..') || path.isAbsolute(rel)) {

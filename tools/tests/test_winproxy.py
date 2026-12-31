@@ -1,16 +1,15 @@
-"""Test per tools/env/winproxy.py: correzioni della review del proxy lato Windows.
-
-Copertura:
-  - una richiesta HTTP in chiaro per connessione: una seconda richiesta sulla stessa connessione verso un
-    altro host non arriva al server della prima (Connection: close verso il server, connessione chiusa
-    dopo la risposta)
-  - parsing della destinazione: URL senza path ma con query, IPv6 fra parentesi quadre (CONNECT e HTTP)
-  - half-close: con CONNECT, la fine dei dati del client (shutdown SHUT_WR) non chiude il server e la
-    risposta arriva
-  - riscrittura della riga di richiesta sui byte (target non ASCII intatto) e intestazioni hop-by-hop
-    (Proxy-Connection, Keep-Alive e quelle elencate in Connection) non inoltrate
-winproxy.py usa solo la standard library: gira anche con il Python di Linux. Nessun test richiede
-Windows, la VPN o la rete esterna.
+"""Tests for tools/env/winproxy.py: fixes from the review of the Windows-side proxy.
+Coverage:
+  - one plain HTTP request per connection: a second request on the same connection towards
+    another host does not reach the server of the first (Connection: close towards the server, connection closed
+    after the response)
+  - destination parsing: URL without path but with query, IPv6 in square brackets (CONNECT and HTTP)
+  - half-close: with CONNECT, the end of the client data (shutdown SHUT_WR) does not close the server and the
+    response arrives
+  - rewrite of the request line on bytes (non-ASCII target intact) and hop-by-hop headers
+    (Proxy-Connection, Keep-Alive and those listed in Connection) not forwarded
+winproxy.py uses only the standard library: it also runs with the Linux Python. No test requires
+Windows, the VPN or the external network.
 """
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ def read_all(s: socket.socket) -> bytes:
 
 def make_handler(name: str, seen: list):
     class Echo(http.server.BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"  # keep-alive: il server terrebbe aperta la connessione
+        protocol_version = "HTTP/1.1"  # keep-alive: the server would keep the connection open
 
         def do_GET(self):
             seen.append((self.path, dict(self.headers)))
@@ -172,14 +171,14 @@ class WinproxyLive(unittest.TestCase):
         s = self.proxy()
         s.sendall(f"GET http://127.0.0.1:{a}/uno HTTP/1.1\r\nHost: 127.0.0.1:{a}\r\n"
                   "Proxy-Connection: keep-alive\r\n\r\n".encode())
-        first = read_all(s)  # il proxy chiude dopo la risposta: si legge fino alla fine
+        first = read_all(s)  # the proxy closes after the response: read until the end
         self.assertIn(b"A /uno", first)
         try:
             s.sendall(f"GET http://127.0.0.1:{b}/due HTTP/1.1\r\nHost: 127.0.0.1:{b}\r\n\r\n".encode())
             second = read_all(s)
         except ConnectionError:
-            # Il proxy ha chiuso la connessione: e' l'esito atteso. Su Windows, sotto carico,
-            # l'abort arriva come ConnectionAbortedError (WinError 10053), non solo come
+            # The proxy closed the connection: it is the expected outcome. On Windows, under load,
+            # the abort arrives as ConnectionAbortedError (WinError 10053), not only as
             # BrokenPipe/ConnectionReset: ConnectionError li copre tutti e tre (TSK-1168, #286).
             second = b""
         self.assertNotIn(b"A ", second)

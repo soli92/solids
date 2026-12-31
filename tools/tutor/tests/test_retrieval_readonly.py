@@ -1,4 +1,4 @@
-"""La ricerca del tutor non scrive l'indice, nemmeno quando e' stantio."""
+"""The tutor's search does not write the index, not even when it is stale."""
 from __future__ import annotations
 
 import hashlib
@@ -36,31 +36,31 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _rendi_stantio(root: Path) -> None:
+def _make_stale(root: Path) -> None:
     time.sleep(1.1)
     (root / "wiki" / "b.md").write_text("# B\n\n## Altro\nTesto nuovo zanzibar.\n", encoding="utf-8")
 
 
-def test_la_query_del_tutor_non_scrive_il_db_con_indice_stantio(root: Path):
+def test_tutor_query_does_not_write_the_db_with_a_stale_index(root: Path):
     db = fts_index.db_path_for(root)
-    _rendi_stantio(root)
+    _make_stale(root)
     assert fts_index.is_stale(root, db)
     prima = _digest(db)
-    risultati = retrieval_tool.search_wiki("zanzibar", str(root))
-    assert risultati
+    results = retrieval_tool.search_wiki("zanzibar", str(root))
+    assert results
     assert _digest(db) == prima, "la query del tutor ha riscritto l'indice (R.WS3)"
     assert fts_index.is_stale(root, db)
 
 
-def test_la_ricerca_non_tutor_mantiene_il_refresh(root: Path):
+def test_non_tutor_search_keeps_the_refresh(root: Path):
     db = fts_index.db_path_for(root)
-    _rendi_stantio(root)
+    _make_stale(root)
     out = fts_index.search(root, "zanzibar")
     assert out["built"] is not None
     assert not fts_index.is_stale(root, db)
 
 
-def test_read_only_non_costruisce_nemmeno_l_indice_assente(tmp_path: Path):
+def test_read_only_does_not_even_build_the_missing_index(tmp_path: Path):
     (tmp_path / "wiki").mkdir()
     (tmp_path / "wiki" / "a.md").write_text("## S\nzanzibar\n", encoding="utf-8")
     with pytest.raises(FileNotFoundError):
